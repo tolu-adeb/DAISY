@@ -117,7 +117,7 @@ def test_station_routes(desk, monkeypatch, tmp_path):
             sc = one["scenarios"]
             if sc.get("available"):
                 assert sc["bear"]["price"] <= sc["base"]["price"] <= sc["bull"]["price"]
-                assert sc["label"].startswith("tested") and sc["tested"]
+                assert sc["tested"] == (sc["horizon"] in (5, 21, 63)) and sc["label"].startswith("tested" if sc["tested"] else "untested at exactly")
             assert cl.get("/api/stocks/station/nope").status_code == 404
             assert cl.get("/api/stocks/station/a%20b").status_code == 400
         finally:
@@ -225,7 +225,7 @@ def test_scenarios_are_percentiles_of_the_stocks_own_moves():
     assert abs(sc["base"]["ret"] - rets[len(rets) // 2]) < 0.002
     assert sc["bear"]["price"] < sc["base"]["price"] < sc["bull"]["price"]
     assert sc["bull"]["path"][0] == round(px[-1], 2) and sc["bull"]["path"][-1] == sc["bull"]["price"]
-    assert [x["what"] for x in sc["rule_levels"]] == ["T1", "Stop"] and sc["label"].startswith("tested") and sc["calibration"]["inside"] > 0.55
+    assert [x["what"] for x in sc["rule_levels"]] == ["T1", "Stop"] and sc["label"].startswith("untested at exactly 10") and sc["calibration"]["inside"] > 0.55
     assert not S.scenarios(px[:50], days[:50], "TST", 10)["available"]
 
 
@@ -354,3 +354,36 @@ def test_option_symbols_parse():
     rows = m.contracts({"ADI270115C00380000": {"latestQuote": {"bp": 12.1, "ap": 12.7}, "impliedVolatility": 0.31,
                                                "greeks": {"delta": 0.52}}})
     assert rows[0]["bid"] == 12.1 and rows[0]["iv"] == 0.31 and rows[0]["type"] == "call"
+
+
+def test_the_horizon_cone_matches_the_main_range_and_labels_untested_horizons():
+    import numpy as np
+    rng = np.random.default_rng(2)
+    px = [float(x) for x in 100 * np.exp(np.cumsum(rng.normal(0.0004, 0.015, 700)))]
+    sc = S.scenarios(px, [f"d{i}" for i in range(700)], "AAA", 21, stressed=False)
+    c = sc["cone"]
+    assert c["available"] and c["horizons"][0] == 5 and c["horizons"][-1] == S.CONE_MAX and c["tested_horizons"] == [5, 21, 63]
+    i = c["horizons"].index(21)
+    assert (c["bull"][i], c["base"][i], c["bear"][i]) == (sc["bull"]["price"], sc["base"]["price"], sc["bear"]["price"])
+    assert all(a >= b >= d for a, b, d in zip(c["bull"], c["base"], c["bear"]))
+    st = dict(zip(c["horizons"], c["status"]))
+    assert st[5].startswith("tested") and st[21].startswith("tested") and st[63].startswith("tested")
+    assert st[30].startswith("untested at exactly 30") and st[126].startswith("untested: longer than the 63")
+    assert c["separate"][-1] == 4 and "4 separate" in st[126] and c["span_words"][c["horizons"].index(63)] == "63 sessions, about 3 months"
+    wide = S.scenarios(px[:-21] + [px[-22] * (1.06 if j % 2 else 0.95) for j in range(21)], [f"d{i}" for i in range(700)], "AAA", 21, stressed=True)
+    k = wide["cone"]["k"]
+    assert k > 1 and wide["cone"]["bull"][wide["cone"]["horizons"].index(21)] == wide["bull"]["price"]      # the stress stretch carries over
+    short = S.scenarios(px[:150], [f"d{i}" for i in range(150)], "AAA", 21, stressed=False)["cone"]
+    assert short["horizons"][-1] == 90                                                                   # a young stock gets a shorter cone
+
+
+def test_a_range_at_an_untested_horizon_does_not_borrow_the_tested_label():
+    import numpy as np
+    rng = np.random.default_rng(4)
+    px = [float(x) for x in 50 * np.exp(np.cumsum(rng.normal(0.0003, 0.012, 700)))]
+    days = [f"d{i}" for i in range(700)]
+    at = {h: S.scenarios(px, days, "AAA", h, stressed=False) for h in (5, 7, 21, 63)}
+    assert at[21]["tested"] and at[21]["label"] == S.SCEN_LABEL and at[5]["tested"] and "59.9%" in at[5]["label"]
+    assert at[63]["tested"] and "55.3%" in at[63]["label"]
+    assert at[7]["tested"] is False and at[7]["label"].startswith("untested at exactly 7 sessions") and "not at 7" in at[7]["label"]
+    assert "At the horizons that were tested" in at[7]["plain"] and "In testing, about three times in five" in at[21]["plain"]

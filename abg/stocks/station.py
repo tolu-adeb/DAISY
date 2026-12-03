@@ -967,6 +967,58 @@ def _stretch(px: list, lookback: int = 504) -> float:
     return 1.0 if not s_long else max(1.0, min(3.0, s_short / s_long))
 
 
+CONE_MAX = 126                       # sessions: about six months, the longest horizon the slider offers
+CONE_TESTED = {5: "h5_inside", 21: "inside", 63: "h63_inside"}      # the horizons the calibration test covered (docs/27 R8)
+
+
+def cone(px: list, lookback: int = 504, k: float = 1.0, h_min: int = 5, h_max: int = CONE_MAX) -> dict:
+    """The same bull, base and bear cases at every horizon from `h_min` to `h_max` sessions: for each horizon H, the
+    80th, 50th and 20th percentile of the stock's own overlapping H-session moves over the last `lookback` windows,
+    applied to the last close (stretched by `k` in a stressed market, like the main range). Every point the page
+    draws is computed here. Only 5, 21 and 63 sessions were calibration-tested; each other horizon says so, and the
+    count of separate (non-overlapping) windows shows how thin the evidence gets as the horizon grows."""
+    import math
+    last = px[-1]
+    out = {"horizons": [], "bull": [], "base": [], "bear": [], "bull_ret": [], "base_ret": [], "bear_ret": [],
+           "up_share": [], "windows": [], "separate": [], "status": [], "span_words": [], "start": round(last, 2), "k": round(k, 3)}
+    for h in range(h_min, h_max + 1):
+        win = px[-(lookback + h):]
+        if len(win) < h + 60:
+            break
+        rets = sorted(math.log(win[i + h] / win[i]) for i in range(len(win) - h))
+        n = len(rets)
+
+        def q(p_):
+            x = (n - 1) * p_
+            lo, hi = int(math.floor(x)), int(math.ceil(x))
+            return rets[lo] + (rets[hi] - rets[lo]) * (x - lo)
+        b = q(0.5)
+        r = {key: math.exp(b + (q(p_) - b) * (k if key != "base" else 1.0)) - 1 for key, p_ in (("bear", 0.2), ("base", 0.5), ("bull", 0.8))}
+        out["horizons"].append(h)
+        for key in ("bull", "base", "bear"):
+            out[key].append(round(last * (1 + r[key]), 2))
+            out[key + "_ret"].append(round(r[key], 4))
+        out["up_share"].append(round(sum(1 for x in rets if x > 0) / n, 3))
+        out["windows"].append(n)
+        out["separate"].append(n // h)
+        out["span_words"].append(f"{h} sessions" if h < 10 else f"{h} sessions, about {round(h / 5)} weeks" if h < 42 else
+                                 f"{h} sessions, about {h / 21:.0f} months" if h % 21 == 0 else f"{h} sessions, about {h / 21:.1f} months")
+        if h in CONE_TESTED:
+            out["status"].append(f"tested: at {h} sessions the price ended inside the range {CALIBRATION[CONE_TESTED[h]]:.1%} of the time (target 60%)")
+        elif h < 63:
+            out["status"].append(f"untested at exactly {h} sessions: the range was tested at 5, 21 and 63 "
+                                 f"({CALIBRATION['h5_inside']:.0%}, {CALIBRATION['inside']:.0%} and {CALIBRATION['h63_inside']:.0%} inside)")
+        else:
+            out["status"].append(f"untested: longer than the 63 sessions the test covered, and built from only {n // h} separate "
+                                 f"{h}-session stretches in two years")
+    out["available"] = bool(out["horizons"])
+    out["tested_horizons"] = sorted(CONE_TESTED)
+    out["note"] = ("Each point is the stock's own history at that horizon, not a forecast. The range was tested at 5, 21 and 63 "
+                   "sessions only, and it ran too narrow in crisis years. Beyond 63 sessions it is untested and rests on a "
+                   "handful of separate stretches.")
+    return out
+
+
 def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict | None = None,
               lookback: int = 504, history: int = 60, stressed: bool | None = None) -> dict:
     """Bull, base and bear paths over the thesis's horizon: the 80th, 50th and 20th percentile of the stock's own
@@ -1019,12 +1071,23 @@ def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict 
                        "The market is stressed, but this stock is no more volatile than usual, so the range is unchanged."
                        if stressed else "SPY's volatility flag is off, so this is the calm-market range." if stressed
                        is not None else f"{NA}: SPY history, so the stress widening could not be checked.")}
-    return {"available": True, "label": SCEN_LABEL, "tested": True, "calibration": CALIBRATION, "stress": stress,
+    # only 5, 21 and 63 sessions were calibration-tested (docs/27 R8); any other horizon says so instead of borrowing the label
+    tested = h in CONE_TESTED
+    label = SCEN_LABEL if h == 21 else (
+        f"tested: at {h} sessions the price ended inside this range {CALIBRATION[CONE_TESTED[h]]:.1%} of the time (target 60%), "
+        f"across 503 stocks, 1972 to Nov 2026. Not a forecast. In crisis years the range was too narrow." if tested else
+        f"untested at exactly {h} sessions: the range was tested at 5, 21 and 63 sessions ({CALIBRATION['h5_inside']:.1%}, "
+        f"{CALIBRATION['inside']:.1%} and {CALIBRATION['h63_inside']:.1%} inside; target 60%), not at {h}. Not a forecast. "
+        f"In crisis years the tested ranges were too narrow.")
+    return {"available": True, "label": label, "tested": tested, "calibration": CALIBRATION, "stress": stress,
+            "cone": cone(px, lookback, k),                    # added key: the same cases at every horizon, for the slider
             "horizon": h, "windows": n, "span": span, "start": round(last, 2),
             "start_day": dd[-1], "up_share": round(up, 3), **cases, "lines": lines, "rule_levels": rule,
             "history": [{"t": d, "c": round(c, 2)} for d, c in zip(dd[-history:], px[-history:])],
             "plain": (f"Over {span}, {symbol} rose over {h} sessions {up:.0%} of the time. In plain words: if the next "
                       f"{h} sessions look like a good stretch of the last two years"
                       f"{', allowing for today' + chr(39) + 's higher volatility' if k > 1 else ''}, it ends near "
-                      f"{_px(cases['bull']['price'])}; a bad stretch, near {_px(cases['bear']['price'])}. In testing, about "
-                      f"three times in five the price ended between the two.")}
+                      f"{_px(cases['bull']['price'])}; a bad stretch, near {_px(cases['bear']['price'])}. "
+                      + ("In testing, about three times in five the price ended between the two." if tested else
+                         "At the horizons that were tested (5, 21 and 63 sessions), about three times in five the price ended "
+                         "between the two."))}

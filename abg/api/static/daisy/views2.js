@@ -567,20 +567,91 @@ function fanChart(sc, sym) {
     <path d="${line(sc.base.path, off)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
     <path d="${line(sc.bear.path, off)}" fill="none" stroke="var(--down)" stroke-width="2"/>
     ${tag(sc.bull.price, `Bull ${usd(sc.bull.price)}`, "up")}${tag(sc.base.price, `Base ${usd(sc.base.price)}`, "muted")}${tag(sc.bear.price, `Bear ${usd(sc.bear.price)}`, "down")}
-    <text x="0" y="${Ht - 6}" class="fan-tag muted">${esc(shortDate(hist[0].t))}</text><text x="${X(off).toFixed(1)}" y="${Ht - 6}" text-anchor="middle" class="fan-tag muted">${esc(shortDate(sc.start_day))}</text><text x="${W - padR}" y="${Ht - 6}" text-anchor="end" class="fan-tag muted">+${H} sessions</text>
+    <text x="0" y="${Ht - 6}" class="fan-tag muted">${esc(shortDate(hist[0].t))}</text><text x="${(X(off) - (H < 30 ? 4 : 0)).toFixed(1)}" y="${Ht - 6}" text-anchor="${H < 30 ? "end" : "middle"}" class="fan-tag muted">${esc(shortDate(sc.start_day))}</text><text x="${W - padR}" y="${Ht - 6}" text-anchor="end" class="fan-tag muted">+${H} sessions</text>
   </svg>`;
 }
+// The same three cases at every horizon (computed on the server), with a slider that moves a marker along them.
+const CONE = { W: 640, Ht: 250, padR: 92, padT: 10, padB: 22 };
+function coneGeom(sc) {
+  const c = sc.cone, hist = sc.history || [], n0 = hist.length, hs = c.horizons, Hm = hs[hs.length - 1];
+  const all = [...hist.map((x) => x.c), ...c.bull, ...c.bear];
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const N = n0 + Hm, off = n0 - 1;
+  return { n0, off, Hm, lo, hi, X: (i) => (i / (N - 1)) * (CONE.W - CONE.padR), Y: (v) => CONE.padT + (1 - (v - lo) / (hi - lo)) * (CONE.Ht - CONE.padT - CONE.padB) };
+}
+function coneChart(sc, sym, h0) {
+  const c = sc.cone, hist = sc.history || [], g = coneGeom(sc), { X, Y, off } = g, { W, Ht, padR, padT, padB } = CONE;
+  const curve = (vals) => `M${X(off).toFixed(1)},${Y(c.start).toFixed(1)} ` + vals.map((v, i) => `L${X(off + c.horizons[i]).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const band = curve(c.bull) + " " + c.bear.slice().reverse().map((v, i) => `L${X(off + c.horizons[c.horizons.length - 1 - i]).toFixed(1)},${Y(v).toFixed(1)}`).join(" ") + " Z";
+  const hx = (h) => X(off + h).toFixed(1);
+  return `<svg class="fan cone-svg" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${esc(`${sym}: bull, base and bear cases at every horizon from ${c.horizons[0]} to ${g.Hm} sessions`)}">
+    <path d="${band}" fill="var(--accent-fill)" opacity="0.28"/>
+    ${c.tested_horizons.filter((h) => h <= g.Hm).map((h) => `<line x1="${hx(h)}" x2="${hx(h)}" y1="${padT}" y2="${Ht - padB}" stroke="var(--stroke-strong)" stroke-width="1" stroke-dasharray="2 5"/>${h >= 21 && g.Hm - h >= 12 ? `<text x="${hx(h)}" y="${Ht - 6}" text-anchor="middle" class="fan-tag muted">+${h}</text>` : ""}`).join("")}
+    <line x1="${X(off).toFixed(1)}" x2="${X(off).toFixed(1)}" y1="${padT}" y2="${Ht - padB}" stroke="var(--stroke-strong)" stroke-width="1"/>
+    <path d="${hist.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x.c).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <path d="${curve(c.bull)}" fill="none" stroke="var(--up)" stroke-width="2"/>
+    <path d="${curve(c.base)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="${curve(c.bear)}" fill="none" stroke="var(--down)" stroke-width="2"/>
+    <line class="cone-mark" y1="${padT}" y2="${Ht - padB}" stroke="var(--text)" stroke-width="1.5"/>
+    <circle class="cone-dot bull" r="4" fill="var(--up)"/><circle class="cone-dot base" r="3.5" fill="var(--muted)"/><circle class="cone-dot bear" r="4" fill="var(--down)"/>
+    <text class="fan-tag up cone-tag bull" x="${W - padR + 6}"></text><text class="fan-tag muted cone-tag base" x="${W - padR + 6}"></text><text class="fan-tag down cone-tag bear" x="${W - padR + 6}"></text>
+    <text x="0" y="${Ht - 6}" class="fan-tag muted">${esc(shortDate(hist[0].t))}</text><text x="${(X(off) - 4).toFixed(1)}" y="${Ht - 6}" text-anchor="end" class="fan-tag muted">${esc(shortDate(sc.start_day))}</text><text x="${W - padR}" y="${Ht - 6}" text-anchor="end" class="fan-tag muted">+${g.Hm} sessions</text>
+  </svg>`;
+}
+const CONE_DATA = new WeakMap();                                // wrapper element -> its scenarios, set on first use
+function coneSet(wrap, h) {
+  let sc = CONE_DATA.get(wrap);
+  if (!sc) { try { sc = JSON.parse(wrap.dataset.cone); } catch { return; } CONE_DATA.set(wrap, sc); }
+  const c = sc.cone, i = Math.max(0, c.horizons.indexOf(Number(h))), g = coneGeom(sc), x = g.X(g.off + c.horizons[i]).toFixed(1);
+  const sgn = (r) => (r > 0 ? "+" : "") + pct(r);
+  const mark = $(".cone-mark", wrap); mark.setAttribute("x1", x); mark.setAttribute("x2", x);
+  const ys = { bull: g.Y(c.bull[i]), base: g.Y(c.base[i]), bear: g.Y(c.bear[i]) };
+  const ty = { bull: Math.min(ys.bull, ys.base - 13), base: ys.base, bear: Math.max(ys.bear, ys.base + 13) };   // keep the three tags apart
+  for (const k of ["bull", "base", "bear"]) {
+    const d = $(`.cone-dot.${k}`, wrap); d.setAttribute("cx", x); d.setAttribute("cy", ys[k].toFixed(1));
+    const t = $(`.cone-tag.${k}`, wrap); t.setAttribute("y", (ty[k] + 4).toFixed(1)); t.textContent = `${k[0].toUpperCase()}${k.slice(1)} ${usd(c[k][i])}`;
+  }
+  const tested = c.status[i].startsWith("tested");
+  $(".cone-read", wrap).innerHTML = `<p><b>In ${esc(c.span_words[i])}:</b> bull <span class="up">${usd(c.bull[i])} (${sgn(c.bull_ret[i])})</span>, base ${usd(c.base[i])} (${sgn(c.base_ret[i])}), bear <span class="down">${usd(c.bear[i])} (${sgn(c.bear_ret[i])})</span>.</p>
+    <p class="small">${pill(tested ? "tested" : "untested")} <span class="muted">${esc(c.status[i].replace(/^(un)?tested:?\s*/, "").replace(/^./, (m) => m.toUpperCase()))}. The stock rose over this many sessions ${pct(c.up_share[i], 0)} of the time, across ${c.windows[i]} overlapping stretches (${c.separate[i]} separate).</span></p>`;
+  const sl = $(".cone-slider", wrap); if (sl && Number(sl.value) !== c.horizons[i]) sl.value = c.horizons[i];
+  for (const b of wrap.querySelectorAll("[data-cone-h]")) b.classList.toggle("solid", Number(b.dataset.coneH) === c.horizons[i]);
+}
+if (typeof document !== "undefined" && !document.documentElement.dataset.coneWired) {
+  document.documentElement.dataset.coneWired = "1";
+  document.addEventListener("input", (e) => { if (e.target.classList && e.target.classList.contains("cone-slider")) coneSet(e.target.closest(".cone"), e.target.value); });
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-cone-h]"); if (b) coneSet(b.closest(".cone"), b.dataset.coneH); });
+  new MutationObserver(() => { for (const w of document.querySelectorAll(".cone:not([data-ready])")) { w.dataset.ready = "1"; coneSet(w, w.dataset.h0); } }).observe(document.documentElement, { childList: true, subtree: true });
+}
+function coneBlock(sc, sym) {
+  const c = sc.cone;
+  if (!c || !c.available) return "";
+  const hs = c.horizons, h0 = hs.includes(63) ? 63 : hs[hs.length - 1];
+  const data = { cone: c, history: sc.history, start_day: sc.start_day };
+  const presets = [[5, "1 week"], [21, "1 month"], [63, "3 months"], [126, "6 months"]].filter(([h]) => hs.includes(h));
+  return `<div class="cone" data-h0="${h0}" data-cone="${esc(JSON.stringify(data))}">
+    <h3>Move the horizon</h3>
+    <p class="small muted">The same bull, base and bear cases at any horizon from ${hs[0]} to ${hs[hs.length - 1]} sessions. Slide to pick one.</p>
+    <div class="fan-wrap">${coneChart(sc, sym, h0)}</div>
+    <div class="cone-ctl"><label class="caps muted" for="cone-${esc(sym)}">Horizon</label>
+      <input class="cone-slider" id="cone-${esc(sym)}" type="range" min="${hs[0]}" max="${hs[hs.length - 1]}" step="1" value="${h0}" aria-label="Horizon in trading sessions">
+      ${presets.map(([h, w]) => `<button class="btn small" type="button" data-cone-h="${h}">${w}</button>`).join(" ")}</div>
+    <div class="cone-read" aria-live="polite"></div>
+    <p class="muted small">${esc(c.note)} Dotted lines mark the tested horizons.</p></div>`;
+}
+
 export const scenSection = (b) => {
   const sc = b.scenarios;
   if (!sc) return null;
   if (!sc.available) return ["Bull and bear paths", `<p class="muted">${esc(sc.why || "Not in data.")}</p>`];
-  return ["Bull and bear paths", `${pill(sc.tested ? "tested" : "untested")} <span class="muted small">${esc(String(sc.label || "").replace(/^(un)?tested:\s*/, ""))}</span>
+  return ["Bull and bear paths", `${pill(sc.tested ? "tested" : "untested")} <span class="muted small">${esc(String(sc.label || "").replace(/^(un)?tested:?\s*/, "").replace(/^./, (m) => m.toUpperCase()))}</span>
     <div class="fan-wrap">${fanChart(sc, b.symbol)}</div>
     <ul class="feed">${sc.lines.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small">${esc(sc.plain)}</p>
     ${sc.stress ? `<p class="small${sc.stress.on ? " warn" : " muted"}">${esc(sc.stress.note)}</p>` : ""}
     ${(sc.rule_levels || []).length ? `<p class="muted small">Dashed lines are the rule's own levels (${esc(sc.rule_levels.map((x) => `${x.what} ${usd(x.price)}`).join(", "))}). Those come from the tested plan; the paths do not.</p>` : ""}
-    <p class="muted small">Built from ${sc.windows} overlapping ${sc.horizon}-session windows, ${esc(sc.span)}.</p>`];
+    <p class="muted small">Built from ${sc.windows} overlapping ${sc.horizon}-session windows, ${esc(sc.span)}.</p>
+    ${coneBlock(sc, b.symbol)}`];
 };
 
 function thesisBody(b, big = false) {

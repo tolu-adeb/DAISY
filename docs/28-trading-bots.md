@@ -178,3 +178,21 @@ runs one look on demand (`POST /api/stocks/signals/check-live`, admin).
 the same tag and day: agreed, not agreed (the price came back before the close), or waiting. This is a count, not
 a back-test. It is the evidence for whether acting before the close would have helped; the test of that as a rule
 is the registered live-price batch in docs/29.
+
+## 12. Added Dec 3: the horizon slider on the thesis page
+
+Toluwani asked for a second chart under the bull and bear paths, with a slider for the time period. The first chart
+is unchanged (the thesis's own horizon, 21 sessions when the plan has none).
+
+**What it shows** (`station.cone`, payload key `scenarios.cone`, drawn by `coneBlock` in `views2.js`). For every
+horizon from 5 to 126 sessions, the 80th, 50th and 20th percentile of the stock's own overlapping moves of that
+length over the last 504 windows, applied to the last close, with the same stress widening as the main range. The
+slider (and the 1 week, 1 month, 3 months, 6 months buttons) moves a marker along those three curves and reads out
+the bull, base and bear prices, how often the stock rose over that many sessions, and how many separate stretches
+that rests on. Every point is computed in Python; the page only places them.
+
+**Honest labels.** The range was calibration-tested at 5, 21 and 63 sessions only (59.9%, 58.7% and 55.3% inside,
+docs/27 R8). At those horizons the readout says "tested" with its number. At any other horizon up to 63 it says
+"untested at exactly N sessions" and quotes the three tested ones. Beyond 63 it says untested and how few separate
+stretches it rests on (4 at 126 sessions). The same fix was applied to the first chart: a thesis with a 7- or
+10-session horizon used to carry the 21-session "tested" label, and now reads untested at that horizon.

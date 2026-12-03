@@ -270,6 +270,10 @@ html[data-present] .nav, html[data-present] footer { display: none; }
 .fan-wrap { margin: 12px 0; max-width: 100%; }
 .fan { width: 100%; height: auto; display: block; }
 .fan-tag { font-size: 11px; fill: var(--text); }
+.cone { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--stroke); }
+.cone-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 6px 0 12px; }
+.cone-slider { flex: 1 1 220px; min-width: 160px; accent-color: var(--accent); height: 28px; }
+.cone-read p { margin: 4px 0; }
 .fan-tag.up { fill: var(--up); } .fan-tag.down { fill: var(--down); } .fan-tag.muted { fill: var(--muted); } .fan-tag.warn { fill: var(--warn); }
 
 /* research bot pages (Phase 6) */
