@@ -1,4 +1,4 @@
-# Phase 6 handoff: research bot, tester bot, trackers (in progress, Dec 3 2026, 4:00 PM ET)
+# Phase 6 handoff: research bot, tester bot, trackers (in progress, Dec 3 2026, 4:25 PM ET)
 
 ## What changed (branch next)
 - 6.1 data probe (`scripts/intraday_probe.py`). Alpaca paper keys are in the test `.env` (ABG_BROKER unset). Alpaca SIP
@@ -9,7 +9,7 @@
 - API `/api/research-bot/*` (writes admin-only); pages `#/bots`, `#/bot/<kind>/<id>/<ver>`, linked from Strategy.
 - Station range calibration (docs/27 R8) passed 4 of 4 (58.7% inside over 184,536 cases); R8b, widening the range in
   stress, passed 4 of 4 and is on the test site with Toluwani's yes (ee0c3d8).
-- Company fill and the 20-name minute backfill are done; the 60-name backfill for batch 2 started Dec 3, 3:46 PM ET.
+- Done: company fill, 20-name minute backfill, EDGAR facts (500 of 503; briefs do not read them). 60-name backfill running.
 - Tests at the F3 commit: 565 pass, 8 skipped, 2 fail and both predate this phase (test_research_day morning catchup; test_swing needs `mnq`).
 
 ## Added Dec 3 afternoon (docs/28 sections 9 and 10, docs/29)
@@ -29,7 +29,7 @@
 - Mix of books (`scripts/book_mix.py`, 4 trials, a diagnostic with a block-bootstrap Monte Carlo): registered
   (`5a62111046e279b2`), runs once after the live pass. 71 trials counted in all.
 - Live look (docs/28 section 11): tagged names' levels against Alpaca `iex` snapshots every 15 min; logs only, the close
-  still decides; off until switched on the Signals page. `scripts/edgar_facts.py` fetches SEC company facts.
+  still decides; off by default. Thesis page: horizon slider, 5 to 126 sessions (section 12); only 5, 21, 63 are tested.
 
 ## Standing goal (Toluwani, Dec 3)
 Terminal-wide Sharpe of at least 1.2, out of sample, after costs, every trial counted; then keep improving. The fund
@@ -42,8 +42,7 @@ is tax exempt. The phased plan is in the project files (`research/sharpe-plan/pl
 - After Sunday, with the ship: `ABG_LOG_LEVEL=INFO` on live and the live deploy of the bug fixes.
 
 ## Next steps (order agreed with Toluwani, Dec 3)
-1. Tonight and Friday: `scripts/book_mix.py run` and `-m abg.research_bot.search run 2` (the last ORB batch) after 5:05 PM
-   ET; `scripts/edgar_facts.py`; record each in docs/29. Holdout only for an 8 of 8 variant.
+1. Tonight, after 5:05 PM ET: `scripts/book_mix.py run`, `-m abg.research_bot.search run 2` (last ORB batch); docs/29.
 2. Before Sunday: no new edges. Lock the demo (Present mode, Thesis Station, ML page, scorecard, labels); Checkpoint 6.
 3. After Sunday: the composite score on EDGAR data (long-only and market-neutral), then one registered batch (F4, forced
    exit on a regime flip, weekly momentum, entries and stops on live prices). Automate the server jobs. Combine books
@@ -55,6 +54,6 @@ approval" list with Approve / Deny, evidence and a log; odin.trading ideas ("Nee
 Waiting for his yes: F4 (after its walk-forward); LLM rephrase; the Alpha Vantage options month (after Sunday).
 
 ## Open problems
-- 12-1 momentum paper fills do not model the rule-exit signal yet. Shorts, options and futures stay untested.
-- A portfolio tag with no linked pitch has no stop. The shadow model and the option-chain archive have no schedule.
+- 12-1 momentum paper fills do not model the rule-exit signal yet. Shorts, options and futures stay untested. A tag with
+  no linked pitch has no stop. No schedule for the shadow model or the chain archive. Test-site data is as of Dec 1.
 Last commit: see `git log -1` on next. Next: Phase 7 (`7-ship.md`) in this thread.
