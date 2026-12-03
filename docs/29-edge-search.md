@@ -71,7 +71,28 @@ Batch 1 fingerprint: `6d07581c7bd76f28`
 
 ## Results
 
-Not run yet. Results are added here after each batch, failures included.
+### Batch 1 (run Dec 3 2026, finished about 3:10 PM ET, at 18838f0): nothing passes
+
+Search window 2020-01-01 to 2025-06-30, 20 liquid names, after costs. 14 trials counted (7 variants, 2 targets each). The holdout is untouched.
+
+| Variant | Trades | Mean R after costs | t | Mean R before costs | Fill rate | Bars passed |
+|---|---|---|---|---|---|---|
+| orb_base | 9,090 | -0.0180 | -1.82 | +0.0531 | 100% | 2 of 8 |
+| orb_retest | 6,903 | +0.0125 | 1.06 | +0.0622 | 75.9% | 4 of 8 |
+| orb_gap | 1,227 | -0.0051 | -0.21 | +0.0380 | 100% | 3 of 8 |
+| orb_rvol | 406 | +0.0217 | 0.62 | +0.0443 | 100% | 3 of 8 |
+| orb_quality | 757 | +0.0321 | 1.22 | +0.0566 | 100% | 4 of 8 |
+| orb_quality_retest | 560 | +0.0518 | 1.57 | +0.0661 | 74.0% | 5 of 8 |
+| orb_gap_quality_retest | 162 | +0.0128 | 0.22 | +0.0268 | 76.1% | 3 of 8 |
+
+What it says:
+- **The limit entry works as designed.** It turned the plain breakout from a loss into a small gain by keeping about 0.03R of cost, at a 76% fill rate. The unfilled quarter did not carry the edge away.
+- **The volume and SPY filter adds more.** With the limit entry it keeps 78% of its pre-cost edge (+0.052R of +0.066R).
+- **The gap filter hurts**, alone and stacked. It is dropped.
+- **Nothing is proven.** The best variant has t 1.57 on 560 trades, under the bar of 2 before the multiple-testing correction. It is promising, not found, and it does not go to the holdout or to paper trading.
+- **Against the Sharpe 1.2 target:** no day book yet, so this adds nothing to it.
+
+Batch 2 may be registered. It must be written and fingerprinted here before it runs, and its trials are added to these 14.
 
 ## Overlay: shortlist test 1, the leverage overlay on vol-managed SPY (registered Dec 3 2026)
 
@@ -134,3 +155,18 @@ Overlay v1 sat under 1x most of the time and re-levered only at month ends. Tolu
 The 3x arm must also keep its worst drawdown at 60% or less.
 
 Overlay v2 fingerprint: `2baef5c4bf29d6d9`
+
+### Overlay v2 result (run Dec 3 2026, 3:13 PM ET, at 7302e6e)
+
+It fails 1 of 4 checks at both caps. Only the drawdown check passes.
+
+| | CAGR | Sharpe | Worst drawdown | CAGR since 2009 | Sharpe gain, first / second half | Average exposure | Time levered |
+|---|---|---|---|---|---|---|---|
+| SPY (from 1994-03-08) | 10.73% | 0.505 | -55.2% | 14.49% | | 1.00x | |
+| v2, cap 2x | 8.32% | 0.452 | -48.6% | 11.55% | -0.076 / -0.097 | 0.995x | 20.3% |
+| v2, cap 3x | 8.15% | 0.439 | -48.6% | 11.34% | -0.082 / -0.121 | 1.007x | 20.3% |
+| Constant 2x (reference) | 13.73% | 0.465 | -88.4% | | | 2.00x | |
+
+With financing at T-bills plus 3%, the CAGR is 8.09% (2x) and 7.91% (3x).
+
+What it says: v2 did worse than v1 on Sharpe in both halves. Two overlay designs, 4 trials, and neither beats SPY on risk-adjusted return. Timing leverage on SPY with volatility and the 200-day average is not an edge in this data. No third overlay is registered here; any further leverage work waits for the plan from the research pass on risk-adjusted returns, and its trials are counted on top of these 4.

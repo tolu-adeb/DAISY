@@ -199,5 +199,24 @@ def test_routes(desk, monkeypatch, tmp_path):
             assert cl.post("/api/stocks/signals/check", json={}).status_code == 200
             assert "log" in cl.get("/api/stocks/signals").json()
             assert cl.delete(f"/api/stocks/signals/tags/{tid}").json()["ok"]
+            # portfolio mode (on by default): a logged holding tags itself, and leaves the list when it is closed
+            assert cl.get("/api/stocks/signals").json()["auto_portfolio"] is True
+            add = cl.post("/api/stocks/portfolio", json={"symbol": sym, "shares": 3, "cost": 10.0}).json()
+            assert add["signals"] == {"on": True, "added": 1, "removed": 0}
+            mine = [t for t in cl.get("/api/stocks/signals").json()["tags"] if t["holding_id"] == add["row"]["id"]]
+            assert len(mine) == 1 and mine[0]["list"] == "portfolio" and mine[0]["symbol"] == sym
+            assert cl.post("/api/stocks/signals/check", json={}).status_code == 200                 # a second look adds nothing
+            assert len([t for t in cl.get("/api/stocks/signals").json()["tags"] if t["holding_id"] == add["row"]["id"]]) == 1
+            auto = lambda: [t for t in cl.get("/api/stocks/signals").json()["tags"] if t["by"] == "portfolio (auto)"]  # noqa: E731
+            assert cl.post("/api/stocks/signals/settings", json={"auto_portfolio": False}).json() == {"on": False, "added": 0, "removed": 1}
+            assert auto() == []
+            assert cl.post("/api/stocks/signals/settings", json={"auto_portfolio": True}).json()["added"] == 1
+            assert cl.post(f"/api/stocks/portfolio/{add['row']['id']}", json={"action": "close", "exit_price": 11.0}).status_code == 200
+            assert auto() == []
+            assert cl.post("/api/stocks/signals/settings", json={}).status_code == 400
+            assert cl.post(f"/api/stocks/portfolio/{add['row']['id']}", json={"action": "delete"}).json()["deleted"]
+            # the ML page: empty until the shadow model has run here, never an error
+            ml = cl.get("/api/stocks/ml").json()
+            assert ml["latest"] is None and ml["backtest"] is None and ml["empty"].startswith("not in data") and len(ml["inputs"]) == 15
         finally:
             app.state.stock_desk = None

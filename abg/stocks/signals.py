@@ -15,6 +15,11 @@ Where the signals come from (each one is a rule written down here, checked on th
   rule       today's rule pitches: BUY/ADD -> Buy; SELL/TRIM -> Sell (the rule's exit)
   watchlist  a watchlist name that becomes a rule pitch -> Buy; one that leaves the list -> Cut from the watchlist
 
+Portfolio mode (on unless switched off on the Signals page): every open holding in the recorded portfolio gets a
+portfolio tag by itself, so it gives Sell and Review signals without anyone tagging it. A holding linked to a pitch
+takes that pitch's stop and first target; one with no link is watch-only (Review under the 200-day average). When
+the holding closes or is deleted its tag goes too. Holdings and their tags live only in the data directory.
+
 Every Buy goes into the research bot's paper tracker (strategy ``signals_log``) and is filled on daily bars at the
 next open with the cost model, so the log keeps its own honest record. Untested: this is a log of rules we wrote,
 not a back-tested strategy. Research, not advice. Discord posting starts off (ABG_STOCKS_POST_SIGNALS).
@@ -39,6 +44,8 @@ LISTS = ("watchlist", "plan", "portfolio")
 ACTIONS = {"buy": "Buy", "sell": "Sell", "cut_watchlist": "Cut from watchlist", "cut_plan": "Cut from plan",
            "cut_portfolio": "Cut from portfolio", "review": "Review"}
 PAPER_ID = "signals_log"
+AUTO = "portfolio (auto)"                 # the ``by`` of a tag the portfolio mode made
+KV_AUTO = "signals_auto_portfolio"
 PAPER_RULES = ("Every Buy in the signals log, entered at the next open after the signal's close, exiting at the tag's "
                "stop or target or after its horizon (21 sessions when none is set), with the desk's cost model.")
 
@@ -226,6 +233,27 @@ def watch_cuts(rows: list[dict], live: tuple, since: str) -> list[dict]:
     return out
 
 
+def portfolio_sync(holdings: list[dict], tags: list[dict], levels: dict | None = None) -> tuple[list[dict], list[int]]:
+    """What portfolio mode does on one look (pure): the tags to add, one per open holding that has none, and the
+    ids of auto tags whose holding is no longer open. A tag that already gave its Sell stays, closed, so the same
+    holding is not tagged twice."""
+    open_ids = {h["id"] for h in holdings if h.get("status") == "open"}
+    have = {t.get("holding_id") for t in tags if t.get("holding_id") is not None}
+    add = []
+    for h in holdings:
+        if h["id"] not in open_ids or h["id"] in have:
+            continue
+        lv = (levels or {}).get(h["id"]) or {}
+        stop, tgt = lv.get("stop"), lv.get("target")
+        if stop and tgt and stop >= tgt:
+            tgt = None
+        note = f"in the portfolio since {h.get('opened') or 'an unknown day'}" + (f"; levels from pitch {lv['pitch']}" if lv.get("pitch") and (stop or tgt) else "; no levels, so it is watched against its 200-day average")
+        add.append({"symbol": h["symbol"], "list": "portfolio", "stop": stop, "target": tgt, "note": note, "by": AUTO,
+                    "holding_id": h["id"]})
+    drop = [t["id"] for t in tags if t.get("by") == AUTO and t.get("holding_id") is not None and t["holding_id"] not in open_ids]
+    return add, drop
+
+
 # ------------------------------------------------------------------ the store
 class SignalStore:
     def __init__(self, path: Path | str):
@@ -236,6 +264,8 @@ class SignalStore:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
+        if "holding_id" not in {r["name"] for r in self.db.execute("PRAGMA table_info(tag)").fetchall()}:
+            self.db.execute("ALTER TABLE tag ADD COLUMN holding_id INTEGER")      # added with portfolio mode
         self.db.commit()
 
     def q(self, sql: str, args: tuple = ()) -> list[dict]:
@@ -252,8 +282,10 @@ class SignalStore:
         sql = "SELECT * FROM tag" + (" WHERE state IN ('waiting','entered')" if active_only else "") + " ORDER BY id DESC"
         return self.q(sql)
 
-    def add_tag(self, body: dict) -> int:
+    def add_tag(self, body: dict, holding_id: int | None = None) -> int:
         c = clean_tag(body)
+        if holding_id is not None:
+            c["holding_id"] = int(holding_id)
         names = [*c, "created", "updated"]
         return self.x(f"INSERT INTO tag ({','.join(names)}) VALUES ({','.join('?' * len(names))})", (*c.values(), now_iso(), now_iso()))
 
@@ -298,6 +330,54 @@ class SignalsMixin:
             st = SignalStore(self.dir / "signals.sqlite3")
             self._signal_store = st
         return st
+
+    # ---- portfolio mode: holdings tag themselves
+    def auto_portfolio(self) -> bool:
+        v = self.db.kv_get(KV_AUTO)
+        if v is None:                                     # never switched on the page: the setting decides, on if unset
+            v = getattr(self.s, "stocks_signals_auto_portfolio", None)
+        return True if v is None else bool(v)
+
+    def set_auto_portfolio(self, on: bool) -> dict:
+        self.db.kv_set(KV_AUTO, bool(on))
+        return self.sync_portfolio_tags()
+
+    def _holding_levels(self, holdings: list[dict]) -> dict:
+        out = {}
+        for h in holdings:
+            pid = h.get("pitch_id")
+            if not pid or h.get("status") != "open":
+                continue
+            try:
+                plan = (self.book.get(pid) or {}).get("plan") or {}
+                out[h["id"]] = {"pitch": pid, "stop": plan.get("stop"), "target": (plan.get("targets") or {}).get("t1")}
+            except Exception:
+                continue
+        return out
+
+    def sync_portfolio_tags(self) -> dict:
+        """Bring the portfolio tags in line with the open holdings. With the mode off, the auto tags are removed."""
+        st = self.signal_store()
+        on = self.auto_portfolio()
+        tags = st.tags()
+        if not on:
+            drop = [t["id"] for t in tags if t.get("by") == AUTO]
+            for tid in drop:
+                st.delete_tag(tid)
+            return {"on": False, "added": 0, "removed": len(drop)}
+        holdings = self.portfolio.rows()
+        add, drop = portfolio_sync(holdings, tags, self._holding_levels(holdings))
+        n = 0
+        for a in add:
+            hid = a.pop("holding_id")
+            try:
+                st.add_tag(a, holding_id=hid)
+                n += 1
+            except ValueError as e:                       # a symbol the tag rules refuse: skip it, keep the rest
+                log.info("stocks: portfolio tag skipped (%s)", e)
+        for tid in drop:
+            st.delete_tag(tid)
+        return {"on": True, "added": n, "removed": len(drop)}
 
     def _options_for(self, sym: str, call: str, h: int | None, levels: dict, as_of: str) -> dict | None:
         f = self.dir / "options" / f"{sym.replace('^', '_')}.json"
@@ -371,6 +451,10 @@ class SignalsMixin:
     def _check_signals_sync(self) -> dict:
         from . import watchlist as WL
         st = self.signal_store()
+        try:
+            self.sync_portfolio_tags()
+        except Exception as e:
+            log.info("stocks: portfolio tags not synced (%s)", type(e).__name__)
         scr = self.screen_rows()
         day = (self.screen_meta() or {}).get("day") or datetime.now(NY).date().isoformat()
         sigs = []
@@ -408,9 +492,13 @@ class SignalsMixin:
                 if op and op.get("available"):
                     d["options"] = op.get("text")
                     d["options_label"] = op.get("label")
-                ml = MS.for_symbol(lat, s["symbol"]) if lat else None
+                try:
+                    ml = MS.for_any(self.dir, self.store.frame, s["symbol"], self.cfg.get("benchmark", "SPY")) if lat else None
+                except Exception:
+                    ml = None
                 if ml and ml.get("scored"):
                     d["ml_pct"] = ml["pct"]
+                    d["ml_out_of_sample"] = bool(ml.get("out_of_sample"))
             lid = st.log(s)
             if lid:
                 s["log_id"] = lid
@@ -425,7 +513,13 @@ class SignalsMixin:
 
     def signals_view(self) -> dict:
         st = self.signal_store()
+        try:
+            auto = self.auto_portfolio()
+        except Exception:
+            auto = False
         return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": st.recent(),
+                "auto_portfolio": auto, "auto_by": AUTO,
+                "auto_words": "Portfolio mode: every open holding is tagged by itself and leaves the list when it is closed.",
                 "paper_rules": PAPER_RULES, "paper_link": f"#/bot/strategy/{PAPER_ID}/1",
                 "discord": bool(getattr(self.s, "stocks_post_signals", False)),
                 "schedule": "checked after the 16:20 ET daily pass, and on demand with Check now"}

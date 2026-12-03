@@ -137,7 +137,10 @@ def factors(sym: str, direction: str, row: dict | None, tech: dict, ml: dict | N
         p = ml["pct"]
         txt = (f"The ML shadow model ranks it at the {p:.0%} mark of the names it scores (as of {ml.get('as_of')}); "
                "research, not a signal")
-        if p >= 0.8:
+        if ml.get("out_of_sample"):                       # never counted for or against: the model never saw this name
+            notes.append(_pt(txt + ". Scored live and out of sample (" + "; ".join(ml.get("flags") or []) + "), so it "
+                             "is shown for interest and not counted for or against.", "ml"))
+        elif p >= 0.8:
             (pro if buy else con).append(_pt(txt + ": near the top.", "ml"))
         elif p <= 0.2:
             (con if buy else pro).append(_pt(txt + ": near the bottom.", "ml"))
@@ -241,7 +244,10 @@ class SandboxMixin:
         except Exception as e:
             log.info("stocks: test pitch options for %s failed (%s)", sym, type(e).__name__)
             opt = {"available": False, "text": "Stock only: the options play could not be built."}
-        ml = MS.for_symbol(MS.latest(self.dir), sym)
+        try:                                             # names outside the S&P core are scored live, out of sample
+            ml = MS.for_any(self.dir, self.store.frame, sym, self.cfg.get("benchmark", "SPY"))
+        except Exception:
+            ml = MS.for_symbol(MS.latest(self.dir), sym)
         replay = level_replay(df, v["direction"], entry, v.get("stop"), v.get("t1"), h)
         f = factors(sym, v["direction"], row, tech, ml, gates, checks, scen)
         prof = ctx.get("profile_full") or {}

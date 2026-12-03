@@ -127,3 +127,32 @@ Each signal is one of:
 The log runs after the daily pass and on "Check now". Every Buy goes to the paper tracker (strategy
 `signals_log`), filled on daily bars at the next open with costs. Discord posting is off until
 ABG_STOCKS_POST_SIGNALS=true. These are rules we wrote, untested as a strategy.
+
+## 10. Added Dec 3: portfolio mode, ML scoring for any name, the ML page
+
+**Portfolio mode** (`abg/stocks/signals.py`, the switch on `#/signals`). When it is on (the default), every open
+holding in the recorded portfolio gets a portfolio tag by itself, so it gives Sell and Review signals without anyone
+tagging it. A holding linked to a pitch takes that pitch's stop and first target. One with no link has no levels and
+is watched against its 200-day average only. Closing or deleting the holding removes its tag. Switching the mode off
+removes the auto tags. Holdings and tags stay in the data directory; tests use made-up tickers.
+`ABG_STOCKS_SIGNALS_AUTO_PORTFOLIO` sets the default; the switch on the page overrides it.
+
+**ML scoring for any name** (`abg/stocks/ml_shadow.py`: `score_live`, `for_any`). The shadow run still scores
+only the S&P core names the model learned on, and nothing about the frozen model changed. The run now also writes the
+fitted model (`model.joblib`) and the scoring day's cross-section of raw inputs (`xsec.json`). When someone opens any
+other name (a pitch page, a test pitch, a signal, or the box on the ML page), its 15 inputs are computed from its own
+stored bars, ranked against that cross-section, and scored by the same model. The reading is:
+- cached per name for the scoring day and model version;
+- logged once in `live_log.jsonl`, so it can be judged 21 sessions later;
+- always flagged out of sample, with the reasons (outside the trained names, under the $5 or $20M-a-day floor, short
+  history), and never counted for or against a test pitch.
+A name with fewer than 126 sessions of bars, or whose last bar is not the scoring day, reads "not in data".
+
+**The ML page** (`#/ml`, `GET /api/stocks/ml`, `abg/api/static/daisy/ml.js`). One page with: what the model is and
+which inputs move its scores most; the walk-forward history (`history.json`: refit each January on closed months,
+one row per month end, before costs) by period, by year, rolling 12 months and by score group; the live shadow
+record; today's scores with their spread; and the names scored live. Tables download as CSV. The history is labelled
+a back-test and the study's after-cost figures (docs/26) stay the headline. Every number is computed in Python.
+
+To fill it on the test server, run the shadow model once outside the live pass:
+`cd ~/abg-next && .venv/bin/python scripts/ml_shadow.py --history`

@@ -397,6 +397,7 @@ class Settings(BaseSettings):
     stocks_dashboard_url: str | None = None        # the dashboard's address, for "open the pitch" links in alerts
     stocks_post_analyst: bool = False              # post a member's analyst pitch to Discord when it is filed (off by default)
     stocks_post_signals: bool = False              # post new signals-log lines to Discord after the daily pass (off by default)
+    stocks_signals_auto_portfolio: bool = True     # portfolio mode: open holdings tag themselves in the signals list (the Signals page can switch it)
     stocks_weekly_recap: bool = False              # post the Friday recap to Discord (off until you turn it on)
     stocks_weekly_recap_time: str = "16:45"        # ET, Fridays
     stocks_market_replay_years: int = 2            # live replay length when the market tier is on (memory)

@@ -15,9 +15,9 @@ const css = (name) => getComputedStyle(document.documentElement).getPropertyValu
 const big = (x) => { if (x == null) return "—"; const a = Math.abs(x); for (const [d, s] of [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]]) if (a >= d) return "$" + num(x / d, a >= d * 100 ? 0 : 1) + s; return usd(x, 0); };
 const pp = (x, d = 1) => (x == null ? "—" : num(x, d) + "%");                    // a value already in percent points
 const stat = (k, v, sub = "", tip = "") => `<div class="stat"><span class="caps muted"${tip ? ` data-tip="${esc(tip)}" tabindex="0"` : ""}>${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
-const onPage = (items) => `<nav class="onpage" aria-label="On this page">${items.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${esc(t)}</a>`).join("")}</nav>`;
-const anchor = (id) => `<span id="${id}" class="anchor"></span>`;
-function wireJumps(box) {
+export const onPage = (items) => `<nav class="onpage" aria-label="On this page">${items.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${esc(t)}</a>`).join("")}</nav>`;
+export const anchor = (id) => `<span id="${id}" class="anchor"></span>`;
+export function wireJumps(box) {
   for (const a of $$("[data-jump]", box)) a.addEventListener("click", (e) => { e.preventDefault(); $("#" + a.dataset.jump, box)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
 }
 function loadCharts() {
@@ -29,7 +29,7 @@ const chartOpts = (LC) => ({ autoSize: true, layout: { background: { color: "tra
   crosshair: { mode: LC.CrosshairMode.Normal } });
 
 // ------------------------------------------------------------------ small pictures (inline SVG: a caption always carries the numbers)
-function hbars(items, { fmt = (v) => num(v, 2), label = "" } = {}) {
+export function hbars(items, { fmt = (v) => num(v, 2), label = "" } = {}) {
   const vals = items.map((i) => i.value).filter((v) => v != null);
   if (!vals.length) return empty("Not in data.");
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1, x = (v) => ((v - lo) / span) * 100;
@@ -430,7 +430,7 @@ function wirePortfolio(box, rows, flows) {
 function mlShadow(ml) {
   if (!ml) return empty("The ML layer could not be read this time. The rest of this page is current.");
   const l = ml.latest, rec = ml.record || {}, ev = (l || {}).evidence || {};
-  const intro = `<p>A machine-learning model ranks the S&amp;P core names by how likely each is to beat the others over the next month. It runs <b>in shadow</b>: ${pill("research, not a signal")} It never creates, removes or sizes a pitch. We log every forecast and score it against what happened before anyone proposes using it.</p>`;
+  const intro = `<p><a class="link-caps" href="#/ml">Open the ML page: its record, charts and data</a></p><p>A machine-learning model ranks the S&amp;P core names by how likely each is to beat the others over the next month. It runs <b>in shadow</b>: ${pill("research, not a signal")} It never creates, removes or sizes a pitch. We log every forecast and score it against what happened before anyone proposes using it.</p>`;
   if (!l) return intro + empty(ml.empty || "Not in data yet: the shadow model has not run on this server.");
   const why = (t) => (t.reasons || []).map((r) => `${esc(r.label)} (${r.effect > 0 ? "helps" : "hurts"})`).join(", ");
   const evid = ev.ic != null ? `<p class="small"><b>What the history says</b> (${esc(ev.study || "")}): rank correlation ${num(ev.ic, 3)} (t ${num(ev.ic_t, 2)}); the top fifth beat SPY by ${pct(ev.top_quintile_alpha)} a year (t ${num(ev.alpha_t, 2)}, the bar is ${num(ev.bar_t, 2)}); after 2021, t ${num(ev.alpha_t_after_2021, 2)}. Verdict: ${esc(ev.verdict || "")}.</p>` : "";

@@ -15,6 +15,15 @@ What it does, with settings fixed before any shadow result (pre-registered, Dec 
   the forecasts later against what happened. The shadow metric (fixed now): the top quintile's equal-weight
   return over the next 21 sessions against SPY, and the rank correlation (IC), month by month.
 
+Also written each run, so the desk can do more with the same frozen model (no setting above changes):
+- ``model.joblib`` and ``xsec.json``: the fitted model and the scoring day's cross-section of raw inputs, so the
+  desk can score any other name on demand against the same cross-section (abg/stocks/ml_shadow.score_live). Such a
+  name is outside the names the model learned on, so its reading is flagged out of sample.
+- ``history.json`` (refreshed when older than 25 days, or with --history): the same recipe replayed walk-forward,
+  refit on the first session of each year on closed months only, one row per month end with the rank correlation,
+  the top fifth's next-21-session return, SPY's, and the five score groups' returns. Before costs: the after-cost
+  figures in docs/26 stay the headline. It is the same model as the study's, not a new trial.
+
 Survivorship: the panel is today's S&P members, so the history flatters the model. Research, not advice.
 """
 from __future__ import annotations
@@ -34,17 +43,14 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from alpha_study import rebal_days  # noqa: E402
-from ml_study import H, PANEL_START, SEED, make_models, stock_features, xs_rank  # noqa: E402
+from ml_study import H, MIN_TRAIN_YEARS, PANEL_START, SEED, make_models, stock_features, xs_rank  # noqa: E402
+
+from abg.stocks.ml_shadow import LABELS  # noqa: E402  (the read side shows the same names)
 
 MODEL = "gbm_rank_v1"
 TOP = 0.2
 MIN_PRICE, MIN_ADV = 5.0, 20e6
 REASONS = 3
-LABELS = {"r5d": "last week's return", "r1m": "last month's return", "r3m": "3-month return", "r6m": "6-month return",
-          "r12_1": "12-1 momentum", "vol1m": "1-month volatility", "vol12m": "12-month volatility",
-          "hi52": "distance to its 52-week high", "lo52": "distance above its 52-week low",
-          "sma200": "distance from its 200-day average", "rsi14": "14-day RSI", "adv_trend": "trading volume trend",
-          "size_adv": "dollar volume (size)", "beta": "beta to SPY", "maxret1m": "biggest one-day gain this month"}
 
 
 def git_rev() -> str:
@@ -55,21 +61,26 @@ def git_rev() -> str:
         return "unknown"
 
 
-def build(panel, bench: str, non: set) -> tuple[pd.DataFrame, list[str], pd.DataFrame, pd.DatetimeIndex]:
-    """Month-end training rows (purged) and the latest day's cross-section."""
+def build_all(panel, bench: str, non: set) -> dict:
+    """Every month-end row with its ranks, target and forward return; the scoring day's cross-section, ranked and
+    raw; and SPY's forward return on the same timing."""
     stocks = [t for t in panel.close.columns if t not in non]
     C = panel.close[stocks]
     adv = (C * panel.volume[stocks]).rolling(20, min_periods=15).mean()
     elig = panel.eligible.reindex(index=C.index, columns=stocks).fillna(False).astype(bool)
     univ = elig & (C >= MIN_PRICE) & (adv >= MIN_ADV) & (C.rolling(252, min_periods=252).count() >= 252)
-    raw = stock_features(panel, stocks, bench)
-    F = {}
-    for k in list(raw):
-        F[k] = xs_rank(raw.pop(k).where(univ)).astype("float32")
-    fwd = C.shift(-(H + 1)) / C.shift(-1) - 1
-    tgt = xs_rank(fwd.where(univ))
     dates = C.index
     last = dates[-1]
+    raw = stock_features(panel, stocks, bench)
+    F, raw_last = {}, {}
+    for k in list(raw):
+        r = raw.pop(k).where(univ)
+        raw_last[k] = r.loc[last]
+        F[k] = xs_rank(r).astype("float32")
+    fwd = C.shift(-(H + 1)) / C.shift(-1) - 1
+    tgt = xs_rank(fwd.where(univ))
+    S = panel.close[bench]
+    spy_fwd = S.shift(-(H + 1)) / S.shift(-1) - 1
     pos = {d: i for i, d in enumerate(dates)}
     rows = []
     for d in rebal_days(dates[dates >= dates[0] + pd.Timedelta(days=380)], "M"):
@@ -79,14 +90,78 @@ def build(panel, bench: str, non: set) -> tuple[pd.DataFrame, list[str], pd.Data
         if m.sum() < 20:
             continue
         x = pd.DataFrame({k: v.loc[d][m] for k, v in F.items()})
-        x["y"], x["date"] = tgt.loc[d][m], d
+        x["y"], x["date"], x["ticker"], x["fwd"] = tgt.loc[d][m], d, x.index, fwd.loc[d][m]
+        x["end_i"] = pos[d] + H + 1
         rows.append(x)
     D = pd.concat(rows, ignore_index=True)
     fcols = list(F)
     D[fcols] = D[fcols].fillna(0.0)
     m = univ.loc[last]
     now = pd.DataFrame({k: v.loc[last][m] for k, v in F.items()}).fillna(0.0)
-    return D[D["y"].notna()], fcols, now, dates
+    raw_now = pd.DataFrame({k: v[m] for k, v in raw_last.items()})
+    return {"D": D[D["y"].notna()], "fcols": fcols, "now": now, "dates": dates, "raw_now": raw_now, "spy_fwd": spy_fwd,
+            "pos": pos}
+
+
+def build(panel, bench: str, non: set) -> tuple[pd.DataFrame, list[str], pd.DataFrame, pd.DatetimeIndex]:
+    """Month-end training rows (purged) and the latest day's cross-section."""
+    b = build_all(panel, bench, non)
+    return b["D"], b["fcols"], b["now"], b["dates"]
+
+
+def history(b: dict, make) -> dict:
+    """The frozen recipe replayed walk-forward: refit on the first session of each year, on months whose forward
+    window had closed by then; each month end of that year is then scored and compared with what happened."""
+    D, fcols, dates, pos, spy_fwd = b["D"], b["fcols"], b["dates"], b["pos"], b["spy_fwd"]
+    years = sorted({d.year for d in D["date"]})
+    first = years[0] + MIN_TRAIN_YEARS
+    out = []
+    for y in [v for v in years if v >= first]:
+        f = dates[dates.year == y][0]
+        tr = D[D["end_i"] < pos[f]]
+        te = D[D["date"].dt.year == y]
+        if len(tr) < 1000 or te.empty:
+            continue
+        mdl = make().fit(tr[fcols].to_numpy(), tr["y"].to_numpy())
+        te = te.assign(p=mdl.predict(te[fcols].to_numpy()))
+        for d, g in te.groupby("date"):
+            g = g[g["fwd"].notna()]
+            s = spy_fwd.get(d)
+            if len(g) < 20 or s is None or s != s:
+                continue
+            ic = g["p"].rank().corr(g["fwd"].rank())
+            q = pd.qcut(g["p"].rank(method="first"), 5, labels=False)
+            qm = g["fwd"].groupby(q).mean()
+            n_top = max(int(len(g) * TOP), 1)
+            top = g.nlargest(n_top, "p")["fwd"].mean()
+            out.append({"d": str(d.date()), "n": int(len(g)), "ic": round(float(ic), 4), "top": round(float(top), 5),
+                        "univ": round(float(g["fwd"].mean()), 5), "spy": round(float(s), 5),
+                        "q": [round(float(qm.get(i, float("nan"))), 5) for i in range(5)]})
+    return {"made_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "first_test_year": int(first),
+            "horizon_sessions": H, "top_share": TOP, "months": out,
+            "method": "walk-forward: refit on the first session of each year on closed months only; one row per month "
+                      "end; returns from the next close over 21 sessions, equal weight, before costs",
+            "caveat": "survivorship: today's S&P members only, which flatters the history; before costs"}
+
+
+def importance(mdl, now: pd.DataFrame, fcols: list[str]) -> list[dict]:
+    """How much each input moves the scores on the scoring day: the average absolute change in a name's score when
+    that input is set to the middle rank."""
+    base = mdl.predict(now[fcols].to_numpy())
+    out = []
+    for f in fcols:
+        x = now[fcols].copy()
+        x[f] = 0.0
+        out.append({"input": f, "label": LABELS.get(f, f), "effect": round(float(np.abs(base - mdl.predict(x.to_numpy())).mean()), 5)})
+    return sorted(out, key=lambda z: -z["effect"])
+
+
+def xsec(raw_now: pd.DataFrame, score: pd.Series, fcols: list[str], last: str, version_id: str) -> dict:
+    """The scoring day's cross-section, kept so another name can be ranked against it later."""
+    return {"as_of": last, "version": version_id, "features": fcols, "names": int(len(score)),
+            "raw": {f: sorted(float(v) for v in raw_now[f].dropna()) for f in fcols},
+            "scores": sorted(float(v) for v in score), "symbols": sorted(score.index),
+            "floor": {"min_price": MIN_PRICE, "min_adv": MIN_ADV, "min_sessions": 252}}
 
 
 def reasons(mdl, row: pd.Series, fcols: list[str]) -> list[dict]:
@@ -123,7 +198,8 @@ def main() -> None:
         warnings.simplefilter("ignore")
         panel = store.panel(u.core(), benchmark=c["benchmark"], start=PANEL_START,
                             min_bars=int(c.get("min_bars", 250)), warn=False)
-    D, fcols, now, dates = build(panel, c["benchmark"], non)
+    b = build_all(panel, c["benchmark"], non)
+    D, fcols, now, dates = b["D"], b["fcols"], b["now"], b["dates"]
     mdl = models["gbm"]().fit(D[fcols].to_numpy(), D["y"].to_numpy())
     score = pd.Series(mdl.predict(now[fcols].to_numpy()), index=now.index).sort_values(ascending=False)
     pct = score.rank(pct=True)
@@ -141,6 +217,7 @@ def main() -> None:
            "top": [{"symbol": t, "score": round(float(score[t]), 5), "pct": round(float(pct[t]), 4),
                     "reasons": reasons(mdl, now.loc[t], fcols)} for t in top[:25]],
            "scores": {t: [round(float(score[t]), 5), round(float(pct[t]), 4)] for t in score.index},
+           "importance": importance(mdl, now, fcols),
            "evidence": {"study": "docs/26-alpha-study.md (Dec 3 2026)", "ic": 0.0219, "ic_t": 2.81, "ic_after_2021": 0.0096,
                         "top_quintile_alpha": 0.0549, "alpha_t": 2.99, "bar_t": 3.04, "alpha_t_after_2021": 0.75,
                         "verdict": "promising, not proven: under the multiple-testing bar, and weaker after 2021"},
@@ -148,6 +225,18 @@ def main() -> None:
     d = data / "stocks" / "ml_shadow"
     d.mkdir(parents=True, exist_ok=True)
     (d / "latest.json").write_text(json.dumps(out, indent=1))
+    (d / "xsec.json").write_text(json.dumps(xsec(b["raw_now"], score, fcols, last, version["id"])))
+    try:                                                   # the fitted model, for on-demand scoring of other names
+        import joblib
+        joblib.dump(mdl, d / "model.joblib")
+    except Exception as e:
+        print(f"ml_shadow: the model file was not written ({type(e).__name__}); live scoring stays off")
+    hf = d / "history.json"
+    if "--history" in sys.argv or not hf.exists() or time.time() - hf.stat().st_mtime > 25 * 86400:
+        hist = history(b, models["gbm"])
+        hist["version"] = version["id"]
+        hf.write_text(json.dumps(hist))
+        print(f"ml_shadow history: {len(hist['months'])} months from {hist['first_test_year']}, {round(time.time() - t0, 1)}s in all")
     with (d / "log.jsonl").open("a") as f:
         f.write(json.dumps({"as_of": last, "made_at": out["made_at"], "version": version["id"], "top": top,
                             "scores": {t: v[0] for t, v in out["scores"].items()}}) + "\n")

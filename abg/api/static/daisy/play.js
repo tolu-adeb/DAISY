@@ -31,7 +31,7 @@ function result(t) {
   const b = { symbol: t.input.symbol, scenarios: t.scenarios, options_play: t.options_play, play: { options: { text: "" } } };
   const scen = scenSection(b);
   const mlLine = !ml ? "Not in data: the shadow model has not run on this server." : !ml.scored ? esc(ml.why || "Not in data.")
-    : `${pct(ml.pct, 0)} mark of the names it scores, as of ${esc(ml.as_of)}${ml.in_top ? " (in its top group)" : ""}. ${(ml.reasons || []).length ? "Why: " + esc(ml.reasons.join("; ")) + "." : ""}`;
+    : `${pct(ml.pct, 0)} mark of the names it scores, as of ${esc(ml.as_of)}${ml.in_top ? " (in its top group)" : ""}. ${(ml.reasons || []).length ? "What moves its score most: " + esc(ml.reasons.map((x) => (x && x.label ? `${x.label} (${x.effect > 0 ? "helps" : "hurts"})` : String(x))).join("; ")) + "." : ""}${ml.out_of_sample ? ` <span class="warn">Scored live and out of sample: ${esc((ml.flags || []).join("; "))}.</span>` : ""}`;
   const gates = (t.gates || []).map((g) => `<li><b>${esc(g.book.replace(/_/g, " "))}</b>: ${g.passes ? "every check passes" : `${g.checks.filter((c) => c.pass).length} of ${g.checks.length} pass`}
     <span class="muted small">(${esc(g.checks.map((c) => `${c.pass ? "✓" : c.pass === false ? "✗" : "?"} ${c.check}`).join("; "))})</span></li>`).join("");
   const rp = !r.available ? `<p class="muted">${esc(r.why || "Not in data.")}</p>` : `<p>${esc(r.text)}</p>`
@@ -41,7 +41,7 @@ function result(t) {
   return `<div id="tp-out">`
     + section("How it plays out", `<p class="lede">${esc(t.verdict)}</p><p class="small">${pill("test pitch, not filed")} Last close ${usd(t.price)} on ${esc(t.as_of)} (${esc(t.price_source)}). Earnings: ${esc(t.earnings)}.</p>
       ${isAdmin() ? `<p><button class="btn" id="tp-save" type="button">Save draft</button> <button class="btn" id="tp-move" type="button">Move to pitch book</button></p><p class="muted small">${esc(t.promote)}</p>` : `<p class="muted small">An admin can save this as a draft or move it to the pitch book.</p>`}`, { wide: true })
-    + section("ML shadow reading", `<p>${mlLine}</p><p class="muted small">Research, not a signal: the shadow model changes no pitch and no rule.</p>`)
+    + section("ML shadow reading", `<p>${mlLine}</p><p class="muted small">Research, not a signal: the shadow model changes no pitch and no rule. <a href="#/ml">How the model has done</a>.</p>`)
     + section("For and against", `<div class="two"><div><h3>For</h3>${pts(f.for)}</div><div><h3>Against</h3>${pts(f.against)}</div></div>${(f.notes || []).length ? `<p class="muted small">${f.notes.map((x) => esc(x.text)).join(" ")}</p>` : ""}`, { alt: true })
     + section("Why it should (or might not) play out for this stock", pts((t.fit || []).map((x) => ({ text: x }))) + (t.company && t.company.about ? `<p class="small">${esc(t.company.about)}</p>` : ""))
     + section("Would a rule pitch it?", gates ? `<ul class="feed">${gates}</ul>` : `<p class="muted">Not in data: the name is not in the whole-market screen.</p>`, { alt: true })
@@ -101,9 +101,9 @@ export async function signals() {
   const d = await api("/api/stocks/signals");
   const act = (r) => `<span class="${ACT_CLASS[r.action] || "muted"}"><b>${esc(r.action_words)}</b></span>`;
   const log = (d.log || []).map((r) => [esc(r.day), `<a href="#/explore/${enc(r.symbol)}">${esc(r.symbol)}</a>`, act(r), esc(r.source),
-    `${esc(r.text)}${r.data && r.data.options ? `<br><span class="small">Or, as an option: ${esc(r.data.options)} ${pill("untested")}</span>` : ""}${r.data && r.data.ml_pct != null ? `<br><span class="muted small">ML shadow: ${pct(r.data.ml_pct, 0)} mark (research, not a signal)</span>` : ""}`,
+    `${esc(r.text)}${r.data && r.data.options ? `<br><span class="small">Or, as an option: ${esc(r.data.options)} ${pill("untested")}</span>` : ""}${r.data && r.data.ml_pct != null ? `<br><span class="muted small">ML shadow: ${pct(r.data.ml_pct, 0)} mark${r.data.ml_out_of_sample ? ", scored live and out of sample" : ""} (research, not a signal)</span>` : ""}`,
     r.paper_id ? `<a href="${esc(d.paper_link)}">#${r.paper_id}</a>` : "—"]);
-  const tags = (d.tags || []).map((t) => [`<b>${esc(t.symbol)}</b>`, esc(t.list), esc(t.state),
+  const tags = (d.tags || []).map((t) => [`<b>${esc(t.symbol)}</b>`, esc(t.list) + (t.by === d.auto_by ? ` <span class="muted small">(auto)</span>` : ""), esc(t.state),
     t.trigger ? `close ${esc(t.trigger_kind)} ${usd(t.trigger)}` : "watch only", t.stop ? usd(t.stop) : "—", t.target ? usd(t.target) : "—",
     t.horizon_days ? `${t.horizon_days} days` : "—", esc(t.expires || "—"), esc(t.note || ""),
     isAdmin() ? `${["waiting", "entered"].includes(t.state) ? `<button class="btn small" type="button" data-cut="${t.id}">Cut</button> ` : ""}<button class="btn small" type="button" data-deltag="${t.id}">Delete</button>` : ""]);
@@ -113,6 +113,11 @@ export async function signals() {
       e.preventDefault();
       const body = Object.fromEntries([...new FormData(fm).entries()].filter(([, v]) => v !== ""));
       try { await post("/api/stocks/signals/tags", body); toast("Tagged."); location.hash = `#/signals?r=${Date.now()}`; } catch (err) { toast(err.message); }
+    });
+    const sw = $("#sig-auto", box);
+    sw?.addEventListener("click", async () => {
+      const on = sw.getAttribute("aria-checked") !== "true";
+      try { const r = await post("/api/stocks/signals/settings", { auto_portfolio: on }); toast(on ? `Portfolio mode on: ${r.added} holding(s) tagged.` : `Portfolio mode off: ${r.removed} auto tag(s) removed.`); location.hash = `#/signals?r=${Date.now()}`; } catch (err) { toast(err.message); }
     });
     $("#sig-check", box)?.addEventListener("click", async () => {
       try { const r = await post("/api/stocks/signals/check", {}); toast(`${r.new.length} new signal(s) on the ${r.day} close.`); location.hash = `#/signals?r=${Date.now()}`; } catch (err) { toast(err.message); }
@@ -129,7 +134,8 @@ export async function signals() {
     + section("Signals log", (log.length ? table("Newest first", ["Close", "Name", "Action", "From", "Signal", "Paper"], log) : empty("Nothing yet. Tag a name below, or wait for the next daily pass."))
       + (isAdmin() ? `<p><button class="btn" id="sig-check" type="button">Check now</button></p>` : "")
       + `<p class="muted small">${esc(d.label)} Paper tracker: ${esc(d.paper_rules)} <a href="${esc(d.paper_link)}">Open it</a>.</p>`, { wide: true })
-    + section("Tagged names", (tags.length ? table("Names to look out for", ["Name", "List", "State", "Entry trigger", "Stop", "Target", "Horizon", "Ends", "Note", ""], tags) : empty("No tags yet."))
+    + section("Tagged names", `<p>${isAdmin() ? `<button class="switch" id="sig-auto" type="button" role="switch" aria-checked="${d.auto_portfolio ? "true" : "false"}"><span class="switch-track"><span class="switch-dot"></span></span><span class="caps">Portfolio mode ${d.auto_portfolio ? "on" : "off"}</span></button>` : `<span class="caps">Portfolio mode ${d.auto_portfolio ? "on" : "off"}</span>`}
+        <span class="small muted">${esc(d.auto_words || "")} A holding linked to a pitch takes that pitch's stop and first target; one without is watched against its 200-day average.</span></p>` + (tags.length ? table("Names to look out for", ["Name", "List", "State", "Entry trigger", "Stop", "Target", "Horizon", "Ends", "Note", ""], tags) : empty("No tags yet."))
       + (isAdmin() ? `<form id="tag-form" class="bot-form"><h3>Tag a name</h3>
         <label>Ticker <input name="symbol" required maxlength="12"></label>
         <label>Lives on <select name="list"><option value="watchlist">Watchlist</option><option value="plan">Plan</option><option value="portfolio">Portfolio (held)</option></select></label>

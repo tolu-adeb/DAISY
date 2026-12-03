@@ -654,6 +654,14 @@ async def signals_check(request: Request, body: dict = Body(default={})):
     return jsonable(await d.check_signals(post=post))
 
 
+@router.post("/signals/settings")
+async def signals_settings(request: Request, body: dict = Body(...)):
+    """{auto_portfolio: true|false}: portfolio mode, where open holdings tag themselves (admin)."""
+    if "auto_portfolio" not in body:
+        raise HTTPException(400, "nothing to change: send auto_portfolio")
+    return jsonable(await _thread(_desk(request).set_auto_portfolio, bool(body["auto_portfolio"])))
+
+
 @router.post("/signals/tags")
 async def signals_tag_add(request: Request, body: dict = Body(...)):
     try:
@@ -729,7 +737,12 @@ async def ml_shadow(request: Request, symbol: str | None = None):
         import re
         if not re.fullmatch(r"[A-Za-z0-9.^-]{1,12}", symbol):
             raise HTTPException(400, "bad symbol")
-        return jsonable({"name": MS.for_symbol(lat, symbol)})
+        try:                               # a name the shadow run does not cover is scored live, out of sample
+            name = await _thread(MS.for_any, d.dir, d.store.frame, symbol, d.cfg.get("benchmark", "SPY"))
+        except Exception as e:
+            log.info("stocks: live shadow score for %s failed (%s)", symbol, type(e).__name__)
+            name = MS.for_symbol(lat, symbol)
+        return jsonable({"name": name})
     try:
         rec = await _thread(MS.record, d.dir, d.store.frame, d.cfg.get("benchmark", "SPY"))
     except Exception as e:
@@ -741,9 +754,29 @@ async def ml_shadow(request: Request, symbol: str | None = None):
                                                "(scripts/ml_shadow.py, test site only)"})
 
 
+@router.get("/ml")
+async def ml_page(request: Request):
+    """The ML page: the model, its walk-forward history, the live shadow record, the latest scores and the names
+    scored live. Research, not a signal."""
+    from . import ml_shadow as MS
+    d = _desk(request)
+    pg = await _cached(d, "ml_page", lambda: _thread(lambda: jsonable(MS.page(d.dir, d.store.frame, d.cfg.get("benchmark", "SPY")))))
+    if (pg.get("live") or {}).get("ready"):               # names scored since the page was cached still show
+        pg = {**pg, "live": {**pg["live"], "names": jsonable(await _thread(MS.live_names, d.dir, d.store.frame))}}
+    return pg
+
+
 @router.get("/strategy")
 async def strategy(request: Request):
     return jsonable(await _thread(_desk(request).strategy))
+
+
+def _sync_tags(d) -> dict | None:
+    try:
+        return d.sync_portfolio_tags()
+    except Exception as e:
+        log.info("stocks: portfolio tags not synced (%s)", type(e).__name__)
+        return None
 
 
 @router.post("/portfolio")
@@ -752,7 +785,8 @@ async def portfolio_add(request: Request, body: dict = Body(...)):
     try:
         if "cash" in body and "symbol" not in body:
             return {"cash": d.portfolio.set_cash(body.get("cash"))}
-        return jsonable({"row": d.portfolio.add(body)})
+        row = d.portfolio.add(body)
+        return jsonable({"row": row, "signals": _sync_tags(d)})   # added key: portfolio mode tags the new holding
     except ValueError as e:
         raise HTTPException(400, str(e))
 
@@ -764,14 +798,17 @@ async def portfolio_change(request: Request, hid: int, body: dict = Body(...)):
     act = str(body.get("action") or "update")
     try:
         if act == "close":
-            return jsonable({"row": d.portfolio.close(hid, body.get("exit_price"), body.get("closed"))})
-        if act == "reopen":
-            return jsonable({"row": d.portfolio.reopen(hid)})
-        if act == "delete":
-            return {"deleted": d.portfolio.delete(hid)}
-        if act == "update":
+            out = {"row": d.portfolio.close(hid, body.get("exit_price"), body.get("closed"))}
+        elif act == "reopen":
+            out = {"row": d.portfolio.reopen(hid)}
+        elif act == "delete":
+            out = {"deleted": d.portfolio.delete(hid)}
+        elif act == "update":
             return jsonable({"row": d.portfolio.update(hid, {k: v for k, v in body.items() if k != "action"})})
-        raise HTTPException(400, "action must be update, close, reopen or delete")
+        else:
+            raise HTTPException(400, "action must be update, close, reopen or delete")
+        _sync_tags(d)
+        return jsonable(out)
     except KeyError:
         raise HTTPException(404, "no such position")
     except ValueError as e:
