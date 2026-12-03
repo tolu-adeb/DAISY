@@ -34,6 +34,8 @@ class Signal:
     reason: str = ""
     adv_usd: float | None = None
     meta: dict = field(default_factory=dict)
+    limit: float | None = None       # a limit entry: buy only if the price trades through this level
+    limit_bars: int = 6              # how many bars the limit order lives before it is cancelled
 
     def as_row(self) -> dict:
         d = asdict(self)
@@ -76,8 +78,11 @@ def fill(sig: Signal, bars: pd.DataFrame, cost: CostModel | None = None) -> dict
     ie = i0 + max(int(cost.latency_bars), 1)                 # realistic entry bar
     if ie > last:
         return {**out, "status": "missed", "why": "no bar to enter on before the session or data ended"}
-    risk = abs(sig.price - sig.stop) if sig.stop is not None else None
+    lim = sig.limit
+    risk = abs((lim if lim is not None else sig.price) - sig.stop) if sig.stop is not None else None
     bps = cost.side_bps(sig.adv_usd) / 1e4
+    # a resting limit order pays no spread and no impact on the way in, only the fee allowance
+    in_bps = cost.commission_bps / 1e4 if lim is not None else bps
 
     def leg(start, entry, gap_aware, charge):
         limit_end = None if sig.max_bars is None else start + int(sig.max_bars) - 1
@@ -88,7 +93,7 @@ def fill(sig: Signal, bars: pd.DataFrame, cost: CostModel | None = None) -> dict
             closed = True                                  # the time limit was reached
         if not closed and sig.session_exit and (last < n - 1 or idx[last].time() >= SESSION_LAST):
             why, closed = "session end", True
-        e_px = entry * (1 + sgn * bps) if charge else entry
+        e_px = entry * (1 + sgn * in_bps) if charge else entry
         x_px = px * (1 - sgn * bps) if charge else px
         ret = sgn * (x_px / e_px - 1)
         r = sgn * (x_px - e_px) / risk if risk else None
@@ -96,6 +101,26 @@ def fill(sig: Signal, bars: pd.DataFrame, cost: CostModel | None = None) -> dict
                 "exit": round(x_px, 4), "exit_reason": why if closed else "open", "ret": round(ret, 6),
                 "r": None if r is None else round(r, 4), "bars": j - start + 1, "closed": bool(closed)}
 
+    if lim is not None:
+        # ideal: filled at the limit when a bar touches it; realistic: only when a bar trades through it (strictly),
+        # at the better of the open and the limit. Unfilled orders are missed trades, never assumed.
+        def first(start, strict):
+            for j in range(start, min(last, start + int(sig.limit_bars) - 1) + 1):
+                through = (lo[j] < lim if strict else lo[j] <= lim) if sgn > 0 else (h[j] > lim if strict else h[j] >= lim)
+                if through:
+                    return j
+            return None
+        ji, jr = (first(i0 + 1, False) if i0 + 1 <= last else None), first(ie, True)
+        ideal = leg(ji, lim, False, False) if ji is not None else None
+        if jr is None:                 # the ideal record keeps its touch fill; the realistic record has no trade
+            return {**out, "status": "closed" if ideal and ideal["closed"] else "no fill", "ideal": ideal, "realistic": None,
+                    "risk": risk, "entry": "limit", "why": "the limit was not traded through before the order expired"}
+        rpx = min(o[jr], lim) if sgn > 0 else max(o[jr], lim)
+        real = leg(jr, rpx, True, True)
+        status = "closed" if real["closed"] and (ideal is None or ideal["closed"]) else "open"
+        return {**out, "status": status, "ideal": ideal, "realistic": real, "risk": risk, "entry": "limit",
+                "cost_bps_per_side": round(bps * 1e4, 2), "entry_cost_bps": round(in_bps * 1e4, 2),
+                "latency_bars": cost.latency_bars}
     ideal = leg(i0 + 1, sig.price, False, False) if i0 + 1 <= last else None
     if ideal:
         ideal["entry_ts"] = idx[i0].isoformat()

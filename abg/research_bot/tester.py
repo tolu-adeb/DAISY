@@ -231,9 +231,10 @@ def random_entries(signals: list[Signal], bars: dict, draws: int, seed: int = 1)
                 px = float(b["close"].iloc[i])
                 f_stop = None if s.stop is None else s.stop / s.price
                 f_tgt = None if s.target is None else s.target / s.price
+                f_lim = None if s.limit is None else s.limit / s.price
                 batch.append(Signal(b.index[i], sym, s.side, px, None if f_stop is None else px * f_stop,
                                     None if f_tgt is None else px * f_tgt, s.max_bars, s.session_exit, "random",
-                                    s.adv_usd))
+                                    s.adv_usd, limit=None if f_lim is None else px * f_lim, limit_bars=s.limit_bars))
         out.append(batch)
     return out
 
@@ -294,7 +295,10 @@ def walk_forward(fam: Family, bars: dict, cost: CostModel, folds: int = 4) -> di
 
 # ----------------------------------------------------------------------------------------- the whole test
 def test(fam: Family, bars: dict, cost: CostModel | None = None, folds: int = 4, draws: int = 100,
-         shuffles: int = 20, regime: pd.Series | None = None, others: dict | None = None, seed: int = 0) -> dict:
+         shuffles: int = 20, regime: pd.Series | None = None, others: dict | None = None, seed: int = 0,
+         prior_trials: list | None = None) -> dict:
+    """``prior_trials``: the Sharpes of every variant already tried in the same search (search.py), so the
+    deflated Sharpe corrects for all of them, not only this family's own grid."""
     cost = cost or CostModel()
     wf = walk_forward(fam, bars, cost, folds)
     sigs = wf["signals"]
@@ -319,7 +323,8 @@ def test(fam: Family, bars: dict, cost: CostModel | None = None, folds: int = 4,
     m = st_real["mean_r"]
     beat_rand = float(np.mean([m > x for x in rand_means])) if m is not None and rand_means else None
     beat_shuf = float(np.mean([m > x for x in shuf_means])) if m is not None and shuf_means else None
-    dsr = deflated_sharpe(real["r"], wf["trial_sharpes"]) if len(real) else None
+    all_trials = list(prior_trials or []) + list(wf["trial_sharpes"])
+    dsr = deflated_sharpe(real["r"], all_trials) if len(real) else None
     sp = splits(real, fam.style, regime)
     months = sp.get("by_month") or {}
     pos_months = (sum(1 for v in months.values() if v["sum_r"] > 0) / len(months)) if months else None
@@ -355,7 +360,8 @@ def test(fam: Family, bars: dict, cost: CostModel | None = None, folds: int = 4,
     passed = sum(1 for x in rail if x["pass"])
     exits = real["exit_reason"].value_counts().to_dict() if len(real) else {}
     return {
-        "family": fam.name, "style": fam.style, "trials": wf["trials"], "walk_forward": wf["chosen"],
+        "family": fam.name, "style": fam.style, "trials": wf["trials"] + len(prior_trials or []),
+        "trial_sharpes": wf["trial_sharpes"], "walk_forward": wf["chosen"],
         "oos_from": wf["oos_from"], "realistic": st_real, "ideal": st_ideal,
         "random_baseline": {"draws": len(rand_means), "mean_r_p50": _q(rand_means, 50), "mean_r_p95": _q(rand_means, 95),
                             "beaten_share": None if beat_rand is None else round(beat_rand, 3)},
@@ -365,7 +371,7 @@ def test(fam: Family, bars: dict, cost: CostModel | None = None, folds: int = 4,
         "monte_carlo": monte_carlo(real) if len(real) else {"available": False, "why": "no closed trades"},
         "splits": sp, "gaps": gap_through_stops(fills), "exits": exits,
         "capacity_usd": round(cap), "overlap": overlap or "no other strategies given",
-        "funnel": {"signals": len(sigs), "filled": sum(1 for f in fills if f["status"] in ("closed", "open")),
+        "funnel": {"signals": len(sigs), "filled": sum(1 for f in fills if f["status"] in ("closed", "open") and f.get("realistic")),
                    "closed": int(len(real))},
         "costs": cost.describe(), "gate_rail": rail, "passed": passed, "of": len(rail),
         "verdict": "worth paper trading" if passed == len(rail) else f"not good enough yet: passed {passed} of {len(rail)} bars",
