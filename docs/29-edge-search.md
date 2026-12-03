@@ -117,3 +117,20 @@ Both the overlay and SPY are scored from 1994-03-02 to 2026-12-03, with T-bill f
 | Constant 2x (reference, no rule) | 13.76% | 37.6% | 0.466 | -88.4% | | |
 
 The overlay cut the drawdown by about a third but added no Sharpe. It averaged only 0.90x to 0.93x exposure. It was levered 35% of the time, but every cut lasted until the next month end, so it lagged SPY by 3.6% a year after 2009. Constant 2x shows the cost of leverage without a rule: 14% a year with an 88% drawdown. Per the rules this is one family and two counted trials. A changed rule would be a new registration, not a retune of this one.
+
+## Overlay v2: registered Dec 3 2026, after v1 failed
+
+Overlay v1 sat under 1x most of the time and re-levered only at month ends. Toluwani asked to keep pushing for an edge against the market, and said the caps are soft. v2 changes the design on purpose. Because it was designed after seeing v1's results, its 2 trials are new and counted on top of v1's 2.
+
+**The rule:**
+- **Normal state:** 1.0x SPY.
+- **When it de-levers:** when 21-day volatility is at or above the 75th percentile of all past 21-day volatility, exposure drops to median ÷ current volatility, never above 1x.
+- **When it levers:** only when volatility is at or below the 25th percentile and SPY is above its 200-day average. Exposure then rises to median ÷ current volatility, up to the cap.
+- **Trend gate:** under the 200-day average, exposure is never above 1.0x.
+- **Timing:** cuts apply the next session. Increases happen only on the week's last session.
+- **Caps:** 2x and 3x. These are soft: the rule decides how much leverage, and the cap only bounds it.
+- **Unchanged from v1:** timing lag, 12 bps switching cost, T-bill financing plus 1.5% (stress line plus 3%), start in Feb 1993, and the same four pass checks.
+
+The 3x arm must also keep its worst drawdown at 60% or less.
+
+Overlay v2 fingerprint: `2baef5c4bf29d6d9`

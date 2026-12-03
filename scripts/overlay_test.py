@@ -43,18 +43,26 @@ OUT = Path.home() / "overlay_test.json"
 SPEC = {"vol_window": 21, "trend_days": 200, "caps": [1.5, 2.0], "lag": 2, "switch_bps": 12.0,
         "spread_pa": 0.015, "spread_stress_pa": 0.03, "start": "1993-02-01",
         "pass": {"sharpe_gain": 0.05, "max_dd": 0.60, "cagr_gap_2009": 0.02}}
+# v2 (registered after v1 failed, informed by it, counted as new trials; docs/29 "Overlay v2"): conditional, so
+# exposure sits at 1.0x in normal markets instead of under it; it de-levers only when volatility is high, levers
+# only when volatility is low AND the trend is up, and re-levers weekly instead of monthly. Soft caps 2x and 3x.
+SPEC_V2 = {"version": 2, "vol_window": 21, "trend_days": 200, "caps": [2.0, 3.0], "lag": 2, "switch_bps": 12.0,
+           "spread_pa": 0.015, "spread_stress_pa": 0.03, "start": "1993-02-01", "hi_pct": 0.75, "lo_pct": 0.25,
+           "relever": "weekly", "pass": {"sharpe_gain": 0.05, "max_dd": 0.60, "cagr_gap_2009": 0.02}}
+SPECS = {"v1": SPEC, "v2": SPEC_V2}
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3"
 
 
-def fingerprint() -> str:
-    return hashlib.sha256(json.dumps(SPEC, sort_keys=True).encode()).hexdigest()[:16]
+def fingerprint(version: str = "v1") -> str:
+    return hashlib.sha256(json.dumps(SPECS[version], sort_keys=True).encode()).hexdigest()[:16]
 
 
-def registered(doc: Path | None = None) -> str | None:
+def registered(doc: Path | None = None, version: str = "v1") -> str | None:
     doc = doc or DOC
     if not doc.exists():
         return None
-    m = re.search(r"Overlay fingerprint: `([0-9a-f]{16})`", doc.read_text(encoding="utf-8"))
+    label = "Overlay fingerprint" if version == "v1" else f"Overlay {version} fingerprint"
+    m = re.search(label + r": `([0-9a-f]{16})`", doc.read_text(encoding="utf-8"))
     return m.group(1) if m else None
 
 
@@ -83,6 +91,38 @@ def weights(close: pd.Series, cap: float, vol_window: int = 21, trend_days: int 
     return pd.Series(out, index=close.index).fillna(0.0)
 
 
+def weights_v2(close: pd.Series, cap: float, vol_window: int = 21, trend_days: int = 200, hi_pct: float = 0.75,
+               lo_pct: float = 0.25) -> pd.Series:
+    """Conditional volatility targeting. All thresholds are expanding percentiles of past 21-day volatility (to t-1).
+    High volatility: down to median/sigma (never above 1x). Low volatility and an uptrend: up to median/sigma (at most
+    `cap`). Otherwise 1.0x. Under the 200-day average never above 1.0x. Cuts apply the next session; increases only
+    on the week's last session."""
+    r = close.pct_change()
+    sigma = r.rolling(vol_window).std() * math.sqrt(252)
+    past = sigma.shift(1).expanding(min_periods=252)
+    med, hi, lo = past.median(), past.quantile(hi_pct), past.quantile(lo_pct)
+    up = close > close.rolling(trend_days).mean()
+    ratio = med / sigma
+    raw = pd.Series(1.0, index=close.index)
+    raw = raw.where(~(sigma >= hi), ratio.clip(upper=1.0))
+    raw = raw.where(~((sigma <= lo) & up), ratio.clip(lower=1.0, upper=cap))
+    raw = raw.where(up, raw.clip(upper=1.0))
+    raw[med.isna() | sigma.isna()] = np.nan
+    wk = pd.Series(close.index.to_period("W-FRI"), index=close.index)
+    week_end = (wk != wk.shift(-1)).to_numpy()
+    out, held = np.full(len(close), np.nan), np.nan
+    for i, v in enumerate(raw.to_numpy()):
+        if v != v:
+            out[i] = held
+            continue
+        if held != held:
+            held = v if week_end[i] else held
+        elif v < held or week_end[i]:
+            held = v
+        out[i] = held
+    return pd.Series(out, index=close.index).fillna(0.0)
+
+
 def sleeve_returns(close: pd.Series, w_decided: pd.Series, tbill_pa: pd.Series, lag: int, switch_bps: float,
                    spread_pa: float) -> pd.Series:
     r = close.pct_change().fillna(0.0)
@@ -106,8 +146,8 @@ def stats(ret: pd.Series, rf_daily: pd.Series) -> dict:
             "max_dd": round(dd, 4), "growth_of_1": round(float(eq.iloc[-1]), 2)}
 
 
-def judge(spy: pd.Series, sleeve: pd.Series, rf_daily: pd.Series) -> dict:
-    p = SPEC["pass"]
+def judge(spy: pd.Series, sleeve: pd.Series, rf_daily: pd.Series, spec: dict | None = None) -> dict:
+    p = (spec or SPEC)["pass"]
     idx = sleeve.dropna().index
     mid = idx[len(idx) // 2]
     halves = [(idx[0], mid), (mid, idx[-1] + pd.Timedelta(days=1))]
@@ -128,29 +168,34 @@ def judge(spy: pd.Series, sleeve: pd.Series, rf_daily: pd.Series) -> dict:
     return out
 
 
-def study(close: pd.Series, tbill_pa: pd.Series) -> dict:
-    close = close[close.index >= pd.Timestamp(SPEC["start"]) - pd.DateOffset(years=2)].dropna()
+def study(close: pd.Series, tbill_pa: pd.Series, version: str = "v1") -> dict:
+    sp = SPECS[version]
+    wf = (lambda c, cap: weights(c, cap, sp["vol_window"], sp["trend_days"])) if version == "v1" else \
+        (lambda c, cap: weights_v2(c, cap, sp["vol_window"], sp["trend_days"], sp["hi_pct"], sp["lo_pct"]))
+    close = close[close.index >= pd.Timestamp(sp["start"]) - pd.DateOffset(years=2)].dropna()
     # both are scored from the first day the sleeve can hold anything (its volatility median needs a year of data)
-    w0 = weights(close, SPEC["caps"][0], SPEC["vol_window"], SPEC["trend_days"]).shift(SPEC["lag"])
+    w0 = wf(close, sp["caps"][0]).shift(sp["lag"])
     live = w0[w0 > 0].index
-    start = max(pd.Timestamp(SPEC["start"]), live[0] if len(live) else close.index[-1])
+    start = max(pd.Timestamp(sp["start"]), live[0] if len(live) else close.index[-1])
     rf_daily = tbill_pa.reindex(close.index).ffill().fillna(0.0) / 252
     spy = close.pct_change()
     spy = spy[spy.index >= start]
-    out = {"spec": SPEC, "fingerprint": fingerprint(), "scored_from": str(start.date()), "spy": stats(spy, rf_daily), "trials": len(SPEC["caps"]), "arms": {}}
-    for cap in SPEC["caps"]:
-        w = weights(close, cap, SPEC["vol_window"], SPEC["trend_days"])
-        r = sleeve_returns(close, w, tbill_pa, SPEC["lag"], SPEC["switch_bps"], SPEC["spread_pa"])
+    out = {"version": version, "spec": sp, "fingerprint": fingerprint(version), "scored_from": str(start.date()),
+           "spy": stats(spy, rf_daily), "trials": len(sp["caps"]), "arms": {}}
+    for cap in sp["caps"]:
+        w = wf(close, cap)
+        r = sleeve_returns(close, w, tbill_pa, sp["lag"], sp["switch_bps"], sp["spread_pa"])
         r = r[r.index >= start]
-        stress = sleeve_returns(close, w, tbill_pa, SPEC["lag"], SPEC["switch_bps"], SPEC["spread_stress_pa"])
-        held = w.shift(SPEC["lag"])[w.index >= start]
-        out["arms"][f"cap_{cap:g}x"] = {**judge(spy, r, rf_daily), "stress_financing": stats(stress[stress.index >= start], rf_daily),
+        stress = sleeve_returns(close, w, tbill_pa, sp["lag"], sp["switch_bps"], sp["spread_stress_pa"])
+        held = w.shift(sp["lag"])[w.index >= start]
+        out["arms"][f"cap_{cap:g}x"] = {**judge(spy, r, rf_daily, sp), "stress_financing": stats(stress[stress.index >= start], rf_daily),
                                         "avg_exposure": round(float(held.mean()), 3),
                                         "time_levered": round(float((held > 1.0).mean()), 3),
+                                        "max_exposure": round(float(held.max()), 2),
                                         "turnover_per_year": round(float(held.diff().abs().sum() / (len(held) / 252)), 2)}
     for lev in (1.5, 2.0):                                 # references, not trials: constant leverage, no gate
         w = pd.Series(lev, index=close.index)
-        r = sleeve_returns(close, w, tbill_pa, SPEC["lag"], SPEC["switch_bps"], SPEC["spread_pa"])
+        r = sleeve_returns(close, w, tbill_pa, sp["lag"], sp["switch_bps"], sp["spread_pa"])
         out[f"reference_constant_{lev:g}x"] = stats(r[r.index >= start], rf_daily)
     out["found"] = [k for k, v in out["arms"].items() if v["verdict"] == "passes"]
     return out
@@ -173,12 +218,16 @@ def tbill(cache: Path) -> pd.Series:
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] not in ("fingerprint", "run"):
-        sys.exit("usage: python scripts/overlay_test.py fingerprint | run")
+        sys.exit("usage: python scripts/overlay_test.py fingerprint [v2] | run [v2]")
+    ver = argv[1] if len(argv) > 1 else "v1"
+    if ver not in SPECS:
+        sys.exit("version must be v1 or v2")
     if argv[0] == "fingerprint":
-        print(json.dumps({"fingerprint": fingerprint(), "registered": registered()}))
+        print(json.dumps({"version": ver, "fingerprint": fingerprint(ver), "registered": registered(version=ver)}))
         return
-    if registered() != fingerprint():
-        sys.exit(f"not registered: write 'Overlay fingerprint: `{fingerprint()}`' in docs/29 and commit it first")
+    if registered(version=ver) != fingerprint(ver):
+        label = "Overlay fingerprint" if ver == "v1" else f"Overlay {ver} fingerprint"
+        sys.exit(f"not registered: write '{label}: `{fingerprint(ver)}`' in docs/29 and commit it first")
     sys.path.insert(0, str(ROOT))
     from abg.config import Settings
     from abg.stocks.store import BarStore
@@ -193,12 +242,13 @@ def main(argv=None) -> None:
         print(json.dumps({"note": f"SPY history starts {close.index[0].date() if len(close) else 'not in data'}; "
                                   f"the test window starts there instead of {SPEC['start']}"}))
     rf = tbill(data / "research" / "dtb3.csv")
-    res = study(close, rf)
-    OUT.write_text(json.dumps(res, default=str, indent=1))
+    res = study(close, rf, ver)
+    out_path = OUT if ver == "v1" else OUT.with_name(f"overlay_test_{ver}.json")
+    out_path.write_text(json.dumps(res, default=str, indent=1))
     slim = {"spy": res["spy"], "found": res["found"],
             **{k: {"verdict": v["verdict"], "passed": v["passed"], "checks": v["checks"], "full": v["full"],
                    "since_2009": v["since_2009"], "halves_sharpe_gain": [h["sharpe_gain"] for h in v["halves"]],
-                   "avg_exposure": v["avg_exposure"], "time_levered": v["time_levered"],
+                   "avg_exposure": v["avg_exposure"], "time_levered": v["time_levered"], "max_exposure": v.get("max_exposure"),
                    "stress_financing_cagr": v["stress_financing"].get("cagr")} for k, v in res["arms"].items()},
             "reference_constant_2x": res["reference_constant_2x"]}
     print(json.dumps(slim, default=str))
