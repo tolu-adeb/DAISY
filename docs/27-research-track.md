@@ -107,6 +107,10 @@ then live after Toluwani's yes (Phase 7 or later).
   bear distances from the median are scaled by clip(stock 21-day vol / 504-day vol, 1, 3). Bars: stressed inside
   +5 points or more with below-bear 25% or less; stressed inside 70% or less; all dates still pass R8's four bars;
   stressed 2021-on inside +3 points or more. Script `scripts/range_widen_test.py`. Adopted only on 4 of 4 and a yes.
+  **Result: passed 4 of 4** (stressed ~17% of days): stressed inside 51.5% -> 61.1% (2021-on 53.4% -> 60.2%); 2008
+  39.8% -> 49.6%, 2020 49.2% -> 54.8%, 2022 49.1% -> 52.4%; calm days unchanged; all dates 60.4% inside, 19.5% above,
+  20.2% below. Crisis years still not fully fixed (2008 below bear 37.8% -> 32.3%). **Approved by Toluwani Dec 3**;
+  live in the station on the test site (`station.spy_stressed`, `scenarios(stressed=...)`).
 
 ## How each round runs
 1. Write the hypothesis and its fixed settings here, with the trial count.

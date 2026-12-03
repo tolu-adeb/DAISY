@@ -829,8 +829,38 @@ SCEN_LABEL = ("tested: across 503 stocks and 184,536 separate 21-session tests (
               "below the bear case; in 2020 and 2022 about 49%.")
 
 
+STRESS_RULE = ("when SPY's 21-day volatility is above the 80th percentile of its prior 252 days, the bull and bear "
+               "distances from the median are stretched by the stock's 21-day volatility over its 504-day volatility "
+               "(1x to 3x); tested in docs/27 R8b (passed 4 of 4) and approved by Toluwani on Dec 3 2026")
+
+
+def spy_stressed(spy_closes: list) -> bool | None:
+    """DAISY's own volatility flag on SPY, as tested in R8b. None when SPY history is not in data."""
+    import numpy as np
+    import pandas as pd
+    c = pd.Series([float(x) for x in spy_closes if x is not None and x == x and x > 0])
+    if len(c) < 21 + 252 + 2:
+        return None
+    vol = np.log(c).diff().rolling(21).std()
+    thr = vol.shift(1).rolling(252, min_periods=252).quantile(0.80)
+    if thr.isna().iloc[-1]:
+        return None
+    return bool(vol.iloc[-1] > thr.iloc[-1])
+
+
+def _stretch(px: list, lookback: int = 504) -> float:
+    """clip(21-day vol / lookback-day vol, 1, 3) from the stock's own daily closes."""
+    import math
+    import statistics as st
+    lr = [math.log(px[i] / px[i - 1]) for i in range(max(1, len(px) - lookback), len(px))]
+    if len(lr) < 60:
+        return 1.0
+    s_long, s_short = st.stdev(lr), st.stdev(lr[-21:])
+    return 1.0 if not s_long else max(1.0, min(3.0, s_short / s_long))
+
+
 def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict | None = None,
-              lookback: int = 504, history: int = 60) -> dict:
+              lookback: int = 504, history: int = 60, stressed: bool | None = None) -> dict:
     """Bull, base and bear paths over the thesis's horizon: the 80th, 50th and 20th percentile of the stock's own
     overlapping H-session returns over the last two years, applied to the last close. The rule's own stop and targets
     are listed beside them when the plan has them."""
@@ -851,6 +881,11 @@ def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict 
         lo, hi = int(math.floor(k)), int(math.ceil(k))
         return rets[lo] + (rets[hi] - rets[lo]) * (k - lo)
     last, base_q = px[-1], q(0.5)
+    k = _stretch(px, lookback) if stressed else 1.0
+    q_raw = q
+
+    def q(p):                        # noqa: F811 - the stressed range stretches both tails around the median
+        return base_q + (q_raw(p) - base_q) * k
 
     def path(qq):                    # the median drifts in a straight line; the spread opens with the square root of time
         return [round(last * math.exp(base_q * t / h + (qq - base_q) * math.sqrt(t / h)), 2) for t in range(h + 1)]
@@ -868,7 +903,14 @@ def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict 
     lv = levels or {}
     rule = [{"what": w, "price": _f(lv.get(k))} for k, w in (("t2", "T2"), ("t1", "T1"), ("trigger_level", "Trigger"),
                                                              ("stop", "Stop")) if _f(lv.get(k))]
-    return {"available": True, "label": SCEN_LABEL, "tested": True, "calibration": CALIBRATION, "horizon": h, "windows": n, "span": span, "start": round(last, 2),
+    stress = {"on": bool(stressed), "known": stressed is not None, "k": round(k, 3), "rule": STRESS_RULE,
+              "note": (f"The market is stressed (SPY's volatility flag is on), so this range is {k:.2f} times as wide as "
+                       "the calm-market range." if stressed and k > 1 else
+                       "The market is stressed, but this stock is no more volatile than usual, so the range is unchanged."
+                       if stressed else "SPY's volatility flag is off, so this is the calm-market range." if stressed
+                       is not None else f"{NA}: SPY history, so the stress widening could not be checked.")}
+    return {"available": True, "label": SCEN_LABEL, "tested": True, "calibration": CALIBRATION, "stress": stress,
+            "horizon": h, "windows": n, "span": span, "start": round(last, 2),
             "start_day": dd[-1], "up_share": round(up, 3), **cases, "lines": lines, "rule_levels": rule,
             "history": [{"t": d, "c": round(c, 2)} for d, c in zip(dd[-history:], px[-history:])],
             "plain": (f"Over {span}, {symbol} rose over {h} sessions {up:.0%} of the time. In plain words: if the next "

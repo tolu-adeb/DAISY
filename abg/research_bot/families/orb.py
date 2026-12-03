@@ -12,6 +12,7 @@ Data: intraday bars (Polygon minute history for the back-test; real-time only on
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from ..paper import Signal
@@ -27,29 +28,35 @@ def run(bars: dict, p: dict) -> list[Signal]:
     for sym, b in bars.items():
         if b is None or len(b) < or_bars + 2:
             continue
-        adv = None
+        day = b.index.normalize()
+        g = b.groupby(day, sort=False)
+        k = g.cumcount().to_numpy()                                   # bar number inside its session
+        in_or = k < or_bars
+        hi = b["high"].where(in_or).groupby(day).transform("max").to_numpy()
+        lo = b["low"].where(in_or).groupby(day).transform("min").to_numpy()
+        close = b["close"].to_numpy()
+        ok = (~in_or) & (close > hi) & (b.index.time <= cutoff)
+        if not ok.any():
+            continue
+        adv_by_day = None
         if "volume" in b:
-            dv = (b["close"] * b["volume"]).groupby(b.index.normalize()).sum()
-            adv_s = dv.rolling(20, min_periods=5).mean().shift(1)      # ADV known before the day starts
-        for day, g in b.groupby(b.index.normalize()):
-            if len(g) <= or_bars:
-                continue
-            hi, lo = float(g["high"].iloc[:or_bars].max()), float(g["low"].iloc[:or_bars].min())
-            rest = g.iloc[or_bars:]
-            hit = rest[(rest["close"] > hi) & (rest.index.time <= cutoff)]
-            if hit.empty:
-                continue
-            ts, px = hit.index[0], float(hit["close"].iloc[0])
-            stop = lo if stop_at == "low" else (hi + lo) / 2
+            dv = (b["close"] * b["volume"]).groupby(day).sum()
+            adv_by_day = dv.rolling(20, min_periods=5).mean().shift(1)    # ADV known before the day starts
+        first = pd.Series(np.flatnonzero(ok), index=day[ok]).groupby(level=0).first()
+        for d, i in first.items():
+            px, h_, l_ = float(close[i]), float(hi[i]), float(lo[i])
+            stop = l_ if stop_at == "low" else (h_ + l_) / 2
             if px <= stop:
                 continue
             tgt = None if target_r in (None, 0) else px + float(target_r) * (px - stop)
-            if "volume" in b:
-                a = adv_s.get(day)
+            adv = None
+            if adv_by_day is not None:
+                a = adv_by_day.get(d)
                 adv = None if a is None or a != a else float(a)
-            out.append(Signal(ts, sym, "long", px, stop, tgt, None, True,
-                              f"closed above the {or_bars}-bar opening range high {hi:.2f}", adv,
-                              {"or_high": hi, "or_low": lo}))
+            out.append(Signal(b.index[i], sym, "long", px, stop, tgt, None, True,
+                              f"closed above the {or_bars}-bar opening range high {h_:.2f}", adv,
+                              {"or_high": h_, "or_low": l_}))
+    out.sort(key=lambda s: s.ts)
     return out
 
 

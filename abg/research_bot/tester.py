@@ -194,8 +194,8 @@ def shuffle_bars(b: pd.DataFrame, style: str, rng) -> pd.DataFrame:
     shape = pd.DataFrame({"g": b["open"] / prev, "h": b["high"] / b["open"], "l": b["low"] / b["open"],
                           "c": b["close"] / b["open"]}, index=b.index)
     if style == "day":
-        days = b.index.normalize()
-        order = np.concatenate([rng.permutation(np.flatnonzero(days == d)) for d in pd.unique(days)])
+        codes = pd.factorize(b.index.normalize())[0]
+        order = np.lexsort((rng.random(len(b)), codes))            # shuffle inside each session, sessions kept in order
     else:
         order = rng.permutation(len(b))
     sh = shape.iloc[order].to_numpy()
@@ -217,8 +217,8 @@ def _cut(bars: dict, a, z) -> dict:
 def walk_forward(fam: Family, bars: dict, cost: CostModel, folds: int = 4) -> dict:
     """Expanding walk-forward. Fold 0 is training only; each later fold uses the parameters with the best
     realistic mean R on everything before it, chosen without looking at the fold."""
-    idx = pd.DatetimeIndex(sorted(set().union(*[set(b.index) for b in bars.values() if b is not None])))
-    days = pd.DatetimeIndex(pd.unique(idx.normalize()))
+    days = pd.DatetimeIndex(np.unique(np.concatenate([b.index.normalize().unique().to_numpy()
+                                                      for b in bars.values() if b is not None and len(b)])))
     edges = [days[int(len(days) * k / (folds + 1))] for k in range(folds + 1)] + [days[-1] + pd.Timedelta(days=1)]
     trial_sh, test_sigs, chosen = [], [], []
     for k in range(1, folds + 1):

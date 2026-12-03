@@ -475,7 +475,7 @@ class InsightMixin:
         return out
 
     def brief_scenarios(self, b: dict) -> dict:
-        """Bull, base and bear paths for one thesis, from the bar store (untested; see station.scenarios)."""
+        """Bull, base and bear paths for one thesis, from the bar store (tested; see station.scenarios and docs/27 R8)."""
         from . import station as S
         sym = b["symbol"]
         try:
@@ -491,7 +491,16 @@ class InsightMixin:
             closes, days = [closes[i] for i in keep], [days[i] for i in keep]
         hz = b.get("horizon") or {}
         h = hz.get("hold_days") or hz.get("median_hold_days") or 21
-        return S.scenarios(closes, days, sym, h, b.get("levels"))
+        stressed = None
+        try:
+            spy = self.store.frame("SPY")
+            spy = spy[spy["close"].notna()]
+            if cut:
+                spy = spy[spy.index <= str(cut)[:10]]
+            stressed = S.spy_stressed([float(x) for x in spy["close"].iloc[-400:]])
+        except Exception as e:
+            log.info("stocks: SPY stress flag unavailable (%s)", type(e).__name__)
+        return S.scenarios(closes, days, sym, h, b.get("levels"), stressed=stressed)
 
     def strategy(self) -> dict:
         """Why DAISY uses the rules it uses: each book's idea, when it works, and its record - the replay's

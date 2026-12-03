@@ -272,3 +272,24 @@ def test_why_it_should_play_is_specific_to_the_stock():
     assert any("earnings behind it" in x for x in fa) and any("running ahead of the business" in x for x in fb)
     assert any("priced above its peers" in x for x in fa) and any("cheaper than its peers" in x for x in fb)
     assert any("2.5% on a typical day" in x for x in fa)
+
+
+def test_stressed_market_widens_the_range_only_when_flagged():
+    import math
+    import random
+    rnd = random.Random(4)
+    px, p = [], 100.0
+    for i in range(700):                      # calm, then a volatile last month
+        p *= math.exp(rnd.gauss(0, 0.01 if i < 680 else 0.04))
+        px.append(p)
+    days = [f"d{i:04d}" for i in range(700)]
+    calm = S.scenarios(px, days, "X", 21, stressed=False)
+    hot = S.scenarios(px, days, "X", 21, stressed=True)
+    unknown = S.scenarios(px, days, "X", 21)
+    assert calm["bull"]["price"] == unknown["bull"]["price"] and calm["stress"]["k"] == 1.0
+    assert hot["stress"]["on"] and hot["stress"]["k"] > 1.0
+    assert hot["bull"]["price"] > calm["bull"]["price"] and hot["bear"]["price"] < calm["bear"]["price"]
+    assert hot["base"]["price"] == calm["base"]["price"]          # the median does not move
+    assert "not in data" in unknown["stress"]["note"]
+    spy = [100 * math.exp(0.0002 * i + (rnd.gauss(0, 0.01 if i < 380 else 0.05))) for i in range(400)]
+    assert S.spy_stressed(spy) is True and S.spy_stressed(spy[:100]) is None
