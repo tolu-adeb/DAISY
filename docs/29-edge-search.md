@@ -51,6 +51,10 @@ count. That leaves two ways to fix it:
 5. **At most 3 batches.** Batches 2 and 3 may use what batch 1 showed, but they're registered here before they
    run, and their trials count too. If nothing passes after batch 3, the result is **"no edge found in this
    search"**, with every result shown.
+6. **Amendment, Dec 3 2026, written before batch 2 ran.** A later batch may bring data no earlier batch read: new
+   names, or earlier years of the old names (from 2016-01-04). It names that data in its spec, so the fingerprint
+   covers it, and it never reads a name inside a window an earlier batch already searched. Rule 2's window still
+   holds for any name a batch has read. The holdout in rule 4 is the same for every name and is not touched.
 
 ## Batch 1 (registered Dec 3 2026)
 
@@ -92,7 +96,29 @@ What it says:
 - **Nothing is proven.** The best variant has t 1.57 on 560 trades, under the bar of 2 before the multiple-testing correction. It is promising, not found, and it does not go to the holdout or to paper trading.
 - **Against the Sharpe 1.2 target:** no day book yet, so this adds nothing to it.
 
-Batch 2 may be registered. It must be written and fingerprinted here before it runs, and its trials are added to these 14.
+## Batch 2 (registered Dec 3 2026, before it runs): the same rules on data batch 1 never saw
+
+Toluwani asked to widen the sample and the methods until we either find what works or narrow it down. Batch 1's best variants were short of the bars on few trades, so the honest next step is more data, not more tuning. Batch 2 changes no rule and adds no filter.
+
+**What runs:** the three batch 1 variants that kept an edge after costs, with the same two targets (2R and none). That is 6 trials, added to the 14.
+- `orb_retest_b2`: limit entry at the range high.
+- `orb_quality_b2`: volume 1.5x and SPY agreeing, market entry.
+- `orb_quality_retest_b2`: volume 1.5x, SPY agreeing, limit entry. This is the candidate.
+
+**What data:** only bars no batch has read.
+- **Unseen names:** 60 S&P names, 2016-01-04 to 2025-06-30. They were picked by a fixed rule, not by results: the desk's built-in list minus batch 1's 20 names, sorted by ticker, then 60 taken evenly across it. The list is in the spec and under the fingerprint.
+- **Unseen years:** batch 1's 20 names, 2016-01-04 to 2019-12-31 only.
+- **SPY** is read for the market filter over the whole window and is not traded in this batch.
+
+**What stays the same:** the eight pass bars, the cost model, the limit fill model, the deflated Sharpe corrected for all 20 trials, and the holdout (2025-07-01 on, never read, one run only for a variant that passes 8 of 8).
+
+**What to know before reading the result:**
+- The plain breakout (v1, before the search) was tested on the old names' earlier years. The filtered and limit-entry variants were not.
+- The new names are today's large companies, so the list has survivorship bias, as batch 1's did.
+- In the shuffle test the stock's bars are shuffled and SPY's are real. In batch 1 SPY was among the shuffled names.
+- If the candidate's edge is real at batch 1's size (+0.05R, about 0.78R a trade of noise), about 3,000 trades should show t above 3. If it is not there on this sample, the batch 1 result was luck and the ORB line stops.
+
+Batch 2 fingerprint: `fed3b68e2c20c3d9`
 
 ## Overlay: shortlist test 1, the leverage overlay on vol-managed SPY (registered Dec 3 2026)
 

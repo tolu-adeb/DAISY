@@ -75,3 +75,31 @@ def test_search_is_registered_counts_every_trial_and_guards_the_holdout(tmp_path
     if fails:
         with pytest.raises(ValueError, match="no holdout run"):
             SR.holdout(fails[0], bars, tmp_path)
+
+
+def test_batch_2_reads_only_what_batch_1_never_saw(tmp_path, monkeypatch):
+    assert SR.spec_hash(1) == "6d07581c7bd76f28"                              # adding a batch never moves an old fingerprint
+    b2 = SR.BATCHES[2]
+    assert not set(b2["symbols"]) & set(b2["seen"]["symbols"]) and len(set(b2["symbols"])) == 60
+    assert SR.window_for(2, "ABBV") == ("2016-01-04", SR.HOLDOUT_FROM)        # a new name: the whole search window
+    assert SR.window_for(2, "AAPL") == ("2016-01-04", "2020-01-01")          # an old name: only the years batch 1 did not read
+    assert SR.window_for(2, "SPY") == ("2016-01-04", SR.HOLDOUT_FROM) and SR.window_for(2, "ZZZZ") is None
+    assert SR.window_for(2, "AAPL", holdout=True) == (SR.HOLDOUT_FROM, None)
+    assert SR.window_for(1, "ANYTHING") == (SR.SEARCH_FROM, SR.HOLDOUT_FROM)  # batch 1 takes the names it is given
+    idx = pd.date_range("2019-12-30 09:30", periods=4, freq="1D")
+    f = pd.DataFrame({"open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0}, index=idx)
+    trade, ref = SR._cut(2, {"AAPL": f, "ABBV": f, "SPY": f, "ZZZZ": f})
+    assert set(trade) == {"AAPL", "ABBV"} and set(ref) == {"SPY"}             # SPY is read, not traded
+    assert len(trade["AAPL"]) == 2 and len(trade["ABBV"]) == 4 and trade["AAPL"].index.max() < pd.Timestamp("2020-01-01")
+    # the market filter reads the reference bars when SPY is not among the traded names
+    from abg.research_bot.families import orb_plus as OP
+    bars = synthetic_minute(n_days=60, syms=3, seed=4)
+    spy = bars.pop("SYN3")
+    assert orb_plus(bars, {"spy_agree": True}) == []
+    OP.REF["SPY"] = spy
+    try:
+        with_ref = orb_plus(bars, {"spy_agree": True})
+    finally:
+        OP.REF.clear()
+    assert with_ref and {s.symbol for s in with_ref} <= {"SYN1", "SYN2"}
+    assert [(s.symbol, s.ts) for s in with_ref] == [(s.symbol, s.ts) for s in orb_plus({**bars, "SPY": spy}, {"spy_agree": True}) if s.symbol != "SPY"]

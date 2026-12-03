@@ -15,6 +15,10 @@ Rules, fixed before the first run:
      every result shown. Later batches may use what earlier ones showed, but they are registered before they run
      and their trials are counted too.
 
+  5. A later batch may bring data no earlier batch read (new names, or earlier years of the old names). It names
+     that data in its spec, so the fingerprint covers it, and it never reads a name inside a window an earlier batch
+     already searched. The holdout stays the same for every name.
+
   cd ~/abg-next && .venv/bin/python -m abg.research_bot.search fingerprint 1
   cd ~/abg-next && .venv/bin/python -m abg.research_bot.search run 1          # refuses the live data directory
   cd ~/abg-next && .venv/bin/python -m abg.research_bot.search holdout <variant>
@@ -57,6 +61,31 @@ BATCHES = {
         },
         "grid_targets": [2.0, None],
     },
+    2: {
+        "why": "Batch 1's best variants were short of the bars on 560 to 6,900 trades. Batch 2 changes no rule: it runs "
+               "the three variants that kept an edge after costs on data batch 1 never saw, to tell a real edge from "
+               "luck. Unseen names: 60 S&P names picked evenly across the alphabet from the desk's built-in list, "
+               "2016-01-04 to the holdout. Unseen years: batch 1's 20 names before 2020 only. SPY is read for the "
+               "market filter and not traded.",
+        "search_from": "2016-01-04",
+        "seen": {"symbols": ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL", "TSLA", "AMD", "AVGO", "JPM",
+                             "XOM", "UNH", "LLY", "COST", "NFLX", "BA", "CRM", "WMT"], "before": "2020-01-01"},
+        "symbols": ["ABBV", "ACN", "ADP", "AIG", "AMGN", "AON", "AXP", "BDX", "BLK", "BSX", "CB", "CI", "CME", "COP", "CSX",
+                    "D", "DIS", "EA", "ELV", "EQIX", "EXC", "FI", "GE", "GM", "HCA", "HUM", "IDXX", "ISRG", "KDP", "KMB",
+                    "LIN", "LRCX", "MAR", "MCK", "MET", "MNST", "MRK", "MSI", "NKE", "NSC", "OKE", "OXY", "PCAR", "PG",
+                    "PLD", "PSX", "REGN", "RTX", "SHW", "SO", "SRE", "SYY", "TEL", "TJX", "TRV", "UBER", "URI", "VLO",
+                    "WDAY", "WM"],
+        "reference": ["SPY"],
+        "variants": {
+            "orb_retest_b2": {"name": "ORB, limit entry at the range high (unseen names and years)",
+                              "fixed": {"entry": "retest", "limit_bars": 6}},
+            "orb_quality_b2": {"name": "ORB, volume 1.5x and SPY agreeing (unseen names and years)",
+                               "fixed": {"entry": "market", "rvol_min": 1.5, "spy_agree": True}},
+            "orb_quality_retest_b2": {"name": "ORB, volume 1.5x, SPY agreeing, limit entry (unseen names and years)",
+                                      "fixed": {"entry": "retest", "limit_bars": 6, "rvol_min": 1.5, "spy_agree": True}},
+        },
+        "grid_targets": [2.0, None],
+    },
 }
 
 
@@ -79,6 +108,45 @@ def families(batch: int) -> dict:
     from .families.orb_plus import variant
     b = BATCHES[batch]
     return {vid: variant(vid, v["name"], v["fixed"], tuple(b["grid_targets"])) for vid, v in b["variants"].items()}
+
+
+def window_for(batch: int, sym: str, holdout: bool = False) -> tuple | None:
+    """(first day, the day it stops before) that a batch may read of one name, or None if the name is not in it.
+    In the search, a name an earlier batch saw is cut at the day that batch began. A batch that lists no names takes
+    whatever names it is given."""
+    b = BATCHES[batch]
+    seen, names, ref = b.get("seen") or {}, b.get("symbols"), b.get("reference") or []
+    if names is not None and sym not in names and sym not in ref and sym not in (seen.get("symbols") or []):
+        return None
+    if holdout:
+        return (HOLDOUT_FROM, None)
+    lo = b.get("search_from", SEARCH_FROM)
+    if sym in (seen.get("symbols") or []) and sym not in ref:
+        return (lo, seen["before"])
+    return (lo, HOLDOUT_FROM)
+
+
+def windows(batch: int, holdout: bool = False) -> dict:
+    """{symbol: window} for every name the batch reads, for loading."""
+    from .intraday import LIQUID
+    b = BATCHES[batch]
+    names = list(b.get("symbols") or LIQUID) + list((b.get("seen") or {}).get("symbols") or []) + list(b.get("reference") or [])
+    return {x: window_for(batch, x, holdout) for x in dict.fromkeys(names)}
+
+
+def _cut(batch: int, bars: dict, holdout: bool = False) -> tuple[dict, dict]:
+    """(the bars this batch may trade, the reference bars its filters may read), each cut to its window."""
+    ref_names = set(BATCHES[batch].get("reference") or [])
+    out, ref = {}, {}
+    for sym, b in bars.items():
+        w = window_for(batch, sym, holdout)
+        if w is None or b is None:
+            continue
+        m = b.index >= pd.Timestamp(w[0])
+        if w[1]:
+            m &= b.index < pd.Timestamp(w[1])
+        (ref if sym in ref_names else out)[sym] = b if m.all() else b[m]      # no copy when nothing is cut
+    return out, ref
 
 
 def _folder(data_dir: Path) -> Path:
@@ -122,25 +190,32 @@ def run_batch(batch: int, bars: dict, data_dir: Path, draws: int = 40, shuffles:
     led = ledger(data_dir)
     if str(batch) in led["batches"]:
         raise ValueError(f"batch {batch} already ran; a rerun would double-count its trials")
-    cut = pd.Timestamp(HOLDOUT_FROM)
-    sbars = {s: b[(b.index >= pd.Timestamp(SEARCH_FROM)) & (b.index < cut)] for s, b in bars.items()}
+    from .families import orb_plus as OP
+    sbars, ref = _cut(batch, bars)
     sbars = {s: b for s, b in sbars.items() if len(b) > 1000}
     cost = CostModel()
     rows, t0 = [], time.time()
     out_dir = _folder(data_dir)
-    for vid, fam in families(batch).items():
-        prior = [x["sharpe"] for x in led["trials"]]
-        res = T.test(fam, sbars, cost, draws=draws, shuffles=shuffles, regime=regime, prior_trials=prior)
-        led["trials"] += [{"batch": batch, "variant": vid, "sharpe": s} for s in res["trial_sharpes"]]
-        row = summary_row(vid, res)
-        rows.append(row)
-        card = RP.card(fam, res, sample=None)
-        (out_dir / f"{vid}.json").write_text(json.dumps({**card, "variant": vid, "batch": batch}, default=str))
-        _save_ledger(data_dir, led)                       # after each variant, so a crash never loses a counted trial
-        print(json.dumps({k: row[k] for k in ("variant", "passed", "trades", "mean_r", "t", "ideal_mean_r", "fill_rate")},
-                         default=str), flush=True)
+    OP.REF.clear()
+    OP.REF.update(ref)
+    try:
+        for vid, fam in families(batch).items():
+            prior = [x["sharpe"] for x in led["trials"]]
+            res = T.test(fam, sbars, cost, draws=draws, shuffles=shuffles, regime=regime, prior_trials=prior)
+            led["trials"] += [{"batch": batch, "variant": vid, "sharpe": s} for s in res["trial_sharpes"]]
+            row = summary_row(vid, res)
+            rows.append(row)
+            card = RP.card(fam, res, sample=None)
+            (out_dir / f"{vid}.json").write_text(json.dumps({**card, "variant": vid, "batch": batch}, default=str))
+            _save_ledger(data_dir, led)                   # after each variant, so a crash never loses a counted trial
+            print(json.dumps({k: row[k] for k in ("variant", "passed", "trades", "mean_r", "t", "ideal_mean_r", "fill_rate")},
+                             default=str), flush=True)
+    finally:
+        OP.REF.clear()
+    lo = BATCHES[batch].get("search_from", SEARCH_FROM)
     led["batches"][str(batch)] = {"fingerprint": h, "rows": rows, "seconds": round(time.time() - t0, 1),
-                                  "window": f"{SEARCH_FROM} to {HOLDOUT_FROM} (holdout untouched)"}
+                                  "names": len(sbars), "bars": int(sum(len(b) for b in sbars.values())),
+                                  "window": f"{lo} to {HOLDOUT_FROM} (holdout untouched)"}
     _save_ledger(data_dir, led)
     passing = [r["variant"] for r in rows if r["passed"] == r["of"]]
     return {"batch": batch, "fingerprint": h, "rows": rows, "passing": passing, "trials_total": len(led["trials"]),
@@ -164,10 +239,16 @@ def holdout(vid: str, bars: dict, data_dir: Path, draws: int = 200) -> dict:
     if vid in led["holdout_used"]:
         raise ValueError(f"{vid} already used its one holdout run")
     batch = next(int(k) for k, b in led["batches"].items() if any(r["variant"] == vid for r in b["rows"]))
+    from .families import orb_plus as OP
     fam = families(batch)[vid]
-    hb = {s: b[b.index >= pd.Timestamp(HOLDOUT_FROM)] for s, b in bars.items()}
+    hb, ref = _cut(batch, bars, holdout=True)
     cost = CostModel()
-    sigs = fam.run(hb, row["params_last"])
+    OP.REF.clear()
+    OP.REF.update(ref)
+    try:
+        sigs = fam.run(hb, row["params_last"])
+    finally:
+        OP.REF.clear()
     fills = fill_all(sigs, hb, cost)
     real, ideal = trades_frame(fills, "realistic"), trades_frame(fills, "ideal")
     st, si = T.basic(real["r"]), T.basic(ideal["r"])
@@ -202,16 +283,27 @@ def main(argv=None) -> None:
         print(json.dumps({"trials": len(led["trials"]), "batches": {k: v["rows"] for k, v in led["batches"].items()},
                           "holdout_used": led["holdout_used"]}, default=str, indent=1))
         return
-    from .intraday import LIQUID, MinuteStore
+    from .intraday import MinuteStore
     from .run import spy_regime
     from abg.stocks.store import BarStore
+    if argv[0] == "run":
+        batch, hold = int(argv[1]), False
+    else:                                                 # the holdout reads only its own window, for the variant's batch
+        led = ledger(data)
+        batch = next((int(k) for k, b in led["batches"].items() if any(r["variant"] == argv[1] for r in b["rows"])), None)
+        if batch is None:
+            sys.exit(f"{argv[1]} has not run in the search")
+        hold = True
     ms = MinuteStore.for_data_dir(data)
-    try:
-        bars = {x: ms.frame(x, start=SEARCH_FROM) for x in LIQUID}
+    try:                                                  # each name is read only inside the window the batch may see
+        bars = {x: ms.frame(x, start=lo, end=hi) for x, (lo, hi) in windows(batch, hold).items()}
     finally:
         ms.close()
     if argv[0] == "run":
-        res = run_batch(int(argv[1]), bars, data, regime=spy_regime(BarStore.from_settings(s)))
+        short = sorted(x for x, b in bars.items() if len(b) <= 1000)
+        if short:
+            print(json.dumps({"no_bars_or_too_few": short}), flush=True)
+        res = run_batch(batch, bars, data, regime=spy_regime(BarStore.from_settings(s)))
     else:
         res = holdout(argv[1], bars, data)
     print(json.dumps(res, default=str))

@@ -25,11 +25,15 @@ from ..paper import Signal
 from ..tester import Family
 
 CUTOFF = pd.Timestamp("11:30").time()
+REF: dict = {}          # bars a filter may read when the name is not among the traded ones (the search sets and clears it)
 
 
 def _spy_up(bars: dict) -> pd.Series | None:
-    """For every SPY bar: is SPY's close above that session's open?"""
+    """For every SPY bar: is SPY's close above that session's open? SPY's own bars when it is traded here, else
+    the reference bars."""
     s = bars.get("SPY")
+    if s is None or s.empty:
+        s = REF.get("SPY")
     if s is None or s.empty:
         return None
     day = s.index.normalize()
