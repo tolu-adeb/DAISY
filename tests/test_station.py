@@ -293,3 +293,49 @@ def test_stressed_market_widens_the_range_only_when_flagged():
     assert "not in data" in unknown["stress"]["note"]
     spy = [100 * math.exp(0.0002 * i + (rnd.gauss(0, 0.01 if i < 380 else 0.05))) for i in range(400)]
     assert S.spy_stressed(spy) is True and S.spy_stressed(spy[:100]) is None
+
+
+def _chain(day="2026-12-03", spread=0.04, cheap=True):
+    rows = []
+    for exp in ("2026-12-19", "2027-01-15", "2027-02-19"):
+        for k in range(80, 125, 5):
+            intrinsic = max(0.0, 100 - k)
+            tv = (1.5 if cheap else 7.0) * (1.0 if exp != "2026-12-19" else 0.5) * 2.718 ** (-abs(k - 100) / 8)
+            mid = intrinsic + tv
+            rows.append({"occ": f"X{exp}C{k}", "type": "call", "expiry": exp, "strike": float(k),
+                         "bid": round(mid * (1 - spread / 2), 2), "ask": round(mid * (1 + spread / 2), 2), "iv": 0.3, "delta": 0.5})
+    return {"day": day, "source": "test", "contracts": rows}
+
+
+def _scen(bull=120.0, bear=90.0):
+    return {"available": True, "start": 100.0, "start_day": "2026-12-01", "horizon": 21,
+            "bull": {"price": bull}, "base": {"price": 101.0}, "bear": {"price": bear}}
+
+
+def test_options_play_picks_a_real_contract_only_when_it_fits():
+    one = S.options_play("Buy", _scen(), _chain())
+    assert one["available"] and one["structure"] == "long call" and one["expiry"] == "2027-01-15"   # >= hold + a week
+    assert one["legs"][0]["strike"] == 100.0 and one["label"].startswith("untested")
+    assert one["at_cases"]["bull"] > 2 * one["cost"] and one["at_cases"]["bear"] == -one["cost"]
+    spread = S.options_play("Buy", _scen(bull=118.0), _chain(cheap=False))
+    assert spread["available"] and spread["structure"] == "call spread" and spread["legs"][1]["strike"] == 120.0
+    assert spread["max_gain"] > 1.5 * spread["max_loss"]
+    none = S.options_play("Buy", _scen(bull=103.0), _chain(cheap=False))
+    assert not none["available"] and "too expensive" in none["text"]
+    assert not S.options_play("Buy", _scen(), _chain(spread=0.3))["available"]                 # wide quotes
+    assert "stale" in S.options_play("Buy", _scen(), _chain(day="2026-11-20"))["text"]
+    assert not S.options_play("Hold", _scen(), _chain())["available"]
+    assert "not in data" in S.options_play("Buy", _scen(), None)["text"]
+
+
+def test_option_symbols_parse():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("options_chains", Path(__file__).resolve().parents[1] / "scripts" / "options_chains.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.parse_occ("AAPL270115C00200000") == {"expiry": "2027-01-15", "type": "call", "strike": 200.0}
+    assert m.parse_occ("BRKB270115P00487500")["strike"] == 487.5
+    rows = m.contracts({"ADI270115C00380000": {"latestQuote": {"bp": 12.1, "ap": 12.7}, "impliedVolatility": 0.31,
+                                               "greeks": {"delta": 0.52}}})
+    assert rows[0]["bid"] == 12.1 and rows[0]["iv"] == 0.31 and rows[0]["type"] == "call"

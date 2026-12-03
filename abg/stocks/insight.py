@@ -502,6 +502,20 @@ class InsightMixin:
             log.info("stocks: SPY stress flag unavailable (%s)", type(e).__name__)
         return S.scenarios(closes, days, sym, h, b.get("levels"), stressed=stressed)
 
+    def brief_options(self, b: dict, scen: dict | None) -> dict:
+        """The options alternative for one thesis, from the stored chain (scripts/options_chains.py). Untested."""
+        from . import station as S
+        sym = b["symbol"]
+        chain = None
+        f = self.dir / "options" / f"{sym.replace('^', '_')}.json"
+        if f.exists():
+            try:
+                chain = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                chain = None
+        call = (b.get("call") or {}).get("call")
+        return S.options_play(call, scen, chain, (b.get("technical") or {}).get("as_of"))
+
     def strategy(self) -> dict:
         """Why DAISY uses the rules it uses: each book's idea, when it works, and its record - the replay's
         base rates, our own pitches, and the last research study."""

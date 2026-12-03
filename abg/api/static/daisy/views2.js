@@ -495,6 +495,15 @@ export async function research() {
 // ====================================================================== Thesis Station (Phase 5): briefs on trade ideas
 const theses = (n) => `${n} ${n === 1 ? "thesis" : "theses"}`;
 let presentKeys = null;                                   // one key handler for Present mode, replaced on each render
+const optPlay = (b) => {
+  const o = b.options_play;
+  if (!o) return `<p class="small">Options: ${esc(b.play.options.text)} ${pill("untested")}</p>`;
+  if (!o.available) return `<p class="small muted">${esc(o.text)} ${pill("untested")}</p>`;
+  const c = o.at_cases || {};
+  return `<div class="opt-play"><p class="small"><b>${esc(o.structure === "long call" || o.structure === "long put" ? "Options alternative" : "Options alternative (spread)")}</b> ${pill("untested")}</p>
+    <p class="small">${esc(o.text)}</p>
+    <p class="small muted">Per share at expiry, at the tested range's prices: bear ${usd(c.bear)}, base ${usd(c.base)}, bull ${usd(c.bull)} (after its cost). Quotes from ${esc(o.source || "the chain")} on ${esc(o.chain_day || "")}. ${esc(o.rules)}</p></div>`;
+};
 const SRC_PILL = { rule: "tested rule", near_trigger: "untested", analyst: "analyst pitch", research: "untested" };
 const CALL_CLASS = { Buy: "up", Sell: "down", Hold: "muted", Watch: "muted", Avoid: "down" };
 const lvl = (b) => {
@@ -584,7 +593,7 @@ function thesisBody(b, big = false) {
     ["The company", `<p><b>${esc(co.line || b.name || b.symbol)}</b></p>${co.about ? `<p>${esc(co.about)}</p>` : ""}${co.facts ? `<p class="small">${esc(co.facts)}</p>` : ""}
         ${co.why ? `<p class="muted small">${esc(co.why)}.</p>` : (co.missing || []).length ? `<p class="muted small">Not in data: ${esc(co.missing.join(", "))}.</p>` : ""}`],
     ["The call", `<p class="${big ? "lede" : ""}">${callLine(b)}</p>${b.call.one_liner ? `<p>${esc(b.call.one_liner)}</p>` : ""}${b.call.conflict ? `<p class="small"><b>Conflict:</b> ${esc(b.call.conflict)}</p>` : ""}`],
-    ["The play", `<p>${esc(b.play.instrument)}: ${esc(b.play.text)}</p><p class="small">Options: ${esc(b.play.options.text)} ${pill("untested")}</p>`],
+    ["The play", `<p>${esc(b.play.instrument)}: ${esc(b.play.text)}</p>${optPlay(b)}`],
     ["Time period", `<p>${esc(b.horizon.text)}</p>`],
     ["Levels", lvl(b)],
     ["Why now", (b.why_now || []).map((x) => `<p>${esc(x)}</p>`).join("") || `<p class="muted">Not in data.</p>`],

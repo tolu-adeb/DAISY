@@ -310,6 +310,100 @@ def _options(call: str, hold_days) -> dict:
 
 
 
+# --------------------------------------------------------------------------- options alternative (untested)
+OPT_MAX_SPREAD = 0.10        # bid-ask spread at most 10% of the mid
+OPT_SINGLE_RR = 2.0          # a single option needs a 2:1 payoff at the favourable case of the tested range
+OPT_SPREAD_RR = 1.5          # a spread needs 1.5:1 (max gain over debit)
+OPT_MAX_AGE_DAYS = 3         # a chain older than this is not used
+OPT_RULES = ("Options sit beside the stock call, never instead of it. Buys get calls, sells get puts. Expiry: the first "
+             "one at least the hold plus a week away. Strike: the one nearest the price. A single option is shown only "
+             "if it would return 2x its cost at the favourable case of the tested range; otherwise a spread to that case "
+             "if it returns 1.5x; otherwise none. Quotes must be live and the bid-ask spread under 10%.")
+
+
+def _mid(c: dict) -> float | None:
+    b, a = _f(c.get("bid")), _f(c.get("ask"))
+    if not b or not a or b <= 0 or a < b:
+        return None
+    m = (a + b) / 2
+    return m if (a - b) / m <= OPT_MAX_SPREAD else None
+
+
+def options_play(call: str, scen: dict | None, chain: dict | None, today: str | None = None) -> dict:
+    """A specific options alternative beside the stock call, or why there is none. Untested: there is no options
+    history to back-test against (docs/27 R7). Payoffs are at expiry, at the tested range's prices."""
+    from datetime import date
+    base = {"label": OPTIONS_LABEL, "rules": OPT_RULES, "available": False}
+    if call not in ("Buy", "Sell"):
+        return {**base, "text": "Stock only: options are offered only beside a buy or a sell."}
+    if not scen or not scen.get("available"):
+        return {**base, "text": "Stock only: no tested range to size an option against."}
+    if not chain or not chain.get("contracts"):
+        return {**base, "text": f"Stock only: the option chain is {NA}."}
+    t = date.fromisoformat(str(today or scen.get("start_day"))[:10])
+    try:
+        age = (t - date.fromisoformat(str(chain.get("day"))[:10])).days
+    except ValueError:
+        age = 99
+    if age > OPT_MAX_AGE_DAYS:
+        return {**base, "text": f"Stock only: the option chain is {age} days old, too stale to quote."}
+    if age < 0:                                   # the chain is newer than the brief: price expiries from the chain's day
+        t = date.fromisoformat(str(chain.get("day"))[:10])
+    kind = "call" if call == "Buy" else "put"
+    sgn = 1 if kind == "call" else -1
+    last, h = float(scen["start"]), int(scen.get("horizon") or 21)
+    fav = float(scen["bull"]["price"] if kind == "call" else scen["bear"]["price"])
+    min_days = int(round(h * 7 / 5)) + 7
+    rows = [c for c in chain["contracts"] if c.get("type") == kind and _f(c.get("strike"))]
+    exps = sorted({c["expiry"] for c in rows if (date.fromisoformat(c["expiry"]) - t).days >= min_days})
+    if not exps:
+        return {**base, "text": f"Stock only: no {kind} expiry at least {min_days} days out in the chain."}
+    exp = exps[0]
+    leg = sorted([c for c in rows if c["expiry"] == exp], key=lambda c: c["strike"])
+    k1 = min(leg, key=lambda c: abs(c["strike"] - last))
+    m1 = _mid(k1)
+    if m1 is None:
+        return {**base, "text": f"Stock only: the at-the-money {kind} is not quoted tightly enough (spread over 10%)."}
+    cases = {k: float(scen[k]["price"]) for k in ("bear", "base", "bull")}
+    pay1 = lambda p, K: max(0.0, sgn * (p - K))  # noqa: E731
+    exp_words = date.fromisoformat(exp).strftime("%b %-d %Y")
+    out = {**base, "kind": kind, "expiry": exp, "days": (date.fromisoformat(exp) - t).days, "chain_day": chain.get("day"),
+           "source": chain.get("source")}
+    gain1 = pay1(fav, k1["strike"]) - m1
+    if gain1 >= OPT_SINGLE_RR * m1:
+        be = k1["strike"] + sgn * m1
+        out.update({"available": True, "structure": f"long {kind}", "legs": [{"side": "buy", **{k: k1.get(k) for k in
+                    ("occ", "strike", "iv", "delta")}, "mid": round(m1, 2)}], "cost": round(m1, 2),
+                    "breakeven": round(be, 2), "max_loss": round(m1 * 100, 0),
+                    "at_cases": {k: round(pay1(p, k1["strike"]) - m1, 2) for k, p in cases.items()}})
+        out["text"] = (f"Options alternative: buy the {exp_words} ${k1['strike']:g} {kind} at about ${m1:.2f} a share "
+                       f"(${m1 * 100:,.0f} a contract). Breakeven ${be:,.2f}. At the {'bull' if sgn > 0 else 'bear'} case "
+                       f"(${fav:,.2f}) it would be worth about ${pay1(fav, k1['strike']):.2f}; the most it can lose is what it costs.")
+        return out
+    far = [c for c in leg if sgn * (c["strike"] - k1["strike"]) > 0]
+    if far:
+        k2 = min(far, key=lambda c: abs(c["strike"] - fav))
+        m2 = _mid(k2)
+        if m2 is not None and m1 - m2 > 0:
+            debit, width = m1 - m2, abs(k2["strike"] - k1["strike"])
+            if width - debit >= OPT_SPREAD_RR * debit:
+                be = k1["strike"] + sgn * debit
+                spread = lambda p: pay1(p, k1["strike"]) - pay1(p, k2["strike"]) - debit  # noqa: E731
+                out.update({"available": True, "structure": f"{kind} spread",
+                            "legs": [{"side": "buy", **{k: k1.get(k) for k in ("occ", "strike", "iv", "delta")}, "mid": round(m1, 2)},
+                                     {"side": "sell", **{k: k2.get(k) for k in ("occ", "strike", "iv", "delta")}, "mid": round(m2, 2)}],
+                            "cost": round(debit, 2), "breakeven": round(be, 2), "max_loss": round(debit * 100, 0),
+                            "max_gain": round((width - debit) * 100, 0),
+                            "at_cases": {k: round(spread(p), 2) for k, p in cases.items()}})
+                out["text"] = (f"Options alternative: the {exp_words} ${k1['strike']:g}/${k2['strike']:g} {kind} spread for "
+                               f"about ${debit:.2f} a share (${debit * 100:,.0f} a contract). Breakeven ${be:,.2f}; it makes at "
+                               f"most ${(width - debit) * 100:,.0f} a contract if the price reaches ${k2['strike']:g}, and "
+                               f"can lose at most what it costs.")
+                return out
+    return {**out, "available": False,
+            "text": f"Stock only: the {exp_words} options are too expensive for the move the tested range expects."}
+
+
 # --------------------------------------------------------------------------- plain-English layer (for the strategy team)
 BOOK_IDEA = {
     "trend_pullback": "Stocks in a steady uptrend often dip for a few days and then carry on. Buying as the dip ends, not "
