@@ -38,15 +38,59 @@ a Discord post by accident.
 """
 from __future__ import annotations
 
+import logging
+import time
+
 from fastapi import APIRouter, Body, HTTPException, Request
 
 from abg.utils import jsonable
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/stocks")
 MAX_SYMBOLS = 2000
 
+# ------------------------------------------------------------------ response cache (Phase 4)
+# The heavy pages (desk, pitches, scorecard, a name's card) are rebuilt only when the desk's data moves: a pass
+# writes today.json, a scan writes the screen or watchlist, the live layer ticks, or a pitch is added. Any POST
+# to this router clears the cache. A hit is never older than CACHE_TTL seconds.
+CACHE_TTL = 600
+_CACHE: dict = {}
+
+
+def _stamp(d, live: bool = False) -> tuple:
+    try:
+        t = (d.dir / "today.json").stat().st_mtime
+    except (OSError, AttributeError):
+        t = None
+    try:
+        n = d.db.q("SELECT COUNT(*) n FROM pitch")[0]["n"]
+    except Exception:
+        n = None
+    out = (t, (d.screen_meta() or {}).get("at"), (d.watch_meta() or {}).get("at"), n)
+    return out + (((getattr(d, "live", None) or {}).get("last_tick") if isinstance(getattr(d, "live", None), dict) else None),) if live else out
+
+
+async def _cached(d, key: str, build, live: bool = False):
+    """``build`` is an async callable returning the JSON-ready payload."""
+    st, now = _stamp(d, live), time.monotonic()
+    key = f"{id(d)}:{getattr(d, 'dir', '')}:{key}"             # one cache per desk (tests run several)
+    hit = _CACHE.get(key)
+    if hit and hit[0] == st and now - hit[1] < CACHE_TTL:
+        return hit[2]
+    val = await build()
+    if len(_CACHE) > 256:
+        _CACHE.clear()
+    _CACHE[key] = (st, now, val)
+    return val
+
+
+def cache_clear() -> None:
+    _CACHE.clear()
+
 
 def _desk(request: Request):
+    if request.method != "GET":
+        _CACHE.clear()                           # anything that writes makes every cached page stale
     m = getattr(request.app.state, "monitor", None)
     d = getattr(m, "stocks", None)
     if d is None:
@@ -284,9 +328,21 @@ def _slim(c: dict) -> dict:
             "charts": c.get("charts"), "what_happened": c.get("what_happened")}
 
 
+def _fresh_mood(d, wm: dict) -> dict:
+    try:
+        return d.market_mood()
+    except Exception as e:                       # a failed read falls back to the morning's mood
+        log.info("stocks: market mood unavailable (%s)", type(e).__name__)
+        return wm.get("mood") or {}
+
+
 @router.get("/desk")
 async def desk_today(request: Request):
     d = _desk(request)
+    return await _cached(d, "desk", lambda: _thread(_desk_payload, d), live=True)
+
+
+def _desk_payload(d) -> dict:
     t = d.today()
     wm = d.watch_meta()
     return jsonable({
@@ -294,7 +350,9 @@ async def desk_today(request: Request):
         "candidates": [_slim(c) for c in t.get("candidates") or []],
         "board": d.board(), "last_daily": d.state().get("last_daily"),
         "watch": {"meta": wm, "rows": d.watch_rows()},
-        "mood": wm.get("mood") or d.market_mood(), "shocks": d.last_shocks(),
+        # the mood is read from the same screen as the heat strip, so the two never quote different counts;
+        # the 8:30 mood stays available as mood_morning (added in Phase 4)
+        "mood": _fresh_mood(d, wm), "mood_morning": wm.get("mood"), "shocks": d.last_shocks(),
         "heat": d.heat(), "calendar": d.calendar(), "live": {"heartbeat": d.live, "feed": d.live_feed()[:40]},
         "regime_note": ("The rules' regime looks at the market's trend and volatility over months and decides how much each rule may trade. "
                         "Market mood is a same-day read of breadth, new highs and lows, VIX and headlines. They can disagree."),
@@ -325,7 +383,11 @@ async def watch_history(request: Request, symbol: str):
 @router.get("/pitches")
 async def pitches(request: Request, status: str | None = None):
     d = _desk(request)
-    rows = await _thread(d.mark_pitches)
+    return await _cached(d, f"pitches:{status}", lambda: _thread(_pitches_payload, d, status))
+
+
+def _pitches_payload(d, status: str | None) -> dict:
+    rows = d.mark_pitches()
     if status == "open":
         rows = [r for r in rows if r.get("status") in ("new", "active")]
     elif status == "closed":
@@ -353,8 +415,8 @@ async def pitch(request: Request, key: str):
 @router.get("/scorecard")
 async def scorecard(request: Request):
     d = _desk(request)
-    sc = await _thread(d.scorecard)
-    return jsonable({**sc, "watchlist": d.watch_score(), "forming": d.forming_stats()})
+    return await _cached(d, "scorecard", lambda: _thread(lambda: jsonable({**d.scorecard(), "watchlist": d.watch_score(),
+                                                                           "forming": d.forming_stats()})))
 
 
 @router.get("/explore")
@@ -372,7 +434,9 @@ async def name(request: Request, symbol: str):
     import re
     if not re.fullmatch(r"[A-Za-z0-9.^-]{1,12}", symbol):
         raise HTTPException(400, "bad symbol")
-    card = _desk(request).name_card(symbol)
+    d0 = _desk(request)
+    sym = symbol.strip().upper()
+    card = await _cached(d0, f"name:{sym}", lambda: _thread(d0.name_card, sym))
     if card is None:
         d = _desk(request)
         if not d.screen_meta().get("day"):
