@@ -30,6 +30,7 @@ SOURCES = {
     "research": {"label": "Research idea", "tested": False,
                  "note": "From the whole-market scan, outside what the rules can pitch. Never back-tested."},
 }
+SOURCE_ORDER = {"rule": 0, "analyst": 1, "near_trigger": 2, "research": 3}
 CALL = {"BUY": "Buy", "ADD": "Buy", "SELL": "Sell", "TRIM": "Sell", "HOLD": "Hold", "REBALANCE": "Hold",
         "WATCH": "Hold", "AVOID": "Avoid"}
 OPTIONS_LABEL = "untested: options are not back-tested; a plain description, not a trade"
@@ -220,7 +221,7 @@ def _book_headline(pack: dict, call: str, tech: dict, earnings_days: int | None)
     if book == "dual_momentum":
         return f"Rotate into {sym}: one of the strongest sectors or markets while the switch is risk-on"
     if book == "crisis_alpha":
-        return f"Hold {sym} as the crisis hedge while crisis mode is on"
+        return f"{call} {sym} as part of the crisis sleeve while crisis mode is on"
     return f"{call} {sym}{tail}"
 
 
@@ -290,7 +291,8 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
                        + f" Prices as of the {(scr or {}).get('day') or pack.get('as_of')} close. Research, not advice.",
         "links": {"pitch": f"#/pitch/{pack.get('id')}", "deck": f"/api/stocks/deck/{pack.get('id')}",
                   "memo": f"/api/stocks/memo/{pack.get('id')}"},
-        "sort": (rec.get("daisy_rank") or (3 if source == "analyst" else 4), -(conv.get("score") or 0)),
+        # rank first; at the same rank a tested rule pitch comes before an analyst's idea and a near-trigger name
+        "sort": (rec.get("daisy_rank") or 3, SOURCE_ORDER[source], -(conv.get("score") or 0)),
     })
     return b
 
@@ -415,14 +417,14 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None) -> di
         "grades": c.get("grades"), "source_line": src_line + " Research, not advice.",
         "links": {"pitch": None, "deck": None, "memo": None, "explore": f"#/explore/{sym}"},
         "standing_down": bool(down),
-        "sort": (w.get("drank") or c.get("drank") or 4, 0),
+        "sort": (w.get("drank") or c.get("drank") or 4, SOURCE_ORDER[source], 0),
     })
     return b
 
 
 def station(briefs: list[dict]) -> dict:
     """The station: briefs sorted by rank then conviction, with the filter values each control offers."""
-    out = sorted(briefs, key=lambda b: (tuple(b.get("sort") or (9, 0)), b["symbol"]))
+    out = sorted(briefs, key=lambda b: (tuple(b.get("sort") or (9, 9, 0)), b["symbol"]))
     facet = lambda k: sorted({str(v) for v in (k(b) for b in out) if v})   # noqa: E731
     return {"briefs": out, "n": len(out),
             "filters": {"source": [k for k in SOURCES if any(b["source"] == k for b in out)],
