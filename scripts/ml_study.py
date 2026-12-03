@@ -43,6 +43,7 @@ WINDOW = None          # --window N: learn only from the last N years (rolling),
 MARKET = False         # --market-state: add market-state inputs and their products with each stock input
 HALFLIFE = None        # --halflife N: weight training rows by age, halving every N years (keeps all history)
 PRIOR = None           # --prior N: trials already run, for the multiple-testing bar
+PANEL_START = "1995-01-01"   # --panel-start: the desk's own panel_start (2015) would cut the history the store holds
 H = 21                 # forecast horizon in sessions (one month)
 MIN_TRAIN_YEARS = 4
 SEED = 0
@@ -165,7 +166,10 @@ def stock_study(panel, c, start, cash, spy, cost) -> dict:
     adv = (C * panel.volume[stocks]).rolling(20, min_periods=15).mean()
     elig = panel.eligible.reindex(index=C.index, columns=stocks).fillna(False).astype(bool)
     univ = elig & (C >= 5) & (adv >= 20e6) & (C.rolling(252, min_periods=252).count() >= 252)
-    F = {k: xs_rank(v.where(univ)) for k, v in stock_features(panel, stocks, bench).items()}
+    raw = stock_features(panel, stocks, bench)
+    F = {}
+    for k in list(raw):                                               # rank one at a time to keep memory down
+        F[k] = xs_rank(raw.pop(k).where(univ)).astype("float32")
     fwd = C.shift(-(H + 1)) / C.shift(-1) - 1                          # bought at close d+1, held a month
     tgt = xs_rank(fwd.where(univ))
     dates = C.index
@@ -367,7 +371,7 @@ def main() -> None:
     c["non_stock_tickers"] = sorted(set(c.get("non_stock_tickers", [])) | set(u.non_stock()))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        panel = store.panel(u.core(), benchmark=c["benchmark"], start=c.get("panel_start"),
+        panel = store.panel(u.core(), benchmark=c["benchmark"], start=PANEL_START,
                             min_bars=int(c.get("min_bars", 250)), warn=False)
     last = panel.dates[-1]
     c["start"] = str(max(last - pd.DateOffset(years=10), pd.Timestamp(c.get("start") or panel.dates[0]),
@@ -457,6 +461,8 @@ if __name__ == "__main__":
     MARKET = "--market-state" in a
     if "--halflife" in a:
         HALFLIFE = float(a[a.index("--halflife") + 1])
+    if "--panel-start" in a:
+        PANEL_START = a[a.index("--panel-start") + 1]
     if "--prior" in a:
         PRIOR = int(a[a.index("--prior") + 1])
     if RETRAIN != "yearly" or WINDOW or MARKET or HALFLIFE:

@@ -64,7 +64,7 @@ def main() -> None:
     c["non_stock_tickers"] = sorted(set(c.get("non_stock_tickers", [])) | set(u.non_stock()))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        panel = store.panel(u.core(), benchmark=c["benchmark"], start=c.get("panel_start"),
+        panel = store.panel(u.core(), benchmark=c["benchmark"], start="2005-01-01",
                             min_bars=int(c.get("min_bars", 250)), warn=False)
     start = max(pd.Timestamp(START), panel.dates[0] + pd.DateOffset(years=1))
     c["start"] = str(start.date())
