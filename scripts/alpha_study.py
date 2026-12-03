@@ -142,6 +142,83 @@ def run_weights(W: pd.DataFrame, R: pd.DataFrame, cost: float) -> tuple[pd.Serie
     return gross_ret - turn * cost, float(turn.sum() / years)
 
 
+def candidate_returns(panel, c: dict, start, cash: pd.Series, cost: float, t0: float | None = None) -> tuple[dict, dict]:
+    """Part C: daily returns of each pre-registered candidate from `start`, and its turnover per year."""
+    close = panel.close
+    rets = close.pct_change()
+    bench = c["benchmark"]
+    t0 = t0 or time.time()
+
+    def clip(x):
+        return x[x.index >= start]
+
+    non = set(c["non_stock_tickers"]) | {bench}
+    stocks = [t for t in close.columns if t not in non]
+    C_ = close[stocks]
+    V_ = panel.volume[stocks]
+    Rs = rets[stocks]
+    adv = (C_ * V_).rolling(20, min_periods=15).mean()
+    elig = panel.eligible.reindex(index=close.index, columns=stocks).fillna(False).astype(bool)
+    univ = elig & (C_ >= 5) & (adv >= 20e6) & (C_.rolling(252, min_periods=252).count() >= 252)
+    mdays = rebal_days(close.index[close.index >= start - pd.Timedelta(days=40)], "M")
+    wdays = rebal_days(close.index[close.index >= start - pd.Timedelta(days=10)], "W")
+    mom = C_.shift(21) / C_.shift(252) - 1
+    vol = Rs.rolling(252, min_periods=200).std()
+    hi52 = C_ / C_.rolling(252, min_periods=200).max()
+    rev = -(C_ / C_.shift(5) - 1)
+    combo = mom.rank(axis=1, pct=True) + (-vol).rank(axis=1, pct=True)
+    cands, turnover = {}, {}
+
+    def add(name, W):
+        r, t = run_weights(W, Rs, cost)
+        cands[name], turnover[name] = clip(r), _f(t, 1)
+        log("candidate", name, f"{time.time() - t0:.0f}s")
+
+    ew = univ.astype(float).div(univ.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+    ew_m = pd.DataFrame(np.nan, index=ew.index, columns=ew.columns)
+    ew_m.loc[mdays] = ew.loc[mdays]
+    add("ref_equal_weight_universe", ew_m.ffill().fillna(0.0))
+    add("C1_momentum_12_1", top_weights(mom, univ, mdays))
+    add("C2_low_volatility", top_weights(-vol, univ, mdays))
+    add("C3_52_week_high", top_weights(hi52, univ, mdays))
+    add("C4_1_week_reversal", top_weights(rev, univ, wdays))
+    add("C5_momentum_plus_low_vol", top_weights(combo, univ, mdays))
+    # C6: momentum only while SPY is above its 10-month average at the month end, else cash
+    spx = close[bench]
+    me = spx.loc[mdays]
+    above = (me > me.rolling(10, min_periods=10).mean()).reindex(close.index).ffill().fillna(False).astype(bool)
+    Wm = top_weights(mom, univ, mdays)
+    w6 = Wm.mul(above.astype(float), axis=0)
+    r6, t6 = run_weights(w6, Rs, cost)
+    cash_l = cash * (1 - above.astype(float).shift(LAG).fillna(0))
+    cands["C6_momentum_with_trend_filter"], turnover["C6_momentum_with_trend_filter"] = clip(r6 + cash_l), _f(t6, 1)
+    # SPY timing rules
+    spy_df = pd.DataFrame({bench: rets[bench]})
+
+    def spy_rule(name, w: pd.Series, cap_note=None):
+        wl = w.shift(LAG).fillna(0.0)
+        turn = wl.diff().abs().fillna(wl.abs())
+        r = wl * spy_df[bench].fillna(0) + (1 - wl).clip(lower=0) * cash - (wl - 1).clip(lower=0) * cash - turn * cost
+        cands[name], turnover[name] = clip(r), _f(float(turn.sum() / max(len(w) / 252, 1e-9)), 1)
+
+    spy_rule("T1_spy_10_month_average", above.astype(float))
+    rv = rets[bench].rolling(21).std() * math.sqrt(252)
+    tgt = 0.15
+    wv = (tgt / rv).where(close.index.isin(mdays)).ffill()
+    spy_rule("T2_spy_vol_managed_cap_1x", wv.clip(upper=1.0))
+    spy_rule("T3_spy_vol_managed_cap_1_5x_LEVER", wv.clip(upper=1.5))
+    # turn of the month: hold SPY for the last session and the first 3 of the next month (calendar, known ahead)
+    per = close.index.to_period("M")
+    pos = pd.Series(range(len(close.index)), index=close.index)
+    first = pos.groupby(per).transform("min")
+    lastp = pos.groupby(per).transform("max")
+    tom = ((pos - first) < 3) | (pos == lastp)
+    w_tom = tom.astype(float).shift(-LAG).fillna(0.0)          # so that after the LAG the held days are exactly tom
+    spy_rule("T4_spy_turn_of_month", w_tom)
+
+    return cands, turnover
+
+
 def main() -> None:
     from abg.config import Settings
     from abg.stocks.config import build_config
@@ -236,70 +313,7 @@ def main() -> None:
     R["blends"] = B
     log("blends", f"{time.time() - t0:.0f}s")
 
-    # ---------------- C
-    non = set(c["non_stock_tickers"]) | {bench}
-    stocks = [t for t in close.columns if t not in non]
-    C_ = close[stocks]
-    V_ = panel.volume[stocks]
-    Rs = rets[stocks]
-    adv = (C_ * V_).rolling(20, min_periods=15).mean()
-    elig = panel.eligible.reindex(index=close.index, columns=stocks).fillna(False).astype(bool)
-    univ = elig & (C_ >= 5) & (adv >= 20e6) & (C_.rolling(252, min_periods=252).count() >= 252)
-    mdays = rebal_days(close.index[close.index >= start - pd.Timedelta(days=40)], "M")
-    wdays = rebal_days(close.index[close.index >= start - pd.Timedelta(days=10)], "W")
-    mom = C_.shift(21) / C_.shift(252) - 1
-    vol = Rs.rolling(252, min_periods=200).std()
-    hi52 = C_ / C_.rolling(252, min_periods=200).max()
-    rev = -(C_ / C_.shift(5) - 1)
-    combo = mom.rank(axis=1, pct=True) + (-vol).rank(axis=1, pct=True)
-    cands, turnover = {}, {}
-
-    def add(name, W):
-        r, t = run_weights(W, Rs, cost)
-        cands[name], turnover[name] = clip(r), _f(t, 1)
-        log("candidate", name, f"{time.time() - t0:.0f}s")
-
-    ew = univ.astype(float).div(univ.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
-    ew_m = pd.DataFrame(np.nan, index=ew.index, columns=ew.columns)
-    ew_m.loc[mdays] = ew.loc[mdays]
-    add("ref_equal_weight_universe", ew_m.ffill().fillna(0.0))
-    add("C1_momentum_12_1", top_weights(mom, univ, mdays))
-    add("C2_low_volatility", top_weights(-vol, univ, mdays))
-    add("C3_52_week_high", top_weights(hi52, univ, mdays))
-    add("C4_1_week_reversal", top_weights(rev, univ, wdays))
-    add("C5_momentum_plus_low_vol", top_weights(combo, univ, mdays))
-    # C6: momentum only while SPY is above its 10-month average at the month end, else cash
-    spx = close[bench]
-    me = spx.loc[mdays]
-    above = (me > me.rolling(10, min_periods=10).mean()).reindex(close.index).ffill().fillna(False).astype(bool)
-    Wm = top_weights(mom, univ, mdays)
-    w6 = Wm.mul(above.astype(float), axis=0)
-    r6, t6 = run_weights(w6, Rs, cost)
-    cash_l = cash * (1 - above.astype(float).shift(LAG).fillna(0))
-    cands["C6_momentum_with_trend_filter"], turnover["C6_momentum_with_trend_filter"] = clip(r6 + cash_l), _f(t6, 1)
-    # SPY timing rules
-    spy_df = pd.DataFrame({bench: rets[bench]})
-
-    def spy_rule(name, w: pd.Series, cap_note=None):
-        wl = w.shift(LAG).fillna(0.0)
-        turn = wl.diff().abs().fillna(wl.abs())
-        r = wl * spy_df[bench].fillna(0) + (1 - wl).clip(lower=0) * cash - (wl - 1).clip(lower=0) * cash - turn * cost
-        cands[name], turnover[name] = clip(r), _f(float(turn.sum() / max(len(w) / 252, 1e-9)), 1)
-
-    spy_rule("T1_spy_10_month_average", above.astype(float))
-    rv = rets[bench].rolling(21).std() * math.sqrt(252)
-    tgt = 0.15
-    wv = (tgt / rv).where(close.index.isin(mdays)).ffill()
-    spy_rule("T2_spy_vol_managed_cap_1x", wv.clip(upper=1.0))
-    spy_rule("T3_spy_vol_managed_cap_1_5x_LEVER", wv.clip(upper=1.5))
-    # turn of the month: hold SPY for the last session and the first 3 of the next month (calendar, known ahead)
-    per = close.index.to_period("M")
-    pos = pd.Series(range(len(close.index)), index=close.index)
-    first = pos.groupby(per).transform("min")
-    lastp = pos.groupby(per).transform("max")
-    tom = ((pos - first) < 3) | (pos == lastp)
-    w_tom = tom.astype(float).shift(-LAG).fillna(0.0)          # so that after the LAG the held days are exactly tom
-    spy_rule("T4_spy_turn_of_month", w_tom)
+    cands, turnover = candidate_returns(panel, c, start, cash, cost, t0)
 
     n_trials = len([k for k in cands if not k.startswith("ref_")])
     z_bonf = NormalDist().inv_cdf(1 - 0.05 / (2 * n_trials))

@@ -40,6 +40,9 @@ from strategy_audit import SPLIT_YEAR, _f, log, summary  # noqa: E402
 OUT = Path.home() / "ml_study.json"
 RETRAIN = "yearly"     # --retrain monthly: refit at every month end
 WINDOW = None          # --window N: learn only from the last N years (rolling), else everything before (anchored)
+MARKET = False         # --market-state: add market-state inputs and their products with each stock input
+HALFLIFE = None        # --halflife N: weight training rows by age, halving every N years (keeps all history)
+PRIOR = None           # --prior N: trials already run, for the multiple-testing bar
 H = 21                 # forecast horizon in sessions (one month)
 MIN_TRAIN_YEARS = 4
 SEED = 0
@@ -130,6 +133,29 @@ def in_window(ts: pd.Series | pd.DatetimeIndex, f: pd.Timestamp):
     return np.asarray(ts >= f - pd.DateOffset(years=WINDOW))
 
 
+def market_state(panel, bench: str, stocks: list) -> pd.DataFrame:
+    """Date-level market inputs, each as its percentile within the trailing 5 years (point in time), in [-0.5, 0.5]."""
+    close = panel.close
+    s = close[bench]
+    r = s.pct_change()
+    Cs = close[stocks]
+    raw = {"m_vol21": r.rolling(21).std(), "m_sma200": s / s.rolling(200).mean() - 1, "m_r63": s.pct_change(63),
+           "m_breadth": (Cs > Cs.rolling(200, min_periods=200).mean()).where(Cs.notna()).mean(axis=1)}
+    if "VIX" in close.columns and close["VIX"].notna().sum() > 500:
+        raw["m_vix"] = close["VIX"].ffill()
+        if "VIX3M" in close.columns and close["VIX3M"].notna().sum() > 500:
+            raw["m_vix_term"] = close["VIX"].ffill() / close["VIX3M"].ffill()
+    pr = lambda w: float((w <= w[-1]).mean()) - 0.5  # noqa: E731
+    return pd.DataFrame({k: v.rolling(1260, min_periods=252).apply(pr, raw=True) for k, v in raw.items()})
+
+
+def weights_for(dates: pd.Series | pd.DatetimeIndex, f: pd.Timestamp):
+    if not HALFLIFE:
+        return None
+    age = (f - pd.DatetimeIndex(dates)).days.to_numpy() / 365.25
+    return np.power(0.5, age / HALFLIFE)
+
+
 def stock_study(panel, c, start, cash, spy, cost) -> dict:
     bench = c["benchmark"]
     non = set(c["non_stock_tickers"]) | {bench}
@@ -157,6 +183,14 @@ def stock_study(panel, c, start, cash, spy, cost) -> dict:
     D = pd.concat(rows, ignore_index=True)
     fcols = list(F)
     D[fcols] = D[fcols].fillna(0.0)                                   # a missing rank sits in the middle
+    if MARKET:
+        M = market_state(panel, bench, stocks)
+        mcols = list(M.columns)
+        D = D.join(M, on="date")
+        D[mcols] = D[mcols].fillna(0.0)
+        inter = {f"{a}*{b}": D[a] * D[b] for a in fcols for b in mcols}
+        D = pd.concat([D, pd.DataFrame(inter)], axis=1)
+        fcols = fcols + mcols + list(inter)
     years = sorted({d.year for d in D["date"]})
     first_test = max(years[0] + MIN_TRAIN_YEARS, pd.Timestamp(start).year)
     models = make_models("reg")
@@ -172,10 +206,11 @@ def stock_study(panel, c, start, cash, spy, cost) -> dict:
             continue
         if models:
             for name, mk in models.items():
-                mdl = mk().fit(tr[fcols].to_numpy(), tr["y"].to_numpy())
+                mdl = mk().fit(tr[fcols].to_numpy(), tr["y"].to_numpy(), sample_weight=weights_for(tr["date"], f))
                 preds[name].append(pd.Series(mdl.predict(te[fcols].to_numpy()), index=te.index))
                 if name == "ridge":
-                    coefs = dict(zip(fcols, [_f(v, 4) for v in mdl.coef_]))
+                    top = sorted(zip(fcols, mdl.coef_), key=lambda z: -abs(z[1]))[:12]
+                    coefs = {k_: _f(v, 4) for k_, v in top}
         else:
             w = ridge_np(tr[fcols].to_numpy(), tr["y"].to_numpy())
             preds["ridge"].append(pd.Series(np.c_[np.ones(len(te)), te[fcols].to_numpy()] @ w, index=te.index))
@@ -283,7 +318,7 @@ def spy_study(panel, c, start, cash, spy, cost) -> dict:
             mu, sd = X.loc[tr_idx].mean(), X.loc[tr_idx].std().replace(0, 1)
             Xt, Xe = ((X.loc[tr_idx] - mu) / sd).to_numpy(), ((X.loc[te_idx] - mu) / sd).to_numpy()
             for name, mk in models.items():
-                mdl = mk().fit(Xt, y.loc[tr_idx].to_numpy())
+                mdl = mk().fit(Xt, y.loc[tr_idx].to_numpy(), sample_weight=weights_for(tr_idx, f))
                 preds[name].loc[te_idx] = mdl.predict_proba(Xe)[:, 1]
             if RETRAIN != "monthly" or f.month == 12:
                 log("spy models fit for", yr, "train days", len(tr_idx))
@@ -350,7 +385,8 @@ def main() -> None:
     except ImportError:
         skv = None
     R = {"panel_first_day": str(panel.dates[0].date()), "last_day": str(last.date()), "panel_names": len(panel.tickers),
-         "backtest_start": c["start"], "retrain": RETRAIN, "window_years": WINDOW, "cash_proxy": cash_sym or "not in data (0%)", "sklearn": skv or "not installed"}
+         "backtest_start": c["start"], "retrain": RETRAIN, "window_years": WINDOW, "market_state": MARKET,
+         "halflife_years": HALFLIFE, "cash_proxy": cash_sym or "not in data (0%)", "sklearn": skv or "not installed"}
     log("panel", R)
 
     with warnings.catch_warnings():
@@ -359,7 +395,7 @@ def main() -> None:
         log("part 1", f"{time.time() - t0:.0f}s")
         R["spy"] = spy_study(panel, c, panel.dates[0], cash, spy, cost)
         log("part 2", f"{time.time() - t0:.0f}s")
-        if skv and RETRAIN == "yearly" and not WINDOW:
+        if skv and RETRAIN == "yearly" and not WINDOW and not MARKET and not HALFLIFE:
             lab = Lab(c, panel)
             base = lab.run()
             ml = lab.run(with_overrides(c, {"books.trend_pullback.ml.enabled": True}))
@@ -369,7 +405,7 @@ def main() -> None:
             R["desk_ml_filter"] = "not run" if skv else "not run: scikit-learn not installed"
 
     n = len(R["stocks"]["models"]) - 1 + len(R["spy"]["models"]) + (1 if isinstance(R["desk_ml_filter"], dict) else 0)
-    prior = 15 + (6 if (RETRAIN != "yearly" or WINDOW) else 0) + (5 if (RETRAIN != "yearly" and WINDOW) else 0)                                           # alpha_study: 10 candidates + 5 engine variants
+    prior = PRIOR if PRIOR is not None else 15 + (6 if (RETRAIN != "yearly" or WINDOW) else 0) + (5 if (RETRAIN != "yearly" and WINDOW) else 0)                                           # alpha_study: 10 candidates + 5 engine variants
     R["multiple_testing"] = {"this_study": n, "with_alpha_study": n + prior,
                              "t_needed_5pct_bonferroni": _f(NormalDist().inv_cdf(1 - 0.05 / (2 * (n + prior))), 2)}
     R["seconds"] = round(time.time() - t0)
@@ -386,7 +422,7 @@ def print_summary(R: dict) -> None:
                (f" b {x.get('beta')} a {_pct(x.get('alpha_ann'))} t {x.get('alpha_t')}" if "beta" in x else "")
 
     print("== data", json.dumps({k: R.get(k) for k in ("panel_first_day", "last_day", "panel_names", "cash_proxy", "sklearn",
-                                                       "retrain", "window_years")}))
+                                                       "retrain", "window_years", "market_state", "halflife_years")}))
     st = R["stocks"]
     print("== 1 stock forecasts, first test year", st["first_test_year"], "rows", st["rows"])
     for k, v in st["models"].items():
@@ -418,8 +454,14 @@ if __name__ == "__main__":
         RETRAIN = a[a.index("--retrain") + 1]
     if "--window" in a:
         WINDOW = int(a[a.index("--window") + 1])
-    if RETRAIN != "yearly" or WINDOW:
-        OUT = Path.home() / f"ml_study_{RETRAIN}{'_w' + str(WINDOW) if WINDOW else ''}.json"
+    MARKET = "--market-state" in a
+    if "--halflife" in a:
+        HALFLIFE = float(a[a.index("--halflife") + 1])
+    if "--prior" in a:
+        PRIOR = int(a[a.index("--prior") + 1])
+    if RETRAIN != "yearly" or WINDOW or MARKET or HALFLIFE:
+        OUT = Path.home() / (f"ml_study_{RETRAIN}{'_w' + str(WINDOW) if WINDOW else ''}"
+                             f"{'_ms' if MARKET else ''}{'_hl' + str(HALFLIFE) if HALFLIFE else ''}.json")
     if "--print" in a:
         print_summary(json.loads(OUT.read_text()))
     else:
