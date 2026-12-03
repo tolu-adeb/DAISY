@@ -6,10 +6,12 @@ import * as V2 from "./views2.js";
 const ROUTES = {
   today: V.today, watchlist: V.watchlist, pitches: V.pitches, pitch: V.pitch, portfolio: V2.portfolio, scorecard: V.scorecard,
   explore: V2.explore, news: V2.news, research: V2.research, settings: V.settings, glossary: V.glossary,
+  station: V2.station, thesis: V2.thesis, present: V2.present,
 };
-const NAV = { pitches: "pitch", pitch: "pitch", glossary: "settings" };
+const NAV = { pitches: "pitch", pitch: "pitch", glossary: "settings", station: "station", thesis: "station", present: "station" };
 const TITLES = { today: "Today", watchlist: "Watchlist", pitches: "Pitches", pitch: "Pitch", portfolio: "Portfolio", scorecard: "Scorecard",
-  explore: "Explore", news: "News", research: "Strategy and research", settings: "Settings", glossary: "Glossary" };
+  explore: "Explore", news: "News", research: "Strategy and research", settings: "Settings", glossary: "Glossary",
+  station: "Thesis Station", thesis: "Thesis", present: "Present" };
 let seq = 0;
 
 async function render() {
@@ -23,6 +25,7 @@ async function render() {
   $("#nav-menu").setAttribute("aria-expanded", "false");
   document.title = `${TITLES[view]} — DAISY Stock Intelligence Terminal`;
   const box = $("#view");
+  document.documentElement.toggleAttribute("data-present", view === "present");
   box.setAttribute("aria-busy", "true");
   // after a short wait, clear the old page so a slow load never shows the previous name under a new address
   const slow = setTimeout(() => { if (mine === seq) box.innerHTML = `<section class="hero short"><div class="grid" style="width:100%"><div class="wide"><span class="caps eyebrow">${esc(TITLES[view])}${rest.length ? " · " + esc(decodeURIComponent(rest[0])) : ""}</span>

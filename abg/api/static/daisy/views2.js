@@ -491,3 +491,121 @@ export async function research() {
     + section("How we got here", `${anchor("rs-time")}<ol class="timeline tall">${(s.timeline || []).map((x) => `<li><span class="caps muted">${esc(x.when)}</span><span class="v">${esc(x.title)}</span><span class="muted small">${esc(x.why)}</span></li>`).join("")}</ol>`, { alt: true })
     + `<div class="deep">` + section("Deep dive · the full study", d.markdown ? `<div class="memo">${md(d.markdown)}</div>` : empty("No report yet."), { wide: true }) + `</div>`;
 }
+
+// ====================================================================== Thesis Station (Phase 5): briefs on trade ideas
+const theses = (n) => `${n} ${n === 1 ? "thesis" : "theses"}`;
+let presentKeys = null;                                   // one key handler for Present mode, replaced on each render
+const SRC_PILL = { rule: "tested rule", near_trigger: "untested", analyst: "analyst pitch", research: "untested" };
+const CALL_CLASS = { Buy: "up", Sell: "down", Hold: "muted", Avoid: "down" };
+const lvl = (b) => {
+  const l = b.levels || {};
+  return kv([l.entry_zone && l.entry_zone.length ? [term("Entry zone"), l.entry_zone.length > 1 ? `${usd(l.entry_zone[0])}–${usd(l.entry_zone[1])}` : usd(l.entry_zone[0])] :
+      l.entry_ref != null ? ["Price now", usd(l.entry_ref)] : null,
+    l.trigger_level != null ? ["Trigger", `close ${l.level_kind === "below" ? "below" : "above"} ${usd(l.trigger_level)}`] : null,
+    l.stop != null ? [term("Stop"), `${usd(l.stop)}${l.stop_pct != null ? ` (${pct(l.stop_pct)})` : ""}`] : null,
+    l.t1 != null ? [term("T1 / T2"), `${usd(l.t1)}${l.t2 != null ? " / " + usd(l.t2) : ""}`] : null,
+    l.rr != null ? [term("Reward:risk"), `${num(l.rr, 1)}${l.rr_flag ? " (below the bar)" : ""}`] : null,
+    l.pct_of_fund != null ? ["Suggested size", `${pct(l.pct_of_fund)} of the fund`] : null]) + (l.note ? `<p class="muted small">${esc(l.note)}</p>` : "");
+};
+const callLine = (b) => { const c = b.call || {}; return `<span class="${CALL_CLASS[c.call] || ""}"><b>${esc(c.call)}</b></span>${c.bucket ? ` · ${term("Conviction")} ${esc(c.bucket)} (${c.conviction})` : ""}${c.drank ? ` · ${rankBadge(c.drank)}` : ""}`; };
+const briefCard = (b) => `<article class="card" data-source="${esc(b.source)}" data-direction="${esc(b.call.call)}" data-horizon="${esc(b.horizon.bucket)}" data-sector="${esc(b.sector || "")}">
+    <div class="card-top"><span class="sym">${esc(b.symbol)}</span>${pill(SRC_PILL[b.source] || b.source_label)}</div>
+    <h3><a href="#/thesis/${encodeURIComponent(b.id)}">${esc(b.headline)}</a></h3>
+    <p class="small">${callLine(b)} · ${esc(b.source_label)}${b.standing_down ? " · on hold in this regime" : ""}</p>
+    ${lvl(b)}
+    <p class="muted small">${esc(b.horizon.text)}</p>
+    <a class="link-caps" href="#/thesis/${encodeURIComponent(b.id)}">Read the thesis</a></article>`;
+
+export async function station() {
+  const d = await api("/api/stocks/station");
+  const all = d.briefs || [], f = d.filters || {}, c = d.counts || {};
+  const groups = [["source", "Source", f.source || [], (k) => (d.sources[k] || {}).label || k], ["direction", "Call", f.direction || [], (k) => k],
+    ["horizon", "Horizon", f.horizon || [], (k) => k], ["sector", "Sector", f.sector || [], (k) => k]];
+  after = (box) => {
+    const pick = {};
+    const apply = () => { let n = 0; for (const el of $$("#st-cards .card", box)) { const show = Object.entries(pick).every(([k, v]) => !v || el.dataset[k] === v); el.hidden = !show; n += show; } $("#st-count", box).textContent = `${theses(n)} shown`; };
+    for (const s of $$("select[data-f]", box)) s.addEventListener("change", () => { pick[s.dataset.f] = s.value; apply(); });
+  };
+  const lede = all.length ? `${c.rule || 0} rule pitches (tested), ${c.near_trigger || 0} near-trigger ideas, ${c.analyst || 0} analyst pitches and ${c.research || 0} research ideas, sorted by DAISY Rank and conviction. Every number comes from the desk's data${d.as_of ? ` as of the ${shortDate(d.as_of)} close` : ""}.` :
+    "No theses yet. They are written from the daily pass (16:20 ET) and the morning watchlist (8:30 ET).";
+  return hero("Thesis Station", all.length ? `${theses(all.length)} on today's ideas.` : "No theses yet.", esc(lede), { short: true,
+      extra: all.length ? `<p style="margin-top:18px"><a class="btn solid" href="#/present">Present mode</a> <span class="muted small">one thesis per screen, for fund meetings</span></p>` : "" })
+    + section("The station", all.length ? `<div class="toolbar" role="group" aria-label="Filter the theses">${groups.filter(([, , opts]) => opts.length > 1).map(([k, lab, opts, name]) =>
+        `<label class="small">${lab} <select data-f="${k}"><option value="">All</option>${opts.map((o) => `<option value="${esc(o)}">${esc(name(o))}</option>`).join("")}</select></label>`).join(" ")}
+        <span id="st-count" class="muted small" aria-live="polite">${all.length} shown</span></div>
+      <div class="cards" id="st-cards">${all.map(briefCard).join("")}</div>
+      <p class="muted small" style="margin-top:16px">Only rule pitches are tested calls. Near-trigger and research ideas are untested starting points; analyst pitches are members' ideas, checked by DAISY and scored apart. Research, not advice.</p>` :
+      empty("Theses appear after the first daily pass and the morning watchlist."), { wide: true });
+}
+
+function thesisBody(b, big = false) {
+  const t = b.technical || {}, fu = b.fundamental || {}, cs = b.case || {};
+  const pts = (xs) => (xs || []).length ? `<ul class="feed">${xs.map((p) => `<li>${esc(p.text)}</li>`).join("")}</ul>` : `<p class="muted small">None on these measures.</p>`;
+  return [
+    ["The call", `<p class="${big ? "lede" : ""}">${callLine(b)}</p>${b.call.one_liner ? `<p>${esc(b.call.one_liner)}</p>` : ""}${b.call.conflict ? `<p class="small"><b>Conflict:</b> ${esc(b.call.conflict)}</p>` : ""}`],
+    ["The play", `<p>${esc(b.play.instrument)}: ${esc(b.play.text)}</p><p class="small">Options: ${esc(b.play.options.text)} ${pill("untested")}</p>`],
+    ["Time period", `<p>${esc(b.horizon.text)}</p>`],
+    ["Levels", lvl(b)],
+    ["Why now", (b.why_now || []).map((x) => `<p>${esc(x)}</p>`).join("") || `<p class="muted">Not in data.</p>`],
+    ["The case", `<div class="two"><div><h3>Bull case</h3>${pts(cs.bull)}</div><div><h3>Bear case</h3>${pts(cs.bear)}</div></div>`],
+    ["Technical read", t.available ? `<div class="thesis-chart" data-sym="${esc(t.chart.symbol)}"><p class="muted small">Loading the chart…</p></div>
+        <ul class="feed"><li>${esc(t.trend.text)}</li><li>${esc(t.momentum.text)}</li><li>${esc(t.rsi.text)}</li><li>${esc(t.levels_text)}</li><li>${esc(t.volume.text)}</li></ul>` : `<p class="muted">${esc(t.why || "Not in data.")}</p>`],
+    ["Fundamental read", fu.available ? `<ul class="feed">${fu.lines.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>${fu.missing.length ? `<p class="muted small">Not in data: ${esc(fu.missing.join(", "))}.</p>` : ""}` : `<p class="muted">${esc(fu.why || "Not in data.")}</p>`],
+    ["Risks and what would prove it wrong", `${(b.risks || []).length ? `<ul class="feed">${b.risks.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${(b.wrong_if || []).length ? `<p><b>Wrong if:</b></p><ul class="feed">${b.wrong_if.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        ${!(b.risks || []).length && !(b.wrong_if || []).length ? `<p class="muted">${b.source === "near_trigger" ? "Set when the rule triggers; until then, it simply drops off the list if nothing happens." : "Not in data."}</p>` : ""}`],
+    ["Source", `<p class="small">${esc(b.source_line)}</p><p class="muted small">${esc(b.source_note)}</p>`],
+  ];
+}
+
+async function drawCharts(box) {
+  for (const el of $$(".thesis-chart", box)) {
+    try {
+      const d = await api(`/api/stocks/bars/${encodeURIComponent(el.dataset.sym)}?sessions=130`);
+      const bars = (d.bars || []).filter((x) => x.c != null), c0 = bars.length ? bars[0].c : null;
+      el.innerHTML = c0 ? spark(bars.map((x) => ({ y: x.c / c0 - 1 })), { label: `${el.dataset.sym} over the last ${bars.length} sessions, relative to the first close` })
+        + `<p class="muted small">Last ${bars.length} sessions, change from ${esc(shortDate(bars[0].t))} (${move(bars[bars.length - 1].c / c0 - 1)}).</p>` : `<p class="muted small">No price history to draw.</p>`;
+    } catch { el.innerHTML = `<p class="muted small">The chart could not be loaded.</p>`; }
+  }
+}
+
+export async function thesis([id]) {
+  if (!id) return station();
+  const b = await api(`/api/stocks/station/${encodeURIComponent(id)}`);
+  after = (box) => drawCharts(box);
+  return hero(`${esc(b.source_label)} · ${esc(b.symbol)}${b.name && b.name !== b.symbol ? " · " + esc(b.name) : ""}`, esc(b.headline),
+      `${pill(SRC_PILL[b.source] || b.source_label)} ${esc(b.source_note)}`, { short: true,
+      extra: `<p style="margin-top:18px">${b.links.pitch ? `<a class="link-caps" href="${esc(b.links.pitch)}">The pitch and memo</a> · ` : ""}${b.links.deck ? `<a class="link-caps" href="${esc(b.links.deck)}">Download the deck</a> · ` : ""}<a class="link-caps" href="#/explore/${encodeURIComponent(b.symbol)}">Explore ${esc(b.symbol)}</a> · <a class="link-caps" href="#/present/${encodeURIComponent(b.id)}">Present</a> · <a class="link-caps" href="#/station">All theses</a></p>` })
+    + thesisBody(b).map(([h, body], i) => section(h, body, { alt: i % 2 === 1 })).join("");
+}
+
+export async function present([id]) {
+  const d = await api("/api/stocks/station");
+  const all = d.briefs || [];
+  if (!all.length) return hero("Present", "No theses to present yet.", "They are written from the daily pass and the morning watchlist.", { short: true });
+  const i = Math.max(0, all.findIndex((x) => x.id === id)), b = all[i];
+  const prev = all[(i - 1 + all.length) % all.length], next = all[(i + 1) % all.length];
+  after = (box) => {
+    drawCharts(box);
+    if (presentKeys) document.removeEventListener("keydown", presentKeys);
+    presentKeys = (e) => { if (!location.hash.startsWith("#/present")) { document.removeEventListener("keydown", presentKeys); presentKeys = null; return; }
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") location.hash = `#/present/${encodeURIComponent(next.id)}`;
+      if (e.key === "ArrowLeft" || e.key === "PageUp") location.hash = `#/present/${encodeURIComponent(prev.id)}`;
+      if (e.key === "Escape") location.hash = "#/station"; };
+    document.addEventListener("keydown", presentKeys);
+  };
+  const cs = b.case || {}, li = (xs, n) => (xs || []).slice(0, n).map((x) => `<li>${esc(typeof x === "string" ? x : x.text)}</li>`).join("");
+  return `<section class="present"><div class="present-top"><span class="caps muted">${i + 1} of ${all.length} · ${esc(b.source_label)}</span> ${pill(SRC_PILL[b.source] || b.source_label)}</div>
+    <h1>${esc(b.headline)}</h1>
+    <div class="present-grid"><div><p class="lede">${callLine(b)}</p>${b.call.one_liner ? `<p>${esc(b.call.one_liner)}</p>` : ""}${lvl(b)}<p class="small">${esc(b.horizon.text)}</p>
+        ${(b.technical || {}).available ? `<div class="thesis-chart" data-sym="${esc(b.symbol)}"></div>` : ""}</div>
+      <div>${(b.why_now || [])[0] ? `<h3>Why now</h3><p>${esc(b.why_now[0])}</p>` : ""}
+        <h3>Bull case</h3><ul class="feed">${li(cs.bull, 2) || "<li>None on these measures.</li>"}</ul>
+        <h3>Bear case</h3><ul class="feed">${li(cs.bear, 2) || "<li>None on these measures.</li>"}</ul>
+        ${(b.wrong_if || []).length ? `<h3>Wrong if</h3><ul class="feed">${li(b.wrong_if, 1)}</ul>` : ""}</div></div>
+    <p class="small muted">${esc(b.source_line)}</p>
+    <nav class="present-nav" aria-label="Move between theses"><a class="btn" href="#/present/${encodeURIComponent(prev.id)}">← ${esc(prev.symbol)}</a>
+      <a class="link-caps" href="#/thesis/${encodeURIComponent(b.id)}">Full thesis</a> <a class="link-caps" href="#/station">Exit</a>
+      <a class="btn" href="#/present/${encodeURIComponent(next.id)}">${esc(next.symbol)} →</a></nav></section>`;
+}

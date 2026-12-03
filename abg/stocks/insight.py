@@ -413,6 +413,46 @@ class InsightMixin:
                 "flows": self.portfolio.flows(), "log": self.portfolio.log()}
 
     # ================================================================== the strategy page
+    def station(self) -> dict:
+        """The Thesis Station (Phase 5): a brief for each rule pitch (today's triggers and open rule pitches),
+        each analyst pitch, each near-trigger name and each research idea. Read-only; changes nothing."""
+        from . import station as S
+        from .pitchbook import OPEN, is_exit
+        scr = self.screen_rows()
+        briefs, seen, missing = [], set(), []
+
+        def add(b):
+            if b and b["id"] not in seen:
+                seen.add(b["id"])
+                briefs.append(b)
+        for c in self.today().get("candidates") or []:
+            rating = str((c.get("rec") or {}).get("rating") or "").upper()
+            if rating in ("BUY", "ADD", "SELL", "TRIM") or c.get("book") == "analyst":
+                try:
+                    add(S.from_pack(c, self.book.get(c.get("id")), scr.get(c["symbol"])))
+                except Exception as e:                # one bad pack must not empty the station
+                    log.info("stocks: brief for %s failed (%s)", c.get("id"), type(e).__name__)
+                    missing.append(c.get("id"))
+        for r in self.book.rows(OPEN):
+            if r["id"] in seen or is_exit(r):
+                continue
+            try:
+                add(S.from_pack(self.pack(r["id"]) or r, r, scr.get(r["symbol"])))
+            except Exception as e:
+                log.info("stocks: brief for %s failed (%s)", r.get("id"), type(e).__name__)
+                missing.append(r.get("id"))
+        base = self._base_by_book()
+        for w in self.watch_rows(live_only=True):
+            try:
+                add(S.from_watch(w, scr.get(w["symbol"]), base.get(((w.get("card") or {}).get("strategy") or {}).get("book"))))
+            except Exception as e:
+                log.info("stocks: brief for %s failed (%s)", w.get("symbol"), type(e).__name__)
+                missing.append(w.get("symbol"))
+        out = S.station(briefs)
+        out.update({"as_of": (self.screen_meta() or {}).get("day"), "not_built": missing,
+                    "regime": (self.today().get("state") or {}).get("regime")})
+        return out
+
     def strategy(self) -> dict:
         """Why DAISY uses the rules it uses: each book's idea, when it works, and its record - the replay's
         base rates, our own pitches, and the last research study."""

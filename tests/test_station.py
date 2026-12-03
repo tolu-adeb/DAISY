@@ -1,0 +1,119 @@
+"""Phase 5: the Thesis Station builds briefs from computed numbers, each labelled by source."""
+import asyncio
+import warnings
+
+import pytest
+
+from abg.stocks import station as S
+
+PARTS = ("headline", "call", "play", "horizon", "levels", "why_now", "case", "technical", "fundamental",
+         "risks", "wrong_if", "source_line")
+
+
+@pytest.fixture(scope="module")
+def desk(tmp_path_factory):
+    from tests.test_stocks import _desk
+    d = _desk(tmp_path_factory.mktemp("station"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        asyncio.run(d.daily(post=False))
+        asyncio.run(d.morning(post=False))
+    yield d
+    d.store.close()
+
+
+def test_station_has_rule_and_near_trigger_briefs_in_order(desk):
+    st = desk.station()
+    assert st["n"] == len(st["briefs"]) > 0 and st["disclaimer"] == "Research, not advice."
+    srcs = {b["source"] for b in st["briefs"]}
+    assert "rule" in srcs and "near_trigger" in srcs
+    for b in st["briefs"]:
+        assert all(k in b for k in PARTS)
+        assert b["source_line"].endswith("Research, not advice.")
+        assert b["tested"] == (b["source"] == "rule")
+        assert b["play"]["options"]["label"].startswith("untested")
+    sorts = [tuple(b["sort"]) for b in st["briefs"]]
+    assert sorts == sorted(sorts)
+    assert set(st["filters"]["source"]) <= set(S.SOURCES)
+
+
+def test_rule_brief_numbers_come_from_the_pack(desk):
+    c = next(x for x in desk.today()["candidates"] if (x.get("rec") or {}).get("rating") == "BUY")
+    b = S.from_pack(c, None, desk.screen_rows().get(c["symbol"]))
+    tg, risk = c["plan"]["targets"], c["plan"]["risk"]
+    assert b["levels"]["stop"] == pytest.approx(tg["stop"]) and b["levels"]["t1"] == pytest.approx(tg["t1"])
+    assert b["levels"]["rr"] == pytest.approx(risk["rr"]) and b["levels"]["pct_of_fund"] == pytest.approx(risk["pct_of_fund"])
+    assert b["call"]["call"] == "Buy" and b["call"]["conviction"] == c["rec"]["conviction"]["score"]
+    assert b["headline"].startswith(f"Buy {c['symbol']}")
+    assert b["case"]["bull"] and b["case"]["bear"]
+    base = c["plan"]["base_rates"]
+    if base.get("n"):
+        assert any(f"of {base['n']} trades" in p["text"] for p in b["case"]["bull"])
+    assert b["links"]["deck"].endswith(c["id"])
+
+
+def test_technical_read_from_a_screen_row():
+    r = {"close": 110.0, "sma50": 100.0, "sma200": 90.0, "ema50": 101.0, "ema200": 92.0, "rsi14": 75.0, "rsi2": 90.0,
+         "mom_12_1": 0.3, "mom_pct": 0.9, "macd_hist": 0.5, "macd_hist_prev": 0.4, "prev_high": 112.0,
+         "hi252": 120.0, "lo252": 70.0, "adv20_usd": 2.5e9, "atr14": 2.2, "day": "2026-12-01"}
+    t = S.technical(r, "AAA")
+    assert t["trend"]["word"] == "Uptrend" and t["trend"]["dist_200"] == pytest.approx(110 / 90 - 1, abs=1e-4)
+    assert "overbought" in t["rsi"]["text"]
+    assert [x["level"] for x in t["support"]] == [100.0, 90.0] and [x["level"] for x in t["resistance"]] == [112.0, 120.0]
+    assert "$2.5B a day" in t["volume"]["text"] and "Volume trend: not in data" in t["volume"]["text"]
+    assert S.technical(None, "ZZZ")["available"] is False
+
+
+def test_fundamental_read_says_not_in_data():
+    f = S.fundamental(None)
+    assert f["available"] is False and f["why"].startswith("not in data")
+    pk = {"overview": {"pe_ntm": 20.0, "metrics": {"EPS growth (TTM, YoY)": 12.0, "Operating margin": 0.25}},
+          "peers": [{"forward_pe": 25.0}, {"forward_pe": 30.0}, {"forward_pe": 15.0}], "plan": {"investment": {}}}
+    f = S.fundamental(pk)
+    assert f["available"] and "peer median of 25.0" in f["lines"][0]["text"] and "cheaper" in f["lines"][0]["text"]
+    assert any("+12.0%" in x["text"] for x in f["lines"]) and any("25.0%" in x["text"] for x in f["lines"])
+
+
+def test_options_play_is_always_labelled_untested():
+    assert S._options("Buy", 30)["days"] == 45 and S._options("Buy", 60)["days"] == 90
+    assert "too short" in S._options("Buy", 5)["text"] and "not a buy" in S._options("Sell", 30)["text"]
+
+
+def test_near_trigger_and_research_briefs():
+    w = {"symbol": "AAA", "status": "watching", "drank": 3, "updated": "2026-12-03",
+         "card": {"source": "setup", "name": "Aaa Inc", "price": 50.0, "drank": 3,
+                  "strategy": {"book": "trend_pullback", "label": "Trend pullback", "steps": 1, "trigger": "a close above $51.00",
+                               "missing": ["a close above $51.00"], "passing": ["close above the 200-day EMA"],
+                               "level": 51.0, "level_kind": "above", "stop_note": "stop 2 ATR ($3.00) under the close that triggers",
+                               "entry": "the open after the close that triggers it"},
+                  "timeline": {"earliest": "2026-12-04", "leaves": "2026-12-17", "expected_hold": "about 8 sessions"}}}
+    b = S.from_watch(w, None, {"n": 120, "win_rate": 0.55, "median_hold_days": 8})
+    assert b["source"] == "near_trigger" and not b["tested"] and b["call"]["call"] == "Hold"
+    assert b["headline"] == "AAA is one step from a trend-pullback buy: a close above $51.00" and b["levels"]["trigger_level"] == 51.0
+    assert any("55% of 120 trades" in p["text"] for p in b["case"]["bull"])
+    two = {**w, "card": {**w["card"], "strategy": {**w["card"]["strategy"], "steps": 2}}}
+    assert S.from_watch(two) is None                                      # two steps away is not a near-trigger brief
+    idea = {"symbol": "BBB", "status": "watching", "drank": 4, "updated": "2026-12-03",
+            "card": {"source": "idea", "why": "Market scan: up +40% in a month and above its 50-day average.",
+                     "strategy": {"book": None, "label": "Research idea (untested)"}, "timeline": {}}}
+    r = S.from_watch(idea, {"close": 9.0, "why_not": "trades under $20M a day", "chg_21d": 0.4, "day": "2026-12-01"})
+    assert r["source"] == "research" and "trades under $20M a day" in r["case"]["bear"][0]["text"]
+
+
+def test_station_routes(desk, monkeypatch, tmp_path):
+    for k, v in (("ABG_ALLOW_SYNTHETIC", "true"), ("ABG_PROVIDER_ORDER", "synthetic"), ("ABG_CACHE_DIR", str(tmp_path / "c")),
+                 ("ABG_AI_ENABLED", "false"), ("ABG_DATA_DIR", str(tmp_path / "api")), ("ABG_MONITOR_ON_SERVE", "false")):
+        monkeypatch.setenv(k, v)
+    from fastapi.testclient import TestClient
+    from abg.api.server import app
+    with TestClient(app) as cl:
+        app.state.stock_desk = desk
+        try:
+            st = cl.get("/api/stocks/station").json()
+            assert st["n"] > 0
+            bid = st["briefs"][0]["id"]
+            assert cl.get(f"/api/stocks/station/{bid}").json()["id"] == bid
+            assert cl.get("/api/stocks/station/nope").status_code == 404
+            assert cl.get("/api/stocks/station/a%20b").status_code == 400
+        finally:
+            app.state.stock_desk = None

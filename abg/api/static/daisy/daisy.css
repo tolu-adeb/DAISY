@@ -254,3 +254,14 @@ select option { background: var(--surface); color: var(--text); } .form-grid sel
   .drop { transform: none !important; }
 }
 @media print { .nav, .foot, .toolbar, .btn { display: none !important; } body { background: #fff; color: #000; } }
+
+/* Thesis Station (Phase 5): Present mode shows one thesis per screen in large type */
+.present { max-width: 1200px; margin: 0 auto; padding: 40px 24px 60px; font-size: 1.15rem; }
+.present h1 { font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.12; margin: 14px 0 26px; }
+.present h3 { margin: 14px 0 6px; }
+.present-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.present-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; margin-bottom: 26px; }
+.present-nav { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 24px; }
+html[data-present] .nav, html[data-present] footer { display: none; }
+.thesis-chart .spark { width: 100%; height: 72px; }
+@media (max-width: 600px) { .present { padding: 24px 16px 40px; font-size: 1rem; } .present-grid { grid-template-columns: 1fr; } }

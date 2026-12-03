@@ -378,7 +378,13 @@ def _desk_payload(d) -> dict:
 @router.get("/watchlist")
 async def watchlist(request: Request):
     d = _desk(request)
-    return jsonable({"meta": d.watch_meta(), "rows": d.watch_rows(), "score": d.watch_score()})
+    score = await _watch_score(d)
+    return await _cached(d, "watchlist", lambda: _thread(lambda: jsonable({"meta": d.watch_meta(), "rows": d.watch_rows(), "score": score})))
+
+
+async def _watch_score(d):
+    """The watchlist's rank study reads every added name's bars: slow, so it is cached like the pages."""
+    return await _cached(d, "watch_score", lambda: _thread(d.watch_score))
 
 
 @router.post("/watchlist/scan")
@@ -430,7 +436,8 @@ async def pitch(request: Request, key: str):
 @router.get("/scorecard")
 async def scorecard(request: Request):
     d = _desk(request)
-    return await _cached(d, "scorecard", lambda: _thread(lambda: jsonable({**d.scorecard(), "watchlist": d.watch_score(),
+    score = await _watch_score(d)
+    return await _cached(d, "scorecard", lambda: _thread(lambda: jsonable({**d.scorecard(), "watchlist": score,
                                                                            "forming": d.forming_stats()})))
 
 
@@ -602,6 +609,27 @@ async def newsfeed(request: Request, category: str | None = None, symbol: str | 
     return jsonable(await _thread(_desk(request).newsfeed, category, symbol, q, 4, limit))
 
 
+@router.get("/station")
+async def station(request: Request):
+    """The Thesis Station (Phase 5): every brief, sorted by rank and conviction, with the filter values."""
+    d = _desk(request)
+    return await _cached(d, "station", lambda: _thread(lambda: jsonable(d.station())))
+
+
+@router.get("/station/{bid}")
+async def station_brief(request: Request, bid: str):
+    """One full thesis brief by its id (a pitch id, ``near-SYM-book`` or ``idea-SYM-scan``)."""
+    import re
+    if not re.fullmatch(r"[\w.^-]{1,80}", bid):
+        raise HTTPException(400, "bad brief id")
+    d = _desk(request)
+    st = await _cached(d, "station", lambda: _thread(lambda: jsonable(d.station())))
+    b = next((x for x in st.get("briefs") or [] if x["id"] == bid), None)
+    if b is None:
+        raise HTTPException(404, "no such brief: it may have left the station since the page loaded")
+    return b
+
+
 @router.get("/ml-shadow")
 async def ml_shadow(request: Request, symbol: str | None = None):
     """The ML layer in shadow (added in Phase 4): the latest scores, how past forecasts did, and one name's view.
@@ -673,6 +701,10 @@ async def glossary():
 async def settings_view(request: Request):
     """What is switched on, when things run, and which keys are present. Never a value of a key."""
     d = _desk(request)
+    return await _cached(d, "settings", lambda: _thread(_settings_payload, d))
+
+
+def _settings_payload(d) -> dict:
     st = d.status()
     s = d.s
     return jsonable({
