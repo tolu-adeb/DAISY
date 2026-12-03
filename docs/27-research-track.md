@@ -85,6 +85,19 @@ then live after Toluwani's yes (Phase 7 or later).
 - Same gates as everything else: walk-forward, the 2007-16 holdout where the data reaches, and the Bonferroni count.
   Then paper (Alpaca paper options, to confirm), then shadow, then Toluwani's yes.
 
+**R8. Range calibration** (added Dec 3 at Toluwani's request: the station's bull/base/bear chart is untested)
+- Question: does the station's range (20th/50th/80th percentile of the stock's own overlapping 21-session moves over
+  the prior 504 sessions) hold the price as often as it claims? A calibration check, not an alpha trial, so it does
+  not add to the Bonferroni count.
+- Method: rebuild the range at past dates with data up to that date only; record where the price was 21 sessions
+  later; non-overlapping dates (every 21st session); S&P single-stock panel, bars from 1995.
+- Pass bars (fixed before the first run): inside 55-65%, above bull 15-25%, below bear 15-25%, all years; and inside
+  55-65% for 2021 onward alone. 2008, 2020 and 2022 are reported beside it, not scored. 5- and 63-session ranges are
+  context only.
+- If it passes: the station label becomes "tested: ended inside the range X% of the time (target 60%)". If it fails:
+  the label stays untested and the report says by how much and in which years. Either way, no rule changes.
+- Script: `scripts/range_calibration.py` (tests in `tests/test_range_calibration.py`); writes `~/range_calibration.json`.
+
 ## How each round runs
 1. Write the hypothesis and its fixed settings here, with the trial count.
 2. Smoke-test locally on synthetic data, including a check that pure noise shows no skill.
@@ -94,5 +107,5 @@ then live after Toluwani's yes (Phase 7 or later).
 
 ## Scripts
 `scripts/strategy_audit.py`, `scripts/alpha_study.py`, `scripts/ml_study.py` (`--retrain monthly`, `--window N`,
-`--market-state`, `--halflife N`, `--panel-start`), `scripts/long_history.py`, `scripts/ml_shadow.py` (the shadow model; writes `<data>/stocks/ml_shadow/`). Each writes JSON to `~` on the server
+`--market-state`, `--halflife N`, `--panel-start`), `scripts/long_history.py`, `scripts/ml_shadow.py` (the shadow model; writes `<data>/stocks/ml_shadow/`), `scripts/range_calibration.py` (R8). Each writes JSON to `~` on the server
 and has `--print`.
