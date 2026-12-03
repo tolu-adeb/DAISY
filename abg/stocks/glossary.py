@@ -32,6 +32,8 @@ TERMS: dict[str, str] = {
     "Comps": "valuation by comparison with similar companies' multiples",
     "Forward P/E": "price divided by the next twelve months' expected earnings per share",
     "Beta": "how much the stock tends to move for each 1% move in the market",
+    "Stands down": "a rule that may not open anything in the current market regime. It starts again when the regime changes",
+    "Exit call": "a SELL or TRIM pitch. It is judged by what the name did afterwards against SPY, not as if it were bought",
     "Excess return": "the pitch's return minus the benchmark's over the same days",
     "Setup forming": "the partial bar would trigger a rule if the day closed here. Untested; it confirms only at the close",
     "Walk-forward": "testing a rule only on data that came after the data it was tuned on",

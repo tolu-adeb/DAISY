@@ -155,20 +155,24 @@ export const rankScore = (s) => (!s ? empty("No score yet.") : table(`Names by t
 export async function pitches() {
   const d = await api("/api/stocks/pitches");
   const every = d.rows || [], mine = every.filter((r) => r.book === "analyst"), rows = every.filter((r) => r.book !== "analyst");
-  const open = rows.filter((r) => r.status !== "closed"), closed = rows.filter((r) => r.status === "closed");
+  const isExit = (r) => ["SELL", "TRIM"].includes(String(r.rating || "").toUpperCase());
+  const exits = rows.filter(isExit), buys = rows.filter((r) => !isExit(r));
+  const open = buys.filter((r) => r.status !== "closed"), closed = buys.filter((r) => r.status === "closed");
   const c = d.counts || {};
   const row = (r) => { const t = r.track || {}; return [`<a href="#/pitch/${encodeURIComponent(r.id)}"><b>${esc(r.symbol)}</b></a>`, esc(r.rating || "BUY"), esc(BOOK[r.book] || r.book), esc(shortDate(r.as_of)),
     `${stateDot(r.status)} ${esc(r.status === "closed" ? `Closed: ${r.close_reason || ""} ${r.closed_at ? "(" + shortDate(r.closed_at) + ")" : ""}` : statusWords(r.status))}`,
     usd(r.entry_open), move(t.ret), move(t.excess_spy), t.r == null ? "—" : num(t.r, 2) + "R"]; };
   const heads = ["Ticker", "Rating", "Book", "Pitched", "Status", "Tested entry", "Return", "vs SPY", term("R")];
-  return hero("Pitches", "Every idea the desk has pitched.", esc(`${c.new || 0} entering at the next open, ${c.active || 0} active, ${c.closed || 0} closed. `
+  return hero("Pitches", open.length ? `${plural(open.length, "buy idea")} open right now.` : "No buy ideas open right now.", esc(`${c.new || 0} entering at the next open, ${c.active || 0} active, ${c.closed || 0} closed${exits.length ? `, including ${plural(exits.length, "exit call")} listed at the bottom` : ""}. `
       + "A pitch is an idea with a plan, not a position: returns are measured from the tested entry, the open after the signal."), { short: true })
     + section("Open pitches", open.length ? table("New and active pitches", heads, open.map(row), { numeric: [5, 6, 7, 8] }) :
       empty("No open pitches. New ones appear after the 16:20 ET pass on any day a rule triggers."), { wide: true })
     + section("Analyst pitches", (mine.length ? table("Ideas pitched by members of the fund: not rule signals, and scored apart from the rules", heads, mine.map(row), { numeric: [5, 6, 7, 8] }) :
         empty("No analyst pitches yet.")) + `<p class="muted small" style="margin-top:12px">An admin can pitch any stock from its <a href="#/explore">Explore</a> page with the "Pitch this stock" button. DAISY writes it up and checks the levels.</p>`, { wide: true, alt: true })
     + section("Closed pitches", closed.length ? table("Closed at a target, the stop, the time limit or a rule exit", heads, closed.map(row), { numeric: [5, 6, 7, 8] }) :
-      empty("Nothing has closed yet."), { wide: true });
+      empty("Nothing has closed yet."), { wide: true })
+    + (exits.length ? section("Exit calls", table("SELL and TRIM pitches: the return is what the name did after we said to get out, so a negative number means the call helped",
+        heads, exits.map(row), { numeric: [5, 6, 7, 8] }) + `<p class="muted small" style="margin-top:12px">Most of these were carried over from the paper-era pitch list. The Scorecard counts them as exits, not as buys.</p>`, { wide: true, alt: true }) : "");
 }
 
 export async function pitch([id]) {
@@ -260,7 +264,7 @@ export async function scorecard() {
         ${stat("Stopped out first", hit(pa.stop_first_rate), "before any target")}</div>
         <p class="muted small" style="margin-top:18px">There is no portfolio behind these numbers: each pitch is one idea, measured on its own from the open after its signal.
         SELL and TRIM pitches are left out here and scored as exits below.${gap.avg_r ? ` ${term("R")}: ${esc(gap.avg_r)}.` : ""}</p>`, { alt: true })
-    + (ex.n ? section("Exit calls", `<div class="stats">${stat("SELL and TRIM pitches", ex.n, `${(ex.by_rating || {}).SELL ?? 0} sell · ${(ex.by_rating || {}).TRIM ?? 0} trim`)}
+    + (ex.n ? section("Exit calls", `<p class="small">${term("Exit call", "Exit call")}s are judged by what the name did next.</p><div class="stats">${stat("SELL and TRIM pitches", ex.n, `${(ex.by_rating || {}).SELL ?? 0} sell · ${(ex.by_rating || {}).TRIM ?? 0} trim`)}
         ${stat("Name after the exit", ex.avg_ret_after == null ? "—" : (ex.avg_ret_after > 0 ? "+" : "") + pct(ex.avg_ret_after), "from the next open")}
         ${stat("Name against SPY", ex.avg_excess_spy_after == null ? "—" : (ex.avg_excess_spy_after > 0 ? "+" : "") + pct(ex.avg_excess_spy_after), "negative means the exit helped")}
         ${stat("Right calls", ex.right_rate == null ? "—" : pct(ex.right_rate, 0), "the name lagged SPY afterwards")}</div>
