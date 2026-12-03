@@ -174,10 +174,32 @@ def backtest(data_dir: Path, minute, store=None, since: str = "2020-01-01", symb
             "seconds": round(time.time() - t0, 1)}
 
 
+def montecarlo(data_dir: Path, sid: str) -> dict:
+    """Monte Carlo goal odds from a strategy's stored paper fills (latest version), written into its report."""
+    tr = Tracker.for_data_dir(data_dir)
+    vers = tr.q("SELECT MAX(version) v FROM strategy WHERE id=?", (sid,))
+    v = vers[0]["v"] if vers and vers[0]["v"] else None
+    if v is None:
+        tr.close()
+        return {"available": False, "why": f"not in data: no strategy {sid}"}
+    rows = [r for r in tr.signals("strategy", sid, v) if r.get("fill_status") == "closed" and r.get("real_r") is not None]
+    tr.close()
+    trades = pd.DataFrame({"ts": pd.to_datetime([r["ts"] for r in rows]), "r": [r["real_r"] for r in rows]})
+    mc = T.monte_carlo(trades)
+    p = data_dir / "research_bot" / "reports" / f"{Path(sid).name}.json"
+    if p.exists():
+        card = json.loads(p.read_text())
+        card["4b_monte_carlo"] = mc
+        p.write_text(json.dumps(card, default=str))
+    return {"strategy": sid, "version": v, "trades": len(rows), **{k: mc.get(k) for k in ("trades_per_year", "sims")},
+            **{c: {k: (mc.get(c) or {}).get(k) for k in ("p_positive_year", "p_plus_10r", "year_r", "worst_dd_r",
+                                                         "longest_losing_streak")} for c in ("upside", "base", "stress")}}
+
+
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in ("sample", "backtest"):
-        sys.exit("usage: python -m abg.research_bot.run sample | backtest [--since YYYY-MM-DD]")
+    if not argv or argv[0] not in ("sample", "backtest", "montecarlo"):
+        sys.exit("usage: python -m abg.research_bot.run sample | backtest [--since YYYY-MM-DD] | montecarlo <strategy>")
     from abg.config import Settings
     from abg.stocks.deskdb import DeskDB
     from abg.stocks.store import BarStore
@@ -188,6 +210,9 @@ def main(argv=None) -> None:
     store = BarStore.from_settings(s)
     db_path = data / "stocks" / "desk.sqlite3"
     desk_db = DeskDB(db_path) if db_path.exists() else None
+    if argv[0] == "montecarlo":
+        print(json.dumps(montecarlo(data, argv[1] if len(argv) > 1 else "orb"), default=str))
+        return
     if argv[0] == "backtest":
         from .intraday import MinuteStore
         since = argv[argv.index("--since") + 1] if "--since" in argv else "2020-01-01"

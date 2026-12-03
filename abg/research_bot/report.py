@@ -73,6 +73,7 @@ def card(fam: Family, res: dict, sample: str = "") -> dict:
         "2_why": {"hypothesis": fam.hypothesis, "other_side": fam.other_side},
         "3_how": how,
         "4_projections": pj if pj.get("available") else {"available": False, "why": "not enough closed trades"},
+        "4b_monte_carlo": res.get("monte_carlo") or {"available": False, "why": "not in data"},
         "5_pros_cons": {"pros": pros, "cons": cons},
         "6_style": style,
         "7_full": {"gate_rail": res["gate_rail"], "bars_fixed_before_test": BARS, "walk_forward": res["walk_forward"],
@@ -96,6 +97,14 @@ def text(c: dict) -> str:
         for k in ("per_trade", "per_week", "per_month"):
             L.append(f"  {k.replace('_', ' ')}: {pj[k]['p10']} / {pj[k]['p50']} / {pj[k]['p90']}")
         L.append(f"  worst drawdown in a year: {pj['worst_dd_year_r']['p50']}R typical, {pj['worst_dd_year_r']['p10']}R bad case")
+    mc = c.get("4b_monte_carlo") or {}
+    if mc.get("available"):
+        L += ["", f"Monte Carlo, one year ({mc['trades_per_year']} trades, {mc['sims']} runs):"]
+        for case in ("upside", "base", "stress"):
+            v = mc.get(case) or {}
+            if v.get("p_positive_year") is not None:
+                L.append(f"  {case}: positive year {v['p_positive_year']:.0%}; year {v['year_r']['p10']} / {v['year_r']['p50']} / "
+                         f"{v['year_r']['p90']}R; worst drawdown {v['worst_dd_r']['p50']}R typical")
     L += ["", "Gate rail:"] + [f"  [{'x' if g['pass'] else ' '}] {g['words']} -> {g['value']}" for g in c["7_full"]["gate_rail"]]
     f = c["funnel"]
     L += ["", f"Funnel: {f['signals']} signals -> {f['filled']} filled -> {f['closed']} closed", c["past_results"], c["label"]]

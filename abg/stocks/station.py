@@ -896,8 +896,10 @@ def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict 
     up = sum(1 for r in rets if r > 0) / n
     span = f"{wdays[0]} to {wdays[-1]}"
     words = {"bull": "80th", "base": "median", "bear": "20th"}
-    lines = [f"{k.capitalize()} case: {_px(v['price'])} ({_pc(v['ret'])}) in {h} sessions, the {words[k]}"
-             f"{'' if k == 'base' else '-percentile'} {h}-session move." for k, v in (("bull", cases["bull"]),
+    wide = f", stretched {k:.2f}x for the stressed market" if k > 1 else ""
+    lines = [f"{kk.capitalize()} case: {_px(v['price'])} ({_pc(v['ret'])}) in {h} sessions, the {words[kk]}"
+             f"{'' if kk == 'base' else '-percentile'} {h}-session move{'' if kk == 'base' else wide}."
+             for kk, v in (("bull", cases["bull"]),
                                                                                     ("base", cases["base"]),
                                                                                     ("bear", cases["bear"]))]
     lv = levels or {}
@@ -914,5 +916,7 @@ def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict 
             "start_day": dd[-1], "up_share": round(up, 3), **cases, "lines": lines, "rule_levels": rule,
             "history": [{"t": d, "c": round(c, 2)} for d, c in zip(dd[-history:], px[-history:])],
             "plain": (f"Over {span}, {symbol} rose over {h} sessions {up:.0%} of the time. In plain words: if the next "
-                      f"{h} sessions look like a good stretch of the last two years, it ends near {_px(cases['bull']['price'])}; "
-                      f"a bad stretch, near {_px(cases['bear']['price'])}. Three times in five it landed between the two.")}
+                      f"{h} sessions look like a good stretch of the last two years"
+                      f"{', allowing for today' + chr(39) + 's higher volatility' if k > 1 else ''}, it ends near "
+                      f"{_px(cases['bull']['price'])}; a bad stretch, near {_px(cases['bear']['price'])}. In testing, about "
+                      f"three times in five the price ended between the two.")}

@@ -221,3 +221,25 @@ def test_minute_store_and_backtest(tmp_path):
     assert len(tr.signals("strategy", "orb", out["version"])) == out["stored"]
     tr.close()
     ms.close()
+
+
+def test_monte_carlo_goal_odds():
+    days = pd.bdate_range("2024-01-02", periods=300)
+    good = pd.DataFrame({"ts": days, "r": [1.5 if i % 3 else -1.0 for i in range(300)]})
+    bad = pd.DataFrame({"ts": days, "r": [-0.5 if i % 2 else 0.4 for i in range(300)]})
+    g, b = T.monte_carlo(good, n_sims=500), T.monte_carlo(bad, n_sims=500)
+    assert g["available"] and g["base"]["p_positive_year"] > 0.95 and b["base"]["p_positive_year"] < 0.2
+    assert g["stress"]["mean_r"] <= g["base"]["mean_r"] <= g["upside"]["mean_r"]
+    assert g["base"]["worst_dd_r"]["p10"] <= g["base"]["worst_dd_r"]["p50"] <= 0
+    assert g["base"]["longest_losing_streak"]["p90"] >= 1
+    assert T.monte_carlo(good.head(5))["available"] is False
+
+
+def test_montecarlo_command_writes_into_the_report(tmp_path):
+    from abg.research_bot.run import montecarlo
+    sample(tmp_path, draws=5, shuffles=2)
+    out = montecarlo(tmp_path, "orb_sample")
+    assert out["trades"] > 20 and out["base"]["p_positive_year"] is not None
+    card = json.loads((tmp_path / "research_bot" / "reports" / "orb_sample.json").read_text())
+    assert card["4b_monte_carlo"]["available"]
+    assert montecarlo(tmp_path, "nope")["available"] is False

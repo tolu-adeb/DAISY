@@ -137,6 +137,59 @@ def projections(trades: pd.DataFrame, n_boot: int = 2000, seed: int = 0) -> dict
             "win_rate": round(float((r > 0).mean()), 3), "method": f"{n_boot} bootstrap draws of the closed trades"}
 
 
+MC_RISK_PCT = 0.005          # the account risk per trade used to turn R into percent (0.5%, a written assumption)
+
+
+def monte_carlo(trades: pd.DataFrame, n_sims: int = 5000, risk_pct: float = MC_RISK_PCT, seed: int = 3) -> dict:
+    """Goal odds over one year, from the out-of-sample trades, in three cases:
+      base    draw from every closed trade
+      upside  draw from the trades of the best third of months
+      stress  draw from the trades of the worst third of months
+    Each simulated year has as many trades as the strategy averaged per year. Reports the odds of a positive year
+    and of +10R, the 10/50/90 percentiles of the year's total, the worst drawdown and the longest losing streak.
+    An estimate from past trades, not a forecast."""
+    if len(trades) < 20:
+        return {"available": False, "why": "fewer than 20 closed trades"}
+    t = trades.dropna(subset=["r"]).copy()
+    span_days = max((t["ts"].max() - t["ts"].min()).days, 1)
+    per_year = max(int(round(len(t) / span_days * 365.25)), 1)
+    t["month"] = t["ts"].dt.strftime("%Y-%m")
+    m = t.groupby("month")["r"].sum().sort_values()
+    third = max(len(m) // 3, 1)
+    pools = {"base": t["r"].to_numpy(float),
+             "upside": t.loc[t["month"].isin(m.index[-third:]), "r"].to_numpy(float),
+             "stress": t.loc[t["month"].isin(m.index[:third]), "r"].to_numpy(float)}
+    rng = np.random.default_rng(seed)
+    sims = int(max(200, min(n_sims, 20_000_000 // per_year)))
+    out = {"available": True, "trades_per_year": per_year, "sims": sims, "risk_per_trade_pct": risk_pct * 100,
+           "months": int(len(m)), "method": "trades redrawn at random with replacement; one simulated year each",
+           "note": "An estimate from past trades, not a forecast. Past results do not predict the next trade."}
+    for case, pool in pools.items():
+        if len(pool) < 5:
+            out[case] = {"available": False, "why": "too few trades in this case"}
+            continue
+        draw = pool[rng.integers(0, len(pool), size=(sims, per_year))]
+        eq = draw.cumsum(axis=1)
+        total = eq[:, -1]
+        dd = (eq - np.maximum.accumulate(np.maximum(eq, 0), axis=1)).min(axis=1)
+        streak = np.zeros(sims, dtype=int)
+        cur = np.zeros(sims, dtype=int)
+        for j in range(per_year):
+            cur = np.where(draw[:, j] < 0, cur + 1, 0)
+            streak = np.maximum(streak, cur)
+        pct = lambda x, q: round(float(np.percentile(x, q)), 2)  # noqa: E731
+        out[case] = {"pool_trades": int(len(pool)), "mean_r": round(float(pool.mean()), 4),
+                     "p_positive_year": round(float((total > 0).mean()), 3),
+                     "p_plus_10r": round(float((total >= 10).mean()), 3),
+                     "year_r": {"p10": pct(total, 10), "p50": pct(total, 50), "p90": pct(total, 90)},
+                     "year_pct_at_risk": {"p10": pct(total * risk_pct * 100, 10), "p50": pct(total * risk_pct * 100, 50),
+                                          "p90": pct(total * risk_pct * 100, 90)},
+                     "worst_dd_r": {"p50": pct(dd, 50), "p10": pct(dd, 10)},
+                     "p_dd_worse_than_10r": round(float((dd <= -10).mean()), 3),
+                     "longest_losing_streak": {"p50": int(np.percentile(streak, 50)), "p90": int(np.percentile(streak, 90))}}
+    return out
+
+
 def splits(trades: pd.DataFrame, style: str, regime: pd.Series | None = None) -> dict:
     out = {}
     if not len(trades):
@@ -309,6 +362,7 @@ def test(fam: Family, bars: dict, cost: CostModel | None = None, folds: int = 4,
         "shuffled": {"runs": len(shuf_means), "mean_r_p50": _q(shuf_means, 50), "mean_r_p95": _q(shuf_means, 95),
                      "beaten_share": None if beat_shuf is None else round(beat_shuf, 3)},
         "deflated_sharpe": dsr, "projections": projections(real) if len(real) else {"available": False},
+        "monte_carlo": monte_carlo(real) if len(real) else {"available": False, "why": "no closed trades"},
         "splits": sp, "gaps": gap_through_stops(fills), "exits": exits,
         "capacity_usd": round(cap), "overlap": overlap or "no other strategies given",
         "funnel": {"signals": len(sigs), "filled": sum(1 for f in fills if f["status"] in ("closed", "open")),
