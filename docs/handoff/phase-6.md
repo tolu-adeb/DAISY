@@ -15,8 +15,9 @@
   the test site (ee0c3d8).
 - Company fill done: station "not in data" phrases 256 -> 120; descriptions 38 -> 104 of 104; fundamentals 40 -> 102.
 - Minute backfill done: 20 names, 5-minute SIP bars Jan 2016 to Dec 3, 3,122 calls in 32 min, no errors.
-- Tests: research_bot 15, range_calibration 4, station 19. Full suite: 380 pass; test_research_day morning-catchup fails
-  and already failed before Phase 6 (date-dependent; checked at a1294f8).
+- Tests: research_bot 15, range_calibration 4, station 19. Full suite: 515 pass, 8 skipped, 2 fail, neither from Phase 6:
+  test_research_day morning catchup (date-dependent; fails at a1294f8 too) and test_swing readonly dashboard (needs the
+  `mnq` package, not installed in the cloud copy).
 
 ## Running on the server (test copy only)
 - Company fill: `~/company_fill.log` (warm_profiles done; company_data.py running; restarts abg-next at the end).
