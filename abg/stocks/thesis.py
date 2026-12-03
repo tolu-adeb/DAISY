@@ -269,7 +269,8 @@ def _plan(c, state, cfg: dict, pc: dict, fund: dict | None, val: dict | None, as
           exits: list[str], ctx: dict) -> dict:
     """The AIBG pitch fields (docs/21.6): recommendation, both horizons, entry, risk, size, fit, questions."""
     mine = (ctx.get("open_pitches") or {}).get(c.symbol) or {}
-    rating = P.rating(c.action, c.shares, open_same=c.book in mine, open_other=any(b != c.book for b in mine))
+    rating = P.rating(c.action, getattr(c, "rating_shares", c.shares), open_same=c.book in mine,
+                      open_other=any(b != c.book for b in mine))
     base = P.base_rates(ctx.get("trades"), c.book, ctx.get("period"), min_n=int(pc["min_base_trades"]))
     try:
         tgt = P.trade_targets(c, base, ctx.get("bars"), as_of) if c.is_entry else \

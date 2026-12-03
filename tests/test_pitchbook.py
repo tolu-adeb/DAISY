@@ -195,7 +195,11 @@ def test_the_next_session_holds_an_open_pitch_instead_of_pitching_it_again(tmp_p
         asyncio.run(d.daily(post=False))
         first = d.pitches()
         assert first
-        r = next(x for x in first if not (x.get("plan") or {}).get("stop"))    # no stop: stays open
+        # a pitch with no stop stays open; the monthly books (no stop) only act at a real month end, so
+        # on a mid-month panel take the swing pitch and clear its stop for this check
+        r = next((x for x in first if not (x.get("plan") or {}).get("stop")), first[0])
+        if (r.get("plan") or {}).get("stop"):
+            r["plan"] = {**r["plan"], "stop": None}
         r["as_of"] = d.store.frame("SPY").index[-3].date().isoformat()         # the same idea, pitched earlier
         d.book.save(r)
         asyncio.run(d.daily(post=False))

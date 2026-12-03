@@ -66,10 +66,38 @@ class Candidate:
     ml_prob: float | None = None
     facts: dict = field(default_factory=dict)      # the indicator values behind the decision
     gates: dict = field(default_factory=dict)      # named checks and whether each passed
+    held: float | None = None        # REBALANCE: shares the book holds now (``shares`` is the target)
+
+    @property
+    def change(self) -> float | None:
+        """What a REBALANCE does: the target minus what is held. ``None`` when the holding is unknown."""
+        if self.action != "REBALANCE" or self.held is None:
+            return None
+        return (self.shares or 0.0) - self.held
+
+    @property
+    def rating_shares(self) -> float | None:
+        """The signed size the fund's rating reads (``pitch_plan.rating``). A REBALANCE target is not a trade:
+        a smaller long target is a trim of a holding, not a buy, and a target of zero on a long is an exit.
+        Short positions (crisis alpha's index short) are never pitched as buys or sells, so they read None
+        (HOLD)."""
+        if self.action != "REBALANCE":
+            return self.shares
+        if self.held is None:
+            return self.shares
+        tgt, now = self.shares or 0.0, self.held
+        if tgt < 0 or now < 0:
+            return None
+        if tgt == 0:
+            return -now if now else None
+        return tgt - now if tgt > now else None
 
     @property
     def is_entry(self) -> bool:
-        return self.action == "BUY" or (self.action == "REBALANCE" and self.shares > 0)
+        if self.action == "REBALANCE":
+            x = self.rating_shares
+            return x is not None and x > 0
+        return self.action == "BUY"
 
     @property
     def r_dollars(self) -> float | None:
@@ -185,6 +213,9 @@ class LiveSignals:
         c = Candidate(book=book, symbol=t, action=ACTION.get(o.kind, o.kind.upper()),
                       shares=_num(o.shares) or 0.0, reason=o.reason, price=price,
                       stop_atr=_num(o.stop_atr), atr=_num(o.atr))
+        if c.action == "REBALANCE":
+            pos = (r.get("positions") or {}).get(book, {}).get(t)
+            c.held = _num(pos.shares) if pos is not None else 0.0
         if price and o.shares:
             c.notional = _num(abs(o.shares) * price)
             if budget:
