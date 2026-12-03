@@ -106,7 +106,15 @@ export async function signals() {
   const books = (d.book_signals || []).map((r) => [esc(String(r.ts).slice(0, 16).replace("T", " ")), `<a href="#/explore/${enc(r.symbol)}">${esc(r.symbol)}</a>`,
     `<span class="${r.side === "long" ? "up" : "down"}"><b>${r.side === "long" ? "Long" : "Short"}</b></span>`,
     `<a href="#/bot/strategy/${enc(r.book_id)}/${r.version}">${esc(r.book)}</a> <span class="muted small">(${esc(r.desk || "")} desk)</span> ${r.untested ? pill("untested") : ""}`,
-    r.price == null ? "not in data" : usd(r.price), r.stop == null ? "—" : usd(r.stop), esc(r.why || "")]);
+    r.price == null ? "not in data" : usd(r.price), r.stop == null ? "—" : usd(r.stop), r.target == null ? "none" : usd(r.target), esc(r.time_limit || "none"), esc(r.why || "")]);
+  const sg = (c, k, v) => (v == null ? "not in data" : usd(v) + (c.suggested.includes(k) ? ` <span class="muted small">(suggested)</span>` : ""));
+  const cardHtml = (r) => { const c = r.card; if (!c) return "";
+    const rows = c.kind === "entry" ? [["Entry", `${usd(c.entry)}${c.entry_max ? ` to ${usd(c.entry_max)}` : ""}`], ["Stop", sg(c, "stop", c.stop)], ["Target", sg(c, "target", c.target)],
+      ["Reward to risk", c.rr == null ? "not in data" : `${num(c.rr, 1)} to 1`], ["Time limit", c.horizon_days ? `${c.horizon_days} sessions` : "none set"]]
+      : [["Reference price", usd(c.exit_ref)], ["Level", c.level == null ? "—" : usd(c.level)]];
+    return `<article class="sig-card sig-${esc(c.kind)}"><header><b>${esc(r.symbol)}</b> <span class="${ACT_CLASS[r.action] || "muted"}">${esc(c.do)}</span> <span class="muted small">${esc(r.day)}</span> ${pill("untested")}</header>
+      ${kv(rows)}<p class="small">Why: ${esc(c.why)}.${c.note ? " " + esc(c.note) : ""}</p></article>`; };
+  const cards = (d.log || []).filter((r) => r.card).slice(0, 12).map(cardHtml).join("");
   const tags = (d.tags || []).map((t) => [`<b>${esc(t.symbol)}</b>`, esc(t.list) + (t.by === d.auto_by ? ` <span class="muted small">(auto)</span>` : ""), esc(t.state),
     t.trigger ? `close ${esc(t.trigger_kind)} ${usd(t.trigger)}` : "watch only", t.stop ? usd(t.stop) : "—", t.target ? usd(t.target) : "—",
     t.horizon_days ? `${t.horizon_days} days` : "—", esc(t.expires || "—"), esc(t.note || ""),
@@ -157,7 +165,8 @@ export async function signals() {
     + `<p class="muted small">${esc(d.live_label || "")}</p>`, { wide: true });
   return hero("Signals", (d.log || []).length ? `${(d.log || []).length} signal(s) logged.` : "No signals logged yet.",
     `Buy, sell, options and cut signals on the names you tag, the watchlist and the rule pitches, ${esc(d.schedule)}. Every Buy goes to the paper tracker so the signals keep an honest record. Discord: ${d.discord ? "on" : "off"}.`, { short: true })
-    + section("From the books", (books.length ? table("Paper signals from the bots' books, newest first", ["When", "Name", "Side", "Book", "Price", "Stop", "Why"], books, { numeric: [4, 5] })
+    + section("What to do", (cards ? `<div class="sig-cards">${cards}</div>` : empty("No signal has fired yet, so there is nothing to act on.")) + `<p class="small muted">${esc(d.card_label || "")}</p>`, { wide: true })
+    + section("From the books", (books.length ? table("Paper signals from the bots' books, newest first", ["When", "Name", "Side", "Book", "Entry", "Stop", "Target", "Time limit", "Why"], books, { numeric: [4, 5, 6] })
       : empty("No book has signalled in the last 7 days. Nothing is armed yet, so this stays empty until a strategy runs on live bars.")) + `<p class="small muted">${esc(d.book_words || "")} Paper only: no order is placed. <a href="#/bots/day">Day desk</a> · <a href="#/bots/swing">Swing desk</a></p>`, { wide: true })
     + section("Signals log", (log.length ? table("Newest first", ["Close", "Name", "Action", "From", "Signal", "Paper"], log) : empty("Nothing yet. Tag a name below, or wait for the next daily pass."))
       + (isAdmin() ? `<p><button class="btn" id="sig-check" type="button">Check now</button></p>` : "")

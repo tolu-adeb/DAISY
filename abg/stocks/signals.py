@@ -144,6 +144,50 @@ def clean_tag(body: dict, partial: bool = False) -> dict:
     return out
 
 
+CARD_STOP_ATR, CARD_CHASE_ATR = 2.0, 0.5    # a suggested stop two average daily ranges under the entry; do not chase past half a range
+CARD_LABEL = ("A plan built from the tag's own levels. A level marked suggested was filled in from the stock's average "
+              "daily range because the tag had none. Untested as a strategy. Research for the fund, not advice.")
+
+
+def pitch_card(row: dict, tag: dict | None, atr: float | None, min_rr: float = 2.0) -> dict | None:
+    """One log line as a small pitch: what to do, where to enter, the stop, the target, reward to risk, the time
+    limit and why. Levels come from the tag; a missing stop or target is suggested from the average daily range and
+    marked so. A live-look line gets no card (it reports, the close decides). Pure."""
+    act, d, t = row.get("action"), row.get("data") or {}, tag or {}
+    px = row.get("price")
+    if act in LIVE_ACTIONS or px is None:
+        return None
+    px = float(px)
+    if act == "buy":
+        stop, tgt = d.get("stop") or t.get("stop"), d.get("target") or t.get("target")
+        sug = []
+        if not stop and atr:
+            stop = round(px - CARD_STOP_ATR * float(atr), 2)
+            sug.append("stop")
+        if not tgt and stop and px > stop:
+            tgt = round(px + float(min_rr) * (px - stop), 2)
+            sug.append("target")
+        rr = round((tgt - px) / (px - stop), 2) if stop and tgt and px > stop else None
+        top = round(px + CARD_CHASE_ATR * float(atr), 2) if atr else None
+        return {"kind": "entry", "do": "Buy at the next open", "entry": px, "entry_max": top, "stop": stop, "target": tgt,
+                "rr": rr, "horizon_days": t.get("horizon_days"), "suggested": sug,
+                "why": f"closed through the ${t['trigger']:,.2f} trigger" if t.get("trigger") else "the tag's trigger was met",
+                "note": (f"Skip it if it opens above ${top:,.2f}: half an average day's range past the close." if top else
+                         "No average range in data, so there is no do-not-chase level.")}
+    why = {"stop": "the close was at or under the stop", "target": "the close reached the target", "time": "the time limit has run",
+           "expired": "the tag reached its end date without triggering", "broke": "it broke its line before triggering"}.get(d.get("why"))
+    if act == "sell":
+        return {"kind": "exit", "do": "Sell at the next open", "exit_ref": px, "level": d.get("stop") or d.get("target"),
+                "why": why or "an exit rule on the tag was met", "suggested": []}
+    if act == "review":
+        return {"kind": "review", "do": "Decide: keep or cut", "exit_ref": px, "level": None, "suggested": [],
+                "why": "the close is under the 200-day average, so the long trend has turned"}
+    if str(act).startswith("cut_"):
+        return {"kind": "cut", "do": "Remove from the list; no trade", "exit_ref": px, "level": t.get("stop") if d.get("why") == "broke" else None,
+                "why": why or "the idea did not trigger", "suggested": []}
+    return None
+
+
 # ------------------------------------------------------------------ the rules (pure; tests/test_signals.py)
 def _sig(day, sym, action, source, source_id, price, text, **data) -> dict:
     return {"day": day, "symbol": sym, "action": action, "source": source, "source_id": str(source_id or ""),
@@ -709,7 +753,16 @@ class SignalsMixin:
             books = book_signals(tr, datetime.now(NY).date().isoformat(), skip=(PAPER_ID,))
         except Exception:
             books = []
-        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": log_rows, "book_signals": books,
+        try:                                               # added key on each log row: the line as a small pitch card
+            by_id = {str(t["id"]): t for t in st.tags()}
+            screen = self.screen_rows() or {}
+            rr_min = float(self._pitch_cfg().get("min_rr", 2.0)) if hasattr(self, "_pitch_cfg") else 2.0
+            for r in log_rows:
+                tag = by_id.get(str(r.get("source_id"))) if r.get("source") == "tag" else None
+                r["card"] = pitch_card(r, tag, (screen.get(r["symbol"]) or {}).get("atr14"), rr_min)
+        except Exception as e:
+            log.info("stocks: signal cards failed (%s)", type(e).__name__)
+        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": log_rows, "book_signals": books, "card_label": CARD_LABEL,
                 "book_words": "Paper signals from the bots' books in the last 7 days. A book marked untested has not passed its tests.",
                 "live_check": live_on, "live_state": live_state, "live_minutes": every, "live_label": LIVE_LABEL,
                 "live_record": record, "live_source": LIVE_SOURCE,

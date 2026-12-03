@@ -295,3 +295,8 @@ html[data-present] .nav, html[data-present] footer { display: none; }
 .desk-checks { list-style: none; padding: 0; margin: 12px 0 4px; display: grid; gap: 8px; }
 .pill.desk-ok { border-color: var(--up); color: var(--up); } .pill.desk-no { border-color: var(--down); color: var(--down); }
 .desk-heat { max-width: 420px; } .desk-gauge { max-width: 640px; }
+
+.sig-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+.sig-card { border: var(--hair) solid var(--stroke-strong); border-radius: 12px; padding: 12px 14px; }
+.sig-card header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+.sig-card.sig-entry { border-color: var(--up); } .sig-card.sig-exit { border-color: var(--down); }

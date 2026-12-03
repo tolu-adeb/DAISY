@@ -210,3 +210,9 @@ Books on the Signals page: the Signals payload gains `book_signals` (the paper s
 the last 7 days, each naming its book and desk, marked untested while the strategy is research) and the page shows
 them under "From the books". Read-only: it writes nothing and places no order. It is empty until a strategy runs on
 live bars, which none does yet.
+Signal cards (Dec 3, Toluwani's yes): every close-rule line in the Signals log gains a `card` (payload key added),
+shown under "What to do": the action, entry and a do-not-chase level (half an average daily range past the close),
+stop, target, reward to risk, time limit and why. Levels come from the tag; a missing stop (2 average ranges under
+the entry) or target (the pitch desk's minimum reward to risk) is filled in and marked suggested. Sell, cut and
+review cards show the level crossed. Live-look lines get no card. Untested as a strategy. The "From the books" table
+also shows each bot signal's target and time limit.

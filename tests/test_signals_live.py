@@ -81,3 +81,19 @@ def test_alpaca_snapshots_keep_only_trades_from_today():
     assert q["AAA"] == {"price": 101.5, "day_high": 102.0, "day_low": 99.0, "prev_close": 100.2, "source": "Alpaca iex"}
     q, err = SG.alpaca_snapshots("k", "s", ["AAA"], "2026-12-03", client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(403))))
     assert q == {} and err == "http 403"
+
+
+def test_a_signal_becomes_a_small_pitch_card():
+    from abg.stocks import signals as SG
+    buy = {"action": "buy", "price": 100.0, "data": {"stop": 95.0, "target": None}}
+    c = SG.pitch_card(buy, {"trigger": 99.0, "horizon_days": 20}, 2.0, 2.0)
+    assert c["entry"] == 100.0 and c["entry_max"] == 101.0 and c["stop"] == 95.0 and c["target"] == 110.0 and c["rr"] == 2.0
+    assert c["suggested"] == ["target"] and c["horizon_days"] == 20 and "99.00" in c["why"]
+    bare = SG.pitch_card({"action": "buy", "price": 50.0, "data": {}}, None, 1.5, 2.0)        # a tag with no stop gets one
+    assert bare["stop"] == 47.0 and bare["target"] == 56.0 and bare["suggested"] == ["stop", "target"]
+    none = SG.pitch_card({"action": "buy", "price": 50.0, "data": {}}, None, None)
+    assert none["stop"] is None and none["rr"] is None and none["entry_max"] is None
+    sell = SG.pitch_card({"action": "sell", "price": 94.0, "data": {"stop": 95.0, "why": "stop"}}, None, 2.0)
+    assert sell["kind"] == "exit" and sell["level"] == 95.0 and "stop" in sell["why"]
+    assert SG.pitch_card({"action": "cut_watchlist", "price": 9.0, "data": {"why": "expired"}}, None, 1.0)["do"].startswith("Remove")
+    assert SG.pitch_card({"action": "live_stop", "price": 9.0, "data": {}}, None, 1.0) is None

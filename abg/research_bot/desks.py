@@ -135,11 +135,13 @@ def book_signals(tracker, today: str, days: int = 7, skip: tuple = ("signals_log
     for s in tracker.strategies():
         if s["id"] in skip:
             continue
-        rows = tracker.q("SELECT ts, symbol, side, price, stop, target, reason FROM signal WHERE owner_kind='strategy' AND owner_id=? "
+        rows = tracker.q("SELECT ts, symbol, side, price, stop, target, max_bars, session_exit, reason FROM signal WHERE owner_kind='strategy' AND owner_id=? "
                          "AND owner_version=? AND substr(ts, 1, 10) >= ? AND substr(ts, 1, 10) <= ?", (s["id"], s["version"], since, today))
         for r in rows:
             out.append({"ts": r["ts"], "day": str(r["ts"])[:10], "symbol": r["symbol"], "side": r["side"], "price": r["price"],
-                        "stop": r["stop"], "target": r["target"], "why": r["reason"], "book": s["name"], "book_id": s["id"],
+                        "stop": r["stop"], "target": r["target"], "why": r["reason"],
+                        "time_limit": ("out by the session's close" if r.get("session_exit") else
+                                       f"{r['max_bars']} bars" if r.get("max_bars") else None), "book": s["name"], "book_id": s["id"],
                         "version": s["version"], "desk": s.get("style"), "status": s["status"],
                         "untested": s["status"] in ("research", "retired")})
     out.sort(key=lambda r: str(r["ts"]), reverse=True)
