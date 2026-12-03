@@ -13,25 +13,27 @@ integrity." Every session reads this file with the handoff notes. Research, not 
 - Every result is walk-forward or out of sample, after costs (1 bp commission + 5 bp slippage per side, borrow 50 bp/yr).
 - Holdout: 2007 to Nov 2016 is untouched by any decision, and is used only to confirm one.
 - Multiple testing: keep a running count of every idea tried, and a real edge needs alpha t above the Bonferroni
-  bar for that count (41 trials so far, so t > 3.2).
+  bar for that count (41 trials so far, so t > 3.23).
 - Survivorship bias is labelled wherever results use today's index members.
 - Anything untested is labelled untested. Missing data reads "not in data". Every number is computed in Python.
 - New models run in shadow mode on the test site for weeks before they touch a pitch. Nothing goes live without
   Toluwani's yes, and nothing changes on live before Sunday Dec 6.
 - Stop rule: if a round finds nothing, the report says so plainly; we never present noise as an edge.
 
-## Where we are (Dec 3; details in docs/26-alpha-study.md once written)
-| Tested | Result (2016-26, out of sample) | Verdict |
+## Where we are (Dec 3, after the full-history round; details in docs/26-alpha-study.md)
+| Tested | Result (after costs) | Verdict |
 |---|---|---|
-| Current system | WF 0.91%/yr vs SPY 14.7% | No edge |
-| All engine changes (M5) | WF 5.2%; with idle cash in SPY 11.7% | Below SPY |
-| 10 published ideas (momentum, low vol, 52-week high, reversal, SPY timing...) | No alpha t above 0.9 | Not significant |
-| Volatility-managed SPY | Sharpe 0.90 vs 0.85, max DD -24.5% vs -33.7% | Promising, not significant |
-| ML stock forecasts (ridge, trees, ensemble) | IC about 0 | No skill |
-| ML SPY forecast | AUC about 0.4 | Worse than "always up" |
-| Desk ML filter (trend pullback) | Helped before 2021, not after | Fails OOS |
-| Market-state inputs on 2015+ data | IC slightly negative | Worse |
-| Full history from 1995 (2007-16 holdout, 2008) | Queued on the test site | Pending |
+| Current system | 2016-26 WF 0.91%/yr vs SPY 14.7%; 2007-16 holdout 4.05% (DD -12%) vs SPY 6.72% (DD -55%) | Protects capital, no edge |
+| All engine changes (M5) | Holdout 7.13%, Sharpe 0.63 vs 0.42; after 2016 4.78% vs 14.71% | Fails after 2016 |
+| 10 published ideas (momentum, low vol, 52-week high, reversal, SPY timing...) | No alpha t above 2.6 in either window | Not significant |
+| Volatility-managed SPY (T2) | Higher Sharpe, smaller DD than SPY in both windows; alpha t 1.19 / 0.57 | Best for goal 1, not significant |
+| ML stock ranker, GBM (from 1995, tested 2000-26) | IC 0.022 (t 2.81); top fifth +5.5%/yr (t 2.99); after 2021 t 0.75 | Under the bar; in shadow |
+| GBM + market state / half-life | +6.7 to 6.9%/yr (t 3.16, 3.14); IC lower; negative after 2021 | Under the bar, overfit |
+| Monthly refit, 3-year window | Weaker than yearly anchored | Rejected |
+| ML SPY timing | AUC 0.42-0.48, loses to holding SPY | Stopped |
+| Desk ML filter (trend pullback) | Win rate 60% vs 49% OOS, but avg R -0.002 | Fails OOS |
+
+Trial count: 41, so the bar is t > 3.23. The 2007-16 holdout has now been used once, to confirm the decisions above.
 
 ## Workstreams
 **R1. Data foundations** (first, because everything rests on it)
@@ -80,5 +82,5 @@ then live after Toluwani's yes (Phase 7 or later).
 
 ## Scripts
 `scripts/strategy_audit.py`, `scripts/alpha_study.py`, `scripts/ml_study.py` (`--retrain monthly`, `--window N`,
-`--market-state`, `--halflife N`, `--panel-start`), `scripts/long_history.py`. Each writes JSON to `~` on the server
+`--market-state`, `--halflife N`, `--panel-start`), `scripts/long_history.py`, `scripts/ml_shadow.py` (the shadow model; writes `<data>/stocks/ml_shadow/`). Each writes JSON to `~` on the server
 and has `--print`.
