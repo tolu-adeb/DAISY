@@ -539,6 +539,40 @@ export async function station() {
       empty("Theses appear after the first daily pass and the morning watchlist."), { wide: true });
 }
 
+// Bull / base / bear paths: history, then the three paths computed on the server, with the rule's own levels.
+function fanChart(sc, sym) {
+  const hist = sc.history || [], n0 = hist.length, H = sc.horizon, W = 640, Ht = 230, padR = 92, padT = 10, padB = 22;
+  const lv = (sc.rule_levels || []).filter((x) => x.price != null);
+  const all = [...hist.map((x) => x.c), ...sc.bull.path, ...sc.bear.path, ...lv.map((x) => x.price)];
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const N = n0 + H, X = (i) => (i / (N - 1)) * (W - padR), Y = (v) => padT + (1 - (v - lo) / (hi - lo)) * (Ht - padT - padB);
+  const line = (vals, off) => vals.map((v, i) => `${i ? "L" : "M"}${X(off + i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const off = n0 - 1, band = line(sc.bull.path, off) + " " + sc.bear.path.slice().reverse().map((v, i) => `L${X(off + H - i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ") + " Z";
+  const tag = (v, txt, cls) => `<text x="${W - padR + 6}" y="${(Y(v) + 4).toFixed(1)}" class="fan-tag ${cls}">${esc(txt)}</text>`;
+  return `<svg class="fan" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${esc(`${sym}: last ${n0} sessions, then bull ${usd(sc.bull.price)}, base ${usd(sc.base.price)} and bear ${usd(sc.bear.price)} paths over ${H} sessions`)}">
+    <path d="${band}" fill="var(--accent-fill)" opacity="0.28"/>
+    ${lv.map((x) => `<line x1="0" x2="${W - padR}" y1="${Y(x.price).toFixed(1)}" y2="${Y(x.price).toFixed(1)}" stroke="var(--warn)" stroke-dasharray="4 4" stroke-width="1"/><text x="4" y="${(Y(x.price) - 4).toFixed(1)}" class="fan-tag warn">${esc(x.what)} ${esc(usd(x.price))}</text>`).join("")}
+    <line x1="${X(off).toFixed(1)}" x2="${X(off).toFixed(1)}" y1="${padT}" y2="${Ht - padB}" stroke="var(--stroke-strong)" stroke-width="1"/>
+    <path d="${line(hist.map((x) => x.c), 0)}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <path d="${line(sc.bull.path, off)}" fill="none" stroke="var(--up)" stroke-width="2"/>
+    <path d="${line(sc.base.path, off)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="${line(sc.bear.path, off)}" fill="none" stroke="var(--down)" stroke-width="2"/>
+    ${tag(sc.bull.price, `Bull ${usd(sc.bull.price)}`, "up")}${tag(sc.base.price, `Base ${usd(sc.base.price)}`, "muted")}${tag(sc.bear.price, `Bear ${usd(sc.bear.price)}`, "down")}
+    <text x="0" y="${Ht - 6}" class="fan-tag muted">${esc(shortDate(hist[0].t))}</text><text x="${X(off).toFixed(1)}" y="${Ht - 6}" text-anchor="middle" class="fan-tag muted">${esc(shortDate(sc.start_day))}</text><text x="${W - padR}" y="${Ht - 6}" text-anchor="end" class="fan-tag muted">+${H} sessions</text>
+  </svg>`;
+}
+const scenSection = (b) => {
+  const sc = b.scenarios;
+  if (!sc) return null;
+  if (!sc.available) return ["Bull and bear paths", `<p class="muted">${esc(sc.why || "Not in data.")}</p>`];
+  return ["Bull and bear paths", `${pill("untested")} <span class="muted small">${esc(sc.label)}</span>
+    <div class="fan-wrap">${fanChart(sc, b.symbol)}</div>
+    <ul class="feed">${sc.lines.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="small">${esc(sc.plain)}</p>
+    ${(sc.rule_levels || []).length ? `<p class="muted small">Dashed lines are the rule's own levels (${esc(sc.rule_levels.map((x) => `${x.what} ${usd(x.price)}`).join(", "))}). Those come from the tested plan; the paths do not.</p>` : ""}
+    <p class="muted small">Built from ${sc.windows} overlapping ${sc.horizon}-session windows, ${esc(sc.span)}.</p>`];
+};
+
 function thesisBody(b, big = false) {
   const t = b.technical || {}, fu = b.fundamental || {}, cs = b.case || {};
   const pts = (xs) => (xs || []).length ? `<ul class="feed">${xs.map((p) => `<li>${esc(p.text)}</li>`).join("")}</ul>` : `<p class="muted small">None on these measures.</p>`;
@@ -562,7 +596,8 @@ function thesisBody(b, big = false) {
         ${ra.caveat ? `<p class="muted small">${esc(ra.caveat)}</p>` : ""}`],
     ["Technical read", t.available ? `<div class="thesis-chart" data-sym="${esc(t.chart.symbol)}"><p class="muted small">Loading the chart…</p></div>
         <ul class="feed">${tl(t.trend)}${tl(t.momentum)}${tl(t.rsi)}${tl({ text: t.levels_text, plain: t.levels_plain })}${tl(t.volume)}</ul>` : `<p class="muted">${esc(t.why || "Not in data.")}</p>`],
-    ["Fundamental read", fu.available ? `<ul class="feed">${fu.lines.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>${fu.missing.length ? `<p class="muted small">Not in data: ${esc(fu.missing.join(", "))}.</p>` : ""}` : `<p class="muted">${esc(fu.why || "Not in data.")}</p>`],
+    scenSection(b),
+    ["Fundamental read", fu.available ? `<ul class="feed">${fu.lines.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>${fu.missing.length ? `<p class="muted small">Not in data: ${esc(fu.missing.join(", "))}.</p>` : ""}${fu.source ? `<p class="muted small">Source: ${esc(fu.source)}.</p>` : ""}` : `<p class="muted">${esc(fu.why || "Not in data.")}</p>`],
     ["Risks and what would prove it wrong", `${(b.risks || []).length ? `<ul class="feed">${b.risks.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         ${(b.wrong_if || []).length ? `<p><b>Wrong if:</b></p><ul class="feed">${b.wrong_if.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         ${!(b.risks || []).length && !(b.wrong_if || []).length ? `<p class="muted">${b.source === "near_trigger" ? "Set when the rule triggers; until then, it simply drops off the list if nothing happens." : "Not in data."}</p>` : ""}`],
@@ -588,7 +623,7 @@ export async function thesis([id]) {
   return hero(`${esc(b.source_label)} · ${esc(b.symbol)}${b.name && b.name !== b.symbol ? " · " + esc(b.name) : ""}`, esc(b.headline),
       `${pill(SRC_PILL[b.source] || b.source_label)} ${esc(b.source_note)}`, { short: true,
       extra: `<p style="margin-top:18px">${b.links.pitch ? `<a class="link-caps" href="${esc(b.links.pitch)}">The pitch and memo</a> · ` : ""}${b.links.deck ? `<a class="link-caps" href="${esc(b.links.deck)}">Download the deck</a> · ` : ""}<a class="link-caps" href="#/explore/${encodeURIComponent(b.symbol)}">Explore ${esc(b.symbol)}</a> · <a class="link-caps" href="#/present/${encodeURIComponent(b.id)}">Present</a> · <a class="link-caps" href="#/station">All theses</a></p>` })
-    + thesisBody(b).map(([h, body], i) => section(h, body, { alt: i % 2 === 1 })).join("");
+    + thesisBody(b).filter(Boolean).map(([h, body], i) => section(h, body, { alt: i % 2 === 1 })).join("");
 }
 
 export async function present([id]) {

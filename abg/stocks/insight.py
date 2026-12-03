@@ -424,14 +424,14 @@ class InsightMixin:
 
         def ctx(sym, book):
             """The name's cached Explore profile (never fetched here) and its rule's story, for the plain-English parts."""
-            prof = None
+            full = None
             try:
                 f = pdir / f"{str(sym).replace('^', '_')}.json"
                 if f.exists():
-                    prof = (json.loads(f.read_text(encoding="utf-8")) or {}).get("fundamentals")
+                    full = json.loads(f.read_text(encoding="utf-8")) or None
             except (OSError, ValueError):
-                prof = None
-            return {"profile": prof, "story": BOOK_STORY.get(book or "")}
+                full = None
+            return {"profile": (full or {}).get("fundamentals"), "profile_full": full, "story": BOOK_STORY.get(book or "")}
 
         def add(b):
             if b and b["id"] not in seen:
@@ -465,6 +465,21 @@ class InsightMixin:
         out.update({"as_of": (self.screen_meta() or {}).get("day"), "not_built": missing,
                     "regime": (self.today().get("state") or {}).get("regime")})
         return out
+
+    def brief_scenarios(self, b: dict) -> dict:
+        """Bull, base and bear paths for one thesis, from the bar store (untested; see station.scenarios)."""
+        from . import station as S
+        sym = b["symbol"]
+        try:
+            df = self.store.frame(sym)
+            df = df[df["close"].notna()].iloc[-700:]
+            closes, days = [float(x) for x in df["close"]], [str(t.date()) for t in df.index]
+        except Exception as e:
+            log.info("stocks: scenario bars for %s unavailable (%s)", sym, type(e).__name__)
+            closes, days = [], []
+        hz = b.get("horizon") or {}
+        h = hz.get("hold_days") or hz.get("median_hold_days") or 21
+        return S.scenarios(closes, days, sym, h, b.get("levels"))
 
     def strategy(self) -> dict:
         """Why DAISY uses the rules it uses: each book's idea, when it works, and its record - the replay's

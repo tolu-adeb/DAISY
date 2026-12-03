@@ -627,7 +627,12 @@ async def station_brief(request: Request, bid: str):
     b = next((x for x in st.get("briefs") or [] if x["id"] == bid), None)
     if b is None:
         raise HTTPException(404, "no such brief: it may have left the station since the page loaded")
-    return b
+    try:                                   # added key; the cached brief itself is not changed
+        sc = await _cached(d, f"scen:{bid}", lambda: _thread(lambda: jsonable(d.brief_scenarios(b))))
+    except Exception as e:
+        log.info("stocks: scenarios for %s failed (%s)", bid, type(e).__name__)
+        sc = {"available": False, "why": "not in data: the range could not be built"}
+    return {**b, "scenarios": sc}
 
 
 @router.get("/ml-shadow")

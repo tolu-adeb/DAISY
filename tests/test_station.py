@@ -112,7 +112,12 @@ def test_station_routes(desk, monkeypatch, tmp_path):
             st = cl.get("/api/stocks/station").json()
             assert st["n"] > 0
             bid = st["briefs"][0]["id"]
-            assert cl.get(f"/api/stocks/station/{bid}").json()["id"] == bid
+            one = cl.get(f"/api/stocks/station/{bid}").json()
+            assert one["id"] == bid and "scenarios" in one and "scenarios" not in st["briefs"][0]
+            sc = one["scenarios"]
+            if sc.get("available"):
+                assert sc["bear"]["price"] <= sc["base"]["price"] <= sc["bull"]["price"]
+                assert sc["label"].startswith("untested")
             assert cl.get("/api/stocks/station/nope").status_code == 404
             assert cl.get("/api/stocks/station/a%20b").status_code == 400
         finally:
@@ -192,3 +197,29 @@ def test_rationale_quotes_the_replay_record():
     assert "747 trades and won 35%" in r["record"] and "+0.14R" in r["record"] and "6 days" in r["record"]
     assert r["today"] == "Trend pullback stands down in the crisis regime."
     assert S.company("ZZZ", None, None)["why"].startswith("not in data")
+
+
+
+def test_scenarios_are_percentiles_of_the_stocks_own_moves():
+    import math
+    px = [100 * math.exp(0.001 * i + 0.02 * math.sin(i / 3)) for i in range(400)]
+    days = [f"2025-{i:04d}" for i in range(400)]
+    sc = S.scenarios(px, days, "TST", 10, {"stop": 95.0, "t1": 160.0})
+    rets = sorted(px[i + 10] / px[i] - 1 for i in range(len(px) - 504 - 10 if len(px) > 514 else 0, len(px) - 10))
+    assert sc["available"] and sc["horizon"] == 10 and sc["windows"] == len(rets)
+    assert abs(sc["base"]["ret"] - rets[len(rets) // 2]) < 0.002
+    assert sc["bear"]["price"] < sc["base"]["price"] < sc["bull"]["price"]
+    assert sc["bull"]["path"][0] == round(px[-1], 2) and sc["bull"]["path"][-1] == sc["bull"]["price"]
+    assert [x["what"] for x in sc["rule_levels"]] == ["T1", "Stop"] and sc["label"].startswith("untested")
+    assert not S.scenarios(px[:50], days[:50], "TST", 10)["available"]
+
+
+def test_fundamentals_fall_back_to_the_cached_profile():
+    prof = {"day": "2026-12-01", "fundamentals": {"pe": 30.2, "forward_pe": 24.5, "profit_margin": 0.27, "beta": 1.1,
+                                                 "dividend_yield": 0.012, "market_cap": 1.8e11, "industry": "Semiconductors"},
+            "peers": [{"symbol": "TXN", "forward_pe": 28.0}, {"symbol": "MCHP", "forward_pe": 20.0}, {"symbol": "NXPI", "forward_pe": 18.0}]}
+    fu = S.fundamental(None, prof)
+    txt = " ".join(x["text"] for x in fu["lines"])
+    assert fu["available"] and "Forward P/E 24.5 against a peer median of 20.0" in txt and "27.0%" in txt and "Beta 1.10" in txt
+    assert "cached Explore profile (2026-12-01)" in fu["source"] and fu["missing"] == ["growth"]
+    assert not S.fundamental(None, None)["available"]

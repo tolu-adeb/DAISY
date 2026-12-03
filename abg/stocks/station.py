@@ -170,9 +170,24 @@ def technical(r: dict | None, symbol: str) -> dict:
             "moves": {"1d": _f(r.get("chg_1d")), "5d": _f(r.get("chg_5d")), "21d": _f(r.get("chg_21d"))}}
 
 
-def fundamental(pack: dict | None) -> dict:
-    """Valuation against peers, growth and margins, where the pack has them."""
+def _from_profile(prof: dict) -> dict:
+    """The Explore profile's cached numbers, in the shape the pitch pack uses."""
+    fu = prof.get("fundamentals") or {}
+    pm = _f(fu.get("profit_margin"))
+    return {"overview": {"pe_ntm": fu.get("forward_pe"), "pe_ltm": fu.get("pe"), "market_cap": fu.get("market_cap"),
+                         "sector": fu.get("sector"), "industry": fu.get("industry"), "description": fu.get("description"),
+                         "metrics": {"Net margin": pm} if pm is not None else {},
+                         "source": f"the cached Explore profile ({prof.get('day') or 'date not in data'})",
+                         "as_of": prof.get("day")},
+            "peers": prof.get("peers") or [], "extra": {k: fu.get(k) for k in ("beta", "dividend_yield", "week52_high", "week52_low")}}
+
+
+def fundamental(pack: dict | None, prof: dict | None = None) -> dict:
+    """Valuation against peers, growth and margins, from the pitch pack, or else from the name's cached Explore
+    profile (labelled as such)."""
     p = pack or {}
+    if not (p.get("overview") or {}) and prof and prof.get("fundamentals"):
+        p = _from_profile(prof)
     ov, inv = p.get("overview") or {}, ((p.get("plan") or {}).get("investment") or {})
     met = ov.get("metrics") or {}
     lines, missing = [], []
@@ -206,6 +221,14 @@ def fundamental(pack: dict | None) -> dict:
                          f"({inv.get('methods') or 0} valuation methods).", up))
     if _f(inv.get("street_upside")) is not None:
         lines.append(_pt(f"Street target {_px(inv.get('street_target'))}, {_pc(inv['street_upside'])} away.", inv["street_upside"]))
+    ex = p.get("extra") or {}
+    if _f(ex.get("beta")) is not None:
+        b_ = _f(ex["beta"])
+        lines.append(_pt(f"Beta {b_:.2f}: it has tended to move {'more' if b_ > 1 else 'less'} than the market "
+                         f"(1.0 moves with it).", b_))
+    if _f(ex.get("dividend_yield")):
+        dy = _f(ex["dividend_yield"])
+        lines.append(_pt(f"Dividend yield {dy:.2%}." if dy < 1 else f"Dividend yield {dy:.2f}%.", dy))
     return {"available": bool(lines), "lines": lines, "missing": missing, "source": ov.get("source"),
             "as_of": ov.get("as_of"), "market_cap": ov.get("market_cap"), "sector": ov.get("sector") or p.get("sector"),
             "industry": ov.get("industry"),
@@ -474,7 +497,7 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
         "rationale": rationale(source, pack.get("book"), base, (ctx or {}).get("story"), analyst=analyst),
         "case": _case_rule(pack, tech, base, conv, risk, call) if source == "rule" else _case_analyst(pack, tech, risk),
         "technical": tech,
-        "fundamental": fundamental(pack),
+        "fundamental": fundamental(pack, (ctx or {}).get("profile_full")),
         "risks": [x for x in (pack.get("risks") or [])][:3],
         "wrong_if": wrong_if,
         "questions": [x for x in (pl.get("questions") or [])][:3],
@@ -625,7 +648,7 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None, ctx: 
         "company": company(sym, c.get("name"), c.get("sector") or (scr or {}).get("sector"), None, (ctx or {}).get("profile")),
         "rationale": rationale(source, book, base, (ctx or {}).get("story"), bool(down), c.get("standing_down_note")),
         "why_now": why_now, "case": {"bull": bull[:3], "bear": bear[:3]}, "technical": tech,
-        "fundamental": fundamental(None), "risks": [], "wrong_if": [], "questions": [],
+        "fundamental": fundamental(None, (ctx or {}).get("profile_full")), "risks": [], "wrong_if": [], "questions": [],
         "grades": c.get("grades"), "source_line": src_line + " Research, not advice.",
         "links": {"pitch": None, "deck": None, "memo": None, "explore": f"#/explore/{sym}"},
         "standing_down": bool(down),
@@ -645,3 +668,54 @@ def station(briefs: list[dict]) -> dict:
                         "sector": facet(lambda b: b.get("sector"))},
             "counts": {k: sum(1 for b in out if b["source"] == k) for k in SOURCES},
             "sources": SOURCES, "disclaimer": "Research, not advice."}
+
+
+# --------------------------------------------------------------------------- bull / base / bear paths (untested)
+SCEN_LABEL = ("untested: a range built from the stock's own past moves, not a forecast and not a back-tested call")
+
+
+def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict | None = None,
+              lookback: int = 504, history: int = 60) -> dict:
+    """Bull, base and bear paths over the thesis's horizon: the 80th, 50th and 20th percentile of the stock's own
+    overlapping H-session returns over the last two years, applied to the last close. The rule's own stop and targets
+    are listed beside them when the plan has them."""
+    import math
+    h = int(round(_f(horizon) or 21))
+    h = max(5, min(63, h))
+    px = [float(c) for c in closes if c is not None and c == c and c > 0]
+    dd = [d for d, c in zip(days, closes) if c is not None and c == c and c > 0]
+    if len(px) < h + 60:
+        return {"available": False, "label": SCEN_LABEL,
+                "why": f"{NA}: under {h + 60} sessions of {symbol} history, too few to build a range"}
+    win, wdays = px[-(lookback + h):], dd[-(lookback + h):]
+    rets = sorted(math.log(win[i + h] / win[i]) for i in range(len(win) - h))
+    n = len(rets)
+
+    def q(p):
+        k = (n - 1) * p
+        lo, hi = int(math.floor(k)), int(math.ceil(k))
+        return rets[lo] + (rets[hi] - rets[lo]) * (k - lo)
+    last, base_q = px[-1], q(0.5)
+
+    def path(qq):                    # the median drifts in a straight line; the spread opens with the square root of time
+        return [round(last * math.exp(base_q * t / h + (qq - base_q) * math.sqrt(t / h)), 2) for t in range(h + 1)]
+    cases = {}
+    for key, pct_ in (("bear", 0.2), ("base", 0.5), ("bull", 0.8)):
+        r = math.exp(q(pct_)) - 1
+        cases[key] = {"pct": pct_, "ret": round(r, 4), "price": round(last * (1 + r), 2), "path": path(q(pct_))}
+    up = sum(1 for r in rets if r > 0) / n
+    span = f"{wdays[0]} to {wdays[-1]}"
+    words = {"bull": "80th", "base": "median", "bear": "20th"}
+    lines = [f"{k.capitalize()} case: {_px(v['price'])} ({_pc(v['ret'])}) in {h} sessions, the {words[k]}"
+             f"{'' if k == 'base' else '-percentile'} {h}-session move." for k, v in (("bull", cases["bull"]),
+                                                                                    ("base", cases["base"]),
+                                                                                    ("bear", cases["bear"]))]
+    lv = levels or {}
+    rule = [{"what": w, "price": _f(lv.get(k))} for k, w in (("t2", "T2"), ("t1", "T1"), ("trigger_level", "Trigger"),
+                                                             ("stop", "Stop")) if _f(lv.get(k))]
+    return {"available": True, "label": SCEN_LABEL, "horizon": h, "windows": n, "span": span, "start": round(last, 2),
+            "start_day": dd[-1], "up_share": round(up, 3), **cases, "lines": lines, "rule_levels": rule,
+            "history": [{"t": d, "c": round(c, 2)} for d, c in zip(dd[-history:], px[-history:])],
+            "plain": (f"Over {span}, {symbol} rose over {h} sessions {up:.0%} of the time. In plain words: if the next "
+                      f"{h} sessions look like a good stretch of the last two years, it ends near {_px(cases['bull']['price'])}; "
+                      f"a bad stretch, near {_px(cases['bear']['price'])}. Three times in five it landed between the two.")}
