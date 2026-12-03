@@ -97,6 +97,11 @@ then live after Toluwani's yes (Phase 7 or later).
 - If it passes: the station label becomes "tested: ended inside the range X% of the time (target 60%)". If it fails:
   the label stays untested and the report says by how much and in which years. Either way, no rule changes.
 - Script: `scripts/range_calibration.py` (tests in `tests/test_range_calibration.py`); writes `~/range_calibration.json`.
+- **Result (Dec 3 2026, test site): passed 4 of 4.** 503 names, 184,536 non-overlapping cases, 1972 to Nov 2026:
+  inside 58.7%, above bull 20.4%, below bear 20.9%; out-of-sample (2021 on) inside 57.9%, below bear 22.1%. Every-day
+  check 58.6% inside (3.9M cases). Context: 5 sessions 60.0%, 63 sessions 55.3%. Crisis years fail: 2008 inside 39.8%
+  with 37.8% below bear; 2020 49.2%; 2022 49.1% with 31.7% below bear. The station label now reads "tested" with the
+  crisis caveat. Open idea (needs its own before-and-after test and Toluwani's yes): widen the range in crisis regimes.
 
 ## How each round runs
 1. Write the hypothesis and its fixed settings here, with the trial count.

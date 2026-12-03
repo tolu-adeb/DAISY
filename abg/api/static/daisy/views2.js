@@ -565,7 +565,7 @@ const scenSection = (b) => {
   const sc = b.scenarios;
   if (!sc) return null;
   if (!sc.available) return ["Bull and bear paths", `<p class="muted">${esc(sc.why || "Not in data.")}</p>`];
-  return ["Bull and bear paths", `${pill("untested")} <span class="muted small">${esc(String(sc.label || "").replace(/^untested:\s*/, ""))}</span>
+  return ["Bull and bear paths", `${pill(sc.tested ? "tested" : "untested")} <span class="muted small">${esc(String(sc.label || "").replace(/^(un)?tested:\s*/, ""))}</span>
     <div class="fan-wrap">${fanChart(sc, b.symbol)}</div>
     <ul class="feed">${sc.lines.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small">${esc(sc.plain)}</p>

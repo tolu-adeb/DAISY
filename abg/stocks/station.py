@@ -812,8 +812,21 @@ def station(briefs: list[dict]) -> dict:
             "sources": SOURCES, "disclaimer": "Research, not advice."}
 
 
-# --------------------------------------------------------------------------- bull / base / bear paths (untested)
-SCEN_LABEL = ("untested: a range built from the stock's own past moves, not a forecast and not a back-tested call")
+# --------------------------------------------------------------------------- bull / base / bear paths (range calibration tested Dec 3 2026, docs/27 R8)
+# Range calibration (docs/27 R8, scripts/range_calibration.py, run on the test site Dec 3 2026). Pass bars set before
+# the run: inside 55-65%, each tail 15-25%, out-of-sample inside 55-65%. Passed 4 of 4.
+CALIBRATION = {
+    "source": "scripts/range_calibration.py, run Dec 3 2026", "names": 503, "cases": 184536, "horizon": 21,
+    "span": "1972 to Nov 2026", "inside": 0.587, "above": 0.2041, "below": 0.2089, "oos_inside": 0.5787,
+    "h5_inside": 0.5994, "h63_inside": 0.5528,
+    "crisis": {"2008": {"inside": 0.3982, "below": 0.3784}, "2020": {"inside": 0.4918, "below": 0.2293},
+               "2022": {"inside": 0.4912, "below": 0.3167}},
+    "caveat": "today's index members only, so early years flatter the result",
+}
+SCEN_LABEL = ("tested: across 503 stocks and 184,536 separate 21-session tests (1972 to Nov 2026), the price ended inside "
+              "this range 58.7% of the time (target 60%), above the bull case 20.4% and below the bear case 20.9%. "
+              "Not a forecast. In crisis years the range was too narrow: in 2008 it held 39.8% of the time, with 37.8% "
+              "below the bear case; in 2020 and 2022 about 49%.")
 
 
 def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict | None = None,
@@ -855,7 +868,7 @@ def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict 
     lv = levels or {}
     rule = [{"what": w, "price": _f(lv.get(k))} for k, w in (("t2", "T2"), ("t1", "T1"), ("trigger_level", "Trigger"),
                                                              ("stop", "Stop")) if _f(lv.get(k))]
-    return {"available": True, "label": SCEN_LABEL, "horizon": h, "windows": n, "span": span, "start": round(last, 2),
+    return {"available": True, "label": SCEN_LABEL, "tested": True, "calibration": CALIBRATION, "horizon": h, "windows": n, "span": span, "start": round(last, 2),
             "start_day": dd[-1], "up_share": round(up, 3), **cases, "lines": lines, "rule_levels": rule,
             "history": [{"t": d, "c": round(c, 2)} for d, c in zip(dd[-history:], px[-history:])],
             "plain": (f"Over {span}, {symbol} rose over {h} sessions {up:.0%} of the time. In plain words: if the next "

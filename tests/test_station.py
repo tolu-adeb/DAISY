@@ -117,7 +117,7 @@ def test_station_routes(desk, monkeypatch, tmp_path):
             sc = one["scenarios"]
             if sc.get("available"):
                 assert sc["bear"]["price"] <= sc["base"]["price"] <= sc["bull"]["price"]
-                assert sc["label"].startswith("untested")
+                assert sc["label"].startswith("tested") and sc["tested"]
             assert cl.get("/api/stocks/station/nope").status_code == 404
             assert cl.get("/api/stocks/station/a%20b").status_code == 400
         finally:
@@ -210,7 +210,7 @@ def test_scenarios_are_percentiles_of_the_stocks_own_moves():
     assert abs(sc["base"]["ret"] - rets[len(rets) // 2]) < 0.002
     assert sc["bear"]["price"] < sc["base"]["price"] < sc["bull"]["price"]
     assert sc["bull"]["path"][0] == round(px[-1], 2) and sc["bull"]["path"][-1] == sc["bull"]["price"]
-    assert [x["what"] for x in sc["rule_levels"]] == ["T1", "Stop"] and sc["label"].startswith("untested")
+    assert [x["what"] for x in sc["rule_levels"]] == ["T1", "Stop"] and sc["label"].startswith("tested") and sc["calibration"]["inside"] > 0.55
     assert not S.scenarios(px[:50], days[:50], "TST", 10)["available"]
 
 
