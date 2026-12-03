@@ -103,9 +103,17 @@ def _what_happened(c, f: dict) -> str:
                 f"({_px(f.get('sma200'))}). The broad market is above its 200-day average too, so the "
                 f"book is risk-on and holding the leaders rather than hiding in Treasuries.")
     if c.book == "crisis_alpha":
-        return (f"Crisis mode is on, so this book has the capital. {s} is part of the defensive sleeve "
-                f"or the index hedge: it is held while it stays above its 50-day average "
-                f"({_px(f.get('sma50'))}) with a positive 63-day return ({_pct(f.get('mom63'))}).")
+        close, sma50, mom63 = f.get("close") or c.price, f.get("sma50"), f.get("mom63")
+        if close is not None and sma50 is not None and mom63 is not None and not (close > sma50 and mom63 > 0):
+            # fails the defensive test, so this is the book's index leg (the short below the 50-day, or a rebound long)
+            return (f"Crisis mode is on, so this book has the capital. {s} is the book's index leg, not a defensive "
+                    f"holding: it closed at {_px(close)}, {'below' if close <= sma50 else 'above'} its 50-day average "
+                    f"({_px(sma50)}), with a 63-day return of {_pct(mom63)}. The book shorts the index while it is "
+                    f"below its 50-day average and adds a long for up to 10 days after a capitulation rebound; "
+                    f"this order moves that leg to the book's target.")
+        return (f"Crisis mode is on, so this book has the capital. {s} is part of the defensive sleeve: it is held "
+                f"while it stays above its 50-day average ({_px(sma50)}) with a positive 63-day return "
+                f"({_pct(mom63)}).")
     return f"{s}: {c.reason}."
 
 

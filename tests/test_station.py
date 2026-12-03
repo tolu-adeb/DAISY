@@ -144,3 +144,22 @@ def test_near_trigger_level_already_passed_is_called_stale():
     assert b["levels"]["trigger_stale"] and "already above" in b["call"]["one_liner"]
     assert all("today's" not in x["text"] for x in b["case"]["bear"])
     assert b["case"]["bear"][-1]["text"].endswith(".")
+
+
+def test_crisis_index_leg_is_not_called_defensive():
+    from types import SimpleNamespace
+    from abg.stocks import thesis as T
+    c = SimpleNamespace(symbol="SPY", book="crisis_alpha", is_entry=True, action="BUY", price=739.05, reason="crisis_rebalance")
+    txt = T._what_happened(c, {"close": 739.05, "sma50": 755.94, "mom63": -0.027})
+    assert "index leg" in txt and "positive 63-day" not in txt and "below its 50-day" in txt
+    ok = T._what_happened(c, {"close": 110.0, "sma50": 100.0, "mom63": 0.05})
+    assert "defensive sleeve" in ok and "positive 63-day return" in ok
+
+
+def test_sell_brief_why_now_names_the_sale():
+    pack = {"id": "2026-11-06-xs_momentum-MPC", "symbol": "MPC", "book": "xs_momentum", "as_of": "2026-11-06",
+            "reason": "monthly rebalance", "rec": {"rating": "SELL"}, "plan": {},
+            "what_happened": "MPC has one of the strongest risk-adjusted 12-month trends in the universe."}
+    b = S.from_pack(pack, {"status": "open", "rating": "SELL"}, {"close": 379.86, "day": "2026-12-01"})
+    assert b["why_now"][0].startswith("The cross-sectional 12-1 momentum rule called for a sale")
+    assert "strongest" not in " ".join(b["why_now"])

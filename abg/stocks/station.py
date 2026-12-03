@@ -264,6 +264,10 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
                             and hold and e_days <= int(hold) else None),
                            (f"In the news: {(pack.get('news') or [{}])[0].get('title')}." if (pack.get("news") or [{}])[0].get("title")
                             else None)) if x][:3]
+    if call == "Sell" and source == "rule" and "exit" not in str(pack.get("what_happened") or "").lower():
+        # a rebalance sale's stored write-up can still describe why the name was bought; say what the rule did instead
+        why_now = [f"The {book_lab.lower()} rule called for a sale at the {pack.get('as_of')} close "
+                   f"({str(pack.get('reason') or 'rule exit').replace('_', ' ')})."] + why_now[1:]
     if not why_now and source == "rule":
         why_now = [f"The {book_lab.lower()} rule fired on the {pack.get('as_of')} close."]
     no_stop = not _f(tg.get("stop") or pack.get("stop"))
