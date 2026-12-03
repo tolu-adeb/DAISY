@@ -206,3 +206,7 @@ been tested: the edge-search batches on the Day desk, the registered research bo
 and gap to the 1.2 goal on the Swing desk. Nothing is armed until a strategy passes every bar and its paper weeks,
 so the loss limit and the kill switch read "not armed" and no control exists yet; an intraday chart and live bot
 signals are not built. A book that has not run reads "registered, not run yet". Paper only.
+Books on the Signals page: the Signals payload gains `book_signals` (the paper signals every bot strategy made in
+the last 7 days, each naming its book and desk, marked untested while the strategy is research) and the page shows
+them under "From the books". Read-only: it writes nothing and places no order. It is empty until a strategy runs on
+live bars, which none does yet.

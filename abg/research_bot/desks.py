@@ -124,3 +124,23 @@ def desks(data_dir: Path, tracker, now: datetime | None = None) -> dict:
                      "state": ("A strategy is past research: check its tracker." if armed else
                                "No strategy has passed every bar and its paper weeks, so this desk only watches and records.")}
     return out
+
+
+def book_signals(tracker, today: str, days: int = 7, skip: tuple = ("signals_log",), limit: int = 200) -> list[dict]:
+    """Paper signals the bots' strategies made in the last ``days`` days, newest first, for the Signals page. Each
+    row names its book and carries the strategy's status, so a research strategy reads as untested."""
+    from datetime import date, timedelta
+    since = (date.fromisoformat(today) - timedelta(days=days)).isoformat()
+    out = []
+    for s in tracker.strategies():
+        if s["id"] in skip:
+            continue
+        rows = tracker.q("SELECT ts, symbol, side, price, stop, target, reason FROM signal WHERE owner_kind='strategy' AND owner_id=? "
+                         "AND owner_version=? AND substr(ts, 1, 10) >= ? AND substr(ts, 1, 10) <= ?", (s["id"], s["version"], since, today))
+        for r in rows:
+            out.append({"ts": r["ts"], "day": str(r["ts"])[:10], "symbol": r["symbol"], "side": r["side"], "price": r["price"],
+                        "stop": r["stop"], "target": r["target"], "why": r["reason"], "book": s["name"], "book_id": s["id"],
+                        "version": s["version"], "desk": s.get("style"), "status": s["status"],
+                        "untested": s["status"] in ("research", "retired")})
+    out.sort(key=lambda r: str(r["ts"]), reverse=True)
+    return out[:limit]

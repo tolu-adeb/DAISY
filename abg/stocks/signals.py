@@ -702,7 +702,15 @@ class SignalsMixin:
             record = live_vs_close(log_rows, (self.screen_meta() or {}).get("day"))
         except Exception:
             live_on, live_state, every, record = False, None, 15, None
-        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": log_rows,
+        try:                                               # added key: what the bots' books signalled this week (read-only)
+            from abg.research_bot.desks import book_signals
+            from abg.research_bot.tracker import Tracker
+            tr = Tracker.for_data_dir(Path(self.s.data_dir).expanduser())
+            books = book_signals(tr, datetime.now(NY).date().isoformat(), skip=(PAPER_ID,))
+        except Exception:
+            books = []
+        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": log_rows, "book_signals": books,
+                "book_words": "Paper signals from the bots' books in the last 7 days. A book marked untested has not passed its tests.",
                 "live_check": live_on, "live_state": live_state, "live_minutes": every, "live_label": LIVE_LABEL,
                 "live_record": record, "live_source": LIVE_SOURCE,
                 "auto_portfolio": auto, "auto_by": AUTO,

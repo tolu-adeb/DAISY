@@ -103,6 +103,10 @@ export async function signals() {
   const log = (d.log || []).map((r) => [esc(r.day), `<a href="#/explore/${enc(r.symbol)}">${esc(r.symbol)}</a>`, act(r), esc(r.source),
     `${esc(r.text)}${r.data && r.data.options ? `<br><span class="small">Or, as an option: ${esc(r.data.options)} ${pill("untested")}</span>` : ""}${r.data && r.data.ml_pct != null ? `<br><span class="muted small">ML shadow: ${pct(r.data.ml_pct, 0)} mark${r.data.ml_out_of_sample ? ", scored live and out of sample" : ""} (research, not a signal)</span>` : ""}`,
     r.paper_id ? `<a href="${esc(d.paper_link)}">#${r.paper_id}</a>` : "—"]);
+  const books = (d.book_signals || []).map((r) => [esc(String(r.ts).slice(0, 16).replace("T", " ")), `<a href="#/explore/${enc(r.symbol)}">${esc(r.symbol)}</a>`,
+    `<span class="${r.side === "long" ? "up" : "down"}"><b>${r.side === "long" ? "Long" : "Short"}</b></span>`,
+    `<a href="#/bot/strategy/${enc(r.book_id)}/${r.version}">${esc(r.book)}</a> <span class="muted small">(${esc(r.desk || "")} desk)</span> ${r.untested ? pill("untested") : ""}`,
+    r.price == null ? "not in data" : usd(r.price), r.stop == null ? "—" : usd(r.stop), esc(r.why || "")]);
   const tags = (d.tags || []).map((t) => [`<b>${esc(t.symbol)}</b>`, esc(t.list) + (t.by === d.auto_by ? ` <span class="muted small">(auto)</span>` : ""), esc(t.state),
     t.trigger ? `close ${esc(t.trigger_kind)} ${usd(t.trigger)}` : "watch only", t.stop ? usd(t.stop) : "—", t.target ? usd(t.target) : "—",
     t.horizon_days ? `${t.horizon_days} days` : "—", esc(t.expires || "—"), esc(t.note || ""),
@@ -153,6 +157,8 @@ export async function signals() {
     + `<p class="muted small">${esc(d.live_label || "")}</p>`, { wide: true });
   return hero("Signals", (d.log || []).length ? `${(d.log || []).length} signal(s) logged.` : "No signals logged yet.",
     `Buy, sell, options and cut signals on the names you tag, the watchlist and the rule pitches, ${esc(d.schedule)}. Every Buy goes to the paper tracker so the signals keep an honest record. Discord: ${d.discord ? "on" : "off"}.`, { short: true })
+    + section("From the books", (books.length ? table("Paper signals from the bots' books, newest first", ["When", "Name", "Side", "Book", "Price", "Stop", "Why"], books, { numeric: [4, 5] })
+      : empty("No book has signalled in the last 7 days. Nothing is armed yet, so this stays empty until a strategy runs on live bars.")) + `<p class="small muted">${esc(d.book_words || "")} Paper only: no order is placed. <a href="#/bots/day">Day desk</a> · <a href="#/bots/swing">Swing desk</a></p>`, { wide: true })
     + section("Signals log", (log.length ? table("Newest first", ["Close", "Name", "Action", "From", "Signal", "Paper"], log) : empty("Nothing yet. Tag a name below, or wait for the next daily pass."))
       + (isAdmin() ? `<p><button class="btn" id="sig-check" type="button">Check now</button></p>` : "")
       + `<p class="muted small">${esc(d.label)} Paper tracker: ${esc(d.paper_rules)} <a href="${esc(d.paper_link)}">Open it</a>.</p>`, { wide: true })

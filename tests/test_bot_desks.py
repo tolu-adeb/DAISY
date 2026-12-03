@@ -44,3 +44,16 @@ def test_stored_results_show_with_their_gap_to_the_goal(tmp_path):
     assert d["swing"]["passing_tests"] == ["ETF trend book: long_flat"] and d["swing"]["armed"] is False   # a pass is not armed
     assert d["lab"]["ledger_trials"] == 14 and d["lab"]["batches"][0]["passing"] == ["orb_b"] and d["day"]["passing_tests"] == ["orb_b"]
     assert d["lab"]["batches"][0]["best"]["variant"] == "orb_b"
+
+
+def test_book_signals_for_the_signals_page_are_recent_and_marked_untested(tmp_path):
+    from types import SimpleNamespace
+    tr = Tracker.for_data_dir(tmp_path)
+    rows = {"zz_day": [{"ts": "2026-12-02T10:05:00-05:00", "symbol": "ZZQ", "side": "long", "price": 10.0, "stop": 9.5, "target": None, "reason": "why"},
+                       {"ts": "2026-11-01T10:05:00-05:00", "symbol": "OLD", "side": "long", "price": 1.0, "stop": None, "target": None, "reason": ""}]}
+    fake = SimpleNamespace(strategies=lambda: [{"id": "zz_day", "version": 1, "name": "ZZ day", "style": "day", "status": "research"},
+                                              {"id": "signals_log", "version": 1, "name": "Signals", "style": "swing", "status": "research"}],
+                           q=lambda sql, a: [r for r in rows.get(a[0], []) if a[2] <= r["ts"][:10] <= a[3]])
+    got = DK.book_signals(fake, "2026-12-03", skip=("signals_log",))
+    assert [(r["symbol"], r["book"], r["desk"], r["untested"]) for r in got] == [("ZZQ", "ZZ day", "day", True)]
+    assert DK.book_signals(tr, "2026-12-03") == []
