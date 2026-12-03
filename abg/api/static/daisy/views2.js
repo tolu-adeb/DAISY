@@ -580,7 +580,7 @@ function thesisBody(b, big = false) {
   const tl = (x) => x ? `<li>${esc(x.text)}${x.plain ? `<br><span class="muted small">${esc(x.plain)}</span>` : ""}</li>` : "";
   return [
     ["In plain words", `<p class="${big ? "lede" : ""}">${esc(b.plain || "")}</p>`],
-    ["The company", `<p><b>${esc(co.line || b.name || b.symbol)}</b></p>${co.about ? `<p>${esc(co.about)}</p>` : ""}
+    ["The company", `<p><b>${esc(co.line || b.name || b.symbol)}</b></p>${co.about ? `<p>${esc(co.about)}</p>` : ""}${co.facts ? `<p class="small">${esc(co.facts)}</p>` : ""}
         ${co.why ? `<p class="muted small">${esc(co.why)}.</p>` : (co.missing || []).length ? `<p class="muted small">Not in data: ${esc(co.missing.join(", "))}.</p>` : ""}`],
     ["The call", `<p class="${big ? "lede" : ""}">${callLine(b)}</p>${b.call.one_liner ? `<p>${esc(b.call.one_liner)}</p>` : ""}${b.call.conflict ? `<p class="small"><b>Conflict:</b> ${esc(b.call.conflict)}</p>` : ""}`],
     ["The play", `<p>${esc(b.play.instrument)}: ${esc(b.play.text)}</p><p class="small">Options: ${esc(b.play.options.text)} ${pill("untested")}</p>`],

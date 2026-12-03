@@ -170,14 +170,45 @@ def technical(r: dict | None, symbol: str) -> dict:
             "moves": {"1d": _f(r.get("chg_1d")), "5d": _f(r.get("chg_5d")), "21d": _f(r.get("chg_21d"))}}
 
 
+def merge_company(full: dict | None, comp: dict | None) -> dict | None:
+    """The Explore profile, with gaps filled from the second source (scripts/company_data.py). The profile wins
+    wherever it has a value."""
+    if not comp:
+        return full
+    out = dict(full or {})
+    fu = dict(out.get("fundamentals") or {})
+    for k in ("name", "sector", "industry", "description", "market_cap", "employees", "city", "state", "country"):
+        if not fu.get(k) and comp.get(k):
+            fu[k] = comp[k]
+    m = comp.get("metrics") or {}
+    for k in ("pe", "forward_pe"):
+        if _f(fu.get(k)) is None and _f(m.get(k)) is not None:
+            fu[k] = m[k]
+    if _f(fu.get("profit_margin")) is None and _f(m.get("net_margin_pct")) is not None:
+        fu["profit_margin"] = m["net_margin_pct"] / 100
+    ex = fu.get("extra") or {}
+    fu["eps_growth_pct"] = next((v for v in (fu.get("eps_growth_pct"), ex.get("eps_growth_ttm_yoy_pct"), m.get("eps_growth_pct"))
+                                 if _f(v) is not None), None)
+    fu["revenue_growth_pct"] = fu.get("revenue_growth_pct") if _f(fu.get("revenue_growth_pct")) is not None else m.get("revenue_growth_pct")
+    if not any(_f(x.get("forward_pe")) or _f(x.get("pe")) for x in (out.get("peers") or []) if isinstance(x, dict)):
+        out["peers"] = comp.get("peers") or []
+    out["fundamentals"] = fu
+    out["company_source"] = f"{' and '.join(comp.get('sources') or ['a second source'])} ({comp.get('at') or 'date not in data'})"
+    out.setdefault("day", comp.get("at"))
+    return out
+
+
 def _from_profile(prof: dict) -> dict:
     """The Explore profile's cached numbers, in the shape the pitch pack uses."""
     fu = prof.get("fundamentals") or {}
     pm = _f(fu.get("profit_margin"))
     return {"overview": {"pe_ntm": fu.get("forward_pe"), "pe_ltm": fu.get("pe"), "market_cap": fu.get("market_cap"),
                          "sector": fu.get("sector"), "industry": fu.get("industry"), "description": fu.get("description"),
-                         "metrics": {"Net margin": pm} if pm is not None else {},
-                         "source": f"the cached Explore profile ({prof.get('day') or 'date not in data'})",
+                         "metrics": {**({"Net margin": pm} if pm is not None else {}),
+                                     **({"EPS growth (TTM, YoY)": _f(fu.get("eps_growth_pct"))} if _f(fu.get("eps_growth_pct")) is not None else {}),
+                                     **({"Revenue growth (TTM, YoY)": _f(fu.get("revenue_growth_pct"))} if _f(fu.get("revenue_growth_pct")) is not None else {})},
+                         "source": f"the cached Explore profile ({prof.get('day') or 'date not in data'})"
+                                   + (f"; {prof['company_source']}" if prof.get("company_source") else ""),
                          "as_of": prof.get("day")},
             "peers": prof.get("peers") or [], "extra": {k: fu.get(k) for k in ("beta", "dividend_yield", "week52_high", "week52_low")}}
 
@@ -192,21 +223,31 @@ def fundamental(pack: dict | None, prof: dict | None = None) -> dict:
     met = ov.get("metrics") or {}
     lines, missing = [], []
     fpe, pe = _f(ov.get("pe_ntm")), _f(ov.get("pe_ltm"))
-    peers = [x for x in (p.get("peers") or []) if _f(x.get("forward_pe"))]
-    if fpe is not None:
-        if peers:
-            med = sorted(_f(x["forward_pe"]) for x in peers)[len(peers) // 2]
-            lines.append(_pt(f"Forward P/E {fpe:.1f} against a peer median of {med:.1f} ({len(peers)} peers): "
-                             f"{'cheaper' if fpe < med else 'dearer'} than its peers.", fpe))
-        else:
+    def peer_med(key):
+        v = sorted(_f(x.get(key)) for x in (p.get("peers") or []) if isinstance(x, dict) and (_f(x.get(key)) or 0) > 0)
+        return (v[len(v) // 2], len(v)) if v else (None, 0)
+    names = ", ".join(x["symbol"] for x in (p.get("peers") or []) if isinstance(x, dict) and x.get("symbol"))[:80]
+    done = False
+    for own, key, word in ((fpe, "forward_pe", "Forward"), (pe, "pe", "Trailing")):
+        med, n = peer_med(key)
+        if own is not None and own > 0 and med:
+            lines.append(_pt(f"{word} P/E {own:.1f} against a peer median of {med:.1f} ({n} peers: {names}): "
+                             f"{'cheaper' if own < med else 'dearer'} than its peers.", own))
+            done = True
+            break
+    if not done:
+        if fpe is not None:
             lines.append(_pt(f"Forward P/E {fpe:.1f}; peer comparison {NA}.", fpe))
-    elif pe is not None:
-        lines.append(_pt(f"Trailing P/E {pe:.1f}; forward P/E {NA}.", pe))
-    else:
-        missing.append("valuation multiples")
-    g = _f(met.get("EPS growth (TTM, YoY)"))
-    if g is not None:
-        lines.append(_pt(f"EPS growth {g:+.1f}% year on year (trailing twelve months).", g, "%"))
+        elif pe is not None:
+            lines.append(_pt(f"Trailing P/E {pe:.1f}; peer comparison {NA}.", pe))
+        else:
+            missing.append("valuation multiples")
+    g, rg = _f(met.get("EPS growth (TTM, YoY)")), _f(met.get("Revenue growth (TTM, YoY)"))
+    if g is not None or rg is not None:
+        lines.append(_pt("Growth over the last twelve months against the year before: "
+                         + ", ".join(x for x in (f"revenue {rg:+.1f}%" if rg is not None else None,
+                                                 f"earnings per share {g:+.1f}%" if g is not None else None) if x) + ".",
+                         g if g is not None else rg, "%"))
     else:
         missing.append("growth")
     marg = [(k, _f(met.get(k))) for k in ("Gross margin", "Operating margin", "Net margin") if _f(met.get(k)) is not None]
@@ -321,7 +362,11 @@ def company(symbol: str, name: str | None, sector: str | None, pack: dict | None
         line = f"{nm} ({symbol}) is {word} company{where}, {worth}."
     else:
         line = f"{nm} ({symbol})" + (f" works{where}." if where else ".")
-    return {"name": nm, "sector": sector, "industry": industry, "market_cap": mc,
+    where_hq = ", ".join(x for x in (pf.get("city"), pf.get("state") or (pf.get("country") if pf.get("country") not in ("US", "USA") else None)) if x)
+    emp = _f(pf.get("employees"))
+    facts = " ".join(x for x in ((f"Based in {where_hq}." if where_hq else None),
+                                 (f"About {emp:,.0f} employees." if emp else None)) if x) or None
+    return {"name": nm, "sector": sector, "industry": industry, "market_cap": mc, "facts": facts,
             "size": size, "about": about, "missing": missing, "available": bool(about or industry or size),
             "line": line,
             "why": None if (about or industry or size) else

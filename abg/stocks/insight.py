@@ -420,7 +420,7 @@ class InsightMixin:
         from .pitchbook import OPEN, is_exit
         scr = self.screen_rows()
         briefs, seen, missing = [], set(), []
-        pdir = self._p("profiles")
+        pdir, cdir = self._p("profiles"), self._p("company")
 
         def ctx(sym, book):
             """The name's cached Explore profile (never fetched here) and its rule's story, for the plain-English parts."""
@@ -431,6 +431,14 @@ class InsightMixin:
                     full = json.loads(f.read_text(encoding="utf-8")) or None
             except (OSError, ValueError):
                 full = None
+            comp = None
+            try:
+                g = cdir / f"{str(sym).replace('^', '_')}.json"
+                if g.exists():
+                    comp = json.loads(g.read_text(encoding="utf-8")) or None
+            except (OSError, ValueError):
+                comp = None
+            full = S.merge_company(full, comp)
             return {"profile": (full or {}).get("fundamentals"), "profile_full": full, "story": BOOK_STORY.get(book or "")}
 
         def add(b):

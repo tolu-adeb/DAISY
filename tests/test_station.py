@@ -223,3 +223,25 @@ def test_fundamentals_fall_back_to_the_cached_profile():
     assert fu["available"] and "Forward P/E 24.5 against a peer median of 20.0" in txt and "27.0%" in txt and "Beta 1.10" in txt
     assert "cached Explore profile (2026-12-01)" in fu["source"] and fu["missing"] == ["growth"]
     assert not S.fundamental(None, None)["available"]
+
+
+def test_second_source_fills_gaps_but_never_overrides_the_profile():
+    full = {"day": "2026-12-01", "fundamentals": {"name": "Analog Devices", "industry": "Semiconductors", "forward_pe": 25.0,
+                                                 "market_cap": 1.7e11, "extra": {"eps_growth_ttm_yoy_pct": 12.5}},
+            "peers": []}
+    comp = {"at": "2026-12-03", "sources": ["FMP company profile", "Finnhub peers and metrics"],
+            "industry": "Semiconductor Equipment", "sector": "Technology", "description": "Analog Devices makes chips. More.",
+            "city": "Wilmington", "state": "MA", "employees": 24000, "metrics": {"revenue_growth_pct": -3.2, "pe": 60.0},
+            "peers": [{"symbol": "TXN", "pe": 35.0, "forward_pe": 30.0}, {"symbol": "MCHP", "pe": None, "forward_pe": 22.0},
+                      {"symbol": "NXPI", "pe": 20.0, "forward_pe": 18.0}]}
+    m = S.merge_company(full, comp)
+    fu = m["fundamentals"]
+    assert fu["industry"] == "Semiconductors" and fu["sector"] == "Technology" and fu["pe"] == 60.0
+    assert fu["eps_growth_pct"] == 12.5 and fu["revenue_growth_pct"] == -3.2
+    f = S.fundamental(None, m)
+    txt = " ".join(x["text"] for x in f["lines"])
+    assert "Forward P/E 25.0 against a peer median of 22.0 (3 peers: TXN, MCHP, NXPI): dearer" in txt
+    assert "revenue -3.2%, earnings per share +12.5%" in txt and "FMP company profile" in f["source"]
+    co = S.company("ADI", None, None, None, fu)
+    assert co["about"] == "Analog Devices makes chips. More." and co["facts"] == "Based in Wilmington, MA. About 24,000 employees."
+    assert S.merge_company(full, None) is full
