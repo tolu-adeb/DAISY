@@ -26,12 +26,52 @@ function curves(lines, label) {
 
 const rail = (g) => `<ol class="bot-rail">${g.map((x) => `<li class="${x.pass ? "bot-pass" : "bot-fail"}"><b>${x.pass ? "Pass" : "Fail"}</b> ${esc(x.words)} <span class="muted">(${esc(big(x.value))}; needs ${esc(big(x.needs))})</span></li>`).join("")}</ol>`;
 
-export async function bots() {
+const sh = (x) => (x == null ? "not in data" : num(x, 2));
+const TABS = [["", "All strategies"], ["day", "Day desk"], ["swing", "Swing desk"]];
+const tabs = (cur) => `<p class="bot-tabs" role="tablist">${TABS.map(([k, n]) => `<a class="pill${k === cur ? " on" : ""}" role="tab" aria-selected="${k === cur}" href="#/bots${k ? "/" + k : ""}">${n}</a>`).join(" ")}</p>`;
+
+function bookTable(books, goal) {
+  const rows = [];
+  for (const b of books) {
+    if (!b.ran) { rows.push([esc(b.name), "all", "registered, not run yet", "not in data", "not in data", "not in data"]); continue; }
+    for (const a of b.arms) rows.push([esc(b.name), esc(a.arm), esc(a.verdict || "not in data") + (a.of ? ` (${a.passed} of ${a.of} bars)` : ""), sh(a.sharpe),
+      a.max_dd == null ? "not in data" : pct(a.max_dd, 1), a.gap_to_goal == null ? "not in data" : num(a.gap_to_goal, 2)]);
+  }
+  return rows.length ? table("Research books and their tests", ["Book", "Arm", "Verdict", "Sharpe after costs", "Worst drop", `Gap to the ${num(goal, 1)} goal`], rows, { numeric: [3, 4, 5] })
+    : empty("No research book is registered for this desk yet.");
+}
+
+function deskView(d, which) {
+  const k = d[which], pt = k.paper_today, lab = d.lab;
+  const state = `<p class="${k.armed ? "warn" : "muted"}"><b>${k.armed ? "Armed." : "Not armed."}</b> ${esc(k.state)}</p>`;
+  const today = kv([["Paper signals today", String(pt.signals)], ["Paper trades closed today", String(pt.closed)],
+    ["Paper result today, after costs", pt.r == null ? "not in data" : R(pt.r)], ["Loss limit", k.loss_limit == null ? "not set: nothing is armed" : String(k.loss_limit)],
+    ["Kill switch", esc(k.kill_switch)], ["Tests passing every bar", k.passing_tests.length ? esc(k.passing_tests.join("; ")) : "none"]]);
+  const srows = k.strategies.map((i) => [`<a href="#/bot/strategy/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, `v${i.version}`, esc(i.status)]);
+  let html = section(which === "day" ? "Today on the day desk" : "Today on the swing desk", state + today + `<p class="small muted">As of ${esc(pt.day)}. Paper only: no order is ever placed.</p>`, { wide: true })
+    + section("Strategies on this desk", srows.length ? table("Strategies on this desk", ["Name", "Version", "Status"], srows) : empty("No strategy of this style is in the tracker yet."), { wide: true });
+  if (which === "day") {
+    const lrows = lab.batches.map((b) => [`Batch ${esc(b.batch)}`, String(b.variants), b.passing.length ? esc(b.passing.join(", ")) : "none",
+      b.best ? `${esc(b.best.variant)}: ${b.best.passed} of ${b.best.of} bars, ${R(b.best.mean_r, 3)} a trade` : "not in data"]);
+    html += section("Strategy lab", (lrows.length ? table("Edge-search batches", ["Batch", "Variants", "Passing every bar", "Best"], lrows, { numeric: [1] }) : empty("No batch has run on this server yet."))
+      + `<p class="small muted">${lab.ledger_trials} trials counted in the day-strategy ledger. The holdout has been opened for: ${lab.holdout_used.length ? esc(lab.holdout_used.join(", ")) : "nothing"}.</p>`, { wide: true });
+  } else {
+    html += section("Research books", bookTable(k.books, d.goal_sharpe) + `<p class="small muted">Each book was registered before it ran. A book joins the terminal only after it passes alone; the goal is a combined Sharpe of ${num(d.goal_sharpe, 1)} after costs.</p>`, { wide: true });
+  }
+  return html + LABEL;
+}
+
+export async function bots([tab] = []) {
+  const cur = ["day", "swing"].includes(tab) ? tab : "";
+  const head = hero("Bots", cur === "day" ? "Day desk." : cur === "swing" ? "Swing desk." : "Strategies under test.",
+    cur ? "What this desk is watching and what has been tested. Paper only, and nothing is armed until a strategy passes every bar and its paper weeks."
+      : "Every strategy and mix keeps two records: the bot's own paper tracker, which nobody edits, and the trades members actually took. A strategy stays research until it passes every bar and then 20 to 30 days of paper trading.", { short: true, extra: tabs(cur) });
+  if (cur) return head + deskView(await api("/api/research-bot/desks"), cur);
   const d = await api("/api/research-bot/strategies");
   const rows = d.items.map((i) => [`<a href="#/bot/${enc(i.kind)}/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, esc(i.kind === "mix" ? "mix" : i.style),
     `v${i.version}`, esc(i.status), String(i.signals), String(i.live_trades)]);
   const lr = d.last_run;
-  return hero("Research bot", "Strategies under test.", "Every strategy and mix keeps two records: the bot's own paper tracker, which nobody edits, and the trades members actually took. A strategy stays research until it passes every bar and then 20 to 30 days of paper trading.", { short: true })
+  return head
     + section("Strategies and mixes", (rows.length ? table("Strategies and mixes on the test site", ["Name", "Style", "Version", "Status", "Signals", "Live trades"], rows, { numeric: [4, 5] }) : empty("Nothing has run yet. Run the sample or the back-test on the test site."))
       + (lr ? `<p class="small muted">Last run: ${esc(lr.orb ? lr.orb.verdict : "")}</p>` : "") + LABEL, { wide: true });
 }

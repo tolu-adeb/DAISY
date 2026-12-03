@@ -1,0 +1,45 @@
+"""The Bots section's Day desk and Swing desk payload: honest when nothing has run, and read from the stored
+results when something has. Made-up tickers and numbers."""
+import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from abg.research_bot import desks as DK
+from abg.research_bot.tracker import Tracker
+
+NOW = datetime(2026, 12, 3, 15, 0, tzinfo=ZoneInfo("America/New_York"))
+
+
+def test_nothing_run_reads_as_not_armed_and_not_in_data(tmp_path):
+    tr = Tracker.for_data_dir(tmp_path)
+    d = DK.desks(tmp_path, tr, NOW)
+    for desk in ("day", "swing"):
+        assert d[desk]["armed"] is False and d[desk]["kill_switch"] == "not armed" and d[desk]["loss_limit"] is None
+        assert d[desk]["paper_today"] == {"day": "2026-12-03", "signals": 0, "closed": 0, "r": None}
+    assert [b["ran"] for b in d["swing"]["books"]] == [False] * 4 and d["day"]["books"] == []
+    assert d["lab"] == {"batches": [], "ledger_trials": 0, "holdout_used": []} and d["goal_sharpe"] == 1.2
+
+
+def test_stored_results_show_with_their_gap_to_the_goal(tmp_path):
+    books = tmp_path / "research" / "books"
+    books.mkdir(parents=True)
+    (books / "etf_trend_v1.json").write_text(json.dumps({"arms": {
+        "long_short": {"verdict": "fails", "passed": 2, "of": 3, "full": {"sharpe": 0.296, "max_dd": -0.089}},
+        "long_flat": {"verdict": "passes", "passed": 3, "of": 3, "full": {"sharpe": 0.5, "max_dd": -0.088}}}}))
+    (books / "rules_batch_1.json").write_text(json.dumps({"variants": {"crisis_off": {"verdict": "fails", "passed": 1, "of": 3, "wf": {"sharpe": 0.3, "max_dd": -0.2}}}}))
+    (books / "book_mix_v1.json").write_text(json.dumps({"blends": {"three": {"schemes": {"equal": {"sharpe": 0.7, "max_dd": -0.1}}}, "four": {"available": False}}}))
+    (books / "composite_v1.json").write_text("{not json")
+    led = tmp_path / "research_bot" / "search"
+    led.mkdir(parents=True)
+    (led / "ledger.json").write_text(json.dumps({"trials": [{}] * 14, "holdout_used": {}, "batches": {"1": {"rows": [
+        {"variant": "orb_a", "passed": 5, "of": 8, "mean_r": 0.052, "t": 1.57, "trades": 560}, {"variant": "orb_b", "passed": 8, "of": 8, "mean_r": 0.1}]}}}))
+    d = DK.desks(tmp_path, Tracker.for_data_dir(tmp_path), NOW)
+    by = {b["id"]: b for b in d["swing"]["books"]}
+    assert by["etf_trend_v1"]["passing"] == ["long_flat"] and by["etf_trend_v1"]["arms"][0]["gap_to_goal"] == -0.904
+    assert by["rules_batch_1"]["arms"][0]["sharpe"] == 0.3 and by["composite_v1"]["ran"] is False
+    assert by["book_mix_v1"]["arms"] == [{"arm": "three, equal weights", "verdict": "diagnostic", "passed": None, "of": None,
+                                          "sharpe": 0.7, "max_dd": -0.1, "gap_to_goal": -0.5}, {"arm": "four", "verdict": None, "passed": None,
+                                          "of": None, "sharpe": None, "max_dd": None, "gap_to_goal": None}]
+    assert d["swing"]["passing_tests"] == ["ETF trend book: long_flat"] and d["swing"]["armed"] is False   # a pass is not armed
+    assert d["lab"]["ledger_trials"] == 14 and d["lab"]["batches"][0]["passing"] == ["orb_b"] and d["day"]["passing_tests"] == ["orb_b"]
+    assert d["lab"]["batches"][0]["best"]["variant"] == "orb_b"

@@ -199,6 +199,9 @@ def test_sample_run_and_routes(tmp_path, monkeypatch):
             assert cl.get(f"/api/research-bot/tracker/strategy/orb_sample/{orb['version']}").json()["side_by_side"]["taken"] == 1
             assert cl.post(f"/api/research-bot/live/strategy/orb_sample/{orb['version']}", json={"symbol": "A"}).status_code == 400
             assert cl.get("/api/research-bot/report/orb_sample").json()["1_verdict"]
+            dk = cl.get("/api/research-bot/desks").json()                       # the Day desk and Swing desk views
+            assert dk["day"]["armed"] is False and dk["day"]["kill_switch"] == "not armed" and len(dk["swing"]["books"]) == 4
+            assert any(x["id"] == "orb_sample" for x in dk["day"]["strategies"])
             assert cl.get("/api/research-bot/tracker/strategy/nope/1").status_code == 404
         finally:
             app.state.research_tracker = None

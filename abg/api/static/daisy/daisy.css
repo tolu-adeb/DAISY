@@ -290,3 +290,4 @@ html[data-present] .nav, html[data-present] footer { display: none; }
 .bot-form { display: grid; gap: 8px; max-width: 520px; margin-top: 16px; }
 .bot-form label { display: grid; gap: 4px; font-size: 14px; }
 .bot-form input, .bot-form select { font: inherit; padding: 6px 8px; border: 1px solid var(--stroke-strong); background: transparent; color: inherit; }
+.bot-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }

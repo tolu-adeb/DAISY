@@ -196,3 +196,13 @@ docs/27 R8). At those horizons the readout says "tested" with its number. At any
 "untested at exactly N sessions" and quotes the three tested ones. Beyond 63 it says untested and how few separate
 stretches it rests on (4 at 126 sessions). The same fix was applied to the first chart: a thesis with a 7- or
 10-session horizon used to carry the 21-session "tested" label, and now reads untested at that horizon.
+
+## 13. Day desk and Swing desk (Dec 3 2026)
+
+The terminal's look and navigation do not change. The Bots page (`#/bots`) gains two tabs, `#/bots/day` and
+`#/bots/swing`, fed by one read-only route, `GET /api/research-bot/desks` (`abg/research_bot/desks.py`).
+Each desk shows today's paper signals and paper result, whether anything is armed, its strategies, and what has
+been tested: the edge-search batches on the Day desk, the registered research books with each arm's verdict, Sharpe
+and gap to the 1.2 goal on the Swing desk. Nothing is armed until a strategy passes every bar and its paper weeks,
+so the loss limit and the kill switch read "not armed" and no control exists yet; an intraday chart and live bot
+signals are not built. A book that has not run reads "registered, not run yet". Paper only.

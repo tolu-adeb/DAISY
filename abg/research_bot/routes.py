@@ -53,6 +53,13 @@ async def strategies(request: Request):
             "last_run": json.loads(last.read_text()) if last.exists() else None}
 
 
+@router.get("/desks")
+async def desks(request: Request):
+    """The Bots section's Day desk and Swing desk views: read-only, from the tracker and the result files."""
+    from . import desks as DK
+    return DK.desks(Path(request.app.state.settings.data_dir).expanduser(), _tracker(request))
+
+
 @router.get("/report/{sid}")
 async def report(request: Request, sid: str):
     p = _dir(request) / "reports" / f"{Path(sid).name}.json"
