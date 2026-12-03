@@ -161,6 +161,21 @@ def test_crisis_index_leg_is_not_called_defensive():
     assert "defensive sleeve" in ok and "positive 63-day return" in ok
 
 
+def test_a_stored_crisis_pitch_on_the_index_leg_is_reworded_in_the_brief():
+    """A pitch written before the wording fix still says 'defensive sleeve'. The brief corrects it from the pitch's own numbers."""
+    facts = {"close": 739.05, "sma50": 755.94, "mom63": -0.027}
+    pack = {"id": "2026-12-01-crisis_alpha-SPY", "symbol": "SPY", "book": "crisis_alpha", "action": "BUY", "as_of": "2026-12-01",
+            "price": 739.05, "facts": facts,
+            "what_happened": "Crisis mode is on, so this book has the capital. SPY is part of the defensive sleeve or the index hedge: "
+                             "it is held while it stays above its 50-day average ($755.94) with a positive 63-day return (-2.7%).",
+            "rec": {"rating": "BUY", "one_liner": "Buy SPY at Wednesday's open near $739.05. Crisis mode is on and this is the defensive sleeve."}}
+    b = S.from_pack(pack)
+    assert "index leg" in b["headline"] and "index leg, not a defensive" in b["why_now"][0] and "below its 50-day" in b["why_now"][0]
+    assert "positive 63-day" not in " ".join(b["why_now"]) and "index leg" in b["plain"] and "defensive sleeve" not in b["call"]["one_liner"]
+    held = S.from_pack({**pack, "symbol": "GLD", "id": "x", "facts": {"close": 400.0, "sma50": 380.0, "mom63": 0.05}})
+    assert "crisis sleeve" in held["headline"] and "defensive sleeve" in held["call"]["one_liner"]        # a real defensive holding keeps its words
+
+
 def test_sell_brief_why_now_names_the_sale():
     pack = {"id": "2026-11-06-xs_momentum-MPC", "symbol": "MPC", "book": "xs_momentum", "as_of": "2026-11-06",
             "reason": "monthly rebalance", "rec": {"rating": "SELL"}, "plan": {},

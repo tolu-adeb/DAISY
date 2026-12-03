@@ -648,6 +648,9 @@ def _book_headline(pack: dict, call: str, tech: dict, earnings_days: int | None)
     if book == "dual_momentum":
         return f"Rotate into {sym}: one of the strongest sectors or markets while the switch is risk-on"
     if book == "crisis_alpha":
+        from .thesis import is_index_leg
+        if is_index_leg(pack.get("facts"), pack.get("price")):
+            return f"{call} {sym}: the crisis book's index leg while crisis mode is on"
         return f"{call} {sym} as part of the crisis sleeve while crisis mode is on"
     return f"{call} {sym}{tail}"
 
@@ -690,6 +693,12 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
                    f"({str(pack.get('reason') or 'rule exit').replace('_', ' ')})."] + why_now[1:]
     if not why_now and source == "rule":
         why_now = [f"The {book_lab.lower()} rule fired on the {pack.get('as_of')} close."]
+    index_leg = None
+    if source == "rule" and pack.get("book") == "crisis_alpha" and call != "Sell":
+        from .thesis import crisis_index_leg
+        index_leg = crisis_index_leg(sym, pack.get("facts"), pack.get("price"))
+        if index_leg:                 # a pitch stored before the wording fix can still call this a defensive holding
+            why_now = [index_leg] + why_now[1:]
     no_stop = not _f(tg.get("stop") or pack.get("stop"))
     wrong_if = [x for x in (pl.get("wrong_if") or [])][:3]
     if not wrong_if and source == "rule" and call == "Buy" and no_stop:
@@ -701,7 +710,9 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
         "status": status,
         "headline": headline,
         "call": {"call": call, "rating": rating, "conviction": conv.get("score"), "bucket": conv.get("bucket"),
-                 "drank": rec.get("daisy_rank"), "one_liner": rec.get("one_liner"), "conflict": rec.get("conflict")},
+                 "drank": rec.get("daisy_rank"),
+                 "one_liner": (str(rec.get("one_liner") or "").replace("this is the defensive sleeve", "this is the book's index leg, not a defensive holding")
+                               if index_leg else rec.get("one_liner")), "conflict": rec.get("conflict")},
         "play": {"instrument": ("stock, long" if call == "Buy" else "exit the long" if call == "Sell" else "stock, hold"),
                  "text": (f"Bought at the open after the {pack.get('as_of')} signal; held until the rule's exit." if held else
                           f"Buy the stock {ent.get('tested') or 'at the next open'}." if call == "Buy" else
@@ -722,7 +733,10 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
                    "note": None if _f(tg.get("stop") or pack.get("stop")) else
                    "No stop: this book exits on its rule (or re-ranks at month-end), so reward-to-risk is not defined."},
         "why_now": why_now,
-        "plain": (_plain_rule(sym, pack.get("book"), call, tech) if source == "rule" else
+        "plain": ((f"Early-warning flags have switched crisis mode on. {sym} is the crisis book's index leg: the book shorts "
+                   f"the index while it is below its 50-day average and adds a long for up to 10 days after a capitulation "
+                   f"rebound. It is not one of the book's defensive holdings.") if index_leg else
+                  _plain_rule(sym, pack.get("book"), call, tech) if source == "rule" else
                   f"{(analyst or {}).get('name') or 'An analyst'} pitched {sym}"
                   + (f": {rec['one_liner']}" if rec.get("one_liner") else ".")),
         "company": company(sym, pack.get("name"), pack.get("sector") or (scr or {}).get("sector"), pack, (ctx or {}).get("profile")),

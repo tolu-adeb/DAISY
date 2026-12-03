@@ -307,3 +307,14 @@ def test_carried_over_sell_rows_leave_the_scorecard_but_stay_in_the_pitch_book(t
     sc = d.scorecard()
     assert sc["dropped"]["n"] == 2 and sc["exits"]["n"] == 1 and len(d.pitches()) == 4
     d.store.close()
+
+
+def test_spread_says_how_much_of_the_average_rests_on_the_best_three():
+    rows = [{"symbol": s, "track": {"ret": r, "excess_spy": r - 0.01}} for s, r in
+            (("AAA", 0.45), ("BBB", 0.38), ("CCC", 0.25), ("DDD", 0.02), ("EEE", 0.01), ("FFF", -0.03), ("GGG", -0.04))]
+    rows.append({"symbol": "HHH", "track": {"ret": None}})                       # not marked yet: left out
+    s = PB.spread(rows)
+    assert s["n"] == 7 and [x["symbol"] for x in s["top"]] == ["AAA", "BBB", "CCC"]
+    assert s["median_ret"] == 0.02 and abs(s["avg_ret"] - 1.04 / 7) < 1e-5 and s["avg_ret_without_top"] == -0.01
+    assert abs(s["top_share_of_avg"] - 1.08 / 1.04) < 1e-4 and s["median_excess_spy"] == 0.01
+    assert PB.spread(rows[:3]) == {"n": 3, "available": False}

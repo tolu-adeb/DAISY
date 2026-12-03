@@ -205,6 +205,26 @@ def track_record(rows: list[dict]) -> dict:
             "by_kind": by(lambda r: "analyst" if r.get("book") == "analyst" else "rule")}
 
 
+def spread(rows: list[dict], top: int = 3) -> dict:
+    """How much of the average rests on a few names: the middle pitch, and the average without the best `top`.
+    An average of a few dozen pitches can be carried by two or three of them, and the page should say so."""
+    rs = sorted(((r["symbol"], (r.get("track") or {}).get("ret"), (r.get("track") or {}).get("excess_spy")) for r in rows
+                 if (r.get("track") or {}).get("ret") is not None), key=lambda x: -x[1])
+    if len(rs) <= top:
+        return {"n": len(rs), "available": False}
+    rets = sorted(x[1] for x in rs)
+    exs = sorted(x[2] for x in rs if x[2] is not None)
+
+    def med(v):
+        return None if not v else round((v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2), 5)
+    total, best = sum(rets), rs[:top]
+    rest = [x[1] for x in rs[top:]]
+    return {"n": len(rs), "available": True, "avg_ret": round(total / len(rs), 5), "median_ret": med(rets), "median_excess_spy": med(exs),
+            "top": [{"symbol": x[0], "ret": round(x[1], 5)} for x in best],
+            "avg_ret_without_top": round(sum(rest) / len(rest), 5),
+            "top_share_of_avg": round(sum(x[1] for x in best) / total, 4) if total > 0 else None}
+
+
 # --------------------------------------------------------------------------- storage
 class PitchBook:
     def __init__(self, db: DeskDB):

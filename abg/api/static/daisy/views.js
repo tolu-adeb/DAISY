@@ -258,6 +258,8 @@ export async function scorecard() {
     a.n ? `${plural(a.n, "pitch")} so far, none old enough to measure. A pitch is marked once the session after its signal has traded.` : "No pitches yet. The record starts with the first one.";
   const stat = (k, v, sub) => `<div class="stat"><span class="caps muted">${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
   const hit = (x) => (x == null ? "—" : pct(x, 0));
+  const sp = d.spread || {}, sgn = (x) => (x > 0 ? "+" : "") + pct(x);
+  const spreadLine = sp.available ? `The middle pitch is ${sp.median_ret >= 0 ? "up" : "down"} ${pct(Math.abs(sp.median_ret))}. The best ${sp.top.length} (${sp.top.map((x) => `${esc(x.symbol)} ${sgn(x.ret)}`).join(", ")}) carry ${sp.top_share_of_avg == null ? "most" : pct(sp.top_share_of_avg, 0)} of the average; without them it is ${sgn(sp.avg_ret_without_top)}.` : "";
   const ps = (o) => [o.n, o.resolved, hit(o.t1_rate), hit(o.t2_rate), hit(o.stop_first_rate), hit(o.time_rate), o.avg_r_now == null ? "—" : num(o.avg_r_now, 2)];
   const f = d.forming || {};
   return hero("Scorecard", "How have our pitches done?", esc(said), { short: true })
@@ -268,7 +270,7 @@ export async function scorecard() {
         ${stat("Reached T1", hit(pa.t1_rate), `of ${pa.resolved ?? 0} resolved plans`)}
         ${stat("Stopped out first", hit(pa.stop_first_rate), "before any target")}</div>
         <p class="muted small" style="margin-top:18px">There is no portfolio behind these numbers: each pitch is one idea, measured on its own from the open after its signal.
-        SELL and TRIM pitches are left out here and scored as exits below.${gap.avg_r ? ` ${term("R")}: ${esc(gap.avg_r)}.` : ""}</p>`, { alt: true })
+        ${ex.n ? "SELL and TRIM pitches are left out here and scored as exits below." : "SELL and TRIM pitches are left out here."} ${spreadLine}${gap.avg_r ? ` ${term("R")}: ${esc(gap.avg_r)}.` : ""}</p>`, { alt: true })
     + (ex.n ? section("Exit calls", `<p class="small">${term("Exit call", "Exit call")}s are judged by what the name did next.</p><div class="stats">${stat("SELL and TRIM pitches", ex.n, `${(ex.by_rating || {}).SELL ?? 0} sell · ${(ex.by_rating || {}).TRIM ?? 0} trim`)}
         ${stat("Name after the exit", ex.avg_ret_after == null ? "—" : (ex.avg_ret_after > 0 ? "+" : "") + pct(ex.avg_ret_after), "from the next open")}
         ${stat("Name against SPY", ex.avg_excess_spy_after == null ? "—" : (ex.avg_excess_spy_after > 0 ? "+" : "") + pct(ex.avg_excess_spy_after), "negative means the exit helped")}

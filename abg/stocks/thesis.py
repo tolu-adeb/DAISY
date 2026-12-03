@@ -70,6 +70,28 @@ def _exit_words(c) -> str:
     return (c.reason or "exit rule").replace("_", " ")
 
 
+def is_index_leg(facts: dict | None, price=None) -> bool:
+    """A crisis-book order on a name that fails the book's defensive test (above its 50-day average with a positive
+    63-day return) is the book's index leg: the short below the 50-day, or the rebound long. It is not a defensive
+    holding, and no page should call it one."""
+    f = facts or {}
+    close, sma50, mom63 = f.get("close") or price, f.get("sma50"), f.get("mom63")
+    return close is not None and sma50 is not None and mom63 is not None and not (close > sma50 and mom63 > 0)
+
+
+def crisis_index_leg(sym: str, facts: dict | None, price=None) -> str | None:
+    """The why-now sentence for the crisis book's index leg, from the pitch's own numbers; None for a defensive holding."""
+    if not is_index_leg(facts, price):
+        return None
+    f = facts or {}
+    close, sma50, mom63 = f.get("close") or price, f.get("sma50"), f.get("mom63")
+    return (f"Crisis mode is on, so this book has the capital. {sym} is the book's index leg, not a defensive "
+            f"holding: it closed at {_px(close)}, {'below' if close <= sma50 else 'above'} its 50-day average "
+            f"({_px(sma50)}), with a 63-day return of {_pct(mom63)}. The book shorts the index while it is "
+            f"below its 50-day average and adds a long for up to 10 days after a capitulation rebound; "
+            f"this order moves that leg to the book's target.")
+
+
 def _what_happened(c, f: dict) -> str:
     """One or two sentences naming the rule and the numbers behind it."""
     s = c.symbol
@@ -104,13 +126,9 @@ def _what_happened(c, f: dict) -> str:
                 f"book is risk-on and holding the leaders rather than hiding in Treasuries.")
     if c.book == "crisis_alpha":
         close, sma50, mom63 = f.get("close") or c.price, f.get("sma50"), f.get("mom63")
-        if close is not None and sma50 is not None and mom63 is not None and not (close > sma50 and mom63 > 0):
-            # fails the defensive test, so this is the book's index leg (the short below the 50-day, or a rebound long)
-            return (f"Crisis mode is on, so this book has the capital. {s} is the book's index leg, not a defensive "
-                    f"holding: it closed at {_px(close)}, {'below' if close <= sma50 else 'above'} its 50-day average "
-                    f"({_px(sma50)}), with a 63-day return of {_pct(mom63)}. The book shorts the index while it is "
-                    f"below its 50-day average and adds a long for up to 10 days after a capitulation rebound; "
-                    f"this order moves that leg to the book's target.")
+        leg = crisis_index_leg(s, f, c.price)
+        if leg:
+            return leg
         return (f"Crisis mode is on, so this book has the capital. {s} is part of the defensive sleeve: it is held "
                 f"while it stays above its 50-day average ({_px(sma50)}) with a positive 63-day return "
                 f"({_pct(mom63)}).")
@@ -404,7 +422,8 @@ def _why_short(c) -> str:
         "mean_reversion": "A sharp sell-off in a long-term uptrend has it deeply oversold.",
         "xs_momentum": "It ranks among the strongest risk-adjusted 12-month trends in the market.",
         "dual_momentum": "It is one of the strongest sectors or markets while the market switch is risk-on.",
-        "crisis_alpha": "Crisis mode is on and this is the defensive sleeve.",
+        "crisis_alpha": ("Crisis mode is on and this is the book's index leg, not a defensive holding."
+                         if is_index_leg(f, c.price) else "Crisis mode is on and this is the defensive sleeve."),
     }.get(c.book, (c.reason or "").replace("_", " ") + ".") if f is not None else ""
 
 
