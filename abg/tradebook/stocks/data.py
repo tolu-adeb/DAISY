@@ -131,3 +131,13 @@ def last_trading_day_of_month(dates: pd.DatetimeIndex) -> np.ndarray:
             break
     out[-1] = not left
     return out
+
+
+def last_trading_day_of_week(dates: pd.DatetimeIndex) -> np.ndarray:
+    """True on the last session of each calendar week. The last row has no next row to compare with, so it counts
+    only if it is a Friday (a week that ends early for a holiday is missed there; research clocks only)."""
+    if len(dates) == 0:
+        return np.zeros(0, dtype=bool)
+    wk = np.asarray(dates.to_period("W-FRI"))
+    out = np.append(wk[:-1] != wk[1:], dates[-1].dayofweek == 4)
+    return out.astype(bool)

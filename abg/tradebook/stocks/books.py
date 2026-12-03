@@ -162,14 +162,14 @@ class DualMomentum(Book):
 
 # ----------------------------------------------------------------------------- Book B
 class XSMomentum(Book):
-    """Monthly. Universe filters, then score = 12-1 momentum / 252-day volatility. Hold the top_n,
+    """Monthly (``clock: week`` rebalances on each week's last session instead; untested, research only). Universe filters, then score = 12-1 momentum / 252-day volatility. Hold the top_n,
     inverse-vol weighted, capped at max_weight; total scaled by the regime multiplier."""
     name, family = "xs_momentum", "trend"
 
     def on_close(self, ctx) -> list[Order]:
-        if not ctx.month_end:
-            return []
         p, I, i = self.p, ctx.ind, ctx.i
+        if not (ctx.week_end if p.get("clock", "month") == "week" else ctx.month_end):
+            return []
         mult = self.regime_mult(ctx.regime)
         excluded = set(p.get("exclude", []))
         scores = {}
@@ -244,7 +244,7 @@ class TrendPullback(SwingBook):
                 reason = "rsi_exit"
             elif c < I.ema50[t].iat[i]:
                 reason = "trend_break"
-            elif ctx.regime in ("risk_off", "crisis"):
+            elif ctx.regime in ("risk_off", "crisis") and p.get("exit_on_regime", True):
                 reason = "regime"
             elif pos.days_held >= p.get("max_hold", 30):
                 reason = "time"
@@ -305,7 +305,7 @@ class MeanReversion(SwingBook):
                 reason = "rsi_exit"
             elif pos.days_held >= p.get("max_hold", 7):
                 reason = "time"
-            elif ctx.regime in ("risk_off", "crisis"):
+            elif ctx.regime in ("risk_off", "crisis") and p.get("exit_on_regime", True):
                 reason = "regime"
             if reason:
                 out.append(Order(self.name, t, "sell", pos.shares, reason))

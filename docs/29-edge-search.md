@@ -335,3 +335,31 @@ the time this job first saw it, is written once, and a changed headline is logge
 are flagged as earnings releases; the release text (Exhibit 99.1) is not fetched yet. Untested: the SEC acceptance
 time zone and Alpaca's `created_at` as a first-publish time must be checked on a sample before any back-test. The
 scoring model and the two arms are not registered yet, so the trial count stays at 73.
+
+## Rules batch 1: registered Dec 3 2026, before it runs
+
+`scripts/rules_batch.py`. Four changes to the desk's own rules that the Dec 3 audit named as likely drags, each
+tested alone against the rules as they stand on `next` (F3 applied). Nothing here changes a rule: a variant that
+passes goes to Toluwani with its before-and-after for a yes or no.
+
+| Variant | Change |
+|---|---|
+| crisis_off | no crisis mode at all (this is F4; so far measured on the full period only) |
+| crisis_short | crisis mode keeps its triggers; its minimum stay falls from 10 sessions to 3 |
+| hold_through_regime | trend pullback and mean reversion stop selling everything when the regime turns risk-off or crisis; their own exits and stops still apply and no new entries are made while it lasts |
+| weekly_momentum | the 12-1 momentum book rebalances on each week's last session, not only at month end |
+
+Two new switches make this possible (`exit_on_regime`, `clock`); both default to the live behaviour.
+**Not in this batch:** entries on live prices. Daily bars cannot test them (stops already fill inside the day in
+the engine), so they stay untested until the Signals live look has collected enough days.
+
+**Method,** the same as the F3 test in docs/25: the S&P core panel, the last 10 years, costs as configured, a full
+run split at 2021 and the anchored walk-forward from 2021. Today's index members. There is no untouched holdout
+for the desk's rules, because docs/25 and docs/26 already read this window.
+
+**Pass (all three, against the baseline measured in the same run):** walk-forward Sharpe higher by 0.05 or more;
+walk-forward worst drawdown no more than 2 points deeper; full-run Sharpe higher both before 2021 and from 2021.
+
+**Trial count after this:** 73 + 4 = 77.
+
+Rules batch 1 fingerprint: `eca92ea34882fe5c`

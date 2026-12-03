@@ -26,7 +26,7 @@ from abg.tradebook.common.hedge import Hedge
 from abg.tradebook.stocks import regime as rg
 from abg.tradebook.stocks import stress as st
 from abg.tradebook.stocks.books import BOOKS, Order, PanelIndicators, Position
-from abg.tradebook.stocks.data import Panel, last_trading_day_of_month
+from abg.tradebook.stocks.data import Panel, last_trading_day_of_month, last_trading_day_of_week
 
 
 @dataclass
@@ -44,6 +44,7 @@ class Ctx:
     ind: PanelIndicators
     benchmark: str
     ml: object | None
+    week_end: bool = False                    # the last session of the week (research clock; the live books use month_end)
 
     def universe(self, p: dict) -> list[str]:
         e = self.engine
@@ -120,6 +121,7 @@ class Engine:
         self.crisis = st.crisis_mode(self.stress, sp.get("enter", 0.5), sp.get("exit", 0.25), sp.get("min_days", 10)) \
             if sp.get("enabled", True) else pd.Series(False, index=panel.dates)
         self.month_end = last_trading_day_of_month(panel.dates)
+        self.week_end = last_trading_day_of_week(panel.dates)
 
     # ------------------------------------------------------------------ run
     def run(self, start=None, end=None, live: bool = False) -> dict:
@@ -328,7 +330,7 @@ class Engine:
                 continue
             for b, book in self.books.items():
                 ctx = Ctx(self, b, i, d, regime_label, crisis, budgets[b], equity, bool(self.month_end[i]),
-                          positions[b], I, self.bench, ml)
+                          positions[b], I, self.bench, ml, week_end=bool(self.week_end[i]))
                 out = book.on_close(ctx)
                 pending.extend(out)
                 if i == i1:
