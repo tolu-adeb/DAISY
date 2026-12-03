@@ -73,6 +73,18 @@ then live after Toluwani's yes (Phase 7 or later).
 - Plumbing test first (data in, signal, paper order, log), no edge claimed; 1-3 months of paper before real money.
 - Server capacity (checked Dec 3): 4 cores, 7.6 GB RAM, 54 GB free disk; enough to start.
 
+**R7. Options sleeve** (added Dec 3 at Toluwani's request: options plays are a strategy to integrate and test)
+- Today the Thesis Station describes an options play in plain words, labelled untested. Nothing is back-tested yet.
+- Data first: the store has no option prices ("not in data"). A test needs historical chains with bid, ask, implied
+  volatility and open interest (for example Polygon/Massive options, ThetaData, ORATS or Cboe DataShop; cost to confirm).
+- Pre-registered candidates: (a) a defined-risk call spread on each rule BUY, sized so the premium is at most the
+  stock trade's risk; (b) short-dated out-of-the-money calls on breakout or momentum signals, with premium capped
+  per trade; (c) volatility-aware versions that buy only when implied volatility is low against its own history.
+- Fills at the ask on entry and the bid on exit. Cheap out-of-the-money options have wide spreads that eat most of the
+  edge. Every trade counts, including the many that expire worthless, so a single large winner proves nothing.
+- Same gates as everything else: walk-forward, the 2007-16 holdout where the data reaches, and the Bonferroni count.
+  Then paper (Alpaca paper options, to confirm), then shadow, then Toluwani's yes.
+
 ## How each round runs
 1. Write the hypothesis and its fixed settings here, with the trial count.
 2. Smoke-test locally on synthetic data, including a check that pure noise shows no skill.
