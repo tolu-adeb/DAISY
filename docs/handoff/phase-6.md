@@ -41,8 +41,7 @@ is tax exempt. The phased plan is in the project files (`research/sharpe-plan/pl
 - Near-trigger ideas stay in Present mode, labelled untested as a call (no code change).
 - After Sunday, with the ship: `ABG_LOG_LEVEL=INFO` on live and the live deploy of the bug fixes.
 
-## Next steps
-Order agreed with Toluwani, Dec 3:
+## Next steps (order agreed with Toluwani, Dec 3)
 1. Tonight and Friday: `scripts/book_mix.py run` and `-m abg.research_bot.search run 2` (the last ORB batch) after 5:05 PM
    ET; `scripts/edgar_facts.py`; record each in docs/29. Holdout only for an 8 of 8 variant.
 2. Before Sunday: no new edges. Lock the demo (Present mode, Thesis Station, ML page, scorecard, labels); Checkpoint 6.
@@ -53,12 +52,9 @@ Order agreed with Toluwani, Dec 3:
 ## Phase 7 plan additions (Toluwani's yes, Dec 3)
 Weekly strategy lab (one registered family a week, lab table on #/bots, running trial count); a "Waiting on your
 approval" list with Approve / Deny, evidence and a log; odin.trading ideas ("Needs you" list, results in R, gate rail).
-
-## Waiting for Toluwani's yes
-F4 (after its walk-forward); LLM rephrase; the Alpha Vantage options month (after Sunday).
+Waiting for his yes: F4 (after its walk-forward); LLM rephrase; the Alpha Vantage options month (after Sunday).
 
 ## Open problems
-- 12-1 momentum paper fills do not model the rule-exit signal yet (time/stop/target only).
-- Shorts, options and futures stay untested. A portfolio tag with no linked pitch has no stop until someone sets one.
-- The shadow model and the option-chain archive have no schedule.
+- 12-1 momentum paper fills do not model the rule-exit signal yet. Shorts, options and futures stay untested.
+- A portfolio tag with no linked pitch has no stop. The shadow model and the option-chain archive have no schedule.
 Last commit: see `git log -1` on next. Next: Phase 7 (`7-ship.md`) in this thread.
