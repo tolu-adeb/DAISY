@@ -343,21 +343,36 @@ async def desk_today(request: Request):
 
 
 def _desk_payload(d) -> dict:
-    t = d.today()
-    wm = d.watch_meta()
-    return jsonable({
-        "state": t.get("state"), "pitch_book": d.book.counts((t.get("state") or {}).get("date")),
-        "candidates": [_slim(c) for c in t.get("candidates") or []],
-        "board": d.board(), "last_daily": d.state().get("last_daily"),
-        "watch": {"meta": wm, "rows": d.watch_rows()},
+    """Each part is read on its own: a part that fails is left empty and named in ``missing`` (added in
+    Phase 4), so one bad source never blanks the Today page."""
+    missing: list[str] = []
+
+    def part(name, fn, empty=None):
+        try:
+            return fn()
+        except Exception as e:
+            log.info("stocks: Today part %s failed (%s)", name, type(e).__name__)
+            missing.append(name)
+            return empty
+    t = part("today", d.today, {}) or {}
+    wm = part("watch_meta", d.watch_meta, {}) or {}
+    st = t.get("state")
+    out = {
+        "state": st, "pitch_book": part("pitch_book", lambda: d.book.counts((st or {}).get("date")), {}),
+        "candidates": part("candidates", lambda: [_slim(c) for c in t.get("candidates") or []], []),
+        "board": part("board", d.board), "last_daily": part("last_daily", lambda: d.state().get("last_daily")),
+        "watch": {"meta": wm, "rows": part("watchlist", d.watch_rows, [])},
         # the mood is read from the same screen as the heat strip, so the two never quote different counts;
         # the 8:30 mood stays available as mood_morning (added in Phase 4)
-        "mood": _fresh_mood(d, wm), "mood_morning": wm.get("mood"), "shocks": d.last_shocks(),
-        "heat": d.heat(), "calendar": d.calendar(), "live": {"heartbeat": d.live, "feed": d.live_feed()[:40]},
+        "mood": _fresh_mood(d, wm), "mood_morning": wm.get("mood"), "shocks": part("shocks", d.last_shocks, []),
+        "heat": part("heat", d.heat, {}), "calendar": part("calendar", d.calendar, {"rows": []}),
+        "live": {"heartbeat": d.live, "feed": (part("live_feed", d.live_feed, []) or [])[:40]},
         "regime_note": ("The rules' regime looks at the market's trend and volatility over months and decides how much each rule may trade. "
                         "Market mood is a same-day read of breadth, new highs and lows, VIX and headlines. They can disagree."),
-        "screen": d.screen_meta(), "tag": (getattr(d.s, "stocks_tag", "") or "") or None,
-    })
+        "screen": part("screen", d.screen_meta, {}), "tag": (getattr(d.s, "stocks_tag", "") or "") or None,
+    }
+    out["missing"] = missing
+    return jsonable(out)
 
 
 @router.get("/watchlist")

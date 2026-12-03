@@ -24,6 +24,9 @@ async function render() {
   document.title = `${TITLES[view]} — DAISY Stock Intelligence Terminal`;
   const box = $("#view");
   box.setAttribute("aria-busy", "true");
+  // after a short wait, clear the old page so a slow load never shows the previous name under a new address
+  const slow = setTimeout(() => { if (mine === seq) box.innerHTML = `<section class="hero short"><div class="grid" style="width:100%"><div class="wide"><span class="caps eyebrow">${esc(TITLES[view])}${rest.length ? " · " + esc(decodeURIComponent(rest[0])) : ""}</span>
+      <h1>Loading…</h1><p class="lede muted">Reading the desk's latest data.</p></div></div></section>`; }, 250);
   try {
     const html = await ROUTES[view](rest.map(decodeURIComponent), box);
     if (mine !== seq) return;                       // a newer navigation won
@@ -35,8 +38,11 @@ async function render() {
   } catch (e) {
     if (mine !== seq) return;
     box.innerHTML = `<section class="hero short"><div class="grid" style="width:100%"><div class="wide"><span class="caps eyebrow">Something went wrong</span>
-      <h1>We couldn't load this page.</h1><p class="lede">${esc(e.message)}</p><p><a class="link-caps" href="#/today">Back to Today</a></p></div></div></section>`;
+      <h1>We couldn't load this page.</h1><p class="lede">${esc(e.message)}</p><p class="muted">The rest of the dashboard still works. Try again in a minute, or go back.</p>
+      <p><button class="btn" id="retry" type="button">Try again</button> <a class="link-caps" href="#/today">Back to Today</a></p></div></div></section>`;
+    $("#retry", box)?.addEventListener("click", render);
   } finally {
+    clearTimeout(slow);
     box.removeAttribute("aria-busy");
   }
   if (!location.hash.includes("?keep")) { window.scrollTo(0, 0); $("#main").focus({ preventScroll: true }); }

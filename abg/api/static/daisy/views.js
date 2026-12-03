@@ -19,7 +19,9 @@ export async function today() {
   const inTop = new Set(picks.map((p) => p.symbol)), notPicked = rows.filter((r) => !inTop.has(r.symbol));   // the preview shows what the top 5 does not
   const moodWord = { "risk-on": "Risk-on.", "risk-off": "Risk-off.", neutral: "A neutral tape." }[mood.label] || "The desk today.";
   const title = `${esc(moodWord)} ${picks.length ? `${plural(picks.length, "top pick")} in play.` : "No buys in play."}`;
-  const lede = [mood.sentence, wm.changed_line ? `Watchlist: ${wm.changed_line}.` : null].filter(Boolean).map(esc).join(" ");
+  const quiet = !picks.length && (st.crisis || ["risk_off", "crisis"].includes(st.regime)) ?
+    `The rules read the market as ${String(st.regime || "").replace(/_/g, " ")}${st.crisis ? " with crisis mode on" : ""}, so most rules stand down on purpose and few buys are expected until it clears.` : null;
+  const lede = [quiet, mood.sentence, wm.changed_line ? `Watchlist: ${wm.changed_line}.` : null].filter(Boolean).map(esc).join(" ");
   const shocks = (d.shocks || []).slice(0, 2).map((s) => `<li><b>Theme shock · ${esc(s.label)}</b> — ${s.names.slice(0, 5).map((n) => `${esc(n.symbol)} ${move(n.chg)}`).join(", ")}
     ${s.source && safeUrl(s.source.url) ? ` · ${link(s.source.url, "source")}` : ""}</li>`).join("");
   const heat = d.heat || {}, b = heat.breadth || {};
@@ -44,7 +46,10 @@ export async function today() {
   const cal = (d.calendar || {}).rows || [];
   const w = Object.entries(st.weights || {}).sort((a, c) => (c[1] || 0) - (a[1] || 0));
   const ld = d.last_daily || {};
-  return hero(`Today · signals from the ${shortDate(st.date)} close`, title, lede, { extra: shocks ? `<ul class="feed" style="margin-top:20px;max-width:70ch">${shocks}</ul>` : "" })
+  const miss = (d.missing || []).length ? `<p class="muted small" role="status" style="margin-top:14px">Not loaded this time: ${d.missing.map((x) => esc(x.replace(/_/g, " "))).join(", ")}. Everything else below is current.</p>` : "";
+  const nextStep = picks.length ? `<p style="margin-top:14px"><a class="link-caps" href="#/pitch/${encodeURIComponent(picks[0].id)}">Start with the top pick: ${esc(picks[0].symbol)}</a></p>` :
+    rows.length ? `<p style="margin-top:14px"><a class="link-caps" href="#/watchlist">No buys today. See what is closest to a trigger</a></p>` : "";
+  return hero(st.date ? `Today · signals from the ${shortDate(st.date)} close` : "Today · no daily pass yet", title, lede, { extra: (shocks ? `<ul class="feed" style="margin-top:20px;max-width:70ch">${shocks}</ul>` : "") + nextStep + miss })
     + section("Market at a glance", heatHtml + `<p class="muted small" style="margin-top:12px">Moves are from the last close. The rules' regime: <b>${esc((st.regime || "—").replace(/_/g, " "))}</b>; today's mood: <b>${esc(mood.label || "—")}</b>.
       ${esc(d.regime_note || "")} <a href="#/research">How the market filter works</a></p>`)
     + section(`Top ${picks.length || 5} today`, picks.length ? `<div class="cards">${picks.map(pickCard).join("")}</div>
