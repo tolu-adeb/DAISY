@@ -117,3 +117,18 @@ def test_setup_card_never_leaves_before_its_earliest_trigger():
     setup = {"book": "xs_momentum", "steps": 1, "trigger": "x", "missing": [], "passing": []}
     c = WL.setup_card(r, setup, date(2026, 12, 3), None, WL.watch_cfg({"watchlist": {"watch_sessions": 2}}))
     assert c["timeline"]["leaves"] > c["timeline"]["earliest"]
+
+
+# ---------------------------------------------------------------- strategy page (Phase 4)
+def test_book_now_reads_the_regime():
+    from abg.stocks.insight import _book_now
+    tp = {"enabled": True, "regimes": {"bull_trend": 1.0, "bull_chop": 0.5, "crisis": 0.0}, "weight_now": 0.2}
+    assert _book_now(tp, {"regime": "crisis"})["standing_down"] is True
+    assert _book_now(tp, {"regime": "crisis"})["weight_adjusted"] == 0.0
+    chop = _book_now(tp, {"regime": "bull_chop"})
+    assert chop["mult_now"] == 0.5 and chop["weight_adjusted"] == 0.1 and "0.5x" in chop["status_now"]
+    ca = {"enabled": True, "regimes": {}, "weight_now": None}
+    assert _book_now(ca, {"regime": "crisis", "crisis": True})["status_now"].startswith("Active")
+    assert _book_now(ca, {"regime": "bull_trend", "crisis": False})["standing_down"] is True
+    assert _book_now(tp, {})["status_now"].startswith("In use (regime not in data")
+    assert _book_now({"enabled": False}, {"regime": "crisis"})["status_now"] == "Switched off"

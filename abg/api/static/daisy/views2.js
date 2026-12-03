@@ -433,7 +433,7 @@ export async function research() {
   const regimeWords = { bull_trend: "Rising and steady", bull_chop: "Rising but choppy", risk_off: "Falling or stressed", crisis: "Crisis" };
   const bookCard = (b) => {
     const base = b.base || {}, rec = b.record;
-    return `<article class="card"><div class="card-top"><span class="caps muted">${b.enabled ? "In use" : "Switched off"}${b.weight_now != null ? ` · ${pct(b.weight_now, 0)} of the rules' weight now` : ""}</span></div>
+    return `<article class="card"><div class="card-top"><span class="caps ${b.standing_down ? "muted" : "up"}">${esc(b.status_now || (b.enabled ? "In use" : "Switched off"))}${b.weight_now != null ? ` · ${pct(b.weight_adjusted != null ? b.weight_adjusted : b.weight_now, 0)} of the rules' weight now` : ""}</span></div>
       <h3>${esc(b.label)}</h3><p>${esc(b.edge.charAt(0).toUpperCase() + b.edge.slice(1))}.</p>
       ${diagram(b.diagram, `${b.label}: ${b.steps.join("; ")}`)}
       <ol class="small steps">${b.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
@@ -456,7 +456,8 @@ export async function research() {
           A rule does not need to win most of the time: what counts is how often it wins together with how large the wins are against the losses. We run several because they are built for different markets, so one rule's bad stretch need not be every rule's.</p>` :
         empty("The comparison appears after the first daily pass: it needs the replay's trades.")}
       <p class="muted small">R is one unit of risk: the distance from entry to stop. From the historical replay, which is a research tool, not a portfolio.</p>`, { alt: true })
-    + section("The market filter", `${anchor("rs-regime")}<p>Right now the rules read the market as <b>${esc(String((s.regime || {}).now || "—").replace(/_/g, " "))}</b>${(s.regime || {}).crisis ? ", with crisis mode on" : ""}.</p><p>${esc((s.regime || {}).explain || "")}</p>
+    + section("The market filter", `${anchor("rs-regime")}<p>Right now the rules read the market as <b>${esc(String((s.regime || {}).now || "—").replace(/_/g, " "))}</b>${(s.regime || {}).crisis ? ", with crisis mode on" : ""}.
+        ${(() => { const down = s.books.filter((b) => b.standing_down && b.enabled); return down.length ? `${down.length} of ${s.books.filter((b) => b.enabled).length} rules stand down today: ${down.map((b) => esc(b.label)).join(", ")}.` : ""; })()}</p><p>${esc((s.regime || {}).explain || "")}</p>
       ${table("Which rule may trade in which market, and at what size", ["Rule", ...Object.values(regimeWords)], s.books.map((b) => [esc(b.label) + (Object.values(b.regimes).every((m) => m == null) ? ' <span class="muted small">(switched by crisis mode, not by this table)</span>' : ""), ...Object.keys(regimeWords).map((k) => { const m = b.regimes[k]; return m == null ? "—" : m > 0 ? `<span class="up">✓ ${m < 1 ? m + "×" : "full"}</span>` : '<span class="muted">stands down</span>'; })]))}
       <p class="muted small">This is why buy signals are few in a falling market: most rules stand down on purpose.</p>`)
     + section("Conviction and rank", `${anchor("rs-conv")}<p>${term("Conviction")} is a score from 0 to 100 that starts at ${num((cv.weights || {}).start, 0)} and moves up or down for named reasons. It never creates a trade: it only scales the suggested size (${Object.entries(cv.size_scale || {}).map(([k, x]) => `${esc(k)} ${x}×`).join(", ")}).</p>

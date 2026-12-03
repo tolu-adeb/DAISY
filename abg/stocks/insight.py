@@ -432,6 +432,8 @@ class InsightMixin:
                           "enabled": bool(p.get("enabled", True)), "regimes": p.get("regimes") or {},
                           "weight_now": (st.get("weights") or {}).get(key), "base": base.get(key) or {}, "record": rec.get(key),
                           "params": {k: p.get(k) for k in ("rsi_pullback", "rsi_entry", "rsi_exit", "stop_atr", "trail_atr", "max_hold", "top_n", "min_price", "min_adv_usd") if p.get(k) is not None}})
+        for b in books:                                     # what each rule may do today, not only whether it is on
+            b.update(_book_now(b, st))
         rep = self.last_research() or {}
         abl = rep.get("ablations") or rep.get("ablation") or []
         pc = P.pitch_cfg(self.cfg)
@@ -448,3 +450,27 @@ class InsightMixin:
                                                     "ablations": [{k: a.get(k) for k in ("variant", "sharpe", "cagr", "max_drawdown")} for a in abl if isinstance(a, dict) and not a.get("error")][:14],
                                                     "walk_forward": {k: (rep.get("walk_forward") or rep.get("wf") or {}).get(k) for k in ("oos", "benchmark", "positive_years", "test_years")}},
                 "timeline": [{"when": w, "title": t, "why": y} for w, t, y in TIMELINE]}
+
+
+def _book_now(b: dict, st: dict) -> dict:
+    """Added keys for the Strategy page: the book's size multiplier in today's regime, its weight after that
+    multiplier, and one plain status line. Reads the config and the last pass; changes nothing."""
+    regime, crisis = st.get("regime"), bool(st.get("crisis"))
+    regs = b.get("regimes") or {}
+    if not b.get("enabled", True):
+        return {"mult_now": 0.0, "weight_adjusted": 0.0, "standing_down": True, "status_now": "Switched off"}
+    if not regs:                                          # crisis alpha: switched by crisis mode, not the table
+        m = 1.0 if crisis else 0.0
+        words = "Active: crisis mode is on" if crisis else "Waiting: trades only in crisis mode"
+    elif not regime:
+        return {"mult_now": None, "weight_adjusted": None, "standing_down": None,
+                "status_now": "In use (regime not in data: no daily pass yet)"}
+    else:
+        m = float(regs.get(regime, 0) or 0)
+        name = regime.replace("_", " ")
+        words = (f"Stands down in the {name} regime" if m <= 0 else
+                 f"In use at {m:g}x size in the {name} regime" if m < 1 else f"In use at full size in the {name} regime")
+    w = b.get("weight_now")
+    return {"mult_now": m, "weight_adjusted": round(w * m, 4) if w is not None else None,
+            "standing_down": m <= 0, "status_now": words}
+
