@@ -293,7 +293,8 @@ export async function scorecard() {
     + section("Deep dive · every pitch", table("The 200 most recent pitches", ["Pitch", "Status", "Entry", "Return", "vs SPY", "R", "Plan outcome"],
         (d.pitches || []).map((r) => [`<a href="#/pitch/${encodeURIComponent(r.id)}">${esc(r.id)}</a>`, esc(r.status === "closed" ? `closed: ${r.close_reason}` : r.status), usd(r.entry_open),
           move((r.track || {}).ret), move((r.track || {}).excess_spy), (r.track || {}).r == null ? "—" : num(r.track.r, 2), esc((r.plan_mark || {}).outcome || "—")]), { numeric: [2, 3, 4, 5] })
-        + (d.migration && d.migration.rows_in_file ? `<p class="muted small">Carried over from the old pitches.json: ${d.migration.carried_over} of ${d.migration.rows_in_file} rows.</p>` : ""), { wide: true, alt: true })
+        + (d.migration && d.migration.rows_in_file ? `<p class="muted small">Carried over from the old pitches.json: ${d.migration.carried_over} of ${d.migration.rows_in_file} rows.</p>` : "")
+        + (d.dropped && d.dropped.n ? `<p class="muted small">${d.dropped.n} left out of this record (${Object.entries(d.dropped.by_rating || {}).map(([k, n]) => `${n} ${esc(k)}`).join(", ")}): ${esc(d.dropped.why)}</p>` : ""), { wide: true, alt: true })
     + `</div>`;
 }
 

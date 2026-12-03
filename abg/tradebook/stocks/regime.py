@@ -2,6 +2,7 @@
 
 Computed once per day on the benchmark (e.g. SPY) from data up to that close:
   risk_off   : close < SMA(sma_long)  OR  realized-vol percentile >= vol_high_pct
+               (vol_high_pct above 1 switches the volatility test off: fix F3, docs/25)
   bull_trend : not risk_off AND efficiency ratio(er_window) >= er_trend AND SMA(ret_sma) of daily returns > 0
   bull_chop  : everything else
 """
@@ -27,3 +28,13 @@ def regime_series(close: pd.Series, p: dict) -> pd.DataFrame:
     label[risk_off] = RISK_OFF
     label[sma_long.isna() | vol_pct.isna()] = "warmup"
     return pd.DataFrame({"regime": label, "sma_long": sma_long, "vol_pct": vol_pct, "er": er, "ret_mean": ret_mean})
+
+
+def rule_words(p: dict | None) -> str:
+    """The risk-off rule in words, from the settings in use (so a page never describes a test that is off)."""
+    p = p or {}
+    n, vh = p.get("sma_long", 200), p.get("vol_high_pct", 0.80)
+    base = f"Risk-off means the benchmark closed under its {n}-day average"
+    if vh is None or vh > 1:
+        return base + ". Volatility is not part of this test; it still counts through the warning flags and crisis mode."
+    return base + (f", or its {p.get('vol_window', 20)}-day volatility is in the top {1 - vh:.0%} of the past year.")

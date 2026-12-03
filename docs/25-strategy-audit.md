@@ -60,6 +60,16 @@ bull_chop, and trend pullback and mean reversion would be allowed to trigger aga
 that is not by itself a reason to expect good pitches. No fix is applied. Each needs Toluwani's yes, and
 nothing changes on live before Sunday, Dec 6.
 
+**Approved Dec 3 2026, 3:48 PM ET (Toluwani): F3 is applied on the `next` branch and the test site.** The rule file
+now has `regime.vol_high_pct: 1.01`, the same setting the back-test above used, so risk-off is the 200-day test
+alone (`tests/test_month_end.py` holds a before-and-after check). The volatility warning flag and crisis mode are
+unchanged. The live desk keeps the old rule until the Phase 7 ship, after Sunday. The evidence is still modest: the
+out-of-sample gain came mostly from 2024 and the confidence interval on the swing trades includes zero, so the
+books are watched on the test site before anything is said about results. Approved in the same message: carried-over
+SELL and TRIM rows leave the scorecard (they stay in the pitch book; payload key `dropped`), near-trigger ideas stay
+in Present mode with their "untested as a call" label, INFO logging on the live desk and the live deploy of the bug
+fixes, both after Sunday.
+
 ## Bugs fixed in Phase 3 (each with a test)
 
 1. **Month end on every day** (`abg/tradebook/stocks/data.py`, e22a492). The last panel row is now a month end only

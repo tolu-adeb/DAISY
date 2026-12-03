@@ -240,7 +240,7 @@ def test_live_signals_produce_ranked_candidates(tmp_path):
     assert state.date == pd.bdate_range("2019-01-02", periods=1400)[-1].date().isoformat()
     assert state.regime in ("bull_trend", "bull_chop", "risk_off", "crisis", "warmup")
     assert set(state.weights) <= set(enabled_books(cfg))
-    assert abs(sum(state.weights.values()) - 1.0) < 1e-6
+    assert abs(sum(state.weights.values()) - 1.0) < 5e-6                 # each weight is rounded to 6 places
 
     for c in cands:
         assert c.book in enabled_books(cfg)

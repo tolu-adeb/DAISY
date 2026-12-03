@@ -42,3 +42,26 @@ def test_history_rows_unchanged():
 
 def test_empty():
     assert len(last_trading_day_of_month(pd.DatetimeIndex([]))) == 0
+
+
+def test_f3_risk_off_is_the_200_day_test_alone_and_the_words_follow_the_settings():
+    """F3 (docs/25, approved Dec 3 2026): a wild but rising market is no longer risk-off; a market under its
+    200-day average still is. The old setting keeps the old behaviour."""
+    import numpy as np
+    import pandas as pd
+    import yaml
+    from pathlib import Path
+    from abg.tradebook.stocks.regime import regime_series, rule_words
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "stocks.yaml").read_text())["regime"]
+    assert cfg["vol_high_pct"] > 1
+    idx = pd.bdate_range("2023-01-02", periods=600)
+    rng = np.random.default_rng(7)
+    r = np.r_[rng.normal(0.0008, 0.004, 560), np.tile([0.04, -0.02], 20)]       # calm climb, then a wild climb
+    up = pd.Series(100 * np.cumprod(1 + r), index=idx)
+    old = regime_series(up, {**cfg, "vol_high_pct": 0.80})["regime"]
+    new = regime_series(up, cfg)["regime"]
+    assert (old.iloc[-15:] == "risk_off").all() and (new.iloc[-15:] != "risk_off").all()
+    down = pd.Series(np.r_[np.linspace(100, 140, 400), np.linspace(140, 100, 200)], index=idx)
+    assert regime_series(down, cfg)["regime"].iloc[-1] == "risk_off"
+    assert "Volatility is not part of this test" in rule_words(cfg)
+    assert "top 20% of the past year" in rule_words({**cfg, "vol_high_pct": 0.80})

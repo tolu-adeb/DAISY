@@ -595,6 +595,15 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
         """The pitch track record (docs/22.1): every pitch from its tested entry against SPY and its
         sector ETF, by book, conviction, DAISY Rank and sector. Research only: there is no portfolio."""
         rows = self.mark_pitches()
+        # approved Dec 3 2026: SELL and TRIM rows carried over from the old pitches.json leave the record. Their buys
+        # were never recorded, so there is nothing to score them against. They stay in the pitch book; only this
+        # record skips them. Exit calls the pitch book made itself are still scored below.
+        old_exits = [r for r in rows if r.get("migrated") and PB.is_exit(r)]
+        rows = [r for r in rows if not (r.get("migrated") and PB.is_exit(r))]
+        dropped = {"n": len(old_exits), "by_rating": {k: sum(1 for r in old_exits if str(r.get("rating") or "").upper() == k)
+                                                      for k in sorted({str(r.get("rating") or "").upper() for r in old_exits})},
+                   "why": "SELL and TRIM rows carried over from the old pitches.json are left out: their buys were never "
+                          "recorded. They are still in the pitch book."}
 
         def agg(rows_):
             rs = [r for r in rows_ if r.get("excess") is not None]
@@ -631,7 +640,7 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                 # added in Phase 4 (keys only added): the buy-side record, SELL/TRIM scored as exits, and why
                 # an empty column is empty. "headline" names the record the page leads with.
                 "buys": PB.track_record(buys), "exits": PB.exit_record(exits), "gaps": PB.gaps(buys),
-                "headline": "buys",
+                "headline": "buys", "dropped": dropped,
                 "notes": {"all": "every row, SELL/TRIM included, from the signal's close to the latest close",
                           "track": "every row, SELL/TRIM included, from the tested entry (the next open)",
                           "buys": "BUY and ADD pitches only, from the tested entry: the record to quote",

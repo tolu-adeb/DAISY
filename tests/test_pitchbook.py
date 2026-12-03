@@ -288,3 +288,22 @@ def test_portfolio_feeds_fund_fit_and_only_an_admin_can_change_it(tmp_path, monk
     assert asyncio.run(mw(Req("POST", "/api/stocks/portfolio/1", "view"), ok)).status_code == 403
     assert asyncio.run(mw(Req("POST", "/api/stocks/portfolio", "adm"), ok)) == "passed"
     d.close()
+
+
+def test_carried_over_sell_rows_leave_the_scorecard_but_stay_in_the_pitch_book(tmp_path):
+    old = [{"as_of": "2026-10-01", "symbol": "AAA", "book": "xs_momentum", "action": "BUY", "price": 50.0, "plan": None},
+           {"as_of": "2026-10-02", "symbol": "BBB", "book": "xs_momentum", "action": "SELL", "price": 20.0, "plan": {"rating": "SELL"}},
+           {"as_of": "2026-10-02", "symbol": "CCC", "book": "dual_momentum", "action": "TRIM", "price": 30.0, "plan": {"rating": "TRIM"}}]
+    (tmp_path / "stocks").mkdir()
+    (tmp_path / "stocks" / "pitches.json").write_text(json.dumps(old), encoding="utf-8")
+    d = _desk(tmp_path)
+    assert len(d.pitches()) == 3                                               # nothing is deleted
+    sc = d.scorecard()
+    assert sc["dropped"]["n"] == 2 and sc["dropped"]["by_rating"] == {"SELL": 1, "TRIM": 1}
+    assert [r["symbol"] for r in sc["pitches"]] == ["AAA"] and sc["all"]["n"] == 1 and sc["exits"]["n"] == 0
+    new_exit = {"id": "2026-11-03-xs_momentum-DDD", "as_of": "2026-11-03", "symbol": "DDD", "book": "xs_momentum",
+                "rating": "SELL", "status": "new", "opened_at": "2026-11-03"}
+    assert d.book.add(new_exit)                                                # an exit the pitch book made itself is still scored
+    sc = d.scorecard()
+    assert sc["dropped"]["n"] == 2 and sc["exits"]["n"] == 1 and len(d.pitches()) == 4
+    d.store.close()

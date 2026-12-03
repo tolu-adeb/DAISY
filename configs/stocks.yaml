@@ -28,7 +28,8 @@ regime:
   ret_sma: 20
   vol_window: 20
   vol_lookback: 252
-  vol_high_pct: 0.80
+  vol_high_pct: 1.01       # F3 (docs/25, approved Dec 3 2026): above 1 switches the volatility test off, so risk-off is
+                           # the 200-day test alone. It was 0.80 (risk-off in the top fifth of the past year's volatility)
   er_window: 20
   er_trend: 0.30
 

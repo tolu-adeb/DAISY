@@ -544,7 +544,9 @@ class InsightMixin:
         abl = rep.get("ablations") or rep.get("ablation") or []
         pc = P.pitch_cfg(self.cfg)
         sample = next((c for c in (self.today().get("candidates") or []) if ((c.get("rec") or {}).get("conviction") or {}).get("breakdown")), None)
+        from abg.tradebook.stocks.regime import rule_words
         return {"books": books, "regime": {"now": st.get("regime"), "stress": st.get("stress"), "crisis": st.get("crisis"), "as_of": st.get("date"),
+                                           "rule": rule_words(self.cfg.get("regime")),            # added key: the risk-off test in use
                                            "explain": "The regime is the rules' own read of the market from the benchmark's trend, volatility and choppiness over months. "
                                                       "It decides how much each book may trade. Market mood, on the Today page, is a different thing: a same-day count of "
                                                       "breadth, highs and lows, VIX and headlines. They can disagree: a calm, rising day inside a longer downtrend reads as "
