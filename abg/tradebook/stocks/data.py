@@ -100,7 +100,34 @@ def load_panel(data_dir: str, benchmark: str, membership_file: str | None = None
     return Panel(fields["open"], fields["high"], fields["low"], close, fields["volume"], elig, sectors, sent)
 
 
+def _is_session(d) -> bool:
+    try:
+        from abg.live.market_hours import is_trading_day
+        return bool(is_trading_day(d))
+    except Exception:                       # no exchange calendar available: weekdays only
+        return d.weekday() < 5
+
+
 def last_trading_day_of_month(dates: pd.DatetimeIndex) -> np.ndarray:
+    """True on the last session of each calendar month.
+
+    Every row but the last is decided by the next row. The last row has no next row, so it is decided by
+    the exchange calendar: it is a month end only if no session is left in its month. (Comparing it with a
+    missing next row used to flag the last row of every panel, so the live pass, whose last row is
+    today, ran the monthly books every day.)"""
     s = pd.Series(dates, index=dates)
+    if s.empty:
+        return np.zeros(0, dtype=bool)
     month = s.dt.to_period("M")
-    return (month != month.shift(-1)).to_numpy()
+    out = (month != month.shift(-1)).to_numpy().copy()
+    last = pd.Timestamp(dates[-1]).date()
+    d, left = last, False
+    while True:
+        d = d + pd.Timedelta(days=1).to_pytimedelta()
+        if d.month != last.month:
+            break
+        if _is_session(d):
+            left = True
+            break
+    out[-1] = not left
+    return out

@@ -217,6 +217,43 @@ class StockDesk(DayMixin, InsightMixin):
         return self.last_sweep
 
     # ------------------------------------------------------------------ signals
+    async def fresh_calendar(self) -> dict:
+        """The panel's trading calendar is the benchmark's own sessions, so a benchmark one day behind the
+        rest of the store puts the whole pass one day behind (Dec 2 2026: SPY was fetched before the close
+        and the 16:20 pass ran on Dec 1). Before the pass, re-fetch the benchmark and the books' ETFs and
+        gauges that are behind the newest session in the store. Never fatal; a gap that remains is reported."""
+        bench = self.cfg.get("benchmark", "SPY")
+        out: dict = {"benchmark": bench, "newest": None, "benchmark_day": None, "refetched": [], "behind": False}
+        try:
+            newest = self.store.stats().get("last_day")
+            cov = self.store.coverage()
+            out["newest"] = newest
+            out["benchmark_day"] = getattr(cov.get(bench), "last_day", None)
+            want = _dedup_list([bench] + list(self.u.etfs) + list(self.u.gauges))     # provider symbols
+            stale = [x for x in want
+                     if newest and (getattr(cov.get(self.sweeper.u_alias(x)), "last_day", None) or "") < newest]
+            for sym in stale:
+                try:
+                    await self.sweeper.refresh(sym, "1mo")
+                    out["refetched"].append(self.sweeper.u_alias(sym))
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:
+                    log.info("stocks: calendar refresh of %s failed (%s)", sym, type(e).__name__)
+            if stale:
+                out["benchmark_day"] = getattr(self.store.coverage([bench]).get(bench), "last_day", None)
+            out["behind"] = bool(newest and (out["benchmark_day"] or "") < newest)
+            if out["behind"]:
+                msg = (f"benchmark {bench} has {out['benchmark_day']} but the store has {newest}: "
+                       f"this pass runs on {out['benchmark_day']}")
+                self.errors.append({"ts": time.time(), "where": "calendar", "error": msg})
+                log.warning("stocks: %s", msg)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log.warning("stocks: calendar check failed (%s)", type(e).__name__)
+        return out
+
     def _signals(self) -> LiveSignals:
         panel_start = None
         if self.u.market:
@@ -349,6 +386,7 @@ class StockDesk(DayMixin, InsightMixin):
         await self.load_index_if_seed()            # weekly re-check; never fatal
         async with self._lock:
             t0 = time.time()
+            calendar = await self.fresh_calendar()
             ls = self._signals()
             cands = ls.candidates()
             state = ls.state()
@@ -443,7 +481,7 @@ class StockDesk(DayMixin, InsightMixin):
                 "regime": state.regime, "crisis": state.crisis, "stress": state.stress,
                 "seconds": round(time.time() - t0, 1), "enriched": sorted(enrich_set),
                 "screen": {k: screen_meta.get(k) for k in ("covered", "eligible", "too_new", "in_rule_panel", "seconds")},
-                "mood": mood.get("label"), "memory_mb": _peak_mb(),
+                "mood": mood.get("label"), "memory_mb": _peak_mb(), "calendar": calendar,
                 # did the wider market have this session's bar? False = only the per-symbol core could signal
                 "market_bar": (not self.market.enabled) or (not self.u.market) or self._market_bar(state.date),
             }
@@ -1225,3 +1263,12 @@ def _public_state(state) -> dict:
 
 
 _state_dict = _public_state
+
+
+def _dedup_list(xs: list[str]) -> list[str]:
+    seen, out = set(), []
+    for x in xs:
+        if x and x not in seen:
+            seen.add(x)
+            out.append(x)
+    return out
