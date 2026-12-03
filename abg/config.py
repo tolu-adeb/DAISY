@@ -398,6 +398,10 @@ class Settings(BaseSettings):
     stocks_post_analyst: bool = False              # post a member's analyst pitch to Discord when it is filed (off by default)
     stocks_post_signals: bool = False              # post new signals-log lines to Discord after the daily pass (off by default)
     stocks_signals_auto_portfolio: bool = True     # portfolio mode: open holdings tag themselves in the signals list (the Signals page can switch it)
+    stocks_signals_live: bool = False              # the live look at tagged names' levels during the session (the Signals page can switch it)
+    stocks_signals_live_minutes: int = 15          # how often, 9:35 to 16:00 ET
+    stocks_signals_live_feed: str = "iex"          # Alpaca data feed for the live look (iex is real time on the free plan)
+    stocks_signals_live_max_names: int = 100       # tagged names looked at per pass
     stocks_weekly_recap: bool = False              # post the Friday recap to Discord (off until you turn it on)
     stocks_weekly_recap_time: str = "16:45"        # ET, Fridays
     stocks_market_replay_years: int = 2            # live replay length when the market tier is on (memory)

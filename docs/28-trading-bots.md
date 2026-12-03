@@ -156,3 +156,25 @@ a back-test and the study's after-cost figures (docs/26) stay the headline. Ever
 
 To fill it on the test server, run the shadow model once outside the live pass:
 `cd ~/abg-next && .venv/bin/python scripts/ml_shadow.py --history`
+
+## 11. Added Dec 3: the live look at tagged names
+
+Toluwani asked for rules that read live data as well as closes. The tested rules still act on the close (a rule
+change needs a before-and-after back-test and his yes), so the first step only **reports**.
+
+**What it does** (`abg/stocks/signals.py`: `check_tag_live`, `check_signals_live`, `alpaca_snapshots`). Every 15
+minutes from 9:35 AM to 4:00 PM ET (`ABG_STOCKS_SIGNALS_LIVE_MINUTES`), each tagged name that has a stop, target or
+trigger is compared with its live price and today's range. A level that has been touched is logged once a day per
+tag as "Live: at the stop", "Live: at the target" or "Live: through the trigger". It changes no tag, makes no
+trade, feeds nothing to the paper tracker and posts only to the dashboard. Prices come from Alpaca's snapshot
+endpoint (read-only market data, the `iex` feed, which is real time on the free plan but is one exchange, so a
+thin name's range can be narrower than the tape). Only a trade from today counts; otherwise the name reads as no
+price today. Without Alpaca keys it falls back to the desk's own quote feed.
+
+**It starts off.** The switch is on the Signals page ("Live look"), or `ABG_STOCKS_SIGNALS_LIVE=true`. "Look now"
+runs one look on demand (`POST /api/stocks/signals/check-live`, admin).
+
+**The record** (`live_vs_close`, shown under the switch). Each live line is paired with the close rule's call for
+the same tag and day: agreed, not agreed (the price came back before the close), or waiting. This is a count, not
+a back-test. It is the evidence for whether acting before the close would have helped; the test of that as a rule
+is the registered live-price batch in docs/29.

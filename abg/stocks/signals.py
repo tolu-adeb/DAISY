@@ -30,6 +30,7 @@ import json
 import logging
 import sqlite3
 import threading
+import time
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -43,6 +44,14 @@ LABEL = "Signals from rules we wrote, untested as a strategy. Research, not advi
 LISTS = ("watchlist", "plan", "portfolio")
 ACTIONS = {"buy": "Buy", "sell": "Sell", "cut_watchlist": "Cut from watchlist", "cut_plan": "Cut from plan",
            "cut_portfolio": "Cut from portfolio", "review": "Review"}
+LIVE_ACTIONS = {"live_stop": "Live: at the stop", "live_target": "Live: at the target",
+                "live_trigger": "Live: through the trigger"}
+ACTIONS.update(LIVE_ACTIONS)              # added keys: the live look (below). The close rules above are unchanged
+LIVE_SOURCE = "live"
+LIVE_LABEL = ("A live look at the same levels during the session. It changes no tag and makes no trade: the rule still "
+              "acts on the close. Untested as a rule; the table here counts how often the close agreed.")
+KV_LIVE, KV_LIVE_STATE = "signals_live_check", "signals_live_state"
+SNAP_URL = "https://data.alpaca.markets/v2/stocks/snapshots"
 PAPER_ID = "signals_log"
 AUTO = "portfolio (auto)"                 # the ``by`` of a tag the portfolio mode made
 KV_AUTO = "signals_auto_portfolio"
@@ -191,6 +200,114 @@ def check_tag(t: dict, close: float | None, sma200: float | None, day: str) -> t
                          f"${trig:,.2f} trigger" + (f" ({plan})." if plan else "."), stop=stop, target=tgt,
                          horizon=t.get("horizon_days"), list=lst)], {"state": "entered", "entered_day": day, "entered_px": close}
     return [], {}
+
+
+def check_tag_live(t: dict, q: dict | None, day: str, clock: str) -> list[dict]:
+    """What one tag's levels say on a live price. It returns log lines only and never changes the tag: the close
+    still decides (check_tag). A level counts as reached when today's range has touched it, so a touch between two
+    looks is not missed."""
+    price = (q or {}).get("price")
+    if not price or price <= 0:
+        return []
+    st = t.get("state") or "waiting"
+    if st in ("closed", "cut"):
+        return []
+    sym, lst, tid = t["symbol"], t.get("list") or "watchlist", t["id"]
+    lo = min(price, q.get("day_low") or price)
+    hi = max(price, q.get("day_high") or price)
+    stop, tgt, trig = t.get("stop"), t.get("target"), t.get("trigger")
+    holding = st == "entered" or (lst == "portfolio" and st == "waiting")
+    tail = " The rule acts on the close; this is a live look, untested as a rule."
+    base = {"list": lst, "live": True, "at": clock, "last": price, "day_low": lo, "day_high": hi, "feed": q.get("source")}
+    out = []
+    if stop and lo <= stop:
+        what = "its stop" if holding else "the line that breaks the idea"
+        out.append(_sig(day, sym, "live_stop", LIVE_SOURCE, tid, price, f"{sym} traded down to ${lo:,.2f} today (last ${price:,.2f} "
+                        f"at {clock} ET), at or under {what} at ${stop:,.2f}." + tail, level=stop, why="stop" if holding else "broke", **base))
+    if holding and tgt and hi >= tgt:
+        out.append(_sig(day, sym, "live_target", LIVE_SOURCE, tid, price, f"{sym} traded up to ${hi:,.2f} today (last ${price:,.2f} "
+                        f"at {clock} ET), at or over its ${tgt:,.2f} target." + tail, level=tgt, why="target", **base))
+    if not holding and trig:
+        above = (t.get("trigger_kind") or "above") == "above"
+        if (hi >= trig) if above else (lo <= trig):
+            out.append(_sig(day, sym, "live_trigger", LIVE_SOURCE, tid, price, f"{sym} traded {'up' if above else 'down'} to "
+                            f"${hi if above else lo:,.2f} today (last ${price:,.2f} at {clock} ET), {'over' if above else 'under'} its "
+                            f"${trig:,.2f} trigger. It is a Buy only if the close is still {'over' if above else 'under'} it." + tail,
+                            level=trig, why="trigger", **base))
+    return out
+
+
+_CLOSE_MATCH = {"live_target": lambda r: r["action"] == "sell" and (r.get("data") or {}).get("why") == "target",
+                "live_trigger": lambda r: r["action"] == "buy",
+                "live_stop": lambda r: (r.get("data") or {}).get("why") in ("stop", "broke")}
+
+
+def live_vs_close(rows: list[dict], checked_through: str | None) -> dict:
+    """Did the close agree with each live look? Pairs a live line with the close rule's line for the same tag and
+    day. A day the close check has not covered yet is 'pending'. Counts only; nothing here is a back-test."""
+    close = {}
+    for r in rows:
+        if r.get("source") == "tag":
+            close.setdefault((r["day"], r["symbol"], str(r.get("source_id") or "")), []).append(r)
+    out = []
+    for r in rows:
+        if r.get("source") != LIVE_SOURCE or r["action"] not in _CLOSE_MATCH:
+            continue
+        hit = next((c for c in close.get((r["day"], r["symbol"], str(r.get("source_id") or "")), []) if _CLOSE_MATCH[r["action"]](c)), None)
+        level = (r.get("data") or {}).get("level")
+        row = {"day": r["day"], "symbol": r["symbol"], "action": r["action"], "level": level, "live_px": r.get("price"),
+               "close_px": hit.get("price") if hit else None,
+               "agreed": True if hit else (None if not checked_through or r["day"] > checked_through else False)}
+        row["close_vs_level"] = (hit["price"] / level - 1) if hit and level and hit.get("price") else None
+        out.append(row)
+    done = [x for x in out if x["agreed"] is not None]
+    return {"rows": out, "looks": len(out), "agreed": sum(x["agreed"] is True for x in out),
+            "not_agreed": sum(x["agreed"] is False for x in out), "pending": len(out) - len(done),
+            "words": "Agreed means the close rule gave the same call that day. Not agreed means the price came back before "
+                     "the close, so acting on the live look would have been early. A count, not a back-test."}
+
+
+def alpaca_snapshots(key_id: str, secret: str, symbols: list[str], today: str, feed: str = "iex", client=None) -> tuple[dict, str | None]:
+    """Latest trade and today's range for each symbol from Alpaca's snapshot endpoint (read-only market data; no
+    order is ever placed). Only a trade from `today` counts. Returns (quotes, error); the error names a type or a
+    status code, never a key."""
+    import httpx
+    own = client is None
+    client = client or httpx.Client(timeout=15.0)
+    h = {"APCA-API-KEY-ID": key_id, "APCA-API-SECRET-KEY": secret}
+    out, err = {}, None
+
+    def day_of(ts):
+        try:
+            return datetime.fromisoformat(str(ts)[:19] + "+00:00").astimezone(NY).date().isoformat()
+        except ValueError:
+            return None
+    try:
+        for i in range(0, len(symbols), 100):
+            try:
+                r = client.get(SNAP_URL, params={"symbols": ",".join(symbols[i:i + 100]), "feed": feed}, headers=h)
+            except Exception as e:
+                err = type(e).__name__
+                break
+            if r.status_code != 200:
+                err = f"http {r.status_code}"
+                break
+            j = r.json() or {}
+            for sym, sn in (j.get("snapshots") if isinstance(j.get("snapshots"), dict) else j).items():
+                if not isinstance(sn, dict):
+                    continue
+                lt, db, pb = sn.get("latestTrade") or {}, sn.get("dailyBar") or {}, sn.get("prevDailyBar") or {}
+                if not lt.get("p") or day_of(lt.get("t")) != today:
+                    continue                                   # no trade today on this feed: nothing to compare
+                fresh = day_of(db.get("t")) == today
+                out[sym] = {"price": float(lt["p"]), "day_high": float(db["h"]) if fresh and db.get("h") else None,
+                            "day_low": float(db["l"]) if fresh and db.get("l") else None,
+                            "prev_close": float((pb if fresh else db).get("c")) if (pb if fresh else db).get("c") else None,
+                            "source": f"Alpaca {feed}"}
+    finally:
+        if own:
+            client.close()
+    return out, err
 
 
 def rule_signals(cands: list[dict], watch_syms: set, day: str) -> list[dict]:
@@ -379,6 +496,67 @@ class SignalsMixin:
             st.delete_tag(tid)
         return {"on": True, "added": n, "removed": len(drop)}
 
+    # ---- the live look: the same levels against a live price, between closes
+    def live_check_on(self) -> bool:
+        v = self.db.kv_get(KV_LIVE)
+        if v is None:                                     # never switched on the page: the setting decides, off if unset
+            v = getattr(self.s, "stocks_signals_live", False)
+        return bool(v)
+
+    def set_live_check(self, on: bool) -> dict:
+        self.db.kv_set(KV_LIVE, bool(on))
+        return {"live_check": bool(on)}
+
+    def _signals_live_due(self, now: datetime) -> bool:
+        if not self.live_check_on():
+            return False
+        from abg.live.market_hours import is_trading_day
+        if not is_trading_day(now.date()) or not (9, 35) <= (now.hour, now.minute) < (16, 0):
+            return False
+        every = max(5, int(getattr(self.s, "stocks_signals_live_minutes", 15) or 15))
+        return time.time() - getattr(self, "_sig_live_at", 0.0) >= every * 60
+
+    async def _signal_quotes(self, syms: list[str], today: str) -> tuple[dict, str, str | None]:
+        import asyncio
+        kid, sec = getattr(self.s, "alpaca_key_id", None), getattr(self.s, "alpaca_secret_key", None)
+        if kid and sec:
+            feed = str(getattr(self.s, "stocks_signals_live_feed", "iex") or "iex")
+            q, err = await asyncio.to_thread(alpaca_snapshots, kid, sec, syms, today, feed)
+            return q, f"Alpaca {feed}", err
+        q = await self._quotes(syms)                      # no Alpaca keys: the desk's own quote feed
+        return {k: {**v, "source": "desk quote feed"} for k, v in q.items() if v.get("price")}, "desk quote feed", None
+
+    async def check_signals_live(self, now: datetime | None = None, force: bool = False) -> dict:
+        """One live look at every tagged name that has a level. Logs what is new (once a day per tag and level),
+        changes no tag, posts nowhere but the dashboard."""
+        now = now or datetime.now(NY)
+        from abg.live.market_hours import is_trading_day
+        today, clock = now.date().isoformat(), now.strftime("%H:%M")
+        st = self.signal_store()
+        open_ = is_trading_day(now.date()) and (9, 30) <= (now.hour, now.minute) < (16, 0)
+        if not open_ and not force:
+            return {"skipped": "the market is closed", "day": today}
+        tags = [t for t in st.tags(active_only=True) if any(t.get(k) for k in ("stop", "target", "trigger"))]
+        cap = int(getattr(self.s, "stocks_signals_live_max_names", 100) or 100)
+        syms = sorted({t["symbol"] for t in tags})[:cap]
+        quotes, source, err = (await self._signal_quotes(syms, today)) if syms else ({}, NA, None)
+        new = []
+        for t in tags:
+            for s in check_tag_live(t, quotes.get(t["symbol"]), today, clock):
+                lid = st.log(s)
+                if lid:
+                    s["log_id"] = lid
+                    new.append(s)
+        state = {"at": now.isoformat(timespec="seconds"), "day": today, "clock": clock, "tags": len(tags), "names": len(syms),
+                 "quotes": len(quotes), "new": len(new), "source": source, "error": err, "market_open": bool(open_)}
+        self.db.kv_set(KV_LIVE_STATE, state)
+        if new:
+            try:
+                self._broadcast("stocks_signals_live", {"new": new})
+            except Exception:
+                pass
+        return {**state, "list": new, "posted": "dashboard"}
+
     def _options_for(self, sym: str, call: str, h: int | None, levels: dict, as_of: str) -> dict | None:
         f = self.dir / "options" / f"{sym.replace('^', '_')}.json"
         if not f.exists():
@@ -517,7 +695,16 @@ class SignalsMixin:
             auto = self.auto_portfolio()
         except Exception:
             auto = False
-        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": st.recent(),
+        log_rows = st.recent()
+        try:
+            live_on, live_state = self.live_check_on(), self.db.kv_get(KV_LIVE_STATE)
+            every = max(5, int(getattr(self.s, "stocks_signals_live_minutes", 15) or 15))
+            record = live_vs_close(log_rows, (self.screen_meta() or {}).get("day"))
+        except Exception:
+            live_on, live_state, every, record = False, None, 15, None
+        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": log_rows,
+                "live_check": live_on, "live_state": live_state, "live_minutes": every, "live_label": LIVE_LABEL,
+                "live_record": record, "live_source": LIVE_SOURCE,
                 "auto_portfolio": auto, "auto_by": AUTO,
                 "auto_words": "Portfolio mode: every open holding is tagged by itself and leaves the list when it is closed.",
                 "paper_rules": PAPER_RULES, "paper_link": f"#/bot/strategy/{PAPER_ID}/1",

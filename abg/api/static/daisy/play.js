@@ -96,7 +96,7 @@ export async function testpitch([sym]) {
 }
 
 // ------------------------------------------------------------------ the signals log
-const ACT_CLASS = { buy: "up", sell: "down", review: "warn" };
+const ACT_CLASS = { buy: "up", sell: "down", review: "warn", live_stop: "warn", live_target: "warn", live_trigger: "warn" };
 export async function signals() {
   const d = await api("/api/stocks/signals");
   const act = (r) => `<span class="${ACT_CLASS[r.action] || "muted"}"><b>${esc(r.action_words)}</b></span>`;
@@ -119,6 +119,18 @@ export async function signals() {
       const on = sw.getAttribute("aria-checked") !== "true";
       try { const r = await post("/api/stocks/signals/settings", { auto_portfolio: on }); toast(on ? `Portfolio mode on: ${r.added} holding(s) tagged.` : `Portfolio mode off: ${r.removed} auto tag(s) removed.`); location.hash = `#/signals?r=${Date.now()}`; } catch (err) { toast(err.message); }
     });
+    const lv = $("#sig-live", box);
+    lv?.addEventListener("click", async () => {
+      const on = lv.getAttribute("aria-checked") !== "true";
+      try { await post("/api/stocks/signals/settings", { live_check: on }); toast(on ? "Live look on." : "Live look off."); location.hash = `#/signals?r=${Date.now()}`; } catch (err) { toast(err.message); }
+    });
+    $("#sig-look", box)?.addEventListener("click", async () => {
+      try {
+        const r = await post("/api/stocks/signals/check-live", {});
+        toast(r.error ? `No prices: the feed answered ${r.error}.` : `${r.new} new line(s) from ${r.quotes} of ${r.names} name(s) with a price today.`);
+        location.hash = `#/signals?r=${Date.now()}`;
+      } catch (err) { toast(err.message); }
+    });
     $("#sig-check", box)?.addEventListener("click", async () => {
       try { const r = await post("/api/stocks/signals/check", {}); toast(`${r.new.length} new signal(s) on the ${r.day} close.`); location.hash = `#/signals?r=${Date.now()}`; } catch (err) { toast(err.message); }
     });
@@ -129,11 +141,22 @@ export async function signals() {
       try { await api(`/api/stocks/signals/tags/${b.dataset.deltag}`, { method: "DELETE" }); b.closest("tr").remove(); toast("Tag deleted."); } catch (err) { toast(err.message); }
     });
   };
+  const ls = d.live_state, rec = d.live_record || { rows: [] };
+  const agreed = (x) => x.agreed === true ? `<span class="up">yes</span>` : x.agreed === false ? `<span class="down">no</span>` : `<span class="muted">waiting for the close</span>`;
+  const recRows = (rec.rows || []).map((x) => [esc(x.day), `<b>${esc(x.symbol)}</b>`, esc((d.actions || {})[x.action] || x.action), x.level != null ? usd(x.level) : "—",
+    x.live_px != null ? usd(x.live_px) : "—", x.close_px != null ? usd(x.close_px) : "—", agreed(x)]);
+  const liveBox = section("Live look", `<p>${isAdmin() ? `<button class="switch" id="sig-live" type="button" role="switch" aria-checked="${d.live_check ? "true" : "false"}"><span class="switch-track"><span class="switch-dot"></span></span><span class="caps">Live look ${d.live_check ? "on" : "off"}</span></button>` : `<span class="caps">Live look ${d.live_check ? "on" : "off"}</span>`}
+      <span class="small muted">Every ${esc(d.live_minutes)} minutes from 9:35 AM to 4:00 PM ET, each tagged name with a stop, target or trigger is compared with its live price. ${pill("untested")}</span>${isAdmin() ? ` <button class="btn small" id="sig-look" type="button">Look now</button>` : ""}</p>
+    <p class="small">${ls ? `Last look: ${esc(ls.day)} at ${esc(ls.clock)} ET. ${ls.quotes} of ${ls.names} name(s) had a price today (${esc(ls.source)}), ${ls.new} new line(s).${ls.error ? ` The feed answered ${esc(ls.error)}.` : ""}${ls.market_open ? "" : " The market was closed."}` : "No live look has run yet."}</p>`
+    + (recRows.length ? table(`Did the close agree? ${rec.agreed} yes, ${rec.not_agreed} no, ${rec.pending} waiting`, ["Day", "Name", "Live look", "Level", "Price at the look", "Close", "Close agreed"], recRows)
+        + `<p class="muted small">${esc(rec.words || "")}</p>` : empty("No live lines yet. They appear here, and in the log above marked Live, when a tagged name trades through one of its levels."))
+    + `<p class="muted small">${esc(d.live_label || "")}</p>`, { wide: true });
   return hero("Signals", (d.log || []).length ? `${(d.log || []).length} signal(s) logged.` : "No signals logged yet.",
     `Buy, sell, options and cut signals on the names you tag, the watchlist and the rule pitches, ${esc(d.schedule)}. Every Buy goes to the paper tracker so the signals keep an honest record. Discord: ${d.discord ? "on" : "off"}.`, { short: true })
     + section("Signals log", (log.length ? table("Newest first", ["Close", "Name", "Action", "From", "Signal", "Paper"], log) : empty("Nothing yet. Tag a name below, or wait for the next daily pass."))
       + (isAdmin() ? `<p><button class="btn" id="sig-check" type="button">Check now</button></p>` : "")
       + `<p class="muted small">${esc(d.label)} Paper tracker: ${esc(d.paper_rules)} <a href="${esc(d.paper_link)}">Open it</a>.</p>`, { wide: true })
+    + liveBox
     + section("Tagged names", `<p>${isAdmin() ? `<button class="switch" id="sig-auto" type="button" role="switch" aria-checked="${d.auto_portfolio ? "true" : "false"}"><span class="switch-track"><span class="switch-dot"></span></span><span class="caps">Portfolio mode ${d.auto_portfolio ? "on" : "off"}</span></button>` : `<span class="caps">Portfolio mode ${d.auto_portfolio ? "on" : "off"}</span>`}
         <span class="small muted">${esc(d.auto_words || "")} A holding linked to a pitch takes that pitch's stop and first target; one without is watched against its 200-day average.</span></p>` + (tags.length ? table("Names to look out for", ["Name", "List", "State", "Entry trigger", "Stop", "Target", "Horizon", "Ends", "Note", ""], tags) : empty("No tags yet."))
       + (isAdmin() ? `<form id="tag-form" class="bot-form"><h3>Tag a name</h3>

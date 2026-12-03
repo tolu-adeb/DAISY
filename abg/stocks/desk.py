@@ -1082,6 +1082,9 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                     if self._live_due(now):                              # every tick it is due, whatever else ran
                         self._live_at = time.time()
                         await self.live_tick(now)
+                    if self._signals_live_due(now):                      # the Signals page's live look, on its own clock
+                        self._sig_live_at = time.time()
+                        await self.check_signals_live(now)
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:

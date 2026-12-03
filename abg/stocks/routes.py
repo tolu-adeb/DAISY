@@ -38,6 +38,7 @@ Test pitch and the signals log (Phase 6 add-on, docs/28):
     GET  /api/stocks/pitch-tests     saved test pitches; POST saves one, DELETE /pitch-tests/{id} removes one (admin)
     GET  /api/stocks/signals         the signals log, the tags and the paper tracker link
     POST /api/stocks/signals/check   run the signal rules on the last close now (admin)
+    POST /api/stocks/signals/check-live   one live look at the tagged names' levels now (admin; logs only)
     POST /api/stocks/signals/tags    tag a name to watch; POST/DELETE /signals/tags/{id} edits or removes it (admin)
 
 Everything works on demand even with ABG_STOCKS_ENABLED=false; the switch controls the schedule and
@@ -656,10 +657,22 @@ async def signals_check(request: Request, body: dict = Body(default={})):
 
 @router.post("/signals/settings")
 async def signals_settings(request: Request, body: dict = Body(...)):
-    """{auto_portfolio: true|false}: portfolio mode, where open holdings tag themselves (admin)."""
-    if "auto_portfolio" not in body:
-        raise HTTPException(400, "nothing to change: send auto_portfolio")
-    return jsonable(await _thread(_desk(request).set_auto_portfolio, bool(body["auto_portfolio"])))
+    """{auto_portfolio: true|false}: portfolio mode, where open holdings tag themselves. {live_check: true|false}: the
+    live look at tagged names' levels during the session (admin)."""
+    d, out = _desk(request), {}
+    if "auto_portfolio" not in body and "live_check" not in body:
+        raise HTTPException(400, "nothing to change: send auto_portfolio or live_check")
+    if "auto_portfolio" in body:
+        out.update(await _thread(d.set_auto_portfolio, bool(body["auto_portfolio"])))
+    if "live_check" in body:
+        out.update(await _thread(d.set_live_check, bool(body["live_check"])))
+    return jsonable(out)
+
+
+@router.post("/signals/check-live")
+async def signals_check_live(request: Request):
+    """One live look at the tagged names' levels now (admin). Logs to the dashboard only; changes no tag."""
+    return jsonable(await _desk(request).check_signals_live(force=True))
 
 
 @router.post("/signals/tags")

@@ -223,3 +223,16 @@ What it says: v2 did worse than v1 on Sharpe in both halves. Two overlay designs
 **Trial count after this:** 41 (docs/26) + 4 overlay + 14 edge search batch 1 + 6 batch 2 + 2 here = 67.
 
 Trend book fingerprint: `4d87b049715b2d8c`
+
+### Result (run once, Dec 3 2026, 3:47 PM ET, at 1b65d6d): both arms fail
+
+Window 2003-09-03 to 2025-06-30 (262 months), all 9 ETFs present, after costs. SPY over the same window: 10.64% a year, Sharpe 0.545, worst drop -55.2%.
+
+| Arm | Return a year | Vol | Sharpe | Worst drop | Corr with SPY (monthly) | Up in SPY's 10 worst months | Halves (Sharpe) | Checks |
+|---|---|---|---|---|---|---|---|---|
+| Long and short | 3.18% | 5.58% | 0.296 | -8.9% | -0.088 | 8 | 0.576 / 0.023 | 2 of 3 (fails Sharpe) |
+| Long or cash | 3.90% | 4.68% | 0.493 | -8.8% | 0.338 | 4 | 0.768 / 0.238 | 1 of 3 (fails correlation and worst months) |
+
+Also reported: t-stat of the monthly excess return 1.60 and 2.81; average gross exposure 0.71 and 0.53; turnover 4.8 and 3.1 times a year.
+
+**Reading.** Neither arm passes, so there is no holdout run and no trend book. Both lost most of their Sharpe in the second half of the window. Against the 1.2 goal: the plan needs books near 0.6 each, and this one is at 0.30 with no edge in the recent half. The long and short arm did what a hedge should (it moved against SPY and was up in 8 of SPY's 10 worst months), so a hedge role in the combine step (P4) is an open question, but only as a new registered test with its own trial count. This result is not rescued.

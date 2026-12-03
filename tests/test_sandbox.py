@@ -215,6 +215,24 @@ def test_routes(desk, monkeypatch, tmp_path):
             assert auto() == []
             assert cl.post("/api/stocks/signals/settings", json={}).status_code == 400
             assert cl.post(f"/api/stocks/portfolio/{add['row']['id']}", json={"action": "delete"}).json()["deleted"]
+            # the live look: off until switched on; one look logs a line and changes no tag
+            v = cl.get("/api/stocks/signals").json()
+            assert v["live_check"] is False and v["live_state"] is None and v["live_record"]["looks"] == 0
+            assert cl.post("/api/stocks/signals/settings", json={"live_check": True}).json() == {"live_check": True}
+            tid = cl.post("/api/stocks/signals/tags", json={"symbol": sym, "list": "portfolio", "stop": 1e9}).json()["id"]
+
+            async def fake(syms, today):
+                return {x: {"price": 5.0, "day_low": 4.0, "day_high": 6.0, "source": "test"} for x in syms}, "test", None
+            monkeypatch.setattr(desk, "_signal_quotes", fake)
+            look = cl.post("/api/stocks/signals/check-live").json()
+            mine = [x for x in look["list"] if x["source_id"] == str(tid)]         # the shared desk may hold other tags
+            assert [x["action"] for x in mine] == ["live_stop"] and look["posted"] == "dashboard"
+            assert cl.post("/api/stocks/signals/check-live").json()["new"] == 0                      # once a day per tag and level
+            v = cl.get("/api/stocks/signals").json()
+            assert v["live_check"] is True and v["live_state"]["quotes"] >= 1 and v["live_record"]["looks"] >= 1
+            assert [t["state"] for t in v["tags"] if t["id"] == tid] == ["waiting"]                  # the close decides
+            assert cl.delete(f"/api/stocks/signals/tags/{tid}").json()["ok"]
+            assert cl.post("/api/stocks/signals/settings", json={"live_check": False}).json() == {"live_check": False}
             # the ML page: empty until the shadow model has run here, never an error
             ml = cl.get("/api/stocks/ml").json()
             assert ml["latest"] is None and ml["backtest"] is None and ml["empty"].startswith("not in data") and len(ml["inputs"]) == 15
