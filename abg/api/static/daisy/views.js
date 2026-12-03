@@ -296,9 +296,16 @@ export async function scorecard() {
 }
 
 // ====================================================================== Explore
-const exploreRows = (rows) => (rows.length ? table("Matching names from the research universe", ["Ticker", "Company", "Close", "1 day", "Rank", "Pitch eligible", "Grades"],
-  rows.map((r) => [`<a href="#/explore/${encodeURIComponent(r.symbol)}"><b>${esc(r.symbol)}</b></a>`, esc(r.name || "—"), usd(r.close), move(r.chg_1d), r.drank ? rankBadge(r.drank) : "—",
-    r.eligible ? "yes" : `<span class="muted">no: ${esc(r.why_not || "")}</span>`, gradeChips(r.grades)]), { numeric: [2, 3] }) : empty("No name matches that. Try a ticker (NVDA) or part of a company name."));
+const tickerish = (q) => /^[A-Z0-9.^-]{1,12}$/.test(String(q || "").trim().toUpperCase());
+const exploreRows = (rows, q = "") => {
+  const Q = String(q || "").trim().toUpperCase();
+  const open = tickerish(Q) && !rows.some((r) => r.symbol === Q)
+    ? `<p class="small" style="margin-top:12px"><a class="link-caps" href="#/explore/${encodeURIComponent(Q)}">Open ${esc(Q)} anyway</a> <span class="muted">ETFs, funds and names outside the screen get a page built from their prices and profile; the rules do not pitch them.</span></p>` : "";
+  return (rows.length ? table("Matching names from the research universe", ["Ticker", "Company", "Close", "1 day", "Rank", "Pitch eligible", "Grades"],
+    rows.map((r) => [`<a href="#/explore/${encodeURIComponent(r.symbol)}"><b>${esc(r.symbol)}</b></a>`, esc(r.name || "—"), usd(r.close), move(r.chg_1d), r.drank ? rankBadge(r.drank) : "—",
+      r.kind === "ETF / fund" ? `<span class="muted">ETF / fund, not rule-pitched</span>` : r.eligible ? "yes" : `<span class="muted">no: ${esc(r.why_not || "")}</span>`, gradeChips(r.grades)]), { numeric: [2, 3] })
+    : empty("No name matches that. Try a ticker (NVDA) or part of a company name.")) + open;
+};
 
 export async function explore() {
   const d = await api("/api/stocks/explore?limit=12&only=eligible");
@@ -308,7 +315,7 @@ export async function explore() {
     let timer = null, n = 0;
     const run = async () => {
       const q = inp.value.trim(), mine = ++n;
-      try { const r = await api(`/api/stocks/explore?limit=30&q=${encodeURIComponent(q)}${q ? "" : "&only=eligible"}`); if (mine === n) { out.innerHTML = exploreRows(r.rows || []); wireTips(out); } }
+      try { const r = await api(`/api/stocks/explore?limit=30&q=${encodeURIComponent(q)}${q ? "" : "&only=eligible"}`); if (mine === n) { out.innerHTML = exploreRows(r.rows || [], q); wireTips(out); } }
       catch (e) { if (mine === n) out.innerHTML = empty(e.message); }
     };
     inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 220); });

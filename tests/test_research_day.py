@@ -534,6 +534,14 @@ def test_explore_name_card_notes_heat_and_recap(desk):
     assert '"live_alerts": false' in status and '"watch_post": false' in status   # new posts start off
 
 
+def test_explore_search_shows_etfs_but_never_lists_them_as_eligible(desk):
+    funds = [s for s, r in desk.screen_rows().items() if not r.get("is_stock")]
+    assert funds, "the fixture screen should hold the books' own ETFs"
+    hit = desk.explore(funds[0], limit=5)
+    assert hit[0]["symbol"] == funds[0] and hit[0]["kind"] == "ETF / fund"
+    assert all(h["kind"] == "stock" for h in desk.explore("", limit=500, only="eligible"))
+
+
 # --------------------------------------------------------------------------- the API and the front page
 def test_api_serves_the_pitching_desk(desk, monkeypatch, tmp_path):
     monkeypatch.setenv("ABG_ALLOW_SYNTHETIC", "true")

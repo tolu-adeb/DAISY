@@ -631,7 +631,7 @@ class DayMixin:
         scr = self.screen_rows()
         hits = []
         for sym, r in scr.items():
-            if not r.get("is_stock"):
+            if not r.get("is_stock") and only:          # ETFs and funds show in search, never in the eligible lists
                 continue
             if only == "eligible" and not r.get("eligible"):
                 continue
@@ -648,7 +648,8 @@ class DayMixin:
             out.append({"symbol": sym, "name": r.get("name"), "sector": r.get("sector"), "close": r.get("close"),
                         "chg_1d": r.get("chg_1d"), "eligible": r.get("eligible"), "too_new": r.get("too_new"),
                         "why_not": r.get("why_not"), "steps": steps, "grades": RK.grades(r),
-                        "drank": RK.daisy_rank(None, steps_away=steps) if r.get("eligible") and steps is not None else None})
+                        "drank": RK.daisy_rank(None, steps_away=steps) if r.get("eligible") and steps is not None else None,
+                        "kind": "stock" if r.get("is_stock") else "ETF / fund"})
         return out
 
     def name_card(self, symbol: str) -> dict | None:
