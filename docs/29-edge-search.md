@@ -324,3 +324,14 @@ split history. The holdout (2025-07-01 on) is not read; one holdout run exists f
 **Trial count after this:** 71 + 2 = 73.
 
 Composite fingerprint: `4c7a27d8156585f0`
+
+## News archive (data only, no trial yet; Dec 3 2026)
+
+`scripts/news_archive.py` starts the data for the news-sentiment book (plan: project files,
+`research/news-data/plan.md`). Version 1 is professional news plus SEC filings, with no chatter and no paid data
+(Toluwani, Dec 3). `forward` stores the last 3 days from Alpaca (Benzinga), Polygon and Finnhub and each company's
+8-Ks; `backfill` pulls Alpaca's history from 2015 and the older 8-Ks. Every row keeps the vendor's publish time and
+the time this job first saw it, is written once, and a changed headline is logged, not overwritten. Item 2.02 8-Ks
+are flagged as earnings releases; the release text (Exhibit 99.1) is not fetched yet. Untested: the SEC acceptance
+time zone and Alpaca's `created_at` as a first-publish time must be checked on a sample before any back-test. The
+scoring model and the two arms are not registered yet, so the trial count stays at 73.
