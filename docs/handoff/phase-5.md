@@ -1,6 +1,6 @@
 # Phase 5 handoff: the Thesis Station (Dec 3 2026)
 
-On `next` and deployed to the test site only. The live site is untouched.
+On `next` and deployed to the test site only (6a2eefc; ef71437 is pushed and not yet deployed). The live site is untouched.
 
 ## What changed
 | Area | Change |
@@ -13,8 +13,18 @@ On `next` and deployed to the test site only. The live site is untouched.
 | UI | **Theses** tab (`#/station`): card grid with filters for source, call, horizon and sector, sorted by DAISY Rank then conviction. `#/thesis/{id}` is the full thesis with a 130-session price chart, plus links to the pitch and memo, the deck download, Explore and Present. `#/present/{id}` shows one thesis per screen in large type; arrow keys move, Esc exits. |
 | Phase 4 timing fix | `/watchlist`, the watchlist rank study (also used by `/scorecard`) and `/settings` now go through the response cache, off the event loop. They were 4.3 s and 2.0 s warm on the test site. |
 
+## Fixes from the Checkpoint 5 look at the test site
+| Commit | Fix |
+|---|---|
+| c5ff28c | Sort by DAISY Rank, then source (rule, analyst, near-trigger, research), then conviction. The crisis headline follows the call. |
+| 6a2eefc | Rule briefs label the pitch price "Price at the {date} signal" and add the last close. Open pitches read as held, with a why-now and wrong-if taken from the rule. When a near-trigger level has already been passed, it is called stale (ABSI: $8.69 level, $10.01 close). The headline says when the rule stands down. Ideas that aren't calls yet are labelled Watch, not Hold. |
+| ef71437 | The crisis write-up called SPY "defensive, positive 63-day return" when it had neither. Names that fail that test are now described as the index leg. Sale briefs no longer reuse the buy write-up. This is a text change only. Stored packs pick it up on the next pass. |
+
+Screenshots (1440 px, dark theme) are in the project files under `screens/phase-5/`: the station, the ADI rule thesis and the ABSI near-trigger thesis.
+
 ## Evidence
-- Tests: `tests/test_station.py` has 7 tests: levels equal the pack's, base-rate text matches the replay, the technical read, "not in data" fundamentals, options always untested, near-trigger and research briefs, and the routes. Full suite: 485 passed, 8 skipped, 2 failed. Both failures predate Phase 4 (morning catch-up, and the missing module in test_swing).
+- Tests: `tests/test_station.py` has 11 tests (7 at build, 4 added at the checkpoint): levels equal the pack's, base-rate text matches the replay, the technical read, "not in data" fundamentals, options always untested, near-trigger and research briefs, and the routes. Full suite: 485 passed, 8 skipped, 2 failed. Both failures predate Phase 4 (morning catch-up, and the missing module in test_swing).
+- Test site after 6a2eefc: 104 briefs (27 rule, 76 near-trigger, 1 analyst, 0 research), `not_built` empty, station API 42 to 52 ms. Warm routes are all 114 ms or less (watchlist 28 ms, settings 3 ms). Cold first loads: watchlist 5.9 s, settings 2.0 s, pitches and scorecard 1.6 s.
 - Local render on synthetic data at 1440 and 375 px: no console errors and no horizontal scroll.
 - Test-site timing before this fix (Dec 3, 8:56 AM ET): warm desk 28 ms, pitches 13 ms, scorecard 15 ms, watchlist 4.3 s, settings 2.0 s. The first scorecard load after a data change takes 6.0 s.
 - Shadow model on the test site: `b7f03966e1`, as of Dec 1, 498 names, top fifth 99, 41 s.
