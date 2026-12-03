@@ -161,7 +161,10 @@ def scores(close: pd.DataFrame, records: dict, sectors: dict, sp: dict | None = 
     seasoned = close.notna().rolling(sp["min_history"]).sum() >= sp["min_history"]
     sec = pd.Series(sectors, dtype=object)
     out = pd.DataFrame(np.nan, index=days, columns=close.columns)
+    first = pd.Timestamp(sp["score_from"]) if sp.get("score_from") else None      # a later version may start its window late
     for d in days:
+        if first is not None and d < first:
+            continue
         live = seasoned.loc[d] & close.loc[d].notna()
         f = fundamentals(records, close.loc[:, live[live].index], d, sp)
         if f.empty:
