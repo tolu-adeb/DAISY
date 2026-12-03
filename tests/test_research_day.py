@@ -561,6 +561,11 @@ def test_api_serves_the_pitching_desk(desk, monkeypatch, tmp_path):
             ex = c.get("/api/stocks/explore?q=T0").json()
             assert ex["rows"] and ex["coverage"]["covered"] == 24
             assert c.get("/api/stocks/name/" + ex["rows"][0]["symbol"]).json()["gates"]
+            ml = c.get("/api/stocks/ml-shadow").json()                       # Phase 4: shadow ML, empty until it runs
+            assert ml["latest"] is None and ml["empty"].startswith("not in data") and ml["record"]["label"]
+            assert c.get("/api/stocks/ml-shadow?symbol=AAA").json()["name"] is None
+            assert c.get("/api/stocks/ml-shadow?symbol=a%20b").status_code == 400
+            assert "missing" in d and "mood_morning" in d and "buys" in sc and "exits" in sc and "gaps" in sc
             assert c.get("/api/stocks/name/ZZZZ").status_code == 404 and c.get("/api/stocks/name/bad$sym").status_code == 400
             br = c.get("/api/stocks/bars/" + ex["rows"][0]["symbol"] + "?sessions=120").json()
             assert len(br["bars"]) == 120 and br["bars"][-1]["e200"] and br["bars"][-1]["c"] and br["source"] == "the desk's bar store"

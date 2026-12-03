@@ -426,9 +426,24 @@ function wirePortfolio(box, rows, flows) {
   });
 }
 
+// ====================================================================== the ML layer in shadow (research, not a signal)
+function mlShadow(ml) {
+  if (!ml) return empty("The ML layer could not be read this time. The rest of this page is current.");
+  const l = ml.latest, rec = ml.record || {}, ev = (l || {}).evidence || {};
+  const intro = `<p>A machine-learning model ranks the S&amp;P core names by how likely each is to beat the others over the next month. It runs <b>in shadow</b>: ${pill("research, not a signal")} It never creates, removes or sizes a pitch. We log every forecast and score it against what happened before anyone proposes using it.</p>`;
+  if (!l) return intro + empty(ml.empty || "Not in data yet: the shadow model has not run on this server.");
+  const why = (t) => (t.reasons || []).map((r) => `${esc(r.label)} (${r.effect > 0 ? "helps" : "hurts"})`).join(", ");
+  const evid = ev.ic != null ? `<p class="small"><b>What the history says</b> (${esc(ev.study || "")}): rank correlation ${num(ev.ic, 3)} (t ${num(ev.ic_t, 2)}); the top fifth beat SPY by ${pct(ev.top_quintile_alpha)} a year (t ${num(ev.alpha_t, 2)}, the bar is ${num(ev.bar_t, 2)}); after 2021, t ${num(ev.alpha_t_after_2021, 2)}. Verdict: ${esc(ev.verdict || "")}.</p>` : "";
+  const track = rec.months ? `<p class="small"><b>Live shadow record</b>, ${plural(rec.months, "month")}: the top fifth averaged ${move(rec.avg_excess)} against SPY over the next 21 sessions, beat SPY ${pct(rec.beat_spy, 0)} of the time, rank correlation ${num(rec.avg_ic, 3)}. ${esc(rec.note || "")}</p>` :
+    `<p class="small muted">${esc(rec.note || "Not in data yet: a forecast is scored 21 sessions after it is made.")}</p>`;
+  return intro + evid + track + table(`Top ${Math.min(15, (l.top || []).length)} of ${l.universe} names on the ${shortDate(l.as_of)} close (model ${esc((l.version || {}).id || "")})`, ["#", "Ticker", "Percentile", "What moves its score most"],
+    (l.top || []).slice(0, 15).map((t, i) => [i + 1, `<a href="#/explore/${encodeURIComponent(t.symbol)}"><b>${esc(t.symbol)}</b></a>`, pct(t.pct, 0), why(t)]), { numeric: [0, 2] })
+    + `<p class="muted small">Survivorship: the model learned on today's S&amp;P members, which flatters its history. The top fifth is about ${l.top_n} names.</p>`;
+}
+
 // ====================================================================== Research: why these strategies, shown before told
 export async function research() {
-  const [s, d] = await Promise.all([api("/api/stocks/strategy"), api("/api/stocks/research")]);
+  const [s, d, ml] = await Promise.all([api("/api/stocks/strategy"), api("/api/stocks/research"), api("/api/stocks/ml-shadow").catch(() => null)]);
   const rep = d.report, v = (rep || {}).verdict || {}, checks = Object.entries(v.checks || {}), passed = checks.filter(([, c]) => c.pass).length, cv = s.conviction || {}, rs = s.research || {};
   const regimeWords = { bull_trend: "Rising and steady", bull_chop: "Rising but choppy", risk_off: "Falling or stressed", crisis: "Crisis" };
   const bookCard = (b) => {
@@ -448,7 +463,7 @@ export async function research() {
   after = (box) => wireJumps(box);
   return hero("Strategy and research", "Why DAISY trades the way it does.", "Five written rules, each built for one kind of market. Every entry comes from a rule on the daily close and is taken at the next open, so every one can be tested before it is trusted. "
       + (rep ? `The latest study (${String(rep.at || "").slice(0, 10)}) says: ${v.overall || "no verdict"}; ${passed} of ${checks.length} pass bars were met.` : "No full study has been run on this server yet."), { short: true })
-    + `<div class="grid">${onPage([["rs-books", "The five rules"], ["rs-compare", "How they compare"], ["rs-regime", "The market filter"], ["rs-conv", "Conviction and rank"], ["rs-study", "Does it hold up?"], ["rs-time", "How we got here"]])}</div>`
+    + `<div class="grid">${onPage([["rs-books", "The five rules"], ["rs-compare", "How they compare"], ["rs-regime", "The market filter"], ["rs-conv", "Conviction and rank"], ["rs-study", "Does it hold up?"], ["rs-ml", "The ML layer"], ["rs-time", "How we got here"]])}</div>`
     + section("The five rules", `${anchor("rs-books")}<div class="cards roomy">${s.books.map(bookCard).join("")}</div>`, { wide: true })
     + section("How they compare", `${anchor("rs-compare")}${win.length ? `<div class="two"><div><h3>How often each wins</h3>${hbars(win.map((b) => ({ label: b.label, value: b.base.win_rate })), { fmt: (x) => pct(x, 0), label: "Win rate by rule book, from the replay" })}</div>
         <div><h3>What a trade is worth</h3>${hbars(win.map((b) => ({ label: b.label, value: b.base.expectancy_R })), { fmt: (x) => num(x, 2) + "R", label: "Average result per trade in R, by rule book" })}</div></div>
@@ -472,6 +487,7 @@ export async function research() {
       <h3 style="margin:22px 0 8px">Known limits</h3><ul class="feed"><li><b>Survivorship.</b> Outside the S&amp;P 500 core, the market list is today's listed names: delisted companies are missing, which flatters a backtest on them.</li>
         <li><b>News sentiment is untested as a gate.</b> It informs conviction and raises flags; the Scorecard tracks pitches by sentiment so we can see whether it adds edge.</li>
         <li><b>History depth.</b> Names outside the core have about two years of bars (the free data plan).</li></ul>`)
+    + section("The ML layer · in shadow", `${anchor("rs-ml")}${mlShadow(ml)}`, { wide: true })
     + section("How we got here", `${anchor("rs-time")}<ol class="timeline tall">${(s.timeline || []).map((x) => `<li><span class="caps muted">${esc(x.when)}</span><span class="v">${esc(x.title)}</span><span class="muted small">${esc(x.why)}</span></li>`).join("")}</ol>`, { alt: true })
     + `<div class="deep">` + section("Deep dive · the full study", d.markdown ? `<div class="memo">${md(d.markdown)}</div>` : empty("No report yet."), { wide: true }) + `</div>`;
 }

@@ -602,6 +602,29 @@ async def newsfeed(request: Request, category: str | None = None, symbol: str | 
     return jsonable(await _thread(_desk(request).newsfeed, category, symbol, q, 4, limit))
 
 
+@router.get("/ml-shadow")
+async def ml_shadow(request: Request, symbol: str | None = None):
+    """The ML layer in shadow (added in Phase 4): the latest scores, how past forecasts did, and one name's view.
+    Research, not a signal: nothing here changes a pitch or a rule."""
+    from . import ml_shadow as MS
+    d = _desk(request)
+    lat = MS.latest(d.dir)
+    if symbol is not None:
+        import re
+        if not re.fullmatch(r"[A-Za-z0-9.^-]{1,12}", symbol):
+            raise HTTPException(400, "bad symbol")
+        return jsonable({"name": MS.for_symbol(lat, symbol)})
+    try:
+        rec = await _thread(MS.record, d.dir, d.store.frame, d.cfg.get("benchmark", "SPY"))
+    except Exception as e:
+        log.info("stocks: shadow record failed (%s)", type(e).__name__)
+        rec = {"note": "not in data: the record could not be read this time", "label": "research, not a signal"}
+    slim = {k: v for k, v in (lat or {}).items() if k != "scores"} if lat else None
+    return jsonable({"latest": slim, "record": rec,
+                     "empty": None if lat else "not in data yet: the shadow model has not run on this server "
+                                               "(scripts/ml_shadow.py, test site only)"})
+
+
 @router.get("/strategy")
 async def strategy(request: Request):
     return jsonable(await _thread(_desk(request).strategy))

@@ -178,6 +178,7 @@ export async function pitches() {
 export async function pitch([id]) {
   if (!id) return pitches();
   const d = await api(`/api/stocks/pitch/${encodeURIComponent(id)}`);
+  const mlv = await api(`/api/stocks/ml-shadow?symbol=${encodeURIComponent((d.pack || d.row || {}).symbol || "")}`).then((x) => x.name).catch(() => null);
   const p = d.pack || {}, row = d.row || {}, rec = p.rec || {}, pl = p.plan || {}, tg = pl.targets || {}, ent = pl.entry || {}, risk = pl.risk || {}, conv = rec.conviction || {};
   const sym = p.symbol || row.symbol, name = p.name || row.name || sym, rating = rec.rating || row.rating || "BUY";
   const stat = row.status ? (row.status === "closed" ? `Closed: ${row.close_reason} on ${shortDate(row.closed_at)} at ${usd(row.close_price)}` : statusWords(row.status)) : "Not in the pitch book";
@@ -216,6 +217,8 @@ export async function pitch([id]) {
         ${tr.ret != null ? `<p style="margin-top:22px">Since the ${an ? "" : "tested "}entry: ${move(tr.ret)}; SPY over the same days ${move(tr.spy)}${tr.sector != null ? `; ${esc(tr.sector_etf)} ${move(tr.sector)}` : ""}${tr.r != null ? ` · ${num(tr.r, 2)}${term("R")}` : ""}.</p>` : ""}
         ${(ent.refinements || []).length ? `<p class="muted small">Untested refinements (scored apart): ${ent.refinements.map((x) => esc(x.text)).join(" ")}</p>` : ""}`, { alt: true })
     + ((p.flags || []).length ? section("Flags", `<ul class="feed">${p.flags.map((f) => `<li>⚑ ${esc(f.text)} ${safeUrl(f.url) ? "· " + link(f.url, "source") : ""}</li>`).join("")}</ul>`) : "")
+    + (mlv ? section("The ML layer's view", `<p>${pill("research, not a signal")} ${mlv.scored ? `On the ${esc(shortDate(mlv.as_of))} close the shadow model ranked ${esc(mlv.symbol)} at the ${pct(mlv.pct, 0)} percentile of the S&amp;P core${mlv.in_top ? ", in its top fifth" : ""}.${(mlv.reasons || []).length ? ` What moves its score most: ${mlv.reasons.map((r) => `${esc(r.label)} (${r.effect > 0 ? "helps" : "hurts"})`).join(", ")}.` : ""}` : esc(mlv.why || "Not scored.")}
+        It does not change this pitch. <a href="#/research">How the ML layer is being tested</a></p>`, { alt: true }) : "")
     + section("Lifecycle", (d.history || []).length ? `<ul class="feed">${d.history.map((h) => `<li><time datetime="${esc(h.at)}">${esc(shortDate(h.at))}</time><b>${esc(h.status)}</b> ${esc(h.note || "")}</li>`).join("")}</ul>` :
       empty("This pitch has no recorded history yet."))
     + section("The memo", d.memo ? `<div class="memo">${md(d.memo)}</div>` : empty("No memo was saved for this pitch (it predates the pitch format)."), { alt: true })
