@@ -150,6 +150,46 @@ def agg(rows: list[dict]) -> dict:
             "closed_by": why}
 
 
+EXIT_RATINGS = ("SELL", "TRIM")
+
+
+def is_exit(row: dict) -> bool:
+    """A SELL or TRIM pitch says "get out": scoring it as if it were bought turns a good call into a loss."""
+    return str(row.get("rating") or "").upper() in EXIT_RATINGS
+
+
+def exit_record(rows: list[dict]) -> dict:
+    """SELL and TRIM pitches, scored as exits: the name's move from the tested exit (the next open) against
+    SPY over the same days. An exit was right when the name then lagged SPY."""
+    tr = [r["track"] for r in rows if r.get("track") and r["track"].get("ret") is not None]
+    vs = [t["excess_spy"] for t in tr if t.get("excess_spy") is not None]
+    return {"n": len(rows), "marked": len(tr),
+            "avg_ret_after": _r(sum(t["ret"] for t in tr) / len(tr)) if tr else None,
+            "avg_excess_spy_after": _r(sum(vs) / len(vs)) if vs else None,
+            "right_rate": _r(sum(1 for v in vs if v < 0) / len(vs), 4) if vs else None,
+            "by_rating": {k: sum(1 for r in rows if str(r.get("rating") or "").upper() == k) for k in EXIT_RATINGS},
+            "by_book": {b: sum(1 for r in rows if r.get("book") == b) for b in sorted({r.get("book") for r in rows})},
+            "label": "a SELL or TRIM was right when the name lagged SPY after the next open"}
+
+
+def gaps(rows: list[dict]) -> dict:
+    """Why a column of the record is empty, in words, so the page says "not in data" and the reason
+    instead of a bare dash."""
+    n = len(rows)
+    tr = [r.get("track") or {} for r in rows]
+    out = {}
+    if n and not any(t.get("excess_sector") is not None for t in tr):
+        no_sec = sum(1 for r in rows if not sector_etf(r.get("sector")))
+        out["avg_excess_sector"] = (f"not in data: {no_sec} of {n} pitches have no sector on file, so there is no "
+                                    "sector ETF to compare with" if no_sec else
+                                    "not in data: the sector ETFs have no bars for these days")
+    if n and not any(t.get("r") is not None for t in tr):
+        stops = sum(1 for r in rows if _f((r.get("plan") or {}).get("stop")))
+        out["avg_r"] = (f"not in data: {stops} of {n} pitches carry a stop, and R is measured in stop distances "
+                        "(the momentum books have no stop)")
+    return out
+
+
 def track_record(rows: list[dict]) -> dict:
     """The scorecard: how the desk's pitches have done, cut every way the team asks about."""
     def by(key):

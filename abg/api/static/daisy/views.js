@@ -235,8 +235,8 @@ const cut = (caption, obj, label) => {
 };
 export async function scorecard() {
   const d = await api("/api/stocks/scorecard");
-  const t = d.track || {}, a = t.all || {}, plan = d.plan || {}, pa = plan.all || {};
-  const said = a.marked ? `${plural(a.n, "pitch")} so far: ${a.open} open and ${a.closed} closed. Measured from the tested entry, the average pitch is ${a.avg_ret >= 0 ? "up" : "down"} ${pct(Math.abs(a.avg_ret))}, `
+  const t = (d.headline && d[d.headline]) || d.track || {}, a = t.all || {}, plan = d.plan || {}, pa = plan.all || {}, gap = d.gaps || {}, ex = d.exits || {};
+  const said = a.marked ? `${plural(a.n, "buy pitch")} so far: ${a.open} open and ${a.closed} closed. Measured from the tested entry, the average pitch is ${a.avg_ret >= 0 ? "up" : "down"} ${pct(Math.abs(a.avg_ret))}, `
       + `${a.avg_excess_spy == null ? "with no SPY comparison yet" : (a.avg_excess_spy >= 0 ? "ahead of" : "behind") + " SPY by " + pct(Math.abs(a.avg_excess_spy))}. `
       + `${a.beat_spy == null ? "" : pct(a.beat_spy, 0) + " of them beat SPY."}` :
     a.n ? `${plural(a.n, "pitch")} so far, none old enough to measure. A pitch is marked once the session after its signal has traded.` : "No pitches yet. The record starts with the first one.";
@@ -248,10 +248,16 @@ export async function scorecard() {
     + section("The record", `<div class="stats">${stat("Pitches", a.n ?? 0, `${a.open ?? 0} open · ${a.closed ?? 0} closed`)}
         ${stat("Average return", a.avg_ret == null ? "—" : (a.avg_ret > 0 ? "+" : "") + pct(a.avg_ret), "from the tested entry")}
         ${stat("Against SPY", a.avg_excess_spy == null ? "—" : (a.avg_excess_spy > 0 ? "+" : "") + pct(a.avg_excess_spy), "same days, same entry")}
-        ${stat("Against its sector", a.avg_excess_sector == null ? "—" : (a.avg_excess_sector > 0 ? "+" : "") + pct(a.avg_excess_sector), "the sector ETF")}
+        ${stat("Against its sector", a.avg_excess_sector == null ? "not in data" : (a.avg_excess_sector > 0 ? "+" : "") + pct(a.avg_excess_sector), a.avg_excess_sector == null && gap.avg_excess_sector ? esc(gap.avg_excess_sector.replace(/^not in data: /, "")) : "the sector ETF")}
         ${stat("Reached T1", hit(pa.t1_rate), `of ${pa.resolved ?? 0} resolved plans`)}
         ${stat("Stopped out first", hit(pa.stop_first_rate), "before any target")}</div>
-        <p class="muted small" style="margin-top:18px">There is no portfolio behind these numbers: each pitch is one idea, measured on its own from the open after its signal.</p>`, { alt: true })
+        <p class="muted small" style="margin-top:18px">There is no portfolio behind these numbers: each pitch is one idea, measured on its own from the open after its signal.
+        SELL and TRIM pitches are left out here and scored as exits below.${gap.avg_r ? ` ${term("R")}: ${esc(gap.avg_r)}.` : ""}</p>`, { alt: true })
+    + (ex.n ? section("Exit calls", `<div class="stats">${stat("SELL and TRIM pitches", ex.n, `${(ex.by_rating || {}).SELL ?? 0} sell · ${(ex.by_rating || {}).TRIM ?? 0} trim`)}
+        ${stat("Name after the exit", ex.avg_ret_after == null ? "—" : (ex.avg_ret_after > 0 ? "+" : "") + pct(ex.avg_ret_after), "from the next open")}
+        ${stat("Name against SPY", ex.avg_excess_spy_after == null ? "—" : (ex.avg_excess_spy_after > 0 ? "+" : "") + pct(ex.avg_excess_spy_after), "negative means the exit helped")}
+        ${stat("Right calls", ex.right_rate == null ? "—" : pct(ex.right_rate, 0), "the name lagged SPY afterwards")}</div>
+        <p class="muted small" style="margin-top:18px">An exit is judged by what the name did after we said to get out, not by a return we never held.</p>`) : "")
     + section("By conviction", cut("High, medium and low conviction pitches", t.by_bucket, term("Conviction")))
     + section("By DAISY Rank", cut("By the rank each pitch carried when it was made", t.by_rank, term("DAISY Rank")), { alt: true })
     + section("By rule book", cut("Which rule produced the pitch", t.by_book, "Book"))

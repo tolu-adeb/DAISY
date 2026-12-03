@@ -558,6 +558,13 @@ class StockDesk(DayMixin, InsightMixin):
                     r["plan_mark"] = P.mark_plan(r["plan"], r["as_of"], px, spy)
                 except Exception as e:                # a bad row must not stop the scorecard
                     log.info("stocks: plan mark for %s failed (%s)", r.get("id"), e)
+            t = r.get("track")
+            if r.get("status") == "closed" and t and t.get("sector") is None and sectors.get(r["symbol"]):
+                r["sector"] = r.get("sector") or sectors.get(r["symbol"])   # a sector learned after the close
+                etf = PB.sector_etf(r["sector"])
+                e = PB.span_return(fr(etf), r.get("entry_date"), r.get("closed_at")) if etf and r.get("entry_date") else None
+                if e is not None and t.get("ret") is not None:
+                    t.update({"sector": e, "sector_etf": etf, "excess_sector": round(t["ret"] - e, 5)})
             if r.get("status") != "closed":           # the lifecycle only ever moves forward
                 res = PB.resolve(r, px, r.get("plan_mark"))
                 r["sector"] = r.get("sector") or sectors.get(r["symbol"])
@@ -592,6 +599,8 @@ class StockDesk(DayMixin, InsightMixin):
                     "beat_spy": round(sum(1 for r in rs if r["excess"] > 0) / len(rs), 4)}
 
         books = sorted({r["book"] for r in rows})
+        exits = [r for r in rows if PB.is_exit(r)]
+        buys = [r for r in rows if not PB.is_exit(r)]
         planned = [r for r in rows if r.get("plan")]
         buckets = [b for b in ("High", "Medium", "Low") if any((r["plan"] or {}).get("bucket") == b for r in planned)]
         # tested = every pitch, entered at the next open; refined = the untested "don't chase" and
@@ -611,7 +620,15 @@ class StockDesk(DayMixin, InsightMixin):
                          "refined": {**P.plan_stats(refined), "vs_spy": agg(refined),
                                      "label": "untested refinement: skip if it opens 1 ATR above the close "
                                               "or below the stop"}},
-                "pitches": sorted(rows, key=lambda r: r["as_of"], reverse=True)[:200]}
+                "pitches": sorted(rows, key=lambda r: r["as_of"], reverse=True)[:200],
+                # added in Phase 4 (keys only added): the buy-side record, SELL/TRIM scored as exits, and why
+                # an empty column is empty. "headline" names the record the page leads with.
+                "buys": PB.track_record(buys), "exits": PB.exit_record(exits), "gaps": PB.gaps(buys),
+                "headline": "buys",
+                "notes": {"all": "every row, SELL/TRIM included, from the signal's close to the latest close",
+                          "track": "every row, SELL/TRIM included, from the tested entry (the next open)",
+                          "buys": "BUY and ADD pitches only, from the tested entry: the record to quote",
+                          "exits": "SELL and TRIM pitches, scored as exits against SPY"}}
 
     # ------------------------------------------------------------------ research (R&D desk, docs/21)
     def research_dir(self) -> Path:
