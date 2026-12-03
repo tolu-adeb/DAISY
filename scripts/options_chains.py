@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import gzip
 import json
 import sys
 import time
@@ -107,9 +108,13 @@ async def main() -> None:
                 if rows:
                     rep["with_chain"] += 1
                     rep["contracts"] += len(rows)
-                    (out_dir / f"{sym.replace('^', '_')}.json").write_text(json.dumps(
-                        {"symbol": sym, "day": str(today), "at": datetime.now(NY).isoformat(timespec="seconds"),
-                         "source": "Alpaca options, indicative feed", "price_ref": px, "contracts": rows}))
+                    body = json.dumps({"symbol": sym, "day": str(today), "at": datetime.now(NY).isoformat(timespec="seconds"),
+                                       "source": "Alpaca options, indicative feed", "price_ref": px, "contracts": rows})
+                    (out_dir / f"{sym.replace('^', '_')}.json").write_text(body)
+                    # our own options history, free, kept from now on: one gzipped chain per name per day
+                    arch = out_dir / "history" / str(today)
+                    arch.mkdir(parents=True, exist_ok=True)
+                    (arch / f"{sym.replace('^', '_')}.json.gz").write_bytes(gzip.compress(body.encode()))
         rep["seconds"] = round(time.monotonic() - t0, 1)
         rep["errors"] = rep["errors"] or None
         print(json.dumps(rep))
