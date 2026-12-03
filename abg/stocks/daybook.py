@@ -362,6 +362,11 @@ class DayMixin:
                 continue
             out.append({"symbol": r["symbol"], "status": r["status"], "added": r["added"], "updated": r["updated"],
                         "drank": r["drank"], "card": card})
+        try:                                     # fresh price, leave date and stand-down notes; never breaks the page
+            reg = (self.today().get("state") or {}).get("regime")
+            WL.annotate(out, self.screen_rows(), WL.regime_mults(self.cfg, reg), datetime.now(NY).date().isoformat(), reg)
+        except Exception as e:
+            log.info("stocks: watchlist annotations skipped (%s)", type(e).__name__)
         return out
 
     def watch_meta(self) -> dict:

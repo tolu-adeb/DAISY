@@ -87,7 +87,9 @@ export function watchCard(r) {
   return `<article class="card" data-status="${esc(r.status)}" data-rank="${esc(r.drank)}">
     <div class="card-top"><span class="sym">${rankBadge(r.drank)} ${esc(r.symbol)}</span><span class="num">${usd(c.price)} ${move(c.chg_1d)}</span></div>
     <h3><a href="${to}">${esc(c.name && c.name !== r.symbol ? c.name : (s.label || r.symbol))}</a></h3>
-    <p class="status-line">${stateDot(r.status)}<span>${esc(statusWords(r.status))}${c.stale ? " (not in today's scan; still on the clock)" : ""}</span></p>
+    <p class="status-line">${stateDot(r.status)}<span>${esc(statusWords(r.status))}${c.stale ? " (not in today's scan; still on the clock)" : ""}${c.past_leave ? " · past its leave date, drops at the next scan" : ""}</span></p>
+    ${c.book_standing_down && s.steps ? `<p class="small"><b>On hold:</b> ${esc(c.standing_down_note)}.</p>` : ""}
+    ${c.price_day ? `<p class="muted small">Price: the ${esc(shortDate(c.price_day))} close.</p>` : ""}
     ${gradeChips(c.grades)}
     <p><b>${esc(s.label || "")}${s.label ? ": " : ""}</b>${plan}${s.stop_note && s.steps ? ` <span class="muted">If it triggers: ${esc(s.stop_note)}.</span>` : ""}</p>
     ${kv(when)}

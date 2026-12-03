@@ -56,6 +56,7 @@ def setup_card(r: dict, setup: dict, today: date, base: dict | None, wc: dict, e
     except (TypeError, ValueError):
         seen = today - timedelta(days=1)
     earliest = _sessions_after(seen, 1) if book != "xs_momentum" else next_month_end_session(today)
+    leaves = max(_sessions_after(today, wc["watch_sessions"]), _sessions_after(earliest, 1))   # never before its trigger day
     return {
         "symbol": r["symbol"], "name": r.get("name") or r["symbol"], "sector": r.get("sector"),
         "price": r.get("close"), "chg_1d": r.get("chg_1d"), "status": "watching", "source": "setup",
@@ -70,7 +71,7 @@ def setup_card(r: dict, setup: dict, today: date, base: dict | None, wc: dict, e
                      "expected_hold": (f"about {max(1, round(hold))} sessions (median of the replayed trades)" if hold else
                                        "until the next month-end rebalance" if book == "xs_momentum" else None),
                      "review": next_month_end_session(today).isoformat() if book == "xs_momentum" else None,
-                     "earnings": earnings, "leaves": _sessions_after(today, wc["watch_sessions"]).isoformat()},
+                     "earnings": earnings, "leaves": leaves.isoformat()},
         "links": [], "themes": [], "pitch_id": None,
     }
 
@@ -257,7 +258,15 @@ def advance(prev: dict[str, dict], cards: list[dict], pitch_status: dict[str, st
         if status == "triggered" and (not was_live or p["status"] == "watching"):
             ch["triggered"].append({"symbol": sym})
         if was_live and (p.get("card") or {}).get("timeline", {}).get("leaves") and c["source"] != "pitch":
-            c["timeline"]["leaves"] = p["card"]["timeline"]["leaves"]        # the clock does not restart
+            old_leaves = p["card"]["timeline"]["leaves"]
+            new_leaves = (c.get("timeline") or {}).get("leaves")
+            # the clock does not restart, but a later trigger day (the month-end rebalance) moves it out
+            c["timeline"]["leaves"] = max(old_leaves, new_leaves) if c["source"] == "setup" and new_leaves else old_leaves
+            if status == "watching" and t >= c["timeline"]["leaves"]:
+                ch["removed"].append({"symbol": sym, "why": f"nothing happened by {c['timeline']['leaves']}"})
+                rows.append({"symbol": sym, "status": "dropped", "added": p["added"], "updated": t, "drank": 5,
+                             "card": {**c, "status": "dropped", "drank": 5}, "changed": True})
+                continue
         rows.append({"symbol": sym, "status": status, "added": added, "updated": t, "drank": c["drank"],
                      "card": {**c, "status": status}, "changed": (not was_live) or p["status"] != status or p.get("drank") != c["drank"]})
     for sym, p in prev.items():
@@ -286,6 +295,43 @@ def advance(prev: dict[str, dict], cards: list[dict], pitch_status: dict[str, st
         rows.append({"symbol": sym, "status": status, "added": p["added"], "updated": t, "drank": drank,
                      "card": {**card, "status": status, "drank": drank}, "changed": status != p["status"]})
     return rows, ch
+
+
+def regime_mults(cfg: dict | None, regime: str | None) -> dict[str, float | None]:
+    """Each enabled book's size multiplier in ``regime`` (configs/stocks.yaml ``books.<book>.regimes``).
+    0 means the book stands down: it cannot open anything until the regime changes."""
+    if not regime:
+        return {}
+    out = {}
+    for b, bc in ((cfg or {}).get("books") or {}).items():
+        if isinstance(bc, dict) and bc.get("enabled", True) and isinstance(bc.get("regimes"), dict):
+            v = bc["regimes"].get(regime)
+            out[b] = None if v is None else float(v)
+    return out
+
+
+def annotate(rows: list[dict], scr: dict[str, dict], mults: dict | None, today: str, regime: str | None = None) -> list[dict]:
+    """Serve-time facts a stored card cannot know: the latest close from the screen (a card carried over keeps
+    the price it was built with), whether it is past its leave date, and whether its rule book stands down in
+    the current regime. Only adds keys; the stored row is not changed."""
+    for r in rows:
+        c = r.get("card") or {}
+        x = scr.get(r["symbol"]) or {}
+        if x.get("close") is not None and str(x.get("day") or "")[:10] >= str(c.get("price_day") or "")[:10]:
+            if c.get("price") != x["close"]:
+                c.setdefault("price_built", c.get("price"))
+            c["price"], c["chg_1d"], c["price_day"] = x["close"], x.get("chg_1d"), str(x.get("day") or "")[:10] or None
+        leaves = (c.get("timeline") or {}).get("leaves")
+        c["past_leave"] = bool(leaves and r.get("status") == "watching" and today >= leaves)
+        book = (c.get("strategy") or {}).get("book")
+        if mults and book in mults and mults[book] is not None:
+            c["book_mult"] = mults[book]
+            c["book_standing_down"] = mults[book] <= 0
+            if c["book_standing_down"]:
+                c["standing_down_note"] = (f"{BOOK_LABEL.get(book, book)} stands down in the {(regime or 'current').replace('_', ' ')} "
+                                           "regime, so it cannot trigger until the regime changes")
+        r["card"] = c
+    return rows
 
 
 def changed_line(ch: dict) -> str:

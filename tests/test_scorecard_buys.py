@@ -75,3 +75,45 @@ def test_closed_pitch_gets_its_sector_comparison_once_the_map_knows_it(tmp_path)
     assert got["track"]["sector_etf"] == "XLK" and got["track"]["excess_sector"] is not None
     assert sc["headline"] == "buys" and "exits" in sc and "gaps" in sc and "all" in sc and "track" in sc
     d.store.close()
+
+
+# ---------------------------------------------------------------- watchlist (Phase 4)
+def test_watchlist_annotate_refreshes_price_and_flags():
+    from abg.stocks import watchlist as WL
+    rows = [{"symbol": "ABSI", "status": "watching",
+             "card": {"price": 8.16, "chg_1d": 0.01, "strategy": {"book": "trend_pullback", "steps": 1},
+                      "timeline": {"leaves": "2026-11-20"}}},
+            {"symbol": "ZZZ", "status": "watching", "card": {"price": 5.0, "strategy": {"book": "dual_momentum"},
+                                                              "timeline": {"leaves": "2026-12-20"}}}]
+    scr = {"ABSI": {"close": 10.01, "chg_1d": 0.02, "day": "2026-12-01"}}
+    cfg = {"books": {"trend_pullback": {"enabled": True, "regimes": {"crisis": 0.0}},
+                     "dual_momentum": {"enabled": True, "regimes": {"crisis": 1.0}}}}
+    WL.annotate(rows, scr, WL.regime_mults(cfg, "crisis"), "2026-12-03", "crisis")
+    a, z = rows[0]["card"], rows[1]["card"]
+    assert a["price"] == 10.01 and a["price_built"] == 8.16 and a["price_day"] == "2026-12-01"
+    assert a["past_leave"] and a["book_standing_down"] and "stands down in the crisis regime" in a["standing_down_note"]
+    assert z["price"] == 5.0 and not z["past_leave"] and z["book_standing_down"] is False
+    assert WL.regime_mults(cfg, None) == {}
+
+
+def test_watchlist_drops_a_name_past_its_leave_date_even_if_scanned_again():
+    from datetime import date
+    from abg.stocks import watchlist as WL
+    card = {"symbol": "AAA", "source": "setup", "drank": 3, "strategy": {"conviction": None},
+            "timeline": {"leaves": "2026-12-10"}}
+    prev = {"AAA": {"status": "watching", "added": "2026-11-20", "drank": 3,
+                    "card": {**card, "timeline": {"leaves": "2026-12-01"}}}}
+    rows, ch = WL.advance(prev, [dict(card, timeline=dict(card["timeline"]))], {}, date(2026, 12, 3))
+    assert rows[0]["status"] == "watching"          # a setup card moves the clock to its own later leave date
+    card2 = {**card, "source": "news", "timeline": {"leaves": "2026-12-10"}}
+    rows, ch = WL.advance(prev, [card2], {}, date(2026, 12, 3))
+    assert rows[0]["status"] == "dropped" and ch["removed"][0]["symbol"] == "AAA"
+
+
+def test_setup_card_never_leaves_before_its_earliest_trigger():
+    from datetime import date
+    from abg.stocks import watchlist as WL
+    r = {"symbol": "AAA", "close": 10.0, "day": "2026-12-02"}
+    setup = {"book": "xs_momentum", "steps": 1, "trigger": "x", "missing": [], "passing": []}
+    c = WL.setup_card(r, setup, date(2026, 12, 3), None, WL.watch_cfg({"watchlist": {"watch_sessions": 2}}))
+    assert c["timeline"]["leaves"] > c["timeline"]["earliest"]
