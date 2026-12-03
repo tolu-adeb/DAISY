@@ -496,12 +496,13 @@ export async function research() {
 const theses = (n) => `${n} ${n === 1 ? "thesis" : "theses"}`;
 let presentKeys = null;                                   // one key handler for Present mode, replaced on each render
 const SRC_PILL = { rule: "tested rule", near_trigger: "untested", analyst: "analyst pitch", research: "untested" };
-const CALL_CLASS = { Buy: "up", Sell: "down", Hold: "muted", Avoid: "down" };
+const CALL_CLASS = { Buy: "up", Sell: "down", Hold: "muted", Watch: "muted", Avoid: "down" };
 const lvl = (b) => {
   const l = b.levels || {};
   return kv([l.entry_zone && l.entry_zone.length ? [term("Entry zone"), l.entry_zone.length > 1 ? `${usd(l.entry_zone[0])}–${usd(l.entry_zone[1])}` : usd(l.entry_zone[0])] :
-      l.entry_ref != null ? ["Price now", usd(l.entry_ref)] : null,
-    l.trigger_level != null ? ["Trigger", `close ${l.level_kind === "below" ? "below" : "above"} ${usd(l.trigger_level)}`] : null,
+      l.entry_ref != null ? [l.ref_day ? `Price at the ${esc(l.ref_day)} signal` : "Price at the signal", usd(l.entry_ref)] : null,
+    l.last_close != null && l.last_close !== l.entry_ref ? [l.last_day ? `Last close (${esc(l.last_day)})` : "Last close", usd(l.last_close)] : null,
+    l.trigger_level != null ? ["Trigger", `close ${l.level_kind === "below" ? "below" : "above"} ${usd(l.trigger_level)}${l.trigger_stale ? " (from an earlier scan; the next scan resets it)" : ""}`] : null,
     l.stop != null ? [term("Stop"), `${usd(l.stop)}${l.stop_pct != null ? ` (${pct(l.stop_pct)})` : ""}`] : null,
     l.t1 != null ? [term("T1 / T2"), `${usd(l.t1)}${l.t2 != null ? " / " + usd(l.t2) : ""}`] : null,
     l.rr != null ? [term("Reward:risk"), `${num(l.rr, 1)}${l.rr_flag ? " (below the bar)" : ""}`] : null,

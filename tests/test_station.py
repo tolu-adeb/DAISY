@@ -88,7 +88,7 @@ def test_near_trigger_and_research_briefs():
                                "entry": "the open after the close that triggers it"},
                   "timeline": {"earliest": "2026-12-04", "leaves": "2026-12-17", "expected_hold": "about 8 sessions"}}}
     b = S.from_watch(w, None, {"n": 120, "win_rate": 0.55, "median_hold_days": 8})
-    assert b["source"] == "near_trigger" and not b["tested"] and b["call"]["call"] == "Hold"
+    assert b["source"] == "near_trigger" and not b["tested"] and b["call"]["call"] == "Watch"
     assert b["headline"] == "AAA is one step from a trend-pullback buy: a close above $51.00" and b["levels"]["trigger_level"] == 51.0
     assert any("55% of 120 trades" in p["text"] for p in b["case"]["bull"])
     two = {**w, "card": {**w["card"], "strategy": {**w["card"]["strategy"], "steps": 2}}}
@@ -117,3 +117,30 @@ def test_station_routes(desk, monkeypatch, tmp_path):
             assert cl.get("/api/stocks/station/a%20b").status_code == 400
         finally:
             app.state.stock_desk = None
+
+
+def test_open_momentum_pitch_reads_as_held_with_dated_prices():
+    pack = {"id": "2026-11-06-xs_momentum-ADI", "symbol": "ADI", "book": "xs_momentum", "as_of": "2026-11-06",
+            "price": 363.56, "rec": {"rating": "BUY"}, "plan": {}}
+    scr = {"close": 369.19, "day": "2026-12-01", "sma200": 377.5, "sma50": 393.2}
+    b = S.from_pack(pack, {"status": "open", "rating": "BUY"}, scr)
+    assert b["play"]["text"].startswith("Bought at the open after the 2026-11-06 signal")
+    assert b["levels"]["entry_ref"] == 363.56 and b["levels"]["ref_day"] == "2026-11-06"
+    assert b["levels"]["last_close"] == 369.19 and b["levels"]["last_day"] == "2026-12-01"
+    assert b["why_now"] and "2026-11-06" in b["why_now"][0]
+    assert b["wrong_if"] and "month-end re-rank" in b["wrong_if"][0]
+    assert "no tested hold length" in b["play"]["options"]["text"]
+
+
+def test_near_trigger_level_already_passed_is_called_stale():
+    w = {"symbol": "ABSI",
+         "card": {"source": "setup", "price": 10.01, "price_day": "2026-12-01", "book_standing_down": True,
+                  "standing_down_note": "Trend pullback stands down in the crisis regime", "timeline": {"earliest": "2026-11-20", "leaves": "2026-12-07"},
+                  "strategy": {"book": "trend_pullback", "label": "Trend pullback", "steps": 1, "level": 8.69,
+                               "level_kind": "above", "trigger": "a close above $8.69 (today's high)",
+                               "missing": ["a close above $8.69 (today's high)"], "passing": ["close above the 200-day EMA"]}}}
+    b = S.from_watch(w, {"close": 10.01, "day": "2026-12-01"}, {"n": 747, "win_rate": 0.35})
+    assert "$8.69" not in b["headline"] and b["headline"].endswith("on hold while the rule stands down")
+    assert b["levels"]["trigger_stale"] and "already above" in b["call"]["one_liner"]
+    assert all("today's" not in x["text"] for x in b["case"]["bear"])
+    assert b["case"]["bear"][-1]["text"].endswith(".")

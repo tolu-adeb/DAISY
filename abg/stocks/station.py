@@ -183,11 +183,19 @@ def _horizon_bucket(days) -> str:
     return "days" if d <= 10 else "weeks" if d <= 45 else "months"
 
 
+def _scan_day(text) -> str:
+    """Watch cards are written on the scan's own close, so their "today" is the scan day, not the reader's today."""
+    return str(text or "").replace("today's", "the scan day's")
+
+
 def _options(call: str, hold_days) -> dict:
     d = _f(hold_days)
     if call != "Buy":
         return {"text": "No options play: this is not a buy.", "label": OPTIONS_LABEL}
-    if d is None or d < 10:
+    if d is None:
+        return {"text": "No options play: this book has no tested hold length to price an option against.",
+                "label": OPTIONS_LABEL}
+    if d < 10:
         return {"text": "No options play: the hold is too short for time decay to be worth paying.", "label": OPTIONS_LABEL}
     days = 45 if d <= 30 else 90
     return {"text": f"A call spread about {days} days out, bought near the entry and sold near the first target, "
@@ -249,14 +257,30 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
         headline = _book_headline(pack, call, tech, e_days)
     book_lab = pack.get("book_label") or BOOK_LABEL.get(pack.get("book"), pack.get("book"))
     zone = ent.get("zone") or []
+    status = (row or {}).get("status") or "new"
+    held = status != "new" and call == "Buy"
+    why_now = [x for x in (pack.get("what_happened"),
+                           (f"Earnings are due {earn}, {e_days} trading days away, inside the hold." if e_days is not None
+                            and hold and e_days <= int(hold) else None),
+                           (f"In the news: {(pack.get('news') or [{}])[0].get('title')}." if (pack.get("news") or [{}])[0].get("title")
+                            else None)) if x][:3]
+    if not why_now and source == "rule":
+        why_now = [f"The {book_lab.lower()} rule fired on the {pack.get('as_of')} close."]
+    no_stop = not _f(tg.get("stop") or pack.get("stop"))
+    wrong_if = [x for x in (pl.get("wrong_if") or [])][:3]
+    if not wrong_if and source == "rule" and call == "Buy" and no_stop:
+        wrong_if = ["The rule's exit fires before the name beats SPY"
+                    + (", or it drops out at the month-end re-rank." if pack.get("book") in ("xs_momentum", "dual_momentum")
+                       else ".")]
     b.update({
         "as_of": pack.get("as_of"), "book": pack.get("book"), "book_label": book_lab,
-        "status": (row or {}).get("status") or "new",
+        "status": status,
         "headline": headline,
         "call": {"call": call, "rating": rating, "conviction": conv.get("score"), "bucket": conv.get("bucket"),
                  "drank": rec.get("daisy_rank"), "one_liner": rec.get("one_liner"), "conflict": rec.get("conflict")},
         "play": {"instrument": ("stock, long" if call == "Buy" else "exit the long" if call == "Sell" else "stock, hold"),
-                 "text": (f"Buy the stock {ent.get('tested') or 'at the next open'}." if call == "Buy" else
+                 "text": (f"Bought at the open after the {pack.get('as_of')} signal; held until the rule's exit." if held else
+                          f"Buy the stock {ent.get('tested') or 'at the next open'}." if call == "Buy" else
                           f"Sell the stock {ent.get('tested') or 'at the next open'}: the rule's exit." if call == "Sell" else
                           "Hold the position; no new entry."),
                  "options": _options(call, hold or med)},
@@ -266,22 +290,19 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
                             + (f"; the replayed trades' median hold was {med:g} days" if med else "")
                             + (f"; review on {tg['review_date']}" if tg.get("review_date") else "") + "."},
         "levels": {"entry_ref": _f(ent.get("reference") or pack.get("price")), "entry_date": ent.get("date"),
+                   "ref_day": pack.get("as_of"), "last_close": _f((scr or {}).get("close")), "last_day": (scr or {}).get("day"),
                    "entry_zone": [_f(x) for x in zone] if zone else None, "stop": _f(tg.get("stop") or pack.get("stop")),
                    "t1": _f(tg.get("t1")), "t2": _f(tg.get("t2")), "t1_basis": tg.get("t1_basis"), "t2_basis": tg.get("t2_basis"),
                    "rr": _f(risk.get("rr")), "rr_flag": risk.get("rr_flag"), "stop_pct": _f(risk.get("stop_pct")),
                    "pct_of_fund": _f(risk.get("pct_of_fund")), "risk_pct_of_fund": _f(risk.get("risk_pct_of_fund")),
                    "note": None if _f(tg.get("stop") or pack.get("stop")) else
                    "No stop: this book exits on its rule (or re-ranks at month-end), so reward-to-risk is not defined."},
-        "why_now": [x for x in (pack.get("what_happened"),
-                                (f"Earnings are due {earn}, {e_days} trading days away, inside the hold." if e_days is not None
-                                 and hold and e_days <= int(hold) else None),
-                                (f"In the news: {(pack.get('news') or [{}])[0].get('title')}." if (pack.get("news") or [{}])[0].get("title")
-                                 else None)) if x][:3],
+        "why_now": why_now,
         "case": _case_rule(pack, tech, base, conv, risk, call) if source == "rule" else _case_analyst(pack, tech, risk),
         "technical": tech,
         "fundamental": fundamental(pack),
         "risks": [x for x in (pack.get("risks") or [])][:3],
-        "wrong_if": [x for x in (pl.get("wrong_if") or [])][:3],
+        "wrong_if": wrong_if,
         "questions": [x for x in (pl.get("questions") or [])][:3],
         "grades": pack.get("grades"),
         "source_line": (f"Source: {(analyst or {}).get('name') or 'an analyst'}'s pitch, filed for the {pack.get('as_of')} close; "
@@ -364,11 +385,21 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None) -> di
     down = c.get("book_standing_down")
     if source == "near_trigger":
         short = {"xs_momentum": "12-1 momentum", "trend_pullback": "trend-pullback", "mean_reversion": "mean-reversion"}.get(book, str(st.get("label") or book).lower())
+        lvl, kind = _f(st.get("level")), st.get("level_kind")
+        last = _f(w.get("price") or c.get("price") or (scr or {}).get("close"))
+        # the level comes from the scan that found the setup; a close already past it means that level is stale
+        stale = lvl is not None and last is not None and ((kind == "above" and last > lvl) or (kind == "below" and last < lvl))
+        side = "above" if kind == "above" else "below"
+        hold_tail = ", on hold while the rule stands down" if down else ""
         headline = (f"{sym} could become a {short} buy at the month-end rebalance" if book == "xs_momentum" else
-                    f"{sym} is one step from a {short} buy" + (f": a close {'above' if st.get('level_kind') == 'above' else 'below'} "
-                                                              f"{_px(st.get('level'))}" if st.get("level") else ""))
-        call = {"call": "Hold", "rating": "WATCH", "drank": w.get("drank") or c.get("drank"), "conviction": None, "bucket": None,
-                "one_liner": f"Not a buy yet. It becomes one if {st.get('trigger')}" + (f" (level {_px(st.get('level'))})" if st.get("level") else "") + "."}
+                    f"{sym} is one step from a {short} buy" + (f": a close {side} {_px(lvl)}" if lvl and not stale else "")
+                    + hold_tail)
+        stale_note = (f"The {_px(lvl)} level came from the scan before {tl.get('earliest') or 'the earliest trigger'}; "
+                      f"the last close, {_px(last)}, is already {side} it, so the next scan sets a new level.") if stale else None
+        call = {"call": "Watch", "rating": "WATCH", "drank": w.get("drank") or c.get("drank"), "conviction": None, "bucket": None,
+                "one_liner": (f"Not a buy yet. {stale_note}" if stale else
+                              f"Not a buy yet. It becomes one on {_scan_day(st.get('trigger'))}."),
+                "stale_level": stale}
         play = {"instrument": "none yet", "text": f"If it triggers: buy the stock {st.get('entry') or 'at the next open'}."
                 + (f" {st['stop_note'][0].upper() + st['stop_note'][1:]}." if st.get("stop_note") else ""),
                 "options": {"text": "No options play until the rule triggers.", "label": OPTIONS_LABEL}}
@@ -384,16 +415,16 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None) -> di
             bull.append(_pt(f"It trades {tr:+.1%} above its 200-day average.", tr))
         if mp is not None and mp >= 0.7:
             bull.append(_pt(f"Momentum is stronger than {mp:.0%} of eligible stocks.", mp))
-        bear = [_pt(f"Still missing: {m}.") for m in (st.get("missing") or [])][:2]
+        bear = [_pt(f"Still missing: {_scan_day(m)}.") for m in (st.get("missing") or [])][:2] if not stale else [_pt(stale_note)]
         if tr is not None and tr < 0:
             bear.append(_pt(f"It sits {tr:+.1%} below its 200-day average.", tr))
         if down:
-            bear.append(_pt(c.get("standing_down_note") or "The rule stands down in this regime."))
+            bear.append(_pt((c.get("standing_down_note") or "The rule stands down in this regime").rstrip(".") + "."))
         src_line = (f"Source: the whole-market screen on the {(scr or {}).get('day') or c.get('price_day') or w.get('updated')} close; "
                     f"one step from the {str(st.get('label') or book).lower()} rule. The rule is back-tested; this pre-trigger read is not.")
     else:
         headline = f"Research idea: {sym}, " + ((c.get("why") or "").split(".")[0].lower() or "from the market scan")
-        call = {"call": "Hold", "rating": "WATCH", "drank": w.get("drank") or c.get("drank"), "conviction": None, "bucket": None,
+        call = {"call": "Watch", "rating": "WATCH", "drank": w.get("drank") or c.get("drank"), "conviction": None, "bucket": None,
                 "one_liner": "Not a rule call. A starting point for an analyst pitch."}
         play = {"instrument": "none: research only", "text": "An analyst can pitch it from its Explore page; DAISY will check the levels.",
                 "options": {"text": "No options play: not a call.", "label": OPTIONS_LABEL}}
@@ -408,7 +439,9 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None) -> di
         "horizon": {"hold_days": None, "median_hold_days": hold, "review_date": tl.get("review"),
                     "bucket": _horizon_bucket(hold) if hold else ("months" if book == "xs_momentum" else "unknown"),
                     "text": (tl.get("expected_hold") or "set when it triggers").rstrip(".") + "."},
-        "levels": {"entry_ref": _f(c.get("price")), "trigger_level": _f(st.get("level")), "level_kind": st.get("level_kind"),
+        "levels": {"entry_ref": None, "last_close": _f(w.get("price") or c.get("price") or (scr or {}).get("close")),
+                   "last_day": c.get("price_day") or (scr or {}).get("day"), "trigger_level": _f(st.get("level")),
+                   "trigger_stale": bool(source == "near_trigger" and call.get("stale_level")), "level_kind": st.get("level_kind"),
                    "entry_zone": None, "stop": None, "t1": None, "t2": None, "rr": None, "pct_of_fund": None,
                    "note": "Levels are set by the rule on the close that triggers it." if source == "near_trigger" else
                            "No levels: not a rule call."},
