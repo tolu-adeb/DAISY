@@ -72,3 +72,35 @@ Batch 1 fingerprint: `6d07581c7bd76f28`
 ## Results
 
 Not run yet. Results are added here after each batch, failures included.
+
+## Overlay: shortlist test 1, the leverage overlay on vol-managed SPY (registered Dec 3 2026)
+
+Toluwani approved testing the research shortlist on Dec 3, starting with this one. That approval covers the test
+only, not a change to the rules. The source is `research/edges/Replicable equity edges for DAISY.md`, priority 1.
+The code is `scripts/overlay_test.py` and the results go to `~/overlay_test.json`.
+
+**Rule.** It is fixed in advance and has no fitted scaling constant.
+
+- **Exposure.** Exposure is the median of all past 21-day SPY volatilities up to yesterday, divided by today's
+  21-day volatility. It is capped at **1.5x** in one trial and **2.0x** in the other, so this is 2 trials.
+- **Trend gate.** Exposure goes above 1.0x only while SPY is above its 200-day average.
+- **Changing exposure.** Exposure comes down the next session. It goes up only at a month end.
+- **Timing.** A decision on the close of day t is traded on the close of t+1.
+- **Costs and financing.**
+  - Switching costs 12 bps per unit traded, twice the desk's assumption.
+  - Cash earns the 3-month T-bill (FRED DTB3).
+  - Borrowing costs the T-bill plus 1.5% a year. A stress line at T-bill plus 3% is shown but not judged.
+- **Window.** SPY from Feb 1993. Both SPY and the overlay are scored from the first day the overlay can hold
+  anything.
+
+**Pass rule.** The overlay must pass all four:
+
+1. Its Sharpe beats SPY's by at least 0.05 in the first half of the sample.
+2. It does the same in the second half.
+3. Its worst drawdown is 60% or less.
+4. From 2009 on, its CAGR is no more than 2% a year below SPY's.
+
+**What is reported.** CAGR and worst drawdown always appear together. Constant 1.5x and 2x leverage are shown
+for reference; they are not counted as trials.
+
+Overlay fingerprint: `df7572ac56024ee5`
