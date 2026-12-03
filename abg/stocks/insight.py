@@ -477,6 +477,10 @@ class InsightMixin:
         except Exception as e:
             log.info("stocks: scenario bars for %s unavailable (%s)", sym, type(e).__name__)
             closes, days = [], []
+        cut = (b.get("technical") or {}).get("as_of")      # same close as the rest of the brief
+        if cut and days:
+            keep = [i for i, d in enumerate(days) if d <= str(cut)[:10]]
+            closes, days = [closes[i] for i in keep], [days[i] for i in keep]
         hz = b.get("horizon") or {}
         h = hz.get("hold_days") or hz.get("median_hold_days") or 21
         return S.scenarios(closes, days, sym, h, b.get("levels"))

@@ -314,10 +314,16 @@ def company(symbol: str, name: str | None, sector: str | None, pack: dict | None
     size = _cap_words(mc)
     missing = [k for k, v in (("business description", about), ("industry", industry), ("sector", sector),
                               ("market value", mc)) if not v]
-    return {"name": name or pf.get("name") or symbol, "sector": sector, "industry": industry, "market_cap": mc,
+    nm = (name if name and name != symbol else None) or pf.get("name") or symbol
+    where = f" in {industry.lower() if industry.isupper() else industry}" if industry else f" in the {sector} sector" if sector else ""
+    if size:
+        word, worth = size.split(" company, ", 1)
+        line = f"{nm} ({symbol}) is {word} company{where}, {worth}."
+    else:
+        line = f"{nm} ({symbol})" + (f" works{where}." if where else ".")
+    return {"name": nm, "sector": sector, "industry": industry, "market_cap": mc,
             "size": size, "about": about, "missing": missing, "available": bool(about or industry or size),
-            "line": (f"{name or symbol} is {size}" if size else f"{name or symbol}")
-                    + (f" in {industry}" if industry else f" in the {sector} sector" if sector else "") + ".",
+            "line": line,
             "why": None if (about or industry or size) else
             f"{NA}: no company profile is cached for {symbol} yet (opening it in Explore fetches one)"}
 

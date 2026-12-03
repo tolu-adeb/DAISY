@@ -184,7 +184,7 @@ def test_plain_english_layer_uses_the_numbers():
     assert "below both" in t["trend"]["plain"] and "86%" in t["momentum"]["plain"] and "+59.2%" in t["momentum"]["plain"]
     assert "At 48" in t["rsi"]["plain"] and "deep" in t["volume"]["plain"] and "-28.7%" in t["levels_plain"]
     co = b["company"]
-    assert co["line"] == "Analog Devices is a large-cap company, worth about $180.0B on the market in Semiconductors."
+    assert co["line"] == "Analog Devices (ADI) is a large-cap company in Semiconductors, worth about $180.0B on the market."
     assert co["about"].endswith("industrial customers.") and "third" not in co["about"]
     assert "86%" in b["plain"] and b["rationale"]["steps"] == ["Rank", "Own the top 20"]
     assert "no per-trade record" in b["rationale"]["record"] and b["rationale"]["caveat"]
