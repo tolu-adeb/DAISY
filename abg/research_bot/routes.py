@@ -1,0 +1,100 @@
+"""Research bot pages' API (test site). Reading is open to viewers; every write needs the admin token
+(the server's auth middleware guards every POST, PUT and DELETE). The paper tracker has no write route:
+nobody edits it."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from fastapi import APIRouter, Body, HTTPException, Request
+
+from . import side as SD
+from .tracker import Tracker
+
+router = APIRouter(prefix="/api/research-bot")
+LABEL = "Research, not a signal. Research, not advice."
+
+
+def _dir(request: Request) -> Path:
+    return Path(request.app.state.settings.data_dir).expanduser() / "research_bot"
+
+
+def _tracker(request: Request) -> Tracker:
+    t = getattr(request.app.state, "research_tracker", None)
+    if t is None:
+        t = Tracker.for_data_dir(Path(request.app.state.settings.data_dir).expanduser())
+        request.app.state.research_tracker = t
+    return t
+
+
+def _owner(tr: Tracker, kind: str, oid: str, ver: int) -> dict:
+    if kind not in ("strategy", "mix"):
+        raise HTTPException(404, "unknown kind")
+    rows = tr.q(f"SELECT * FROM {kind} WHERE id=? AND version=?", (oid, ver))
+    if not rows:
+        raise HTTPException(404, f"no {kind} {oid} v{ver}")
+    return rows[0]
+
+
+@router.get("/strategies")
+async def strategies(request: Request):
+    tr = _tracker(request)
+    out = []
+    for kind, rows in (("strategy", tr.strategies()), ("mix", tr.mixes())):
+        for r in rows:
+            sig = tr.q("SELECT COUNT(*) n FROM signal WHERE owner_kind=? AND owner_id=? AND owner_version=?",
+                       (kind, r["id"], r["version"]))[0]["n"]
+            live = tr.q("SELECT COUNT(*) n FROM live_trade WHERE owner_kind=? AND owner_id=? AND owner_version=?",
+                        (kind, r["id"], r["version"]))[0]["n"]
+            out.append({"kind": kind, "id": r["id"], "version": r["version"], "name": r["name"],
+                        "style": r.get("style") or "mix", "status": r["status"], "signals": sig, "live_trades": live})
+    last = _dir(request) / "last_run.json"
+    return {"label": LABEL, "items": out,
+            "last_run": json.loads(last.read_text()) if last.exists() else None}
+
+
+@router.get("/report/{sid}")
+async def report(request: Request, sid: str):
+    p = _dir(request) / "reports" / f"{Path(sid).name}.json"
+    if not p.exists():
+        raise HTTPException(404, "no report yet: not in data")
+    return json.loads(p.read_text())
+
+
+@router.get("/tracker/{kind}/{oid}/{ver}")
+async def tracker(request: Request, kind: str, oid: str, ver: int):
+    tr = _tracker(request)
+    owner = _owner(tr, kind, oid, ver)
+    sigs = tr.signals(kind, oid, ver)
+    live = tr.live(kind, oid, ver)
+    return {"label": LABEL, "kind": kind, "owner": owner, "signals": sigs[-200:], "signals_total": len(sigs),
+            "live": live, "side_by_side": SD.side_by_side(sigs, live)}
+
+
+@router.post("/live/{kind}/{oid}/{ver}")
+async def add_live(request: Request, kind: str, oid: str, ver: int, body: dict = Body(...)):
+    tr = _tracker(request)
+    _owner(tr, kind, oid, ver)
+    try:
+        tid = tr.add_live(kind, oid, ver, body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "id": tid}
+
+
+@router.put("/live/{tid}")
+async def edit_live(request: Request, tid: int, body: dict = Body(...)):
+    tr = _tracker(request)
+    if not tr.q("SELECT 1 FROM live_trade WHERE id=?", (tid,)):
+        raise HTTPException(404, "no such trade")
+    try:
+        tr.edit_live(tid, body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@router.delete("/live/{tid}")
+async def delete_live(request: Request, tid: int):
+    _tracker(request).delete_live(tid)
+    return {"ok": True}

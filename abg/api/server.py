@@ -284,6 +284,10 @@ app.include_router(swing_router)
 app.include_router(pitch_router)
 app.include_router(stocks_router)
 
+from ..research_bot.routes import router as research_bot_router  # noqa: E402
+
+app.include_router(research_bot_router)
+
 # --------------------------------------------------------------------------- dashboard
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
