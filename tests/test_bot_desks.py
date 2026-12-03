@@ -37,9 +37,10 @@ def test_stored_results_show_with_their_gap_to_the_goal(tmp_path):
     by = {b["id"]: b for b in d["swing"]["books"]}
     assert by["etf_trend_v1"]["passing"] == ["long_flat"] and by["etf_trend_v1"]["arms"][0]["gap_to_goal"] == -0.904
     assert by["rules_batch_1"]["arms"][0]["sharpe"] == 0.3 and by["composite_v1"]["ran"] is False
-    assert by["book_mix_v1"]["arms"] == [{"arm": "three, equal weights", "verdict": "diagnostic", "passed": None, "of": None,
-                                          "sharpe": 0.7, "max_dd": -0.1, "gap_to_goal": -0.5}, {"arm": "four", "verdict": None, "passed": None,
+    assert by["book_mix_v1"]["arms"] == [{"arm": "three, equal weights", "verdict": "diagnostic", "checks": None, "passed": None, "of": None,
+                                          "sharpe": 0.7, "max_dd": -0.1, "gap_to_goal": -0.5}, {"arm": "four", "verdict": None, "checks": None, "passed": None,
                                           "of": None, "sharpe": None, "max_dd": None, "gap_to_goal": None}]
+    assert by["etf_trend_v1"]["arms"][0]["checks"] is None and by["etf_trend_v1"]["curves"] == {} and "corr" not in by["etf_trend_v1"]
     assert d["swing"]["passing_tests"] == ["ETF trend book: long_flat"] and d["swing"]["armed"] is False   # a pass is not armed
     assert d["lab"]["ledger_trials"] == 14 and d["lab"]["batches"][0]["passing"] == ["orb_b"] and d["day"]["passing_tests"] == ["orb_b"]
     assert d["lab"]["batches"][0]["best"]["variant"] == "orb_b"
