@@ -50,8 +50,9 @@ function csv(name, heads, rows) {                           // hand the table ov
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-const periodRow = (name, p) => (!p || !p.months ? [name, NA, "—", "—", "—", "—", "—", "—", "—"] :
-  [name, `${p.months} (${esc(String(p.from).slice(0, 7))} to ${esc(String(p.to).slice(0, 7))})`, num(p.ic, 3), num(p.ic_t, 2), pct(p.ic_hit, 0), move(p.excess_month, 2), num(p.excess_t, 2), pct(p.beat_spy, 0), `${pct(p.top_ann)} vs ${pct(p.spy_ann)}`]);
+const periodRow = (name, p) => (!p || !p.months ? [name, NA, "—", "—", "—", "—", "—", "—", "—", "—"] :
+  [name, `${p.months} (${esc(String(p.from).slice(0, 7))} to ${esc(String(p.to).slice(0, 7))})`, num(p.ic, 3), num(p.ic_t, 2), pct(p.ic_hit, 0),
+    p.vs_names_month == null ? NA : move(p.vs_names_month, 2), p.vs_names_t == null ? "—" : num(p.vs_names_t, 2), move(p.excess_month, 2), num(p.excess_t, 2), `${pct(p.top_ann)} vs ${pct(p.spy_ann)}`]);
 const groups = (p, label) => (!p || !p.months ? empty("Not in data.") : hbars((p.groups || []).map((v, i) => ({ label: ["Lowest fifth", "2nd", "Middle", "4th", "Top fifth"][i], value: v })), { fmt: (v) => sp(v, 2), label }));
 
 export async function ml() {
@@ -90,16 +91,18 @@ export async function ml() {
   const study = ev.ic != null ? `<p class="small"><b>The study's after-cost figures stay the headline</b> (${esc(ev.study || "")}): rank correlation ${num(ev.ic, 3)} (t ${num(ev.ic_t, 2)}); the top fifth beat SPY by ${pct(ev.top_quintile_alpha)} a year (t ${num(ev.alpha_t, 2)}, the bar is ${num(ev.bar_t, 2)}); after ${split}, t ${num(ev.alpha_t_after_2021, 2)}. Verdict: ${esc(ev.verdict || "")}.</p>` : "";
   const hist = !bt ? `${anchor("ml-hist")}${study}${empty("The month-by-month history is not in data until the next shadow run writes it.")}` :
     `${anchor("ml-hist")}<p>${pill("back-test, not live")} The same model, replayed: refit on the first session of each year using only months that had already finished, then scored on every month end of that year (${months.length} months from ${bt.first_test_year}). Returns are the next ${l.version.horizon_sessions || 21} sessions, equal weight, <b>before costs</b>.</p>${study}
-    ${table("By period: forecasts against what happened", ["Period", "Months", "Rank correlation", "t", "Months above 0", "Top fifth vs SPY, a month", "t", "Months it beat SPY", "Annualised, top fifth vs SPY"],
-      [periodRow("All", P.all), periodRow(`Before ${split}`, P.before_split), periodRow(`Since ${split}`, P.since_split)], { numeric: [2, 3, 4, 5, 6, 7] })}
+    ${table("By period: forecasts against what happened", ["Period", "Months", "Rank correlation", "t", "Months above 0", "Top fifth vs the average name, a month", "t", "Top fifth vs SPY, a month", "t", "Annualised, top fifth vs SPY"],
+      [periodRow("All", P.all), periodRow(`Before ${split}`, P.before_split), periodRow(`Since ${split}`, P.since_split)], { numeric: [2, 3, 4, 5, 6, 7, 8] })}
+    <p class="small"><b>Read the "average name" column first.</b> ${esc(bt.fair_note || "The gap to SPY is flattered by survivorship; the fairer test is the top fifth against the average scored name.")}</p>
     <div class="two"><div><h3>Growth of $1</h3>${lines([{ name: "Top fifth", cls: "live", pts: months.map((m) => ({ d: m.d, v: m.top_cum })) }, { name: "SPY", cls: "ideal", pts: months.map((m) => ({ d: m.d, v: m.spy_cum })) }], { label: "Growth of one dollar, the model's top fifth against SPY, month by month", fmt: (x) => "$" + num(x, 1) })}</div>
-      <div><h3>Top fifth minus SPY, by year</h3>${vbars(years.map((y) => ({ label: "’" + String(y.year).slice(2), value: y.excess })), { label: "Top fifth return minus SPY, by year", fmt: (x) => sp(x, 0), every: Math.ceil(years.length / 14) })}</div></div>
+      <div><h3>Top fifth minus the average name, by year</h3>${vbars(years.map((y) => ({ label: "’" + String(y.year).slice(2), value: y.vs_names != null ? y.vs_names : y.excess })), { label: "Top fifth return minus the average scored name, by year", fmt: (x) => sp(x, 0), every: Math.ceil(years.length / 14) })}</div></div>
     <div class="two"><div><h3>Rank correlation, rolling ${bt.roll} months</h3>${lines([{ name: `Rolling ${bt.roll}-month average`, cls: "real", pts: months.map((m) => ({ d: m.d, v: m.ic_roll })) }], { label: "Rolling rank correlation of forecast with outcome", fmt: (x) => num(x, 3), ref: 0 })}</div>
       <div><h3>How often the top fifth beat SPY, rolling ${bt.roll} months</h3>${lines([{ name: "Share of months", cls: "real", pts: months.map((m) => ({ d: m.d, v: m.hit_roll })) }], { label: "Rolling share of months the top fifth beat SPY", fmt: (x) => pct(x, 0), ref: 0.5 })}</div></div>
     <h3 style="margin:22px 0 6px">Does a higher score mean a higher return?</h3>
     <p class="small">Each month the names are split into five groups by score. If the model works, the bars rise from the lowest fifth to the top fifth. The value is each group's average return over the next month, minus the average of all scored names.</p>
     <div class="two"><div><h4>All months</h4>${groups(P.all, "Average next-month return by score group, all months")}</div><div><h4>Since ${split}</h4>${groups(P.since_split, `Average next-month return by score group, since ${split}`)}</div></div>
-    ${table("By year", ["Year", "Months", "Rank correlation", "Top fifth", "SPY", "Top fifth minus SPY", "Months it beat SPY"], years.map((y) => [y.year, y.months, num(y.ic, 3), move(y.top), move(y.spy), move(y.excess), pct(y.beat_spy, 0)]), { numeric: [1, 2, 3, 4, 5, 6] })}
+    ${table("By year", ["Year", "Months", "Rank correlation", "Top fifth", "Average name", "SPY", "Top fifth minus average name", "Top fifth minus SPY"], years.map((y) => [y.year, y.months, num(y.ic, 3), move(y.top), y.names == null ? NA : move(y.names), move(y.spy), y.vs_names == null ? NA : move(y.vs_names), move(y.excess)]), { numeric: [1, 2, 3, 4, 5, 6, 7] })}
+    <p class="muted small">${esc(bt.year_note || "")}</p>
     <details><summary>Every month (${months.length} rows)</summary>${table("Month by month", ["Month end", "Names", "Rank correlation", "Top fifth", "SPY", "Excess"], [...months].reverse().map((m) => [esc(m.d), m.n, num(m.ic, 3), move(m.top), move(m.spy), move(m.excess)]), { numeric: [1, 2, 3, 4, 5] })}</details>
     <p><button class="btn small" id="ml-csv-months" type="button">Download the monthly table (CSV)</button></p>
     <p class="muted small">${esc(bt.caveat || "")}. ${esc(bt.method || "")}. Built ${esc(String(bt.made_at || "").slice(0, 10))}.</p>`;

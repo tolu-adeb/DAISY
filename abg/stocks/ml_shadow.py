@@ -196,9 +196,10 @@ def _live_file(data_dir: Path, xs: dict) -> Path:
     return folder(data_dir) / "live" / f"{xs['as_of']}_{xs['version']}.json"
 
 
-def score_live(data_dir: Path, frame, symbol: str, bench: str = "SPY") -> dict:
+def score_live(data_dir: Path, frame, symbol: str, bench: str = "SPY", non_stock=()) -> dict:
     """Score one name the shadow run does not cover, against the scoring day's cross-section. Cached per name per
-    scoring day and model version; logged once so the reading can be judged later."""
+    scoring day and model version; logged once so the reading can be judged later. ``non_stock``: the ETFs and
+    gauges, which get their own flag because the model was built for single stocks."""
     import numpy as np
     sym = symbol.strip().upper()
     mdl, xs = _load(data_dir)
@@ -248,6 +249,8 @@ def score_live(data_dir: Path, frame, symbol: str, bench: str = "SPY") -> dict:
     px, adv, fl = float(df["close"].iloc[-1]), raw.get("_adv20"), xs.get("floor") or {}
     missing = [LABELS.get(f, f) for f in fcols if raw.get(f) is None]
     flags = ["outside the names the model learned on (it trained on S&P core stocks only)"]
+    if sym in set(non_stock):
+        flags.append("an ETF or index, not a single stock: the model was not built for it, so read nothing into this")
     if px < fl.get("min_price", 5):
         flags.append(f"price ${px:,.2f} is under the model's ${fl.get('min_price', 5):g} floor")
     if adv is None or adv < fl.get("min_adv", 20e6):
@@ -272,13 +275,13 @@ def score_live(data_dir: Path, frame, symbol: str, bench: str = "SPY") -> dict:
     return out
 
 
-def for_any(data_dir: Path, frame, symbol: str, bench: str = "SPY") -> dict | None:
+def for_any(data_dir: Path, frame, symbol: str, bench: str = "SPY", non_stock=()) -> dict | None:
     """One name's reading: the run's own score when it covers the name, else a live, out-of-sample score."""
     lat = latest(data_dir)
     v = for_symbol(lat, symbol)
     if v and v.get("scored"):
         return {**v, "live": False, "out_of_sample": False}
-    live = score_live(data_dir, frame, symbol, bench)
+    live = score_live(data_dir, frame, symbol, bench, non_stock)
     if live.get("scored"):
         return live
     if v is None and "live scoring starts" in (live.get("why") or ""):
@@ -333,6 +336,7 @@ def _period(rows: list[dict]) -> dict:
     if not rows:
         return {"months": 0, "note": "not in data"}
     ex = [m["top"] - m["spy"] for m in rows]
+    xu = [m["top"] - m["univ"] for m in rows]            # against the average scored name: the fairer comparison
     ic = [m["ic"] for m in rows]
     top, spy = 1.0, 1.0
     for m in rows:
@@ -341,6 +345,7 @@ def _period(rows: list[dict]) -> dict:
     return {"months": len(rows), "from": rows[0]["d"], "to": rows[-1]["d"], "names_avg": round(_mean([m["n"] for m in rows])),
             "ic": _r(_mean(ic)), "ic_t": _r(_t(ic), 2), "ic_hit": _r(sum(1 for v in ic if v > 0) / len(ic), 3),
             "excess_month": _r(_mean(ex), 5), "excess_t": _r(_t(ex), 2), "beat_spy": _r(sum(1 for v in ex if v > 0) / len(ex), 3),
+            "vs_names_month": _r(_mean(xu), 5), "vs_names_t": _r(_t(xu), 2), "beat_names": _r(sum(1 for v in xu if v > 0) / len(xu), 3),
             "top_ann": _r(top ** (1 / yrs) - 1 if yrs > 0 and top > 0 else None), "spy_ann": _r(spy ** (1 / yrs) - 1 if yrs > 0 and spy > 0 else None),
             "groups": [_r(_mean([m["q"][i] - m["univ"] for m in rows if len(m.get("q") or []) == 5]), 5) for i in range(5)]}
 
@@ -362,21 +367,28 @@ def backtest(data_dir: Path, roll: int = 12) -> dict | None:
         w = ms[max(0, i - roll + 1): i + 1]
         full = len(w) == roll
         rows.append({"d": m["d"], "n": m["n"], "ic": m["ic"], "top": m["top"], "spy": m["spy"], "excess": _r(m["top"] - m["spy"], 5),
+                     "univ": m["univ"], "vs_names": _r(m["top"] - m["univ"], 5),
                      "top_cum": _r(top), "spy_cum": _r(spy),
                      "ic_roll": _r(_mean([x["ic"] for x in w])) if full else None,
                      "hit_roll": _r(sum(1 for x in w if x["top"] > x["spy"]) / roll, 3) if full else None})
     years = []
     for y in sorted({m["d"][:4] for m in ms}):
         g = [m for m in ms if m["d"][:4] == y]
-        years.append({"year": int(y), **{k: v for k, v in _period(g).items() if k in ("months", "ic", "excess_month", "beat_spy")},
-                      "top": _r(math.prod(1 + m["top"] for m in g) - 1), "spy": _r(math.prod(1 + m["spy"] for m in g) - 1)})
+        years.append({"year": int(y), **{k: v for k, v in _period(g).items() if k in ("months", "ic", "excess_month", "beat_spy", "beat_names")},
+                      "top": _r(math.prod(1 + m["top"] for m in g) - 1), "spy": _r(math.prod(1 + m["spy"] for m in g) - 1),
+                      "names": _r(math.prod(1 + m["univ"] for m in g) - 1)})
     for y in years:
         y["excess"] = _r(y["top"] - y["spy"])
+        y["vs_names"] = _r(y["top"] - y["names"])
     return {"made_at": h.get("made_at"), "version": h.get("version"), "method": h.get("method"), "caveat": h.get("caveat"),
             "first_test_year": h.get("first_test_year"), "roll": roll, "months": rows, "years": years,
             "periods": {"all": _period(ms), "before_split": _period([m for m in ms if int(m["d"][:4]) < SPLIT]),
                         "since_split": _period([m for m in ms if int(m["d"][:4]) >= SPLIT])},
-            "split_year": SPLIT, "label": "back-test, not the live record: research, not a signal"}
+            "split_year": SPLIT, "label": "back-test, not the live record: research, not a signal",
+            "fair_note": "The gap to SPY is flattered twice: the history holds only today's S&P members, and the top fifth is "
+                         "equal-weighted while SPY is not. The fairer test is the top fifth against the average scored name.",
+            "year_note": "A year is the year the forecast was made. Each month's return runs over the next 21 sessions, so "
+                         "December's reaches into January and the figures do not match calendar-year returns."}
 
 
 def page(data_dir: Path, frame, bench: str = "SPY") -> dict:

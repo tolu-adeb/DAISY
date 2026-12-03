@@ -738,7 +738,7 @@ async def ml_shadow(request: Request, symbol: str | None = None):
         if not re.fullmatch(r"[A-Za-z0-9.^-]{1,12}", symbol):
             raise HTTPException(400, "bad symbol")
         try:                               # a name the shadow run does not cover is scored live, out of sample
-            name = await _thread(MS.for_any, d.dir, d.store.frame, symbol, d.cfg.get("benchmark", "SPY"))
+            name = await _thread(MS.for_any, d.dir, d.store.frame, symbol, d.cfg.get("benchmark", "SPY"), d.u.non_stock())
         except Exception as e:
             log.info("stocks: live shadow score for %s failed (%s)", symbol, type(e).__name__)
             name = MS.for_symbol(lat, symbol)

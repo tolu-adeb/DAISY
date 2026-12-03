@@ -196,3 +196,30 @@ It fails 1 of 4 checks at both caps. Only the drawdown check passes.
 With financing at T-bills plus 3%, the CAGR is 8.09% (2x) and 7.91% (3x).
 
 What it says: v2 did worse than v1 on Sharpe in both halves. Two overlay designs, 4 trials, and neither beats SPY on risk-adjusted return. Timing leverage on SPY with volatility and the 200-day average is not an edge in this data. No third overlay is registered here; any further leverage work waits for the plan from the research pass on risk-adjusted returns, and its trials are counted on top of these 4.
+
+
+## ETF trend book (book B of the Sharpe plan): registered Dec 3 2026, before it runs
+
+**Why.** Toluwani's standing goal is a terminal-wide Sharpe of at least 1.2, out of sample and after costs. The plan (`research/sharpe-plan/plan.md` in the project files) shows that long-only stock books cannot get there together, because they all move with the market. It needs books that do not. Toluwani said yes on Dec 3 to testing ETFs and short selling, on paper only. This is the first such book. The code is `scripts/trend_book_test.py`.
+
+**The rule.** It is fixed in advance. Every setting is a round, standard one, and none was fitted.
+- **Universe:** nine ETFs the desk already stores: SPY, IWM, EFA, EEM (stocks), IEF, TLT (Treasuries), GLD (gold), HYG, LQD (credit). An ETF joins once it has 273 sessions of history. Commodities are not in data.
+- **Signal:** at each month end, for the 12-month and the 3-month look-back, +1 if the ETF's total return beat T-bills over that stretch, else -1. The signal is the average of the two: +1, 0 or -1.
+- **Size:** each ETF gets the same risk: signal x (10% ÷ its 63-day volatility) ÷ the number of ETFs live. Total long plus short is capped at 2.0x.
+- **Two arms, 2 trials:** `long_short` (short when the trend is down) and `long_flat` (cash instead of shorts).
+- **Timing:** decided on the month-end close, traded on the next session's close. Positions drift in between.
+- **Costs:** 12 bps per unit traded. Shorts pay 0.5% a year to borrow and earn T-bills on the proceeds. Cash earns T-bills. Borrowing above 1x long costs T-bills plus 1.5% a year.
+- **Window:** from the first day five ETFs are live to 2025-06-30. The holdout from 2025-07-01 is the same one the edge search keeps, and the run does not read it.
+
+**Pass rule, from the plan, all three:**
+1. Sharpe after costs of 0.4 or more.
+2. Correlation of its monthly returns with SPY's of 0.2 or less.
+3. A positive month in at least 5 of SPY's 10 worst months.
+
+**Also reported, not judged:** both halves, worst drawdown, the t-stat of its monthly excess return, average exposure, turnover, and each year.
+
+**If an arm passes,** it gets one holdout run (2025-07-01 on). That window is about 17 months, so it can only catch a broken book, not prove one. The book then waits for the combine step (P4) and for Toluwani's yes before anything is paper-traded.
+
+**Trial count after this:** 41 (docs/26) + 4 overlay + 14 edge search batch 1 + 6 batch 2 + 2 here = 67.
+
+Trend book fingerprint: `4d87b049715b2d8c`

@@ -245,7 +245,7 @@ class SandboxMixin:
             log.info("stocks: test pitch options for %s failed (%s)", sym, type(e).__name__)
             opt = {"available": False, "text": "Stock only: the options play could not be built."}
         try:                                             # names outside the S&P core are scored live, out of sample
-            ml = MS.for_any(self.dir, self.store.frame, sym, self.cfg.get("benchmark", "SPY"))
+            ml = MS.for_any(self.dir, self.store.frame, sym, self.cfg.get("benchmark", "SPY"), self.u.non_stock())
         except Exception:
             ml = MS.for_symbol(MS.latest(self.dir), sym)
         replay = level_replay(df, v["direction"], entry, v.get("stop"), v.get("t1"), h)

@@ -493,7 +493,7 @@ class SignalsMixin:
                     d["options"] = op.get("text")
                     d["options_label"] = op.get("label")
                 try:
-                    ml = MS.for_any(self.dir, self.store.frame, s["symbol"], self.cfg.get("benchmark", "SPY")) if lat else None
+                    ml = MS.for_any(self.dir, self.store.frame, s["symbol"], self.cfg.get("benchmark", "SPY"), self.u.non_stock()) if lat else None
                 except Exception:
                     ml = None
                 if ml and ml.get("scored"):

@@ -100,6 +100,8 @@ def test_a_name_outside_the_core_is_scored_live_and_flagged(shadow):
     inside = shadow.score.index[0]
     got = MS.for_any(shadow.dir, shadow.frame, inside)
     assert got["scored"] and got["live"] is False and got["out_of_sample"] is False and got["in_top"]
+    etf = MS.score_live(shadow.dir, lambda x: shadow.frame("ZZNEW" if x == "ZZETF" else x), "ZZETF", non_stock=["ZZETF"])
+    assert etf["scored"] and any("an ETF or index" in f for f in etf["flags"])
     none = MS.for_any(shadow.dir, shadow.frame, "NOBARS")
     assert none["scored"] is False and "not in data" in none["why"]
 
@@ -127,7 +129,10 @@ def test_the_page_payload(shadow):
     assert m[10]["ic_roll"] is None and m[11]["ic_roll"] == pytest.approx(sum(x["ic"] for x in m[:12]) / 12, abs=1e-4)
     assert m[-1]["top_cum"] == pytest.approx(float(np.prod([1 + x["top"] for x in m])), rel=1e-3)
     assert len(bt["periods"]["all"]["groups"]) == 5 and abs(sum(bt["periods"]["all"]["groups"])) < 1e-3   # the five groups average out
-    assert pg["live"]["ready"] and {n["symbol"] for n in pg["live"]["names"]} == {"ZZNEW", "ZZSHORT"}
+    al = bt["periods"]["all"]
+    assert al["vs_names_month"] == pytest.approx(sum(x["top"] - x["univ"] for x in m) / len(m), abs=1e-5)   # the fairer comparison
+    assert all(y["vs_names"] == pytest.approx(y["top"] - y["names"], abs=1e-4) for y in bt["years"]) and bt["fair_note"] and bt["year_note"]
+    assert pg["live"]["ready"] and {n["symbol"] for n in pg["live"]["names"]} == {"ZZNEW", "ZZSHORT", "ZZETF"}
     assert all(n["fwd"] is None for n in pg["live"]["names"])                # not known until 21 sessions later
     assert "research, not a signal" in pg["label"]
     empty = MS.page(shadow.dir / "none", shadow.frame)
