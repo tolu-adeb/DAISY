@@ -98,3 +98,32 @@ cd ~/abg-next && .venv/bin/python -m abg.research_bot.intraday backfill         
 cd ~/abg-next && .venv/bin/python -m abg.research_bot.run backtest --since 2020-01-01
 cd ~/abg-next && .venv/bin/python -m abg.research_bot.run sample                  # synthetic, pipeline check
 ```
+
+## 9. Added Dec 3: test pitch and signals log
+
+**Test pitch** (`abg/stocks/sandbox.py`, page `#/testpitch`, linked from Pitches). You enter a ticker, a
+direction, a horizon and optional levels, and get back:
+- the ML shadow reading
+- each rule's checks
+- the analyst level checks
+- the factors for and against
+- the stock-specific fit
+- the tested range with stress widening
+- the options alternative (untested)
+- a replay of the same stop and target distances on the stock's own last five years. The windows overlap, so this
+  is not a back-test.
+
+It writes nothing. "Move to pitch book" files it through the normal analyst pitch (admin), and drafts are kept in
+the desk database.
+
+**Signals log** (`abg/stocks/signals.py`, page `#/signals`). It covers tagged names (watchlist, plan or portfolio,
+with trigger, stop, target, horizon and end date), today's rule pitches, and watchlist names that leave the list.
+Each signal is one of:
+- Buy, with the options alternative where a chain exists
+- Sell (stop, target or time)
+- Cut from watchlist, plan or portfolio
+- Review (the name fell under its 200-day average)
+
+The log runs after the daily pass and on "Check now". Every Buy goes to the paper tracker (strategy
+`signals_log`), filled on daily bars at the next open with costs. Discord posting is off until
+ABG_STOCKS_POST_SIGNALS=true. These are rules we wrote, untested as a strategy.

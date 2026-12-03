@@ -32,6 +32,14 @@ The pitching desk and its research day (docs/22):
     GET  /api/stocks/settings        feature switches, schedule and which keys are present (yes/no only)
     GET  /api/stocks/recap           the weekly recap; POST builds it now ({post?: false})
 
+Test pitch and the signals log (Phase 6 add-on, docs/28):
+
+    GET  /api/stocks/pitch-test?symbol=&direction=&horizon_days=&entry=&stop=&t1=&t2=   how a pitch would play out (writes nothing)
+    GET  /api/stocks/pitch-tests     saved test pitches; POST saves one, DELETE /pitch-tests/{id} removes one (admin)
+    GET  /api/stocks/signals         the signals log, the tags and the paper tracker link
+    POST /api/stocks/signals/check   run the signal rules on the last close now (admin)
+    POST /api/stocks/signals/tags    tag a name to watch; POST/DELETE /signals/tags/{id} edits or removes it (admin)
+
 Everything works on demand even with ABG_STOCKS_ENABLED=false; the switch controls the schedule and
 Discord posting.  ``POST /daily`` defaults to post=false from the API so a page click can never fire
 a Discord post by accident.
@@ -597,6 +605,76 @@ async def analyst_pitch(request: Request, body: dict = Body(...)):
         raise HTTPException(409, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+@router.get("/pitch-test")
+async def pitch_test(request: Request, symbol: str, direction: str = "buy", horizon_days: int = 20,
+                     entry: str | None = None, stop: str | None = None, t1: str | None = None, t2: str | None = None):
+    """A test pitch: the ML reading, rule checks, factors for and against, the tested range, the options
+    alternative and a replay of the levels on the stock's own past. Reads only; nothing is filed."""
+    d = _desk(request)
+    try:
+        return jsonable(await d.test_pitch({"symbol": symbol, "direction": direction, "horizon_days": horizon_days,
+                                            "entry": entry, "stop": stop, "t1": t1, "t2": t2}))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/pitch-tests")
+async def pitch_tests(request: Request):
+    return jsonable({"rows": list(reversed(_desk(request).test_pitches()))})
+
+
+@router.post("/pitch-tests")
+async def pitch_tests_save(request: Request, body: dict = Body(...)):
+    try:
+        return jsonable(_desk(request).save_test_pitch(body))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.delete("/pitch-tests/{rid}")
+async def pitch_tests_delete(request: Request, rid: str):
+    if not _desk(request).delete_test_pitch(rid[:80]):
+        raise HTTPException(404, "no such test pitch")
+    return {"ok": True}
+
+
+@router.get("/signals")
+async def signals(request: Request):
+    return jsonable(await _thread(_desk(request).signals_view))
+
+
+@router.post("/signals/check")
+async def signals_check(request: Request, body: dict = Body(default={})):
+    d = _desk(request)
+    post = bool(body.get("post", False))
+    if post and not d._webhook():
+        raise HTTPException(400, "no Discord webhook configured (ABG_STOCKS_WEBHOOK_URL)")
+    return jsonable(await d.check_signals(post=post))
+
+
+@router.post("/signals/tags")
+async def signals_tag_add(request: Request, body: dict = Body(...)):
+    try:
+        return {"id": _desk(request).signal_store().add_tag(body)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/signals/tags/{tid}")
+async def signals_tag_edit(request: Request, tid: int, body: dict = Body(...)):
+    try:
+        _desk(request).signal_store().edit_tag(tid, body)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@router.delete("/signals/tags/{tid}")
+async def signals_tag_delete(request: Request, tid: int):
+    _desk(request).signal_store().delete_tag(tid)
+    return {"ok": True}
 
 
 @router.get("/newsfeed")

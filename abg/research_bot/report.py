@@ -103,7 +103,7 @@ def text(c: dict) -> str:
         for case in ("upside", "base", "stress"):
             v = mc.get(case) or {}
             if v.get("p_positive_year") is not None:
-                L.append(f"  {case}: positive year {v['p_positive_year']:.0%}; year {v['year_r']['p10']} / {v['year_r']['p50']} / "
+                L.append(f"  {'best months only' if case == 'upside' else case}: positive year {v['p_positive_year']:.0%}; year {v['year_r']['p10']} / {v['year_r']['p50']} / "
                          f"{v['year_r']['p90']}R; worst drawdown {v['worst_dd_r']['p50']}R typical")
     L += ["", "Gate rail:"] + [f"  [{'x' if g['pass'] else ' '}] {g['words']} -> {g['value']}" for g in c["7_full"]["gate_rail"]]
     f = c["funnel"]

@@ -3,20 +3,22 @@ import { $, $$, api, post, state, toast, wireTips, esc } from "./ui.js";
 import * as V from "./views.js";
 import * as V2 from "./views2.js";
 import * as B from "./bots.js";
+import * as PL from "./play.js";
 
 const ROUTES = {
   today: V.today, watchlist: V.watchlist, pitches: V.pitches, pitch: V.pitch, portfolio: V2.portfolio, scorecard: V.scorecard,
   explore: V2.explore, news: V2.news, research: V2.research, settings: V.settings, glossary: V.glossary,
-  station: V2.station, thesis: V2.thesis, present: V2.present, bots: B.bots, bot: B.bot,
+  station: V2.station, thesis: V2.thesis, present: V2.present, bots: B.bots, bot: B.bot, testpitch: PL.testpitch, signals: PL.signals,
 };
-const NAV = { pitches: "pitch", pitch: "pitch", glossary: "settings", station: "station", thesis: "station", present: "station", bots: "research", bot: "research" };
+const NAV = { pitches: "pitch", pitch: "pitch", glossary: "settings", station: "station", thesis: "station", present: "station", bots: "research", bot: "research", testpitch: "pitch", signals: "signals" };
 const TITLES = { today: "Today", watchlist: "Watchlist", pitches: "Pitches", pitch: "Pitch", portfolio: "Portfolio", scorecard: "Scorecard",
   explore: "Explore", news: "News", research: "Strategy and research", settings: "Settings", glossary: "Glossary",
-  station: "Thesis Station", thesis: "Thesis", present: "Present", bots: "Research bot", bot: "Research bot" };
+  station: "Thesis Station", thesis: "Thesis", present: "Present", bots: "Research bot", bot: "Research bot", testpitch: "Test pitch", signals: "Signals" };
 let seq = 0;
 
 async function render() {
-  const [name = "today", ...rest] = (location.hash.replace(/^#\/?/, "") || "today").split("/");
+  const [name0 = "today", ...rest] = (location.hash.replace(/^#\/?/, "") || "today").split("/");
+  const name = name0.split("?")[0];
   const view = ROUTES[name] ? name : "today";
   const mine = ++seq;
   for (const a of $$("[data-nav]")) {
@@ -38,6 +40,7 @@ async function render() {
     V.afterRender?.(view, box);
     V2.afterRender?.(view, box);
     B.afterRender?.(view, box);
+    PL.afterRender?.(view, box);
     for (const im of $$("img[data-light]", box)) im.addEventListener("error", () => { if (im.src !== im.dataset.light) im.src = im.dataset.light; }, { once: true });
     wireTips(box);
   } catch (e) {

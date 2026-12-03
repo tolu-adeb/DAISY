@@ -495,7 +495,7 @@ export async function research() {
 // ====================================================================== Thesis Station (Phase 5): briefs on trade ideas
 const theses = (n) => `${n} ${n === 1 ? "thesis" : "theses"}`;
 let presentKeys = null;                                   // one key handler for Present mode, replaced on each render
-const optPlay = (b) => {
+export const optPlay = (b) => {
   const o = b.options_play;
   if (!o) return `<p class="small">Options: ${esc(b.play.options.text)} ${pill("untested")}</p>`;
   if (!o.available) return `<p class="small muted">${esc(o.text)} ${pill("untested")}</p>`;
@@ -570,7 +570,7 @@ function fanChart(sc, sym) {
     <text x="0" y="${Ht - 6}" class="fan-tag muted">${esc(shortDate(hist[0].t))}</text><text x="${X(off).toFixed(1)}" y="${Ht - 6}" text-anchor="middle" class="fan-tag muted">${esc(shortDate(sc.start_day))}</text><text x="${W - padR}" y="${Ht - 6}" text-anchor="end" class="fan-tag muted">+${H} sessions</text>
   </svg>`;
 }
-const scenSection = (b) => {
+export const scenSection = (b) => {
   const sc = b.scenarios;
   if (!sc) return null;
   if (!sc.available) return ["Bull and bear paths", `<p class="muted">${esc(sc.why || "Not in data.")}</p>`];

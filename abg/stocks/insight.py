@@ -420,26 +420,8 @@ class InsightMixin:
         from .pitchbook import OPEN, is_exit
         scr = self.screen_rows()
         briefs, seen, missing = [], set(), []
-        pdir, cdir = self._p("profiles"), self._p("company")
 
-        def ctx(sym, book):
-            """The name's cached Explore profile (never fetched here) and its rule's story, for the plain-English parts."""
-            full = None
-            try:
-                f = pdir / f"{str(sym).replace('^', '_')}.json"
-                if f.exists():
-                    full = json.loads(f.read_text(encoding="utf-8")) or None
-            except (OSError, ValueError):
-                full = None
-            comp = None
-            try:
-                g = cdir / f"{str(sym).replace('^', '_')}.json"
-                if g.exists():
-                    comp = json.loads(g.read_text(encoding="utf-8")) or None
-            except (OSError, ValueError):
-                comp = None
-            full = S.merge_company(full, comp)
-            return {"profile": (full or {}).get("fundamentals"), "profile_full": full, "story": BOOK_STORY.get(book or "")}
+        ctx = self._brief_ctx
 
         def add(b):
             if b and b["id"] not in seen:
@@ -473,6 +455,27 @@ class InsightMixin:
         out.update({"as_of": (self.screen_meta() or {}).get("day"), "not_built": missing,
                     "regime": (self.today().get("state") or {}).get("regime")})
         return out
+
+    def _brief_ctx(self, sym, book):
+        """The name's cached Explore profile (never fetched here) and its rule's story, for the plain-English parts."""
+        from . import station as S
+        pdir, cdir = self._p("profiles"), self._p("company")
+        full = None
+        try:
+            f = pdir / f"{str(sym).replace('^', '_')}.json"
+            if f.exists():
+                full = json.loads(f.read_text(encoding="utf-8")) or None
+        except (OSError, ValueError):
+            full = None
+        comp = None
+        try:
+            g = cdir / f"{str(sym).replace('^', '_')}.json"
+            if g.exists():
+                comp = json.loads(g.read_text(encoding="utf-8")) or None
+        except (OSError, ValueError):
+            comp = None
+        full = S.merge_company(full, comp)
+        return {"profile": (full or {}).get("fundamentals"), "profile_full": full, "story": BOOK_STORY.get(book or "")}
 
     def brief_scenarios(self, b: dict) -> dict:
         """Bull, base and bear paths for one thesis, from the bar store (tested; see station.scenarios and docs/27 R8)."""

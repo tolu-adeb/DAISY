@@ -165,6 +165,8 @@ export async function pitches() {
   const heads = ["Ticker", "Rating", "Book", "Pitched", "Status", "Tested entry", "Return", "vs SPY", term("R")];
   return hero("Pitches", open.length ? `${plural(open.length, "buy idea")} open right now.` : "No buy ideas open right now.", esc(`${c.new || 0} entering at the next open, ${c.active || 0} active, ${c.closed || 0} closed${exits.length ? `, including ${plural(exits.length, "exit call")} listed at the bottom` : ""}. `
       + "A pitch is an idea with a plan, not a position: returns are measured from the tested entry, the open after the signal."), { short: true })
+    + section("Test a pitch first", `<p>Build a pitch and see how it would play out before anyone files it: the ML shadow reading, the factors for and against, whether a rule would pitch it, the tested range, an options alternative and how your levels did on the stock's own past.</p>
+      <p><a class="btn" href="#/testpitch">Open the test pitch</a> <a class="link-caps" href="#/signals">Signals log</a></p>`, { wide: true, alt: true })
     + section("Open pitches", open.length ? table("New and active pitches", heads, open.map(row), { numeric: [5, 6, 7, 8] }) :
       empty("No open pitches. New ones appear after the 16:20 ET pass on any day a rule triggers."), { wide: true })
     + section("Analyst pitches", (mine.length ? table("Ideas pitched by members of the fund: not rule signals, and scored apart from the rules", heads, mine.map(row), { numeric: [5, 6, 7, 8] }) :

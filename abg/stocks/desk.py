@@ -39,6 +39,8 @@ from .deskdb import DeskDB
 from .config import build_config, describe as describe_cfg
 from .daybook import DayMixin
 from .insight import InsightMixin
+from .sandbox import SandboxMixin
+from .signals import SignalsMixin
 from .live import LiveSignals
 from .market import MarketFeed
 from .store import BarStore
@@ -53,7 +55,7 @@ DEFAULT_DAILY_TIME = "16:20"
 ENRICH_DEFAULT = 6                # how many top candidates get fundamentals + news
 
 
-class StockDesk(DayMixin, InsightMixin):
+class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
     def __init__(self, settings, engine, hub=None, symbols_fn=None):
         self.s = settings
         self.engine = engine                     # the terminal's data engine (providers, http)
@@ -493,7 +495,12 @@ class StockDesk(DayMixin, InsightMixin):
             self._save("today.json", {"state": _public_state(state), "pitch_book": self.book.counts(state.date),
                                       "candidates": [_public(p) for p in packs]})
             self._broadcast("stocks_daily", self.last_daily)
-            return self.last_daily
+        try:                                       # the signals log (added): never fatal to the pass
+            sg = await self.check_signals(post=None if post else False)
+            self.last_daily["signals"] = {"new": len(sg["new"]), "posted": sg["posted"]}
+        except Exception as e:
+            log.info("stocks: signals check failed (%s)", type(e).__name__)
+        return self.last_daily
 
     # ------------------------------------------------------------------ pitch record
     def _record_pitches(self, packs: list[dict], state) -> None:
