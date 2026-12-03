@@ -41,6 +41,64 @@ function bookTable(books, goal) {
     : empty("No research book is registered for this desk yet.");
 }
 
+// ---- desk visuals: every number comes from the server; these only draw it
+const cap = (t) => `<figcaption class="small muted">${t}</figcaption>`;
+function sharpeBars(books, goal) {
+  const arms = books.flatMap((b) => b.arms.filter((a) => a.sharpe != null).map((a) => ({ name: `${b.name}: ${a.arm}`, v: a.sharpe, pass: a.verdict === "passes" })));
+  if (!arms.length) return `<p class="muted small">No book has a measured Sharpe yet, so there is nothing to draw.</p>`;
+  const W = 640, row = 26, H = arms.length * row + 30, x0 = 250, hi = Math.max(goal * 1.1, ...arms.map((a) => a.v)), lo = Math.min(0, ...arms.map((a) => a.v));
+  const x = (v) => x0 + ((v - lo) / (hi - lo)) * (W - x0 - 50);
+  return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sharpe of each tested book against the goal">
+    ${arms.map((a, i) => `<text x="0" y="${i * row + 17}" class="fan-tag">${esc(a.name.slice(0, 40))}</text>
+      <rect x="${Math.min(x(0), x(a.v)).toFixed(1)}" y="${i * row + 6}" width="${Math.abs(x(a.v) - x(0)).toFixed(1)}" height="14" class="${a.pass ? "desk-bar-pass" : "desk-bar"}"/>
+      <text x="${(Math.max(x(a.v), x(0)) + 6).toFixed(1)}" y="${i * row + 17}" class="fan-tag">${num(a.v, 2)}</text>`).join("")}
+    <line x1="${x(0)}" x2="${x(0)}" y1="0" y2="${H - 24}" stroke="var(--stroke-strong)"/>
+    <line x1="${x(goal)}" x2="${x(goal)}" y1="0" y2="${H - 24}" stroke="var(--accent)" stroke-dasharray="4 3"/>
+    <text x="${x(goal)}" y="${H - 8}" text-anchor="middle" class="fan-tag">goal ${num(goal, 1)}</text></svg>
+    ${cap("How to read it: each bar is one tested book's Sharpe after costs. The dashed line is the goal for the whole terminal, which several books together must reach.")}</figure>`;
+}
+function growthLines(books) {
+  const lines = books.flatMap((b) => Object.entries(b.curves || {}).map(([arm, pts]) => ({ name: `${b.name}: ${arm}`, pts })));
+  if (!lines.length) return "";
+  const W = 640, H = 220, all = lines.flatMap((l) => l.pts.map((p) => p[1])), lo = Math.min(1, ...all), hi = Math.max(1, ...all);
+  const y = (v) => H - 8 - ((v - lo) / (hi - lo || 1)) * (H - 16), cls = ["bot-real", "bot-live", "bot-ideal"];
+  return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth of 1 for each tested book">
+    <line x1="0" x2="${W}" y1="${y(1)}" y2="${y(1)}" stroke="var(--stroke-strong)"/>
+    ${lines.map((l, k) => `<path d="${l.pts.map((p, i) => `${i ? "L" : "M"}${((i / Math.max(1, l.pts.length - 1)) * W).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}" fill="none" class="${cls[k % 3]}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join("")}</svg>
+    <figcaption class="small">${lines.map((l, k) => `<span class="bot-key ${cls[k % 3]}">${esc(l.name)} ${num(l.pts[l.pts.length - 1][1], 2)}x</span>`).join(" ")}</figcaption>
+    ${cap("How to read it: 1 put into each book at its start, after costs. Each line starts when that book's own data starts, so the lines do not share a start date.")}</figure>`;
+}
+function checkChips(books) {
+  const rows = books.flatMap((b) => b.arms.filter((a) => a.checks).map((a) => `<li><b>${esc(b.name)}: ${esc(a.arm)}</b> ${Object.entries(a.checks).map(([k, ok]) => `<span class="pill ${ok ? "desk-ok" : "desk-no"}">${ok ? "Pass" : "Fail"} · ${esc(k.replace(/_/g, " "))}</span>`).join(" ")}</li>`));
+  return rows.length ? `<ul class="desk-checks">${rows.join("")}</ul><p class="small muted">How to read it: every chip is one pass bar set before the run. A book needs all of them.</p>` : "";
+}
+function heat(books) {
+  const b = books.find((x) => x.corr);
+  if (!b) return "";
+  const ks = Object.keys(b.corr), n = ks.length, c = 54, x0 = 90, W = x0 + n * c, H = 24 + n * c;
+  const cell = (v) => (v == null ? "var(--stroke)" : v >= 0 ? `color-mix(in srgb, var(--down) ${Math.round(Math.abs(v) * 80)}%, transparent)` : `color-mix(in srgb, var(--up) ${Math.round(Math.abs(v) * 80)}%, transparent)`);
+  return `<figure class="fan-wrap desk-heat"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Correlation between books">
+    ${ks.map((k, j) => `<text x="${x0 + j * c + c / 2}" y="14" text-anchor="middle" class="fan-tag">${esc(k.slice(0, 8))}</text><text x="0" y="${24 + j * c + c / 2 + 4}" class="fan-tag">${esc(k.slice(0, 12))}</text>`).join("")}
+    ${ks.map((r, i) => ks.map((k, j) => { const v = (b.corr[k] || {})[r]; return `<rect x="${x0 + j * c}" y="${24 + i * c}" width="${c - 2}" height="${c - 2}" fill="${cell(v)}"/><text x="${x0 + j * c + c / 2}" y="${24 + i * c + c / 2 + 4}" text-anchor="middle" class="fan-tag">${v == null ? "" : num(v, 2)}</text>`; }).join("")).join("")}</svg>
+    ${cap("How to read it: how much each pair of books moved together month by month, from -1 to 1. Books near 0 or below help each other; books near 1 are the same bet twice.")}</figure>`;
+}
+function gauge(k) {
+  return `<figure class="fan-wrap desk-gauge"><svg class="fan" viewBox="0 0 640 44" role="img" aria-label="Loss limit gauge">
+    <rect x="0" y="10" width="640" height="14" rx="7" fill="none" stroke="var(--stroke-strong)"/>
+    <text x="320" y="40" text-anchor="middle" class="fan-tag muted">${k.armed && k.loss_limit != null ? "loss used today against the limit" : "no loss limit yet: nothing is armed, so there is nothing to stop"}</text></svg></figure>`;
+}
+function labBars(lab) {
+  const rows = lab.batches.flatMap((b) => (b.rows || []).map((r) => ({ ...r, batch: b.batch }))).filter((r) => r.of);
+  if (!rows.length) return "";
+  const W = 640, row = 24, H = rows.length * row + 8, x0 = 230;
+  return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pass bars met by each day-strategy variant">
+    ${rows.map((r, i) => `<text x="0" y="${i * row + 16}" class="fan-tag">${esc(String(r.variant).slice(0, 34))}</text>
+      <rect x="${x0}" y="${i * row + 5}" width="${W - x0 - 90}" height="14" fill="none" stroke="var(--stroke-strong)"/>
+      <rect x="${x0}" y="${i * row + 5}" width="${((r.passed / r.of) * (W - x0 - 90)).toFixed(1)}" height="14" class="${r.passed === r.of ? "desk-bar-pass" : "desk-bar"}"/>
+      <text x="${W - 84}" y="${i * row + 16}" class="fan-tag">${r.passed} of ${r.of}${r.mean_r == null ? "" : `, ${R(r.mean_r, 3)}`}</text>`).join("")}</svg>
+    ${cap("How to read it: each row is one variant the lab tested. The bar fills as it meets more of the fixed pass bars; a variant needs a full bar before it can paper trade. The number after it is the average result per trade after costs.")}</figure>`;
+}
+
 function deskView(d, which) {
   const k = d[which], pt = k.paper_today, lab = d.lab;
   const state = `<p class="${k.armed ? "warn" : "muted"}"><b>${k.armed ? "Armed." : "Not armed."}</b> ${esc(k.state)}</p>`;
@@ -48,15 +106,15 @@ function deskView(d, which) {
     ["Paper result today, after costs", pt.r == null ? "not in data" : R(pt.r)], ["Loss limit", k.loss_limit == null ? "not set: nothing is armed" : String(k.loss_limit)],
     ["Kill switch", esc(k.kill_switch)], ["Tests passing every bar", k.passing_tests.length ? esc(k.passing_tests.join("; ")) : "none"]]);
   const srows = k.strategies.map((i) => [`<a href="#/bot/strategy/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, `v${i.version}`, esc(i.status)]);
-  let html = section(which === "day" ? "Today on the day desk" : "Today on the swing desk", state + today + `<p class="small muted">As of ${esc(pt.day)}. Paper only: no order is ever placed.</p>`, { wide: true })
+  let html = section(which === "day" ? "Today on the day desk" : "Today on the swing desk", state + today + gauge(k) + `<p class="small muted">As of ${esc(pt.day)}. Paper only: no order is ever placed.</p>`, { wide: true })
     + section("Strategies on this desk", srows.length ? table("Strategies on this desk", ["Name", "Version", "Status"], srows) : empty("No strategy of this style is in the tracker yet."), { wide: true });
   if (which === "day") {
     const lrows = lab.batches.map((b) => [`Batch ${esc(b.batch)}`, String(b.variants), b.passing.length ? esc(b.passing.join(", ")) : "none",
       b.best ? `${esc(b.best.variant)}: ${b.best.passed} of ${b.best.of} bars, ${R(b.best.mean_r, 3)} a trade` : "not in data"]);
-    html += section("Strategy lab", (lrows.length ? table("Edge-search batches", ["Batch", "Variants", "Passing every bar", "Best"], lrows, { numeric: [1] }) : empty("No batch has run on this server yet."))
+    html += section("Strategy lab", labBars(lab) + (lrows.length ? table("Edge-search batches", ["Batch", "Variants", "Passing every bar", "Best"], lrows, { numeric: [1] }) : empty("No batch has run on this server yet."))
       + `<p class="small muted">${lab.ledger_trials} trials counted in the day-strategy ledger. The holdout has been opened for: ${lab.holdout_used.length ? esc(lab.holdout_used.join(", ")) : "nothing"}.</p>`, { wide: true });
   } else {
-    html += section("Research books", bookTable(k.books, d.goal_sharpe) + `<p class="small muted">Each book was registered before it ran. A book joins the terminal only after it passes alone; the goal is a combined Sharpe of ${num(d.goal_sharpe, 1)} after costs.</p>`, { wide: true });
+    html += section("Research books", sharpeBars(k.books, d.goal_sharpe) + growthLines(k.books) + checkChips(k.books) + heat(k.books) + bookTable(k.books, d.goal_sharpe) + `<p class="small muted">Each book was registered before it ran. A book joins the terminal only after it passes alone; the goal is a combined Sharpe of ${num(d.goal_sharpe, 1)} after costs.</p>`, { wide: true });
   }
   return html + LABEL;
 }

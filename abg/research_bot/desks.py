@@ -47,13 +47,31 @@ def book_rows(data_dir: Path) -> list[dict]:
                 items.append((arm, v))
         for arm, v in items:
             full = v.get("full") or v.get("wf") or {}
-            row["arms"].append({"arm": arm, "verdict": v.get("verdict"),
+            row["arms"].append({"arm": arm, "verdict": v.get("verdict"), "checks": v.get("checks") if isinstance(v.get("checks"), dict) else None,
                                 "passed": v.get("passed"), "of": v.get("of"), "sharpe": _num(full.get("sharpe")),
                                 "max_dd": _num(full.get("max_dd"), 4),
                                 "gap_to_goal": None if _num(full.get("sharpe")) is None else _num(full["sharpe"] - GOAL_SHARPE)})
         row["passing"] = [a["arm"] for a in row["arms"] if a["verdict"] == "passes"]
+        row["curves"] = {a["arm"]: c for a in row["arms"] if (c := growth_curve(Path(data_dir) / "research" / "books" / f"{stem}_{a['arm']}.csv"))}
+        corr = next((v["corr"] for v in ((d or {}).get(key) or {}).values() if isinstance(v, dict) and isinstance(v.get("corr"), dict)), None)
+        if corr:
+            row["corr"] = corr
         out.append(row)
     return out
+
+
+def growth_curve(csv: Path, max_points: int = 240) -> list | None:
+    """Growth of 1 at each month end from a book's stored daily returns ([[month, value], ...]); None if not stored."""
+    if not csv.exists():
+        return None
+    try:
+        import pandas as pd
+        r = pd.read_csv(csv, index_col=0, parse_dates=True)["ret"].dropna()
+        g = (1 + r).cumprod().groupby(r.index.to_period("M")).last()
+    except Exception:
+        return None
+    step = max(1, len(g) // max_points)
+    return [[str(k), round(float(v), 4)] for k, v in list(g.items())[::step]] or None
 
 
 def lab_status(data_dir: Path) -> dict:
@@ -64,6 +82,7 @@ def lab_status(data_dir: Path) -> dict:
         rows = b.get("rows") or []
         best = max(rows, key=lambda r: (r.get("passed") or 0, r.get("mean_r") or -9), default=None)
         batches.append({"batch": k, "variants": len(rows), "passing": [r["variant"] for r in rows if r.get("passed") == r.get("of")],
+                        "rows": [{x: r.get(x) for x in ("variant", "passed", "of", "mean_r", "t", "signals", "filled", "trades")} for r in rows],
                         "best": None if best is None else {x: best.get(x) for x in ("variant", "passed", "of", "mean_r", "t", "trades")}})
     return {"batches": batches, "ledger_trials": len(led.get("trials") or []), "holdout_used": sorted((led.get("holdout_used") or {}).keys())}
 

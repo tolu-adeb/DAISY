@@ -291,3 +291,7 @@ html[data-present] .nav, html[data-present] footer { display: none; }
 .bot-form label { display: grid; gap: 4px; font-size: 14px; }
 .bot-form input, .bot-form select { font: inherit; padding: 6px 8px; border: 1px solid var(--stroke-strong); background: transparent; color: inherit; }
 .bot-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.desk-bar { fill: var(--muted); } .desk-bar-pass { fill: var(--up); }
+.desk-checks { list-style: none; padding: 0; margin: 12px 0 4px; display: grid; gap: 8px; }
+.pill.desk-ok { border-color: var(--up); color: var(--up); } .pill.desk-no { border-color: var(--down); color: var(--down); }
+.desk-heat { max-width: 420px; } .desk-gauge { max-width: 640px; }
