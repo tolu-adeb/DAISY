@@ -254,3 +254,21 @@ def test_rule_pack_with_empty_overview_still_gets_profile_fundamentals():
     assert f["available"] and "Trailing P/E 11.0 against a peer median of 15.0" in f["lines"][0]["text"]
     full = S.fundamental({"overview": {"pe_ntm": 20.0, "source": "FMP"}, "peers": []}, prof)
     assert "Trailing P/E 11.0 against" in full["lines"][0]["text"] and full["source"].startswith("FMP; gaps from")
+
+
+def test_why_it_should_play_is_specific_to_the_stock():
+    def brief(sym, d200, m12, mp, g, fpe):
+        scr = {"close": 100.0, "day": "2026-12-01", "sma200": 100 / (1 + d200), "sma50": 100.0, "mom_12_1": m12, "mom_pct": mp,
+               "atr14": 2.5, "rsi14": 55, "rsi2": 40}
+        pack = {"id": sym, "symbol": sym, "book": "xs_momentum", "as_of": "2026-11-06", "price": 99.0,
+                "rec": {"rating": "BUY"}, "plan": {}}
+        prof = {"day": "2026-12-01", "fundamentals": {"forward_pe": fpe, "eps_growth_pct": g, "beta": 1.3},
+                "peers": [{"symbol": "P1", "forward_pe": 20.0}, {"symbol": "P2", "forward_pe": 22.0}]}
+        return S.from_pack(pack, {"status": "open"}, scr, ctx={"profile": prof["fundamentals"], "profile_full": prof})
+    a, b = brief("AAA", -0.022, 0.59, 0.86, 12.5, 25.0), brief("BBB", 0.15, 0.31, 0.74, -8.0, 15.0)
+    fa, fb = a["rationale"]["fit"], b["rationale"]["fit"]
+    assert fa != fb and fa[0].startswith("AAA is up +59.0%") and "slipped 2.2% below" in fa[0]
+    assert "leadership is intact" in fb[0]
+    assert any("earnings behind it" in x for x in fa) and any("running ahead of the business" in x for x in fb)
+    assert any("priced above its peers" in x for x in fa) and any("cheaper than its peers" in x for x in fb)
+    assert any("2.5% on a typical day" in x for x in fa)

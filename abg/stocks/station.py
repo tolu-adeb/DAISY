@@ -123,7 +123,8 @@ def technical(r: dict | None, symbol: str) -> dict:
         mplain.append(f"MACD compares a fast and a slow average of the price; its histogram {'rising' if mh > mhp else 'falling'} "
                       f"means the short-term push is {'strengthening' if mh > mhp else 'fading'}.")
     momentum = {"text": ("Momentum: " + ", ".join(mom_bits) + ".") if mom_bits else f"Momentum: {NA}.",
-                "mom_12_1": m12, "pct": mp, "plain": " ".join(mplain) or None}
+                "mom_12_1": m12, "pct": mp, "macd_rising": None if mh is None or mhp is None else mh > mhp,
+                "plain": " ".join(mplain) or None}
     r14, r2 = _f(r.get("rsi14")), _f(r.get("rsi2"))
     if r14 is not None:
         zone = "overbought (above 70)" if r14 > 70 else "oversold (below 30)" if r14 < 30 else "neutral"
@@ -132,7 +133,7 @@ def technical(r: dict | None, symbol: str) -> dict:
         r2w = ("" if r2 is None else
                f" RSI(2) is the same idea over two days, which the short-term rules use: {r2:.0f} is "
                + ("a sharp two-day drop." if r2 < 10 else "a sharp two-day rise." if r2 > 90 else "unremarkable."))
-        rsi = {"text": f"RSI(14) {r14:.0f}, {zone}" + (f"; RSI(2) {r2:.0f}." if r2 is not None else "."), "rsi14": round(r14, 1),
+        rsi = {"text": f"RSI(14) {r14:.0f}, {zone}" + (f"; RSI(2) {r2:.0f}." if r2 is not None else "."), "rsi14": round(r14, 1), "rsi2": None if r2 is None else round(r2, 1),
                "plain": f"RSI scores recent gains against losses from 0 to 100: under 30 is oversold, over 70 overbought. "
                         f"At {r14:.0f}, {symbol} is {words}.{r2w}"}
     else:
@@ -379,18 +380,97 @@ def company(symbol: str, name: str | None, sector: str | None, pack: dict | None
             f"{NA}: no company profile is cached for {symbol} yet (opening it in Explore fetches one)"}
 
 
+def stock_fit(sym: str, book: str | None, call: str, tech: dict, prof: dict | None = None, peers: list | None = None,
+              earn_days: int | None = None, source: str = "rule") -> list[str]:
+    """Why the signal should (or might not) play out for THIS stock: its own numbers against what the rule
+    relies on, then whether the business and the valuation back the price, then what is specific to it now."""
+    t, fu = tech or {}, prof or {}
+    d200 = (t.get("trend") or {}).get("dist_200")
+    mo = t.get("momentum") or {}
+    m12, mp, macd = mo.get("mom_12_1"), mo.get("pct"), mo.get("macd_rising")
+    r14, r2 = (t.get("rsi") or {}).get("rsi14"), (t.get("rsi") or {}).get("rsi2")
+    atrp = t.get("atr_pct")
+    out = []
+    if call == "Sell":
+        if d200 is not None:
+            out.append(f"{sym} sits {_pc(d200)} from its 200-day average" + (", so the trend the rule bought is fading."
+                                                                              if d200 < 0.05 else ", so the trend is intact: "
+                                                                              "this is the rule's schedule, not a broken stock."))
+        return out
+    # 1. the stock against the rule's own idea
+    if book == "xs_momentum" and m12 is not None:
+        s1 = f"{sym} is up {_pc(m12)} over the past year (skipping the last month)"
+        s1 += f", ahead of {mp:.0%} of the stocks we screen" if mp is not None else ""
+        if d200 is not None and d200 < 0:
+            s1 += (f", but it has slipped {abs(d200):.1%} below its 200-day average since, so the leadership that put it on the "
+                   f"list is being tested.")
+        elif d200 is not None:
+            s1 += f", and it still trades {_pc(d200)} above its 200-day average, so the leadership is intact."
+        else:
+            s1 += "."
+        out.append(s1)
+    elif book == "trend_pullback" and d200 is not None:
+        out.append(f"{sym} trades {_pc(d200)} from its 200-day average"
+                   + (f" with RSI(14) at {r14:.0f}" if r14 is not None else "")
+                   + (": the uptrend this rule needs is in place." if d200 > 0 else ": below it, the uptrend this rule needs is "
+                                                                                      "not in place."))
+    elif book == "mean_reversion" and r2 is not None:
+        out.append(f"{sym}'s two-day RSI is {r2:.0f}" + (" (sold hard)" if r2 < 10 else "")
+                   + (f" while it stays {_pc(d200)} above its 200-day average: a sharp dip in a stock that is still healthy, "
+                      f"which is what this rule buys." if d200 is not None and d200 > 0 else
+                      ", but it is below its 200-day average, so this is not the healthy-stock dip the rule wants."))
+    elif book == "crisis_alpha" and d200 is not None:
+        out.append(f"{sym} is {_pc(d200)} from its 200-day average in crisis mode.")
+    if macd is not None and book in ("xs_momentum", "trend_pullback"):
+        out.append(f"Short-term push: the MACD histogram is {'rising, so the recent move is regaining strength' if macd else 'falling, so the recent move is losing strength'}.")
+    # 2. does the business back the price?
+    g, rg = _f(fu.get("eps_growth_pct")), _f(fu.get("revenue_growth_pct"))
+    if g is None:
+        g = _f((fu.get("extra") or {}).get("eps_growth_ttm_yoy_pct"))
+    if g is not None or rg is not None:
+        parts = ", ".join(x for x in ((f"revenue {rg:+.1f}%" if rg is not None else None),
+                                      (f"earnings per share {g:+.1f}%" if g is not None else None)) if x)
+        good = (g if g is not None else rg) > 0
+        out.append(f"The business: over the last twelve months {parts}. " +
+                   ("Results are growing, so the price move has earnings behind it." if good else
+                    "Results are shrinking, so the price is running ahead of the business; that makes the move more fragile."))
+    pe, fpe = _f(fu.get("pe")), _f(fu.get("forward_pe"))
+    for own, key, word in ((fpe, "forward_pe", "forward"), (pe, "pe", "trailing")):
+        vals = sorted(_f(x.get(key)) for x in (peers or []) if isinstance(x, dict) and (_f(x.get(key)) or 0) > 0)
+        if own and own > 0 and vals:
+            med = vals[len(vals) // 2]
+            out.append(f"Valuation: {own:.1f}x {word} earnings against a peer median of {med:.1f}x. "
+                       + ("It is cheaper than its peers, which leaves room if the story holds." if own < med * 0.9 else
+                          "It is priced above its peers, so it needs the good news to keep coming." if own > med * 1.1 else
+                          "It is priced in line with its peers."))
+            break
+    # 3. what is specific to it right now
+    if atrp is not None:
+        out.append(f"It moves about {atrp:.1%} on a typical day"
+                   + (", which is a lot: size it smaller and expect noise." if atrp > 0.04 else
+                      ", which is calm for a stock." if atrp < 0.015 else "."))
+    b_ = _f(fu.get("beta"))
+    if b_ is not None:
+        out.append(f"Beta {b_:.2f}: in a sell-off it has tended to fall {'more' if b_ > 1.1 else 'less' if b_ < 0.9 else 'about as much'} "
+                   f"than the market.")
+    if earn_days is not None and earn_days <= 25:
+        out.append(f"Earnings are due in {earn_days} trading days, a known jump risk inside the hold.")
+    return out
+
+
 def rationale(source: str, book: str | None, base: dict | None, story: dict | None, down: bool = False,
-              down_note: str | None = None, analyst: dict | None = None) -> dict:
+              down_note: str | None = None, analyst: dict | None = None, fit: list | None = None) -> dict:
     """Why this kind of signal should play out: the rule's idea, its steps, when it works, and its back-tested record."""
     if source == "analyst":
         a = analyst or {}
         return {"idea": f"Not a rule: the case is {a.get('name') or 'the analyst'}'s own. DAISY checks it "
                         f"({a.get('passed', 0)} of {a.get('of', 0)} checks passed) and scores it apart from the rules.",
-                "steps": [], "works": None, "struggles": None, "record": None, "today": None, "caveat": None}
+                "steps": [], "works": None, "struggles": None, "record": None, "today": None, "caveat": None,
+                "fit": fit or []}
     if source == "research":
         return {"idea": "No rule backs it. It came from the market scan as something worth a closer look, and has never been "
                         "back-tested.", "steps": [], "works": None, "struggles": None, "record": None, "today": None,
-                "caveat": None}
+                "caveat": None, "fit": fit or []}
     st, b = story or {}, base or {}
     if b.get("n"):
         per = b.get("period") or [None, None]
@@ -410,7 +490,8 @@ def rationale(source: str, book: str | None, base: dict | None, story: dict | No
         rec = f"Back-tested record: {NA}."
     today = (down_note.rstrip(".") + "." if down_note else "The rule stands down in today's regime.") if down else None
     return {"idea": BOOK_IDEA.get(book or "", f"The {BOOK_LABEL.get(book, book)} rule."), "steps": st.get("steps") or [],
-            "works": st.get("works"), "struggles": st.get("struggles"), "record": rec, "today": today, "caveat": CAVEAT}
+            "works": st.get("works"), "struggles": st.get("struggles"), "record": rec, "today": today, "caveat": CAVEAT,
+            "fit": fit or []}
 
 
 def _plain_rule(sym: str, book: str | None, call: str, tech: dict) -> str:
@@ -551,7 +632,9 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
                   f"{(analyst or {}).get('name') or 'An analyst'} pitched {sym}"
                   + (f": {rec['one_liner']}" if rec.get("one_liner") else ".")),
         "company": company(sym, pack.get("name"), pack.get("sector") or (scr or {}).get("sector"), pack, (ctx or {}).get("profile")),
-        "rationale": rationale(source, pack.get("book"), base, (ctx or {}).get("story"), analyst=analyst),
+        "rationale": rationale(source, pack.get("book"), base, (ctx or {}).get("story"), analyst=analyst,
+                               fit=stock_fit(sym, pack.get("book"), call, tech, (ctx or {}).get("profile"),
+                                             ((ctx or {}).get("profile_full") or {}).get("peers"), e_days, source)),
         "case": _case_rule(pack, tech, base, conv, risk, call) if source == "rule" else _case_analyst(pack, tech, risk),
         "technical": tech,
         "fundamental": fundamental(pack, (ctx or {}).get("profile_full")),
@@ -703,7 +786,9 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None, ctx: 
                   f"{sym} came up in the market scan" + (f": {(c.get('why') or '').split('.')[0].lower()}." if c.get("why") else ".")
                   + " No rule backs it yet."),
         "company": company(sym, c.get("name"), c.get("sector") or (scr or {}).get("sector"), None, (ctx or {}).get("profile")),
-        "rationale": rationale(source, book, base, (ctx or {}).get("story"), bool(down), c.get("standing_down_note")),
+        "rationale": rationale(source, book, base, (ctx or {}).get("story"), bool(down), c.get("standing_down_note"),
+                               fit=stock_fit(sym, book, "Buy", tech, (ctx or {}).get("profile"),
+                                             ((ctx or {}).get("profile_full") or {}).get("peers"), None, source)),
         "why_now": why_now, "case": {"bull": bull[:3], "bear": bear[:3]}, "technical": tech,
         "fundamental": fundamental(None, (ctx or {}).get("profile_full")), "risks": [], "wrong_if": [], "questions": [],
         "grades": c.get("grades"), "source_line": src_line + " Research, not advice.",

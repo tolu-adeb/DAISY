@@ -588,7 +588,8 @@ function thesisBody(b, big = false) {
     ["Levels", lvl(b)],
     ["Why now", (b.why_now || []).map((x) => `<p>${esc(x)}</p>`).join("") || `<p class="muted">Not in data.</p>`],
     ["The case", `<div class="two"><div><h3>Bull case</h3>${pts(cs.bull)}</div><div><h3>Bear case</h3>${pts(cs.bear)}</div></div>`],
-    ["Why this signal should play", `<p>${esc(ra.idea || "")}</p>
+    ["Why this signal should play", `${(ra.fit || []).length ? `<p><b>For ${esc(b.symbol)}:</b></p><ul class="feed">${ra.fit.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        <p class="small"><b>The rule's idea:</b> ${esc(ra.idea || "")}</p>
         ${(ra.steps || []).length ? `<p class="small"><b>How the rule works:</b></p><ol class="small">${ra.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
         ${ra.works ? `<p class="small"><b>Works best in:</b> ${esc(ra.works)}. <b>Struggles in:</b> ${esc(ra.struggles || "not in data")}.</p>` : ""}
         ${ra.record ? `<p class="small"><b>The record:</b> ${esc(ra.record)}</p>` : ""}
@@ -652,7 +653,7 @@ export async function present([id]) {
         <h3>Bull case</h3><ul class="feed">${li(cs.bull, 2) || "<li>None on these measures.</li>"}</ul>
         <h3>Bear case</h3><ul class="feed">${li(cs.bear, 2) || "<li>None on these measures.</li>"}</ul>
         ${(b.wrong_if || []).length ? `<h3>Wrong if</h3><ul class="feed">${li(b.wrong_if, 1)}</ul>` : ""}
-        ${(b.rationale || {}).idea ? `<h3>Why it should play</h3><p class="small">${esc(b.rationale.idea)}</p>` : ""}</div></div>
+        ${((b.rationale || {}).fit || []).length ? `<h3>Why it should play for ${esc(b.symbol)}</h3><ul class="feed">${li(b.rationale.fit, 3)}</ul>` : (b.rationale || {}).idea ? `<h3>Why it should play</h3><p class="small">${esc(b.rationale.idea)}</p>` : ""}</div></div>
     <p class="small muted">${esc(b.source_line)}</p>
     <nav class="present-nav" aria-label="Move between theses"><a class="btn" href="#/present/${encodeURIComponent(prev.id)}">← ${esc(prev.symbol)}</a>
       <a class="link-caps" href="#/thesis/${encodeURIComponent(b.id)}">Full thesis</a> <a class="link-caps" href="#/station">Exit</a>
