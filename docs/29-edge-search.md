@@ -236,3 +236,44 @@ Window 2003-09-03 to 2025-06-30 (262 months), all 9 ETFs present, after costs. S
 Also reported: t-stat of the monthly excess return 1.60 and 2.81; average gross exposure 0.71 and 0.53; turnover 4.8 and 3.1 times a year.
 
 **Reading.** Neither arm passes, so there is no holdout run and no trend book. Both lost most of their Sharpe in the second half of the window. Against the 1.2 goal: the plan needs books near 0.6 each, and this one is at 0.30 with no edge in the recent half. The long and short arm did what a hedge should (it moved against SPY and was up in 8 of SPY's 10 worst months), so a hedge role in the combine step (P4) is an open question, but only as a new registered test with its own trial count. This result is not rescued.
+
+## Mix of books (a diagnostic, registered Dec 3 2026 before it ran)
+
+Toluwani asked whether a mix of the books has been tested, and for a Monte Carlo beside it. It had not been. This
+measures the return streams we already have, together. **It is a diagnostic, not a strategy:** every part below has
+failed or not finished its own test, so a good-looking mix here proves nothing by itself and nothing is traded on it.
+What it can show is whether the parts help each other enough to be worth combining once some of them pass.
+
+**Streams** (monthly, after each stream's own costs, `scripts/book_mix.py`):
+
+| Stream | What it is |
+|---|---|
+| core | SPY with the volatility-managed overlay v1 at the 1.5x cap, exactly as tested |
+| momentum | the 12-1 momentum book alone with the crisis book on, under the live rules (as audited in docs/25) |
+| trend_ls | the ETF trend book, long and short, as it ran (above) |
+| orb | the best opening-range variant of batch 1 (`orb_quality_retest`): each month's total R at 0.5% of equity risked a trade, cash in T-bills |
+| system | everything the live desk runs today. Comparison only: it already contains the momentum book |
+| spy | SPY. Comparison only |
+
+**Blends, 4 trials:** "three" = core + momentum + trend_ls (from 2017). "four" adds orb (a shorter window, from orb's
+first month). Each with equal weights and with equal-risk weights (1 / trailing 24-month volatility, known a month
+ahead; equal weights until 12 months exist). Rebalanced monthly, 5 bps on the weight moved.
+
+**Reported:** each stream alone, the correlation matrix, and for each blend its return, volatility, Sharpe over
+T-bills, worst month-end drop, both halves of the window, the gain over the best single book and over SPY, and the
+gap to the 1.2 goal.
+
+**Monte Carlo (an estimate, not a forecast):** 5,000 one-year paths drawn from the blend's own months in blocks of
+6, the same months for every book so the links between books are kept, at the blend's latest weights. Three cases
+for the edge of the books other than the core: as measured, half of it (the base case, because a searched edge is
+usually overstated), none of it (stress). For each: the spread of the one-year Sharpe, the worst drop, and the odds
+of beating SPY, beating the best single book, a losing year, and a Sharpe at the goal. A one-year Sharpe from 12
+months is noisy by nature.
+
+**The holdout stays locked.** The window ends 2025-06-30. No part has passed its own test, and reading the holdout
+for a diagnostic would spend the one honest exam every later book needs. In place of it, both halves of the window
+are reported.
+
+**Trial count after this:** 67 + 4 = 71.
+
+Book mix fingerprint: `5a62111046e279b2`
