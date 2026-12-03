@@ -104,3 +104,16 @@ The code is `scripts/overlay_test.py` and the results go to `~/overlay_test.json
 for reference; they are not counted as trials.
 
 Overlay fingerprint: `df7572ac56024ee5`
+
+### Overlay result (run Dec 3 2026, 2:48 PM ET): fails, 1 of 4 checks at both caps
+
+Both the overlay and SPY are scored from 1994-03-02 to 2026-12-03, with T-bill financing.
+
+| | CAGR | Vol | Sharpe | Worst DD | Sharpe gain, 1st / 2nd half | CAGR vs SPY since 2009 |
+|---|---|---|---|---|---|---|
+| SPY | 10.75% | 18.8% | 0.506 | -55.2% | | |
+| Cap 1.5x | 8.65% | 13.1% | 0.508 | -38.2% | +0.002 / -0.063 | -3.6%/yr |
+| Cap 2.0x | 8.62% | 13.5% | 0.497 | -38.2% | -0.002 / -0.086 | -3.6%/yr |
+| Constant 2x (reference, no rule) | 13.76% | 37.6% | 0.466 | -88.4% | | |
+
+The overlay cut the drawdown by about a third but added no Sharpe. It averaged only 0.90x to 0.93x exposure. It was levered 35% of the time, but every cut lasted until the next month end, so it lagged SPY by 3.6% a year after 2009. Constant 2x shows the cost of leverage without a rule: 14% a year with an 88% drawdown. Per the rules this is one family and two counted trials. A changed rule would be a new registration, not a retune of this one.
