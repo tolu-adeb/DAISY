@@ -38,6 +38,8 @@ from alpha_study import LAG, TOP, _pct, rebal_days, run_weights, stats_block  # 
 from strategy_audit import SPLIT_YEAR, _f, log, summary  # noqa: E402
 
 OUT = Path.home() / "ml_study.json"
+RETRAIN = "yearly"     # --retrain monthly: refit at every month end
+WINDOW = None          # --window N: learn only from the last N years (rolling), else everything before (anchored)
 H = 21                 # forecast horizon in sessions (one month)
 MIN_TRAIN_YEARS = 4
 SEED = 0
@@ -114,6 +116,20 @@ def stock_features(panel, stocks, bench) -> dict[str, pd.DataFrame]:
     }
 
 
+def fit_points(dates: pd.DatetimeIndex, first_test: int) -> list[pd.Timestamp]:
+    """When the models are refit: the first session of each test year, or every month end (--retrain monthly)."""
+    d = dates[dates.year >= first_test]
+    if RETRAIN == "monthly":
+        return list(rebal_days(d, "M"))
+    return [d[d.year == y][0] for y in sorted(set(d.year))]
+
+
+def in_window(ts: pd.Series | pd.DatetimeIndex, f: pd.Timestamp):
+    if not WINDOW:
+        return np.ones(len(ts), dtype=bool)
+    return np.asarray(ts >= f - pd.DateOffset(years=WINDOW))
+
+
 def stock_study(panel, c, start, cash, spy, cost) -> dict:
     bench = c["benchmark"]
     non = set(c["non_stock_tickers"]) | {bench}
@@ -146,11 +162,13 @@ def stock_study(panel, c, start, cash, spy, cost) -> dict:
     models = make_models("reg")
     preds = {k: [] for k in (list(models) if models else ["ridge"])}
     coefs = None
-    for y in [y for y in years if y >= first_test]:
-        first_i = pos[dates[np.argmax(dates.year == y)]]
-        tr = D[(D["end_i"] < first_i) & D["y"].notna()]
-        te = D[D["date"].dt.year == y]
-        if len(tr) < 2000 or te.empty:
+    fps = fit_points(dates, first_test)
+    for k, f in enumerate(fps):
+        nxt = fps[k + 1] if k + 1 < len(fps) else dates[-1] + pd.Timedelta(days=1)
+        tr = D[(D["end_i"] < pos[f]) & D["y"].notna() & in_window(D["date"], f)]
+        te = D[(D["date"] >= f) & (D["date"] < nxt)]
+        y = f.year
+        if len(tr) < 1000 or te.empty:
             continue
         if models:
             for name, mk in models.items():
@@ -162,8 +180,12 @@ def stock_study(panel, c, start, cash, spy, cost) -> dict:
             w = ridge_np(tr[fcols].to_numpy(), tr["y"].to_numpy())
             preds["ridge"].append(pd.Series(np.c_[np.ones(len(te)), te[fcols].to_numpy()] @ w, index=te.index))
             coefs = dict(zip(fcols, [_f(v, 4) for v in w[1:]]))
-        log("stock models fit for", y, "train rows", len(tr))
+        if RETRAIN != "monthly" or f.month == 12:
+            log("stock models fit for", y, "train rows", len(tr))
     P = {k: pd.concat(v) for k, v in preds.items() if v}
+    if not P:
+        return {"first_test_year": int(first_test), "rows": int(len(D)), "features": fcols, "models": {},
+                "skipped": "too few training rows"}
     if "ridge" in P and "gbm" in P:
         rk = lambda s: s.groupby(D.loc[s.index, "date"]).rank(pct=True)  # noqa: E731
         P["ensemble"] = (rk(P["ridge"]) + rk(P["gbm"])) / 2
@@ -249,10 +271,13 @@ def spy_study(panel, c, start, cash, spy, cost) -> dict:
     mdays = rebal_days(dates, "M")
     preds = {k: pd.Series(np.nan, index=dates) for k in (models or {})}
     if models and first_test:
-        for yr in [v for v in years if v >= first_test]:
-            fi = int(np.argmax(dates.year == yr))
-            tr_idx = dates[(np.arange(len(dates)) + H + 1 < fi) & ok.to_numpy() & y.notna().to_numpy()]
-            te_idx = dates[(dates.year == yr) & ok.to_numpy()]
+        fps = fit_points(dates, first_test)
+        dpos = {d: i for i, d in enumerate(dates)}
+        for k, f in enumerate(fps):
+            nxt = fps[k + 1] if k + 1 < len(fps) else dates[-1] + pd.Timedelta(days=1)
+            yr, fi = f.year, dpos[f]
+            tr_idx = dates[(np.arange(len(dates)) + H + 1 < fi) & ok.to_numpy() & y.notna().to_numpy() & in_window(dates, f)]
+            te_idx = dates[(dates >= f) & (dates < nxt) & ok.to_numpy()]
             if len(tr_idx) < 500 or y.loc[tr_idx].nunique() < 2 or len(te_idx) == 0:
                 continue
             mu, sd = X.loc[tr_idx].mean(), X.loc[tr_idx].std().replace(0, 1)
@@ -260,7 +285,8 @@ def spy_study(panel, c, start, cash, spy, cost) -> dict:
             for name, mk in models.items():
                 mdl = mk().fit(Xt, y.loc[tr_idx].to_numpy())
                 preds[name].loc[te_idx] = mdl.predict_proba(Xe)[:, 1]
-            log("spy models fit for", yr, "train days", len(tr_idx))
+            if RETRAIN != "monthly" or f.month == 12:
+                log("spy models fit for", yr, "train days", len(tr_idx))
     out = {"inputs_used": used, "first_test_year": first_test, "models": {}}
     for name, p in preds.items():
         pm = p.loc[mdays].dropna()
@@ -324,7 +350,7 @@ def main() -> None:
     except ImportError:
         skv = None
     R = {"panel_first_day": str(panel.dates[0].date()), "last_day": str(last.date()), "panel_names": len(panel.tickers),
-         "backtest_start": c["start"], "cash_proxy": cash_sym or "not in data (0%)", "sklearn": skv or "not installed"}
+         "backtest_start": c["start"], "retrain": RETRAIN, "window_years": WINDOW, "cash_proxy": cash_sym or "not in data (0%)", "sklearn": skv or "not installed"}
     log("panel", R)
 
     with warnings.catch_warnings():
@@ -333,17 +359,17 @@ def main() -> None:
         log("part 1", f"{time.time() - t0:.0f}s")
         R["spy"] = spy_study(panel, c, panel.dates[0], cash, spy, cost)
         log("part 2", f"{time.time() - t0:.0f}s")
-        if skv:
+        if skv and RETRAIN == "yearly" and not WINDOW:
             lab = Lab(c, panel)
             base = lab.run()
             ml = lab.run(with_overrides(c, {"books.trend_pullback.ml.enabled": True}))
             R["desk_ml_filter"] = {"baseline": summary(base, panel), "ml_on": summary(ml, panel)}
             log("part 3", f"{time.time() - t0:.0f}s")
         else:
-            R["desk_ml_filter"] = "not run: scikit-learn not installed"
+            R["desk_ml_filter"] = "not run" if skv else "not run: scikit-learn not installed"
 
-    n = len(R["stocks"]["models"]) - 1 + len(R["spy"]["models"]) + (1 if skv else 0)
-    prior = 15                                            # alpha_study: 10 candidates + 5 engine variants
+    n = len(R["stocks"]["models"]) - 1 + len(R["spy"]["models"]) + (1 if isinstance(R["desk_ml_filter"], dict) else 0)
+    prior = 15 + (6 if (RETRAIN != "yearly" or WINDOW) else 0) + (5 if (RETRAIN != "yearly" and WINDOW) else 0)                                           # alpha_study: 10 candidates + 5 engine variants
     R["multiple_testing"] = {"this_study": n, "with_alpha_study": n + prior,
                              "t_needed_5pct_bonferroni": _f(NormalDist().inv_cdf(1 - 0.05 / (2 * (n + prior))), 2)}
     R["seconds"] = round(time.time() - t0)
@@ -359,7 +385,8 @@ def print_summary(R: dict) -> None:
         return f"{_pct(x.get('cagr'))} sh {x.get('sharpe')} dd {_pct(x.get('max_dd'))}" + \
                (f" b {x.get('beta')} a {_pct(x.get('alpha_ann'))} t {x.get('alpha_t')}" if "beta" in x else "")
 
-    print("== data", json.dumps({k: R[k] for k in ("panel_first_day", "last_day", "panel_names", "cash_proxy", "sklearn")}))
+    print("== data", json.dumps({k: R.get(k) for k in ("panel_first_day", "last_day", "panel_names", "cash_proxy", "sklearn",
+                                                       "retrain", "window_years")}))
     st = R["stocks"]
     print("== 1 stock forecasts, first test year", st["first_test_year"], "rows", st["rows"])
     for k, v in st["models"].items():
@@ -386,7 +413,14 @@ def print_summary(R: dict) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--print":
+    a = sys.argv[1:]
+    if "--retrain" in a:
+        RETRAIN = a[a.index("--retrain") + 1]
+    if "--window" in a:
+        WINDOW = int(a[a.index("--window") + 1])
+    if RETRAIN != "yearly" or WINDOW:
+        OUT = Path.home() / f"ml_study_{RETRAIN}{'_w' + str(WINDOW) if WINDOW else ''}.json"
+    if "--print" in a:
         print_summary(json.loads(OUT.read_text()))
     else:
         main()
