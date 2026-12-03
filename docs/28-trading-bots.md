@@ -1,0 +1,100 @@
+# 28. Trading bots: research bot, tester bot and trackers (day and swing)
+
+Phase 6 design (Dec 3 2026). Research, not a signal: nothing in `abg/research_bot/` posts to Discord, talks to a
+broker or touches the live pitch book. It runs on the test site (`~/abg-next`, port 8001) only.
+(The guide named this file docs/25; that number was already taken by the strategy audit.)
+
+## 1. Data: can we day-trade on what we have? (6.1, probed Dec 3 11:05 ET, `scripts/intraday_probe.py`)
+
+| Source (key in .env) | 1-min bars | Delay now | History | Limit | Use |
+|---|---|---|---|---|---|
+| Alpaca free (IEX feed) | yes | ~2 min (bars), snapshots live | since 2016 | 200 calls/min, 30 websocket symbols | paper tracker on a watched list |
+| Alpaca free (SIP feed) | yes | latest 15 min held back | since 2016 | 200 calls/min | **back-test history** (all exchanges) |
+| Tiingo IEX | yes | ~0.6 min | 2 y+ | 50/hour, 1000/day | backup for a handful of names |
+| Polygon / Massive free | yes | end of day (~15 h) | 2 y | 5 calls/min | research only |
+| Finnhub | candles 403 (premium) | quote ~0.3 min | - | 60/min | quotes for a short list; websocket refused |
+| Twelve Data | - | - | - | 800/day, used up by 11 AM | not usable for intraday; check what burns it |
+| FMP | 402 (paid only) | - | - | - | none |
+
+- No free source gives real-time data for the whole market. IEX is one exchange (~2-3% of volume): prices can
+  differ slightly from the consolidated tape and volume looks small.
+- Day work is designed around what the data allows: signals on completed 5-minute bars, filled no earlier than
+  the next bar (the latency rule below). Swing work runs on the daily bars already stored.
+- Paid upgrades (recommend, do not buy): Alpaca Algo Trader Plus $99/month (real-time SIP, unlimited websocket,
+  10k calls/min); Massive Stocks Advanced $199/month. Buy nothing until a day strategy passes paper.
+
+## 2. Research bot (6.2)
+Written hypothesis families, each a small parameterised rule with its reasoning and a short grid, so the number of
+variations tried is always known. Output: a candidate edge card (hypothesis, rule in words and code, data used,
+in-sample result, trial count).
+- **Day, built:** opening-range breakout, long (`families/orb.py`): grid of 6 (range 3 or 6 bars; target 1.5R,
+  2R or none); stop at the range low; out by the session's last bar; entries by 11:30 ET.
+- **Swing, built:** the 12-1 momentum book brought into the trackers (`families/rulebook.py`), reading the desk's
+  pitch table; the rule itself is unchanged.
+- **Queued (one at a time, each pre-registered here first):** day: gap-and-go vs gap-fill, VWAP reversion,
+  relative-volume momentum, news-shock continuation or fade, earnings-day moves, end-of-day momentum, first-hour
+  sector leadership. Swing: post-earnings drift, short-term reversal after news, volatility-contraction
+  breakouts, sector rotation, momentum crashes, sentiment against price, seasonality.
+
+## 3. Tester bot (6.3, `tester.py`)
+- Expanding walk-forward, 4 test folds; each fold's parameters are picked on earlier folds only.
+- Every trade is the realistic paper fill: costs per side = half spread (by ADV: 1 bps above $1B a day up to
+  30 bps under $5M) + impact 100 bps x sqrt(order / ADV) + 0.5 bps fees; latency: signal on bar t, fill at the
+  open of bar t+1 or later; gaps through stops fill at the open.
+- Random-entry baseline (same count, same stop/target distances and time rules), shuffled-bar check (bar shapes
+  kept, order shuffled within each session for day, across the series for swing), deflated Sharpe over every
+  variation tried, bootstrapped 10/50/90 projections, results by month, regime (SPY above or below its 200-day)
+  and time of day, overnight gaps through stops, capacity for a small fund, overlap with other strategies.
+- **Pass bars (fixed in code before any run; changing one is a rule change):** enough out-of-sample trades
+  (day 100, swing 30); t of 2 or more; deflated Sharpe 0.95 or more; beats 95% of random entries; beats 95% of
+  shuffled runs; realistic keeps half the ideal edge; positive in half the months; a $10k trade costs under a
+  tenth of the edge. The report says "passed k of 8 bars" either way.
+- Synthetic checks (tests): with a planted edge the tester passes; on a random walk it fails.
+
+## 4. Report: the strategy card (`report.py`, page `#/bot/...`)
+Layout borrowed from odin.trading's strategy cards: verdict line, funnel (signals -> filled -> closed), gate
+rail (each bar pass or fail with its value), then 1 verdict, 2 why it might work and who is on the other side,
+3 how to trade it, 4 projections, 5 pros and cons (computed from the rail), 6 trading style, 7 full statistics
+with the equity curve. Sample runs say "Synthetic sample, not market data" on every layer.
+
+## 5. Trackers (6.4) and data model (`tracker.py`, `<data>/research_bot/tracker.sqlite3`)
+- `strategy(id, version, name, style, side, family, params, rules, rules_hash, status)`;
+  `mix(id, version, name, members, rules, rules_hash, status)`: any change to params or rule text is a new
+  version, and trackers are kept per version.
+- `signal(owner_kind, owner_id, owner_version, ts, symbol, side, price, stop, target, max_bars, session_exit,
+  reason)`, unique per owner, time, name and side.
+- `paper_fill(signal_id, ideal_*, real_*, cost_bps, latency_bars)`: written by the bot only; a closed row is
+  never rewritten; there is no route that edits it.
+- `live_trade(owner, signal_id or own idea, symbol, side, entry_ts/price, size, exit_ts/price, notes)`: admins
+  enter and edit (the auth middleware guards every write); viewers read.
+- Mixes (`mix.py`): weights in R per member, max open positions, first signal wins a name; ties go to the larger
+  weight. One combined set of signals and fills under the mix's own id and version.
+- Side by side (`side.py`): sent, taken, missed, own ideas; entry and exit gaps against the ideal paper price in
+  $, % and R; cumulative R curves for ideal paper, realistic paper and live.
+
+## 6. Promotion gates (6.5)
+1 Research: report exists, research page only. 2 Paper: all 8 bars passed; paper tracker runs live without
+posting for 20 trading days or 100 signals (day) / 30 days or 30 signals (swing), whichever is later.
+3 Signal: paper inside the projected 10-90 range and Toluwani's yes; own Discord channel behind its own `.env`
+switch that starts off. 4 Demotion: below the projected range for a set period -> back to paper, with the
+reason sent to Toluwani. 5 Shorts, options and futures stay written suggestions labelled untested until the
+long-stock version passes and the data exists.
+
+## 7. Load: API calls and memory
+- Backfill: 20 names x 5-minute SIP bars since 2016 ~ 3.9M rows, ~400 calls at 150/min (~5-10 min, ~300 MB
+  on disk). Incremental top-up: 20 calls a day.
+- Back-test: one name's bars at a time from SQLite; the full ORB test on 20 names since 2020 is expected to
+  peak well under 1 GB. Never run during the live pass (16:20-17:05 ET, 06:30).
+- Paper tracker (later): one IEX snapshot call per 5 minutes for the watched list (~80 calls a session).
+
+## 8. Build order
+1 Scaffold, sample run, tests (done, 615a58b / ace15f8). 2 Backfill and the real ORB back-test (running).
+3 12-1 momentum paper fills from the pitch table on the test site. 4 Live paper tracker on IEX snapshots (no
+posting). 5 Next day family, pre-registered here. 6 Promotion only through the gates above.
+
+## Commands (test copy only)
+```
+cd ~/abg-next && .venv/bin/python -m abg.research_bot.intraday backfill          # 5-minute history
+cd ~/abg-next && .venv/bin/python -m abg.research_bot.run backtest --since 2020-01-01
+cd ~/abg-next && .venv/bin/python -m abg.research_bot.run sample                  # synthetic, pipeline check
+```
