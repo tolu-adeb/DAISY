@@ -48,3 +48,30 @@ def test_volatility_jump_shows_as_misses():
     res = RC.study({"X": c}, 21, None)
     assert res["all"]["inside"] < 0.5                  # a range built in calm years is too narrow for a storm
     assert res["verdict"]["pass"] is False
+
+
+def _widen():
+    spec = importlib.util.spec_from_file_location(
+        "range_widen_test", Path(__file__).resolve().parents[1] / "scripts" / "range_widen_test.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_widening_only_touches_stressed_dates_and_helps_after_a_vol_jump():
+    W = _widen()
+    names = {}
+    for i in range(12):                                   # calm years, then a storm for every name
+        a, b = _series(n=1100, vol=0.01, seed=i), _series(n=400, vol=0.035, seed=100 + i)
+        c = pd.concat([a, a.iloc[-1] * b / b.iloc[0]])
+        c.index = pd.bdate_range("2010-01-04", periods=len(c))
+        names[f"S{i}"] = c
+    spy = names["S0"]
+    stress = W.stress_flag(spy)
+    res = W.study(names, stress)
+    calm = res["calm"]
+    assert calm["before"] == calm["after"]                # nothing changes on calm dates
+    st = res["stressed"]
+    assert st["after"]["inside"] > st["before"]["inside"]
+    assert set(res["verdict"]["checks"]) == {"stressed_better", "stressed_not_too_wide", "all_still_calibrated",
+                                             "stressed_oos_better"}

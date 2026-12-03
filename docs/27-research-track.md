@@ -102,6 +102,11 @@ then live after Toluwani's yes (Phase 7 or later).
   check 58.6% inside (3.9M cases). Context: 5 sessions 60.0%, 63 sessions 55.3%. Crisis years fail: 2008 inside 39.8%
   with 37.8% below bear; 2020 49.2%; 2022 49.1% with 31.7% below bear. The station label now reads "tested" with the
   crisis caveat. Open idea (needs its own before-and-after test and Toluwani's yes): widen the range in crisis regimes.
+- **R8b, widen in stress** (Toluwani chose "test it now, decide on results", Dec 3): one variant, fixed before the run.
+  Stressed = SPY 21-day vol above the 80th percentile of its prior 252 days (DAISY's own vol flag); then the bull and
+  bear distances from the median are scaled by clip(stock 21-day vol / 504-day vol, 1, 3). Bars: stressed inside
+  +5 points or more with below-bear 25% or less; stressed inside 70% or less; all dates still pass R8's four bars;
+  stressed 2021-on inside +3 points or more. Script `scripts/range_widen_test.py`. Adopted only on 4 of 4 and a yes.
 
 ## How each round runs
 1. Write the hypothesis and its fixed settings here, with the trial count.
