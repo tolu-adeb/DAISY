@@ -96,7 +96,13 @@ def technical(r: dict | None, symbol: str) -> dict:
             bits.append(f"{_pc(c / s50 - 1)} from its 50-day")
         if e50 and e200:
             bits.append(f"50-day EMA {'above' if e50 > e200 else 'below'} the 200-day")
-        trend = {"word": word, "text": f"{word}: " + ", ".join(bits) + ".", "dist_200": round(c / s200 - 1, 4)}
+        trend = {"word": word, "text": f"{word}: " + ", ".join(bits) + ".", "dist_200": round(c / s200 - 1, 4),
+                 "plain": ("The 200-day average is the stock's average price over about the last ten months, and the 50-day "
+                           "over about the last ten weeks. " + (
+                               f"{symbol} trades above both, so the long and the short trend both point up." if up else
+                               f"{symbol} trades below both, so the long and the short trend both point down." if down else
+                               f"{symbol} is above one and below the other, so the long and short trends disagree: "
+                               f"the trend is turning or choppy."))}
     else:
         trend = {"word": NA, "text": f"Trend: {NA} (under 200 sessions of history).", "dist_200": None}
     m12, mp, mh, mhp = _f(r.get("mom_12_1")), _f(r.get("mom_pct")), _f(r.get("macd_hist")), _f(r.get("macd_hist_prev"))
@@ -107,12 +113,28 @@ def technical(r: dict | None, symbol: str) -> dict:
         mom_bits.append(f"stronger than {mp:.0%} of eligible stocks after adjusting for volatility")
     if mh is not None and mhp is not None:
         mom_bits.append(f"MACD histogram {'rising' if mh > mhp else 'falling'} ({mh:+.2f})")
+    mplain = []
+    if m12 is not None:
+        mplain.append(f"Over the past year, leaving out the latest month, {symbol} moved {_pc(m12)}.")
+    if mp is not None:
+        mplain.append(f"Allowing for how much each stock usually swings, that beats {mp:.0%} of the stocks we screen. "
+                      "Past-year winners have tended to keep beating the market for a few more months (the momentum effect).")
+    if mh is not None and mhp is not None:
+        mplain.append(f"MACD compares a fast and a slow average of the price; its histogram {'rising' if mh > mhp else 'falling'} "
+                      f"means the short-term push is {'strengthening' if mh > mhp else 'fading'}.")
     momentum = {"text": ("Momentum: " + ", ".join(mom_bits) + ".") if mom_bits else f"Momentum: {NA}.",
-                "mom_12_1": m12, "pct": mp}
+                "mom_12_1": m12, "pct": mp, "plain": " ".join(mplain) or None}
     r14, r2 = _f(r.get("rsi14")), _f(r.get("rsi2"))
     if r14 is not None:
         zone = "overbought (above 70)" if r14 > 70 else "oversold (below 30)" if r14 < 30 else "neutral"
-        rsi = {"text": f"RSI(14) {r14:.0f}, {zone}" + (f"; RSI(2) {r2:.0f}." if r2 is not None else "."), "rsi14": round(r14, 1)}
+        words = ("bought hard recently, which can mean it is stretched" if r14 > 70 else
+                 "sold hard recently, which can mean it is stretched to the downside" if r14 < 30 else "neither stretched up nor down")
+        r2w = ("" if r2 is None else
+               f" RSI(2) is the same idea over two days, which the short-term rules use: {r2:.0f} is "
+               + ("a sharp two-day drop." if r2 < 10 else "a sharp two-day rise." if r2 > 90 else "unremarkable."))
+        rsi = {"text": f"RSI(14) {r14:.0f}, {zone}" + (f"; RSI(2) {r2:.0f}." if r2 is not None else "."), "rsi14": round(r14, 1),
+               "plain": f"RSI scores recent gains against losses from 0 to 100: under 30 is oversold, over 70 overbought. "
+                        f"At {r14:.0f}, {symbol} is {words}.{r2w}"}
     else:
         rsi = {"text": f"RSI: {NA}.", "rsi14": None}
     lv_dn = sorted([(v, k) for k, v in (("50-day average", s50), ("200-day average", s200),
@@ -124,12 +146,26 @@ def technical(r: dict | None, symbol: str) -> dict:
     sr = "Support: " + ("; ".join(f"{_px(x['level'])} ({x['what']}, {_pc(x['dist'])})" for x in support) or "none below on these measures")
     sr += ". Resistance: " + ("; ".join(f"{_px(x['level'])} ({x['what']}, {_pc(x['dist'])})" for x in resistance)
                               or "none above: it is at a 52-week high") + "."
+    near_dn, near_up = (support[0]["dist"] if support else None), (resistance[0]["dist"] if resistance else None)
+    levels_plain = ("Support is a price below where buyers have stepped in before, such as a moving average or the year's low; "
+                    "resistance is a price above where sellers have. "
+                    + (f"The nearest support is {_pc(near_dn)} away and the nearest resistance {_pc(near_up)} away, "
+                       "which frames the room on each side." if near_dn is not None and near_up is not None else
+                       f"The nearest support is {_pc(near_dn)} away, and it is at a 52-week high, so there is no old ceiling above."
+                       if near_dn is not None else
+                       f"There is no support below on these measures; the nearest resistance is {_pc(near_up)} away."
+                       if near_up is not None else ""))
     adv = _f(r.get("adv20_usd"))
     volume = {"text": (f"Volume: {_usd_m(adv)} a day (20-day average). Volume trend: {NA}." if adv else f"Volume: {NA}."),
-              "adv20_usd": adv}
+              "adv20_usd": adv,
+              "plain": None if not adv else (
+                  f"About {_usd_m(adv)} of the stock changes hands each day. " +
+                  ("That is deep: a fund-sized order is a sliver of one day's trading." if adv >= 1e8 else
+                   "That is active enough to trade without moving the price much." if adv >= 1e7 else
+                   "That is thin: a sizeable order can move the price."))}
     atr = _f(r.get("atr14"))
     return {**out, "available": True, "close": c, "trend": trend, "momentum": momentum, "rsi": rsi,
-            "support": support, "resistance": resistance, "levels_text": sr, "volume": volume,
+            "support": support, "resistance": resistance, "levels_text": sr, "levels_plain": levels_plain, "volume": volume,
             "atr14": atr, "atr_pct": round(atr / c, 4) if atr and c else None,
             "moves": {"1d": _f(r.get("chg_1d")), "5d": _f(r.get("chg_5d")), "21d": _f(r.get("chg_21d"))}}
 
@@ -202,6 +238,134 @@ def _options(call: str, hold_days) -> dict:
                     f"caps the cost at the spread's price.", "label": OPTIONS_LABEL, "days": days}
 
 
+
+# --------------------------------------------------------------------------- plain-English layer (for the strategy team)
+BOOK_IDEA = {
+    "trend_pullback": "Stocks in a steady uptrend often dip for a few days and then carry on. Buying as the dip ends, not "
+                      "during it, aims to rejoin the trend at a better price, with a stop close enough to keep a wrong call small.",
+    "mean_reversion": "Healthy stocks that are sold hard for a day or two often bounce within a week, because short bursts of "
+                      "selling overshoot. The rule only buys names still above their long-term average, so it bets on a bounce, "
+                      "not a rescue.",
+    "xs_momentum": "Stocks that rose most over the past year have tended to keep beating the market for several months; it is "
+                   "one of the most studied patterns in markets. The latest month is skipped because very recent moves tend to "
+                   "reverse, and returns are divided by volatility so steady climbers rank above lucky jumps.",
+    "dual_momentum": "Owning what is strongest while the market itself is rising, and stepping into defensive assets when it is "
+                     "not, aims to catch long trends and sidestep long bear markets.",
+    "crisis_alpha": "In a crisis, falling markets tend to keep falling for a while and money crowds into safe assets. This book "
+                    "holds the safe assets that are still rising and leans against the index while it trends down, to cushion "
+                    "the fund.",
+}
+CAVEAT = ("A back-test is history, not a promise. In the Dec 2026 alpha study (docs/26) no rule beat SPY after costs at our "
+          "strict significance bar, so read this as a disciplined, tested idea rather than a proven edge.")
+
+
+def _cap_words(mc) -> str | None:
+    v = _f(mc)
+    if v is None:
+        return None
+    word = ("a mega-cap" if v >= 2e11 else "a large-cap" if v >= 1e10 else "a mid-cap" if v >= 2e9 else
+            "a small-cap" if v >= 3e8 else "a micro-cap")
+    return f"{word} company, worth about {_usd_m(v)} on the market"
+
+
+def _sentences(text: str | None, n: int = 2, cap: int = 420) -> str | None:
+    t = " ".join(str(text or "").split())
+    if not t:
+        return None
+    out, rest = [], t
+    while rest and len(out) < n:
+        i = rest.find(". ")
+        out.append(rest if i < 0 else rest[:i + 1])
+        rest = "" if i < 0 else rest[i + 2:]
+    s = " ".join(out)
+    return s if len(s) <= cap else s[:cap].rsplit(" ", 1)[0] + "…"
+
+
+def company(symbol: str, name: str | None, sector: str | None, pack: dict | None = None, prof: dict | None = None) -> dict:
+    """Who the company is, from the pitch pack's overview or the name's cached profile. Never fetched here."""
+    ov, pf = (pack or {}).get("overview") or {}, prof or {}
+    about = _sentences(ov.get("description") or pf.get("description"))
+    industry = ov.get("industry") or pf.get("industry")
+    sector = sector or pf.get("sector")
+    mc = _f(ov.get("market_cap") or pf.get("market_cap"))
+    size = _cap_words(mc)
+    missing = [k for k, v in (("business description", about), ("industry", industry), ("sector", sector),
+                              ("market value", mc)) if not v]
+    return {"name": name or pf.get("name") or symbol, "sector": sector, "industry": industry, "market_cap": mc,
+            "size": size, "about": about, "missing": missing, "available": bool(about or industry or size),
+            "line": (f"{name or symbol} is {size}" if size else f"{name or symbol}")
+                    + (f" in {industry}" if industry else f" in the {sector} sector" if sector else "") + ".",
+            "why": None if (about or industry or size) else
+            f"{NA}: no company profile is cached for {symbol} yet (opening it in Explore fetches one)"}
+
+
+def rationale(source: str, book: str | None, base: dict | None, story: dict | None, down: bool = False,
+              down_note: str | None = None, analyst: dict | None = None) -> dict:
+    """Why this kind of signal should play out: the rule's idea, its steps, when it works, and its back-tested record."""
+    if source == "analyst":
+        a = analyst or {}
+        return {"idea": f"Not a rule: the case is {a.get('name') or 'the analyst'}'s own. DAISY checks it "
+                        f"({a.get('passed', 0)} of {a.get('of', 0)} checks passed) and scores it apart from the rules.",
+                "steps": [], "works": None, "struggles": None, "record": None, "today": None, "caveat": None}
+    if source == "research":
+        return {"idea": "No rule backs it. It came from the market scan as something worth a closer look, and has never been "
+                        "back-tested.", "steps": [], "works": None, "struggles": None, "record": None, "today": None,
+                "caveat": None}
+    st, b = story or {}, base or {}
+    if b.get("n"):
+        per = b.get("period") or [None, None]
+        rec = (f"In the replay ({per[0]} to {per[1]}) this rule made {b['n']} trades and won {b['win_rate']:.0%} of them. "
+               if b.get("win_rate") is not None else f"In the replay this rule made {b['n']} trades. ")
+        if b.get("avg_win_R") is not None and b.get("avg_loss_R") is not None:
+            rec += (f"The average win was {b['avg_win_R']:.2f}R and the average loss {b['avg_loss_R']:.2f}R, where R is the "
+                    f"amount risked to the stop")
+            rec += (f", so it made {b['expectancy_R']:+.2f}R per trade on average. " if b.get("expectancy_R") is not None else ". ")
+        if b.get("median_hold_days") is not None:
+            rec += f"The median trade lasted {b['median_hold_days']:g} days. "
+        rec += ("Small sample. " if b.get("small_sample") else "") + "In-sample: these years were not held out."
+    elif book in ("xs_momentum", "dual_momentum", "crisis_alpha"):
+        rec = ("This book rebalances on a schedule without per-trade stops, so it has no per-trade record. Its whole-book "
+               "back-test is on the Strategy page.")
+    else:
+        rec = f"Back-tested record: {NA}."
+    today = (down_note.rstrip(".") + "." if down_note else "The rule stands down in today's regime.") if down else None
+    return {"idea": BOOK_IDEA.get(book or "", f"The {BOOK_LABEL.get(book, book)} rule."), "steps": st.get("steps") or [],
+            "works": st.get("works"), "struggles": st.get("struggles"), "record": rec, "today": today, "caveat": CAVEAT}
+
+
+def _plain_rule(sym: str, book: str | None, call: str, tech: dict) -> str:
+    mp = (tech.get("momentum") or {}).get("pct")
+    if call == "Sell":
+        return (f"The {BOOK_LABEL.get(book, book).lower()} rule's exit fired on {sym}, so the rule sells. That ends the trade "
+                f"on the rule's own terms; it is not a new view on the company.")
+    return {
+        "trend_pullback": f"{sym} has been in an uptrend, dipped for a few days, and has just turned back up. That is the "
+                          f"moment this rule buys.",
+        "mean_reversion": f"{sym} is still in a long-term uptrend but was sold hard in the last day or two. The rule buys "
+                          f"for a quick bounce and sells within about a week.",
+        "xs_momentum": f"{sym} is one of the market's strongest stocks over the past year"
+                       + (f" (stronger than {mp:.0%} of them)" if mp is not None else "")
+                       + ". The momentum rule owns the strongest names and re-checks the list at each month-end.",
+        "dual_momentum": f"The market is in an uptrend and {sym} is among the strongest sectors or markets, so the rule "
+                         f"holds it until the month-end check.",
+        "crisis_alpha": f"Early-warning flags have switched crisis mode on. This book exists to cushion the fund in that "
+                        f"state, and {sym} is part of how it does that.",
+    }.get(book or "", f"The {BOOK_LABEL.get(book, book)} rule fired on {sym}.")
+
+
+def _plain_watch(sym: str, book: str | None, stale: bool, down: bool) -> str:
+    s = {
+        "trend_pullback": f"{sym} is in an uptrend and has pulled back. "
+                          + ("When a new pullback ends (a close above the previous day's high), the rule would buy."
+                             if stale else "If it closes above the scan day's high, the rule would buy."),
+        "mean_reversion": f"{sym} is in a long-term uptrend and close to oversold. One more sharp drop could make it a buy "
+                          f"for a quick bounce.",
+        "xs_momentum": f"{sym} ranks among the strongest stocks right now. If it is still there at the month-end re-rank, "
+                       f"the momentum rule would buy it.",
+    }.get(book or "", f"{sym} is one step from the {BOOK_LABEL.get(book, book)} rule.")
+    return s + (" The rule is standing down in today's regime, so it cannot buy yet." if down else "")
+
+
 # --------------------------------------------------------------------------- briefs
 def _base(source: str, sid: str, symbol: str, name: str | None, sector: str | None) -> dict:
     s = SOURCES[source]
@@ -233,7 +397,8 @@ def _book_headline(pack: dict, call: str, tech: dict, earnings_days: int | None)
     return f"{call} {sym}{tail}"
 
 
-def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, today: str | None = None) -> dict:
+def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, today: str | None = None,
+              ctx: dict | None = None) -> dict:
     """A rule pitch or an analyst pitch, from its pack (and its pitch-book row when there is one)."""
     rec, pl = pack.get("rec") or {}, pack.get("plan") or {}
     tg, ent, risk, base = pl.get("targets") or {}, pl.get("entry") or {}, pl.get("risk") or {}, pl.get("base_rates") or {}
@@ -302,6 +467,11 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
                    "note": None if _f(tg.get("stop") or pack.get("stop")) else
                    "No stop: this book exits on its rule (or re-ranks at month-end), so reward-to-risk is not defined."},
         "why_now": why_now,
+        "plain": (_plain_rule(sym, pack.get("book"), call, tech) if source == "rule" else
+                  f"{(analyst or {}).get('name') or 'An analyst'} pitched {sym}"
+                  + (f": {rec['one_liner']}" if rec.get("one_liner") else ".")),
+        "company": company(sym, pack.get("name"), pack.get("sector") or (scr or {}).get("sector"), pack, (ctx or {}).get("profile")),
+        "rationale": rationale(source, pack.get("book"), base, (ctx or {}).get("story"), analyst=analyst),
         "case": _case_rule(pack, tech, base, conv, risk, call) if source == "rule" else _case_analyst(pack, tech, risk),
         "technical": tech,
         "fundamental": fundamental(pack),
@@ -369,7 +539,7 @@ def _case_analyst(pack: dict, tech: dict, risk: dict) -> dict:
     return {"bull": bull[:3], "bear": bear[:3]}
 
 
-def from_watch(w: dict, scr: dict | None = None, base: dict | None = None) -> dict | None:
+def from_watch(w: dict, scr: dict | None = None, base: dict | None = None, ctx: dict | None = None) -> dict | None:
     """A near-trigger idea (a setup one step from a rule) or a research idea (from the market scan)."""
     c = w.get("card") or {}
     src = c.get("source")
@@ -449,6 +619,11 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None) -> di
                    "entry_zone": None, "stop": None, "t1": None, "t2": None, "rr": None, "pct_of_fund": None,
                    "note": "Levels are set by the rule on the close that triggers it." if source == "near_trigger" else
                            "No levels: not a rule call."},
+        "plain": (_plain_watch(sym, book, bool(call.get("stale_level")), bool(down)) if source == "near_trigger" else
+                  f"{sym} came up in the market scan" + (f": {(c.get('why') or '').split('.')[0].lower()}." if c.get("why") else ".")
+                  + " No rule backs it yet."),
+        "company": company(sym, c.get("name"), c.get("sector") or (scr or {}).get("sector"), None, (ctx or {}).get("profile")),
+        "rationale": rationale(source, book, base, (ctx or {}).get("story"), bool(down), c.get("standing_down_note")),
         "why_now": why_now, "case": {"bull": bull[:3], "bear": bear[:3]}, "technical": tech,
         "fundamental": fundamental(None), "risks": [], "wrong_if": [], "questions": [],
         "grades": c.get("grades"), "source_line": src_line + " Research, not advice.",

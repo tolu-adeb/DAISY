@@ -420,6 +420,18 @@ class InsightMixin:
         from .pitchbook import OPEN, is_exit
         scr = self.screen_rows()
         briefs, seen, missing = [], set(), []
+        pdir = self._p("profiles")
+
+        def ctx(sym, book):
+            """The name's cached Explore profile (never fetched here) and its rule's story, for the plain-English parts."""
+            prof = None
+            try:
+                f = pdir / f"{str(sym).replace('^', '_')}.json"
+                if f.exists():
+                    prof = (json.loads(f.read_text(encoding="utf-8")) or {}).get("fundamentals")
+            except (OSError, ValueError):
+                prof = None
+            return {"profile": prof, "story": BOOK_STORY.get(book or "")}
 
         def add(b):
             if b and b["id"] not in seen:
@@ -429,7 +441,7 @@ class InsightMixin:
             rating = str((c.get("rec") or {}).get("rating") or "").upper()
             if rating in ("BUY", "ADD", "SELL", "TRIM") or c.get("book") == "analyst":
                 try:
-                    add(S.from_pack(c, self.book.get(c.get("id")), scr.get(c["symbol"])))
+                    add(S.from_pack(c, self.book.get(c.get("id")), scr.get(c["symbol"]), ctx=ctx(c["symbol"], c.get("book"))))
                 except Exception as e:                # one bad pack must not empty the station
                     log.info("stocks: brief for %s failed (%s)", c.get("id"), type(e).__name__)
                     missing.append(c.get("id"))
@@ -437,14 +449,15 @@ class InsightMixin:
             if r["id"] in seen or is_exit(r):
                 continue
             try:
-                add(S.from_pack(self.pack(r["id"]) or r, r, scr.get(r["symbol"])))
+                add(S.from_pack(self.pack(r["id"]) or r, r, scr.get(r["symbol"]), ctx=ctx(r["symbol"], r.get("book"))))
             except Exception as e:
                 log.info("stocks: brief for %s failed (%s)", r.get("id"), type(e).__name__)
                 missing.append(r.get("id"))
         base = self._base_by_book()
         for w in self.watch_rows(live_only=True):
             try:
-                add(S.from_watch(w, scr.get(w["symbol"]), base.get(((w.get("card") or {}).get("strategy") or {}).get("book"))))
+                bk = ((w.get("card") or {}).get("strategy") or {}).get("book")
+                add(S.from_watch(w, scr.get(w["symbol"]), base.get(bk), ctx=ctx(w["symbol"], bk)))
             except Exception as e:
                 log.info("stocks: brief for %s failed (%s)", w.get("symbol"), type(e).__name__)
                 missing.append(w.get("symbol"))

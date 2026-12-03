@@ -542,15 +542,26 @@ export async function station() {
 function thesisBody(b, big = false) {
   const t = b.technical || {}, fu = b.fundamental || {}, cs = b.case || {};
   const pts = (xs) => (xs || []).length ? `<ul class="feed">${xs.map((p) => `<li>${esc(p.text)}</li>`).join("")}</ul>` : `<p class="muted small">None on these measures.</p>`;
+  const co = b.company || {}, ra = b.rationale || {};
+  const tl = (x) => x ? `<li>${esc(x.text)}${x.plain ? `<br><span class="muted small">${esc(x.plain)}</span>` : ""}</li>` : "";
   return [
+    ["In plain words", `<p class="${big ? "lede" : ""}">${esc(b.plain || "")}</p>`],
+    ["The company", `<p><b>${esc(co.line || b.name || b.symbol)}</b></p>${co.about ? `<p>${esc(co.about)}</p>` : ""}
+        ${co.why ? `<p class="muted small">${esc(co.why)}.</p>` : (co.missing || []).length ? `<p class="muted small">Not in data: ${esc(co.missing.join(", "))}.</p>` : ""}`],
     ["The call", `<p class="${big ? "lede" : ""}">${callLine(b)}</p>${b.call.one_liner ? `<p>${esc(b.call.one_liner)}</p>` : ""}${b.call.conflict ? `<p class="small"><b>Conflict:</b> ${esc(b.call.conflict)}</p>` : ""}`],
     ["The play", `<p>${esc(b.play.instrument)}: ${esc(b.play.text)}</p><p class="small">Options: ${esc(b.play.options.text)} ${pill("untested")}</p>`],
     ["Time period", `<p>${esc(b.horizon.text)}</p>`],
     ["Levels", lvl(b)],
     ["Why now", (b.why_now || []).map((x) => `<p>${esc(x)}</p>`).join("") || `<p class="muted">Not in data.</p>`],
     ["The case", `<div class="two"><div><h3>Bull case</h3>${pts(cs.bull)}</div><div><h3>Bear case</h3>${pts(cs.bear)}</div></div>`],
+    ["Why this signal should play", `<p>${esc(ra.idea || "")}</p>
+        ${(ra.steps || []).length ? `<p class="small"><b>How the rule works:</b></p><ol class="small">${ra.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+        ${ra.works ? `<p class="small"><b>Works best in:</b> ${esc(ra.works)}. <b>Struggles in:</b> ${esc(ra.struggles || "not in data")}.</p>` : ""}
+        ${ra.record ? `<p class="small"><b>The record:</b> ${esc(ra.record)}</p>` : ""}
+        ${ra.today ? `<p class="small"><b>Today:</b> ${esc(ra.today)}</p>` : ""}
+        ${ra.caveat ? `<p class="muted small">${esc(ra.caveat)}</p>` : ""}`],
     ["Technical read", t.available ? `<div class="thesis-chart" data-sym="${esc(t.chart.symbol)}"><p class="muted small">Loading the chart…</p></div>
-        <ul class="feed"><li>${esc(t.trend.text)}</li><li>${esc(t.momentum.text)}</li><li>${esc(t.rsi.text)}</li><li>${esc(t.levels_text)}</li><li>${esc(t.volume.text)}</li></ul>` : `<p class="muted">${esc(t.why || "Not in data.")}</p>`],
+        <ul class="feed">${tl(t.trend)}${tl(t.momentum)}${tl(t.rsi)}${tl({ text: t.levels_text, plain: t.levels_plain })}${tl(t.volume)}</ul>` : `<p class="muted">${esc(t.why || "Not in data.")}</p>`],
     ["Fundamental read", fu.available ? `<ul class="feed">${fu.lines.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>${fu.missing.length ? `<p class="muted small">Not in data: ${esc(fu.missing.join(", "))}.</p>` : ""}` : `<p class="muted">${esc(fu.why || "Not in data.")}</p>`],
     ["Risks and what would prove it wrong", `${(b.risks || []).length ? `<ul class="feed">${b.risks.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         ${(b.wrong_if || []).length ? `<p><b>Wrong if:</b></p><ul class="feed">${b.wrong_if.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
@@ -599,12 +610,14 @@ export async function present([id]) {
   const cs = b.case || {}, li = (xs, n) => (xs || []).slice(0, n).map((x) => `<li>${esc(typeof x === "string" ? x : x.text)}</li>`).join("");
   return `<section class="present"><div class="present-top"><span class="caps muted">${i + 1} of ${all.length} · ${esc(b.source_label)}</span> ${pill(SRC_PILL[b.source] || b.source_label)}</div>
     <h1>${esc(b.headline)}</h1>
+    ${b.plain ? `<p class="lede">${esc(b.plain)}</p>` : ""}
     <div class="present-grid"><div><p class="lede">${callLine(b)}</p>${b.call.one_liner ? `<p>${esc(b.call.one_liner)}</p>` : ""}${lvl(b)}<p class="small">${esc(b.horizon.text)}</p>
         ${(b.technical || {}).available ? `<div class="thesis-chart" data-sym="${esc(b.symbol)}"></div>` : ""}</div>
       <div>${(b.why_now || [])[0] ? `<h3>Why now</h3><p>${esc(b.why_now[0])}</p>` : ""}
         <h3>Bull case</h3><ul class="feed">${li(cs.bull, 2) || "<li>None on these measures.</li>"}</ul>
         <h3>Bear case</h3><ul class="feed">${li(cs.bear, 2) || "<li>None on these measures.</li>"}</ul>
-        ${(b.wrong_if || []).length ? `<h3>Wrong if</h3><ul class="feed">${li(b.wrong_if, 1)}</ul>` : ""}</div></div>
+        ${(b.wrong_if || []).length ? `<h3>Wrong if</h3><ul class="feed">${li(b.wrong_if, 1)}</ul>` : ""}
+        ${(b.rationale || {}).idea ? `<h3>Why it should play</h3><p class="small">${esc(b.rationale.idea)}</p>` : ""}</div></div>
     <p class="small muted">${esc(b.source_line)}</p>
     <nav class="present-nav" aria-label="Move between theses"><a class="btn" href="#/present/${encodeURIComponent(prev.id)}">← ${esc(prev.symbol)}</a>
       <a class="link-caps" href="#/thesis/${encodeURIComponent(b.id)}">Full thesis</a> <a class="link-caps" href="#/station">Exit</a>

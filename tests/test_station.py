@@ -7,7 +7,7 @@ import pytest
 from abg.stocks import station as S
 
 PARTS = ("headline", "call", "play", "horizon", "levels", "why_now", "case", "technical", "fundamental",
-         "risks", "wrong_if", "source_line")
+         "risks", "wrong_if", "source_line", "plain", "company", "rationale")
 
 
 @pytest.fixture(scope="module")
@@ -163,3 +163,32 @@ def test_sell_brief_why_now_names_the_sale():
     b = S.from_pack(pack, {"status": "open", "rating": "SELL"}, {"close": 379.86, "day": "2026-12-01"})
     assert b["why_now"][0].startswith("The cross-sectional 12-1 momentum rule called for a sale")
     assert "strongest" not in " ".join(b["why_now"])
+
+
+
+def test_plain_english_layer_uses_the_numbers():
+    scr = {"close": 369.19, "day": "2026-12-01", "sma200": 377.5, "sma50": 393.2, "mom_12_1": 0.592, "mom_pct": 0.86,
+           "rsi14": 48, "rsi2": 86, "lo252": 263.22, "hi252": 444.13, "adv20_usd": 2.3e9}
+    pack = {"id": "x", "symbol": "ADI", "name": "Analog Devices", "book": "xs_momentum", "as_of": "2026-11-06",
+            "price": 363.56, "rec": {"rating": "BUY"}, "plan": {}}
+    prof = {"sector": "Technology", "industry": "Semiconductors", "market_cap": 1.8e11,
+            "description": "Analog Devices designs analog chips. It sells to industrial customers. A third sentence."}
+    b = S.from_pack(pack, {"status": "open"}, scr, ctx={"profile": prof, "story": {"steps": ["Rank", "Own the top 20"],
+                                                                                    "works": "clear leaders", "struggles": "reversals"}})
+    t = b["technical"]
+    assert "below both" in t["trend"]["plain"] and "86%" in t["momentum"]["plain"] and "+59.2%" in t["momentum"]["plain"]
+    assert "At 48" in t["rsi"]["plain"] and "deep" in t["volume"]["plain"] and "-28.7%" in t["levels_plain"]
+    co = b["company"]
+    assert co["line"] == "Analog Devices is a large-cap company, worth about $180.0B on the market in Semiconductors."
+    assert co["about"].endswith("industrial customers.") and "third" not in co["about"]
+    assert "86%" in b["plain"] and b["rationale"]["steps"] == ["Rank", "Own the top 20"]
+    assert "no per-trade record" in b["rationale"]["record"] and b["rationale"]["caveat"]
+
+
+def test_rationale_quotes_the_replay_record():
+    base = {"n": 747, "win_rate": 0.35, "avg_win_R": 1.9, "avg_loss_R": -0.8, "expectancy_R": 0.14,
+            "median_hold_days": 6, "period": ["2016-12-01", "2026-11-30"], "small_sample": False}
+    r = S.rationale("near_trigger", "trend_pullback", base, None, True, "Trend pullback stands down in the crisis regime")
+    assert "747 trades and won 35%" in r["record"] and "+0.14R" in r["record"] and "6 days" in r["record"]
+    assert r["today"] == "Trend pullback stands down in the crisis regime."
+    assert S.company("ZZZ", None, None)["why"].startswith("not in data")
