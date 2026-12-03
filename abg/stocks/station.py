@@ -217,8 +217,14 @@ def fundamental(pack: dict | None, prof: dict | None = None) -> dict:
     """Valuation against peers, growth and margins, from the pitch pack, or else from the name's cached Explore
     profile (labelled as such)."""
     p = pack or {}
-    if not (p.get("overview") or {}) and prof and prof.get("fundamentals"):
-        p = _from_profile(prof)
+    if prof and prof.get("fundamentals"):              # fill the pack's gaps from the profile; the pack wins
+        pp, ov0 = _from_profile(prof), dict(p.get("overview") or {})
+        has_pack = any(ov0.get(k) is not None for k in ("pe_ntm", "pe_ltm")) or bool(ov0.get("metrics"))
+        ov = {**pp["overview"], **{k: v for k, v in ov0.items() if v not in (None, {}, [], "")}}
+        ov["metrics"] = {**pp["overview"]["metrics"], **(ov0.get("metrics") or {})}
+        ov["source"] = (f"{ov0.get('source')}; gaps from {pp['overview']['source']}" if has_pack and ov0.get("source")
+                        else pp["overview"]["source"])
+        p = {**p, "overview": ov, "peers": p.get("peers") or pp["peers"], "extra": {**pp["extra"], **(p.get("extra") or {})}}
     ov, inv = p.get("overview") or {}, ((p.get("plan") or {}).get("investment") or {})
     met = ov.get("metrics") or {}
     lines, missing = [], []

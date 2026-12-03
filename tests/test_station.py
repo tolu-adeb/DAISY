@@ -245,3 +245,12 @@ def test_second_source_fills_gaps_but_never_overrides_the_profile():
     co = S.company("ADI", None, None, None, fu)
     assert co["about"] == "Analog Devices makes chips. More." and co["facts"] == "Based in Wilmington, MA. About 24,000 employees."
     assert S.merge_company(full, None) is full
+
+
+def test_rule_pack_with_empty_overview_still_gets_profile_fundamentals():
+    pack = {"overview": {"pe_ntm": None, "pe_ltm": None, "metrics": {}, "description": None}, "peers": []}
+    prof = {"day": "2026-12-03", "fundamentals": {"pe": 11.0}, "peers": [{"symbol": "VLO", "pe": 13.0}, {"symbol": "PSX", "pe": 15.0}]}
+    f = S.fundamental(pack, prof)
+    assert f["available"] and "Trailing P/E 11.0 against a peer median of 15.0" in f["lines"][0]["text"]
+    full = S.fundamental({"overview": {"pe_ntm": 20.0, "source": "FMP"}, "peers": []}, prof)
+    assert "Trailing P/E 11.0 against" in full["lines"][0]["text"] and full["source"].startswith("FMP; gaps from")
