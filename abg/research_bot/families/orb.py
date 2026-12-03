@@ -1,7 +1,7 @@
 """Day family: opening-range breakout (long side first; shorts stay untested until the long side passes).
 
 Hypothesis. The first minutes of the session gather the overnight news into a range. A close above that range
-on volume says buyers won the opening auction; if late buyers and stops above the range keep coming, the move
+says buyers won the opening auction; if late buyers and stops above the range keep coming, the move
 continues into the day. Who is on the other side: early sellers fading the open and short-sellers whose stops
 sit above the range.
 
@@ -55,7 +55,7 @@ def run(bars: dict, p: dict) -> list[Signal]:
 
 ORB = Family(
     name="Opening-range breakout (long)", style="day",
-    hypothesis=__doc__.split("Hypothesis. ")[1].split("\n\n")[0].replace("\n", " "),
+    hypothesis=__doc__.split("Hypothesis. ")[1].split(" Who is on the other side")[0].replace("\n", " "),
     rule_words="Long when a bar closes above the opening range's high before 11:30; stop at the range low; "
                "target a multiple of the risk or none; out by the session's last bar.",
     run=run,

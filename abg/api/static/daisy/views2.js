@@ -462,7 +462,7 @@ export async function research() {
   const win = s.books.filter((b) => (b.base || {}).win_rate != null);
   after = (box) => wireJumps(box);
   return hero("Strategy and research", "Why DAISY trades the way it does.", "Five written rules, each built for one kind of market. Every entry comes from a rule on the daily close and is taken at the next open, so every one can be tested before it is trusted. "
-      + (rep ? `The latest study (${String(rep.at || "").slice(0, 10)}) says: ${v.overall || "no verdict"}; ${passed} of ${checks.length} pass bars were met.` : "No full study has been run on this server yet."), { short: true })
+      + (rep ? `The latest study (${String(rep.at || "").slice(0, 10)}) says: ${v.overall || "no verdict"}; ${passed} of ${checks.length} pass bars were met.` : "No full study has been run on this server yet."), { short: true, extra: `<p class="small"><a class="link-caps" href="#/bots">Research bot: strategies under test</a></p>` })
     + `<div class="grid">${onPage([["rs-books", "The five rules"], ["rs-compare", "How they compare"], ["rs-regime", "The market filter"], ["rs-conv", "Conviction and rank"], ["rs-study", "Does it hold up?"], ["rs-ml", "The ML layer"], ["rs-time", "How we got here"]])}</div>`
     + section("The five rules", `${anchor("rs-books")}<div class="cards roomy">${s.books.map(bookCard).join("")}</div>`, { wide: true })
     + section("How they compare", `${anchor("rs-compare")}${win.length ? `<div class="two"><div><h3>How often each wins</h3>${hbars(win.map((b) => ({ label: b.label, value: b.base.win_rate })), { fmt: (x) => pct(x, 0), label: "Win rate by rule book, from the replay" })}</div>

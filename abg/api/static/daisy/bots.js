@@ -1,0 +1,90 @@
+// DAISY dashboard - research bot pages (Phase 6 scaffold, test site): the strategy list, the layered strategy
+// card, the paper and live trackers side by side, and the live-trade form (admins only).
+// Research, not a signal. Research, not advice.
+import { $, api, post, esc, state, toast, num, pct, hero, section, table, kv, empty } from "./ui.js";
+
+let after = null;
+export function afterRender(view, box) { const f = after; after = null; if (f) f(box); }
+const isAdmin = () => state.role === "admin";
+const R = (x, d = 2) => (x == null ? "not in data" : `${x >= 0 ? "+" : ""}${num(x, d)}R`);
+const LABEL = `<p class="muted small">Research, not a signal. Research, not advice. Past results do not predict the next trade.</p>`;
+const enc = encodeURIComponent;
+const big = (v) => (v == null ? "not in data" : typeof v === "number" && Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("en-US") : String(v));
+
+// several cumulative-R lines on one chart: [{name, cls, pts:[{t, r}]}]
+function curves(lines, label) {
+  const all = lines.flatMap((l) => l.pts.map((p) => p.r));
+  if (all.length < 2) return `<p class="muted small">Not enough closed trades to draw yet.</p>`;
+  const W = 640, H = 200, lo = Math.min(0, ...all), hi = Math.max(0, ...all), n = Math.max(...lines.map((l) => l.pts.length));
+  const x = (i, m) => (m <= 1 ? 0 : (i / (m - 1)) * W), y = (v) => H - 8 - ((v - lo) / (hi - lo || 1)) * (H - 16);
+  const path = (l) => l.pts.map((p, i) => `${i ? "L" : "M"}${x(i, l.pts.length).toFixed(1)},${y(p.r).toFixed(1)}`).join(" ");
+  return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
+    <line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--stroke-strong)" stroke-width="1"/>
+    ${lines.filter((l) => l.pts.length > 1).map((l) => `<path d="${path(l)}" fill="none" class="bot-${l.cls}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join("")}</svg>
+    <figcaption class="small">${lines.map((l) => `<span class="bot-key bot-${l.cls}">${esc(l.name)}${l.pts.length ? ` ${R(l.pts[l.pts.length - 1].r, 1)}` : " (none yet)"}</span>`).join(" ")} · cumulative R, ${n} points max</figcaption></figure>`;
+}
+
+const rail = (g) => `<ol class="bot-rail">${g.map((x) => `<li class="${x.pass ? "bot-pass" : "bot-fail"}"><b>${x.pass ? "Pass" : "Fail"}</b> ${esc(x.words)} <span class="muted">(${esc(big(x.value))}; needs ${esc(big(x.needs))})</span></li>`).join("")}</ol>`;
+
+export async function bots() {
+  const d = await api("/api/research-bot/strategies");
+  const rows = d.items.map((i) => [`<a href="#/bot/${enc(i.kind)}/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, esc(i.kind === "mix" ? "mix" : i.style),
+    `v${i.version}`, esc(i.status), String(i.signals), String(i.live_trades)]);
+  const lr = d.last_run;
+  return hero("Research bot", "Strategies under test.", "Every strategy and mix keeps two records: the bot's own paper tracker, which nobody edits, and the trades members actually took. A strategy stays research until it passes every bar and then 20 to 30 days of paper trading.", { short: true })
+    + section("Strategies and mixes", (rows.length ? table("Strategies and mixes on the test site", ["Name", "Style", "Version", "Status", "Signals", "Live trades"], rows, { numeric: [4, 5] }) : empty("Nothing has run yet. Run the sample or the back-test on the test site."))
+      + (lr ? `<p class="small muted">Last run: ${esc(lr.orb ? lr.orb.verdict : "")}</p>` : "") + LABEL, { wide: true });
+}
+
+export async function bot([kind, id, rawVer]) {
+  const ver = String(rawVer || "").split("?")[0];
+  const [t, card] = await Promise.all([api(`/api/research-bot/tracker/${enc(kind)}/${enc(id)}/${enc(ver)}`),
+    api(`/api/research-bot/report/${enc(id)}`).catch(() => null)]);
+  const o = t.owner, sb = t.side_by_side, f = card ? card.funnel : null;
+  let html = hero(kind === "mix" ? "Mix" : `${o.style} strategy`, esc(o.name), card ? esc(card["1_verdict"]) : "No tester report for this one yet: not in data.",
+    { short: true, extra: card && card.sample ? `<p class="small warn"><b>Sample data.</b> ${esc(card.sample)}</p>` : "" });
+  if (card) {
+    const pj = card["4_projections"], how = card["3_how"];
+    html += section("The verdict", `${f ? `<p class="bot-funnel"><b>${f.signals}</b> signals → <b>${f.filled}</b> filled → <b>${f.closed}</b> closed · passed <b>${card.passed} of ${card.of}</b> bars</p>` : ""}${rail(card["7_full"].gate_rail)}`, { wide: true })
+      + section("Why it might work", `<p>${esc(card["2_why"].hypothesis)}</p><p><b>Who is on the other side:</b> ${esc(card["2_why"].other_side)}.</p>`)
+      + section("How to trade it", kv(Object.entries(how).map(([k, v]) => [esc(k.replace(/_/g, " ")), esc(typeof v === "object" ? JSON.stringify(v) : String(v))])), { alt: true })
+      + section("Projections", pj.available ? table("Bootstrapped results, in R (10th / 50th / 90th percentile)", ["", "10th", "50th", "90th"],
+        ["per_trade", "per_week", "per_month"].map((k) => [esc(k.replace("_", " ")), R(pj[k].p10), R(pj[k].p50), R(pj[k].p90)]), { numeric: [1, 2, 3] })
+        + `<p class="small">Win rate ${pct(pj.win_rate, 0)} · ${o.style === "day" ? `${num(pj.trades_per_day, 1)} trades a day` : `${num(pj.trades_per_week, 1)} trades a week`} · worst drawdown in a year: ${R(pj.worst_dd_year_r.p50, 1)} typical, ${R(pj.worst_dd_year_r.p10, 1)} in a bad year.</p>` : empty("Not enough closed trades to project."))
+      + section("Pros and cons", `<div class="two"><div><h3>For</h3><ul class="small">${card["5_pros_cons"].pros.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>None yet.</li>"}</ul></div><div><h3>Against</h3><ul class="small">${card["5_pros_cons"].cons.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>None.</li>"}</ul></div></div>`, { alt: true })
+      + section("Trading style", kv(Object.entries(card["6_style"]).map(([k, v]) => [esc(k), esc(String(v))])))
+      + section("Full statistics", `<details><summary>Every number from the tester</summary><pre class="small bot-pre">${esc(JSON.stringify({ realistic: card["7_full"].realistic, ideal: card["7_full"].ideal, random_baseline: card["7_full"].random_baseline, shuffled: card["7_full"].shuffled, deflated_sharpe: card["7_full"].deflated_sharpe, walk_forward: card["7_full"].walk_forward, splits: card["7_full"].splits, exits: card["7_full"].exits, costs: card["7_full"].costs, data: card.data_window || card["7_full"].data_used }, null, 1))}</pre></details>`, { alt: true });
+  }
+  html += section("Paper and live, side by side", `${kv([["Signals sent", String(sb.sent)], ["Taken by members", `${sb.taken}${sb.take_rate != null ? ` (${pct(sb.take_rate, 0)})` : ""}`],
+      ["Missed", String(sb.missed)], ["Own ideas (no signal)", String(sb.own_ideas)],
+      ["Average entry gap", sb.avg_entry_gap.usd == null ? "not in data" : `$${num(sb.avg_entry_gap.usd, 3)} · ${pct(sb.avg_entry_gap.pct, 2)} · ${R(sb.avg_entry_gap.r)}`],
+      ["Average exit gap", sb.avg_exit_gap.usd == null ? "not in data" : `$${num(sb.avg_exit_gap.usd, 3)} · ${pct(sb.avg_exit_gap.pct, 2)} · ${R(sb.avg_exit_gap.r)}`]])}
+      <p class="small muted">${esc(sb.note)}.</p>
+      ${curves([{ name: "Ideal paper", cls: "ideal", pts: sb.curves.ideal }, { name: "Realistic paper", cls: "real", pts: sb.curves.realistic }, { name: "Live", cls: "live", pts: sb.curves.live }], "Cumulative R: ideal paper, realistic paper and live")}`, { wide: true })
+    + section("Paper tracker", t.signals.length ? table(`Latest ${Math.min(25, t.signals.length)} of ${t.signals_total} signals (written by the bot; nobody edits it)`, ["When", "Name", "Signal price", "Stop", "Ideal R", "Realistic R", "Exit"],
+      t.signals.slice().reverse().slice(0, 25).map((s) => [esc(String(s.ts).replace("T", " ").slice(0, 16)), esc(s.symbol), num(s.price, 2), s.stop == null ? "none" : num(s.stop, 2), R(s.ideal_r), R(s.real_r), esc(s.real_reason || s.fill_status || "open")]),
+      { numeric: [2, 3, 4, 5] }) : empty("No signals yet."), { wide: true, alt: true })
+    + section("Live tracker", (t.live.length ? table("Trades members took", ["Entry", "Name", "Signal", "Entry price", "Size", "Exit price", "Notes"],
+      t.live.map((x) => [esc(x.entry_ts), esc(x.symbol), x.signal_id ? `#${x.signal_id}` : "own idea", num(x.entry_price, 2), num(x.size, 0), x.exit_price == null ? "open" : num(x.exit_price, 2), esc(x.notes || "")]), { numeric: [3, 4, 5] }) : empty("No live trades logged yet."))
+      + (isAdmin() ? `<form id="lt-form" class="bot-form"><h3>Log a trade</h3>
+        <label>Signal number (blank for your own idea) <input name="signal_id" inputmode="numeric"></label>
+        <label>Name <input name="symbol" required maxlength="12"></label>
+        <label>Side <select name="side"><option value="long">Long</option><option value="short">Short</option></select></label>
+        <label>Entry time <input name="entry_ts" type="datetime-local" required></label>
+        <label>Entry price <input name="entry_price" type="number" step="any" min="0" required></label>
+        <label>Size (shares) <input name="size" type="number" step="any" min="0" required></label>
+        <label>Exit time <input name="exit_ts" type="datetime-local"></label>
+        <label>Exit price <input name="exit_price" type="number" step="any" min="0"></label>
+        <label>Notes <input name="notes" maxlength="500"></label>
+        <button class="btn" type="submit">Save trade</button></form>` : `<p class="small muted">Only admins can log or edit trades.</p>`) + LABEL);
+  after = (box) => {
+    const fm = $("#lt-form", box);
+    fm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries([...new FormData(fm).entries()].filter(([, v]) => v !== ""));
+      try { await post(`/api/research-bot/live/${enc(kind)}/${enc(id)}/${enc(ver)}`, body); toast("Trade saved."); location.hash = `#/bot/${enc(kind)}/${enc(id)}/${ver}?r=${Date.now()}`; }
+      catch (err) { toast(err.message); }
+    });
+  };
+  return html;
+}

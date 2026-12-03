@@ -271,3 +271,18 @@ html[data-present] .nav, html[data-present] footer { display: none; }
 .fan { width: 100%; height: auto; display: block; }
 .fan-tag { font-size: 11px; fill: var(--text); }
 .fan-tag.up { fill: var(--up); } .fan-tag.down { fill: var(--down); } .fan-tag.muted { fill: var(--muted); } .fan-tag.warn { fill: var(--warn); }
+
+/* research bot pages (Phase 6) */
+.bot-ideal { stroke: var(--muted); } .bot-real { stroke: var(--accent); } .bot-live { stroke: var(--up); }
+.bot-key { display: inline-block; margin-right: 12px; padding-left: 14px; position: relative; }
+.bot-key::before { content: ""; position: absolute; left: 0; top: 50%; width: 10px; height: 2px; background: currentColor; }
+.bot-key.bot-ideal { color: var(--muted); } .bot-key.bot-real { color: var(--accent); } .bot-key.bot-live { color: var(--up); }
+.bot-rail { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.bot-rail li { padding: 8px 12px; border-left: 3px solid var(--stroke-strong); background: var(--surface, transparent); }
+.bot-rail li.bot-pass { border-left-color: var(--up); } .bot-rail li.bot-fail { border-left-color: var(--down); }
+.bot-rail li.bot-pass b { color: var(--up); } .bot-rail li.bot-fail b { color: var(--down); }
+.bot-funnel { font-size: 1.05rem; }
+.bot-pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+.bot-form { display: grid; gap: 8px; max-width: 520px; margin-top: 16px; }
+.bot-form label { display: grid; gap: 4px; font-size: 14px; }
+.bot-form input, .bot-form select { font: inherit; padding: 6px 8px; border: 1px solid var(--stroke-strong); background: transparent; color: inherit; }

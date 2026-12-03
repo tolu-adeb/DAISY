@@ -37,6 +37,8 @@ def card(fam: Family, res: dict, sample: str = "") -> dict:
     one = (f"{fam.name}: {'passes every bar and is worth paper trading' if ok else 'not good enough yet'} "
            f"({res['passed']} of {res['of']} bars; out-of-sample mean {_r(st['mean_r'])} per trade over "
            f"{st['n']} trades after costs).")
+    if sample:
+        one = "Synthetic sample, not market data. " + one
     freq = (f"about {pj.get('trades_per_day')} trades a day" if fam.style == "day"
             else f"about {pj.get('trades_per_week')} trades a week") if pj.get("available") else "not in data"
     params = (res.get("walk_forward") or [{}])[-1].get("params", {})
