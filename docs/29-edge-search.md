@@ -277,3 +277,50 @@ are reported.
 **Trial count after this:** 67 + 4 = 71.
 
 Book mix fingerprint: `5a62111046e279b2`
+
+## Composite score (book C of the Sharpe plan): registered Dec 3 2026, before it runs
+
+`scripts/composite_test.py`. A slow stock score built on the SEC annual records (`scripts/edgar_facts.py`, 500 of
+503 names, values as first filed), tested two ways. Every number was fixed before the run and none is fitted.
+
+**Universe.** The S&P core stocks in the store, each from the day it has 273 sessions of prices and a usable SEC
+record. These are today's index members, so survivorship flatters both arms. For that reason the long-only arm is
+judged against the equal-weight average of the same names, not against SPY.
+
+**Point in time.** At a month end a record counts only if its 10-K reached the SEC before that day and its fiscal
+year end is under 550 days old.
+
+**The score.** Four parts, each a rank from 0 to 1 inside the stock's own sector (a sector with fewer than 8
+ranked names is ranked against everyone). The score is the plain average of the parts a stock has; it needs
+momentum and two of the other three.
+
+| Part | Measure |
+|---|---|
+| momentum | return from 252 sessions ago to 21 sessions ago |
+| profitability | gross profit / total assets (revenue minus cost of revenue when gross profit is missing; not in data for banks and insurers) |
+| value | book equity / market value, where market value is the public float on the 10-K cover carried forward with the stock's return; negative book equity is not in data |
+| low asset growth | minus the change in total assets from the prior fiscal year |
+
+**Two arms, 2 trials.** `long_only`: the 30 best scores, equal weight, a holding stays until it leaves the best
+60. `market_neutral`: long the best fifth and short the worst fifth, equal weight in each leg, a name stays until
+it leaves the best (worst) two fifths; the short leg is sized so the legs' trailing 252-day betas to SPY cancel,
+kept between 0.5x and 1.5x of the long leg.
+
+**Timing and costs.** Decided on the month-end close, traded on the next session's close. 12 bps per unit traded;
+shorts pay 1.0% a year to borrow and earn T-bills on the proceeds.
+
+**Pass (all three for an arm).** The t bar is the ledger's: with 71 trials counted and these 2, it is 3.40.
+
+| Arm | 1 | 2 | 3 |
+|---|---|---|---|
+| long_only | at least 1% a year over the equal-weight universe, after costs | t of the monthly return over that universe above 3.40 | Sharpe at or above that universe's |
+| market_neutral | Sharpe after costs of 0.4 or more | monthly correlation with SPY and with the ETF trend book within -0.2 to 0.2 | t of the monthly return over T-bills above 3.40 |
+
+**Known limits, written before the run.** XBRL records start around 2009 to 2011, so the window is about 14 years
+and a t of 3.40 needs a Sharpe near 0.9; a real but modest edge can fail this bar. The sector map is today's. The
+float understates companies with large insider holdings. Net share issuance is left out because the store has no
+split history. The holdout (2025-07-01 on) is not read; one holdout run exists for an arm that passes.
+
+**Trial count after this:** 71 + 2 = 73.
+
+Composite fingerprint: `4c7a27d8156585f0`
