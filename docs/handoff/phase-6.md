@@ -11,9 +11,12 @@
 - API `/api/research-bot/*` (writes admin-only); pages `#/bots`, `#/bot/<kind>/<id>/<ver>`, linked from Strategy.
 - Station range calibration (docs/27 R8) passed 4 of 4: 58.7% inside, 20.4% above, 20.9% below over 184,536 cases; crisis
   years too narrow (2008 39.8% inside). Station label now "tested" with that caveat (6c34a13).
-- R8b, widening the range in stress: `scripts/range_widen_test.py`, one variant and 4 bars fixed in advance (9efd416).
-  Toluwani chose "test it now, decide on results". Result not in yet.
-- Tests: tests/test_research_bot.py (15), tests/test_range_calibration.py (4), test_station updated. Full suite not yet run.
+- R8b, widening the range in stress: passed 4 of 4 (stressed days inside 51.5% -> 61.1%); Toluwani said yes; live on
+  the test site (ee0c3d8).
+- Company fill done: station "not in data" phrases 256 -> 120; descriptions 38 -> 104 of 104; fundamentals 40 -> 102.
+- Minute backfill done: 20 names, 5-minute SIP bars Jan 2016 to Dec 3, 3,122 calls in 32 min, no errors.
+- Tests: research_bot 15, range_calibration 4, station 19. Full suite: 380 pass; test_research_day morning-catchup fails
+  and already failed before Phase 6 (date-dependent; checked at a1294f8).
 
 ## Running on the server (test copy only)
 - Company fill: `~/company_fill.log` (warm_profiles done; company_data.py running; restarts abg-next at the end).
@@ -25,9 +28,18 @@
    then `... -m abg.research_bot.run sample` (12-1 momentum from the pitch table + a synthetic day leg); restart abg-next.
 3. Screenshots of #/bots and the ORB card on the test site; run the full test suite once; Checkpoint 6.
 
+## Added to the Phase 7 plan (Toluwani's yes, Dec 3)
+- Weekly strategy lab: one new pre-registered family a week, tested automatically; a lab table on #/bots with pass
+  bars and the running trial count; live paper tracker on Alpaca IEX snapshots.
+- "Waiting on your approval" list in DAISY with Approve / Deny per item: admin only, shows the before-and-after
+  evidence and pass bars, logs who/when/version, reversible; Approve records the yes and the change still ships
+  through test and deploy. First items: F3, vol-managed SPY test, SELL/TRIM in the record, live deploy.
+- odin.trading ideas: a "Needs you" list, results in R per book with n and win rate, goal odds, gate rail per alert,
+  selectivity funnel, pass bars set before each test.
+
 ## Waiting for Toluwani's yes
 F3; drop old SELL/TRIM; INFO logging on live; near-trigger ideas in Present mode; LLM rephrase; vol-managed SPY test;
-R8b adoption; live deploy after Sunday (Phase 7).
+live deploy after Sunday (Phase 7).
 
 ## Open problems
 - 12-1 momentum paper fills do not model the rule-exit signal yet (time/stop/target only).
