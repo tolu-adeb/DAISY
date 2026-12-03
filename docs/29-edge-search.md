@@ -363,3 +363,24 @@ walk-forward worst drawdown no more than 2 points deeper; full-run Sharpe higher
 **Trial count after this:** 73 + 4 = 77.
 
 Rules batch 1 fingerprint: `eca92ea34882fe5c`
+
+### Composite score result (run once, Dec 3 2026, 5:11 PM ET, at ed8e6ce): both arms fail
+
+Window 2010-03-02 to 2025-06-30, 184 months, 497 names (496 with SEC records, a median of 429 scored each month).
+
+| | Return a year | Volatility | Sharpe | Worst drop | Bars |
+|---|---|---|---|---|---|
+| long_only (30 names) | 15.34% | 19.82% | 0.754 | -43.9% | 0 of 3 |
+| equal-weight universe (same names) | 17.22% | 18.13% | 0.895 | -38.0% | |
+| SPY | 13.89% | 17.39% | 0.760 | -33.7% | |
+| market_neutral | -2.09% | 6.68% | -0.480 | -46.9% | 1 of 3 |
+
+- **long_only:** 1.88% a year behind the equal-weight universe (t -0.82), with a lower Sharpe. It beats SPY's return
+  only because every name is a survivor; against its fair benchmark it loses. Halves 1.018 and 0.558.
+- **market_neutral:** loses money in both halves (-0.432, -0.525), t over T-bills -1.68. Its only pass is low
+  correlation (SPY -0.133, trend book -0.060). Average hedge 0.963, gross 1.98, turnover 4.9 times a year.
+- **One thing did not run as intended.** The store holds no sector map on the test copy (`sectors_known: 0`), so
+  every rank fell back to the whole universe, as the registered rule says it does for a group under 8 names. The
+  result is therefore for plain ranks, not ranks inside each sector. A sector-ranked version would be a new
+  registered trial, not a rerun.
+- **Against the 1.2 goal:** this book adds nothing. No holdout run. Trials counted stay at 77.
