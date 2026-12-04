@@ -1480,3 +1480,22 @@ flow did not time the market. The withheld-tax books lose to a plain SPY/IEF hol
 Withheld" (estimated-tax) categories, so the nowcast mixed quarterly estimated payments into payroll withholding. The
 result stands as registered; a withheld-only version would be a new counted trial. Ledger row committed (docs/ledger.csv,
 183). Fed-liquidity and tax-receipt timing closed.
+
+## Clean stock pool (docs/30 change 6; Toluwani Dec 4 2026 10:20 AM ET)
+
+scripts/clean_pool.py build (data step, not a trial) makes <data>/research/wide_clean from the wide bars plus batch 6's
+2016-2018 bars: companies only (fund-like names out; SEC industry codes 6221/6722/6726/6770 out; SEC ID with no
+industry code out; names with no SEC ID kept and flagged unverified), and a delisting bar for every name that stops
+more than 10 days before the data ends (-30% when the last close was under $5 or 50%+ below its 1-year high, else 0%).
+Every removed name and its reason is in removed.csv; delistings in delist.csv. Alpaca bars start in 2016, so the pool
+cannot reach further back on this data. Old results stand as recorded.
+
+## Batch 21: stock tests on the clean pool (registered Dec 4 2026, protocol v3.2, server)
+
+scripts/clean_pool_batch21.py reruns, rules unchanged, stock batch 4 (3 books + blend_all_cands, 2018-06 bars on),
+stock batch 6 (resid_rev_weekly_x, resid_mom_monthly_x, blend_v6, 2016 bars on) and composite_wide (long_only,
+market_neutral) on the clean pool. Each module's own verdict is reported, and every series is scored with v3.2 (alpha t
+vs SPY at the unrounded bar, deflated Sharpe >= 0.95, 192 trials) beside the old wide-pool series. Holdout not read.
+blend_v6's holdout stays spent: nothing here can earn it a second look. Trials 183 -> 192, bar 3.65.
+
+Batch 21 fingerprint: `03720d0bd4e18686`
