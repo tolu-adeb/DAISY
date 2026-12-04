@@ -1327,3 +1327,21 @@ Recency weighting in scans (Toluwani, Dec 4 9:44 AM ET): from batch 18 on, disco
 (in the confirmation stage and the qualify stage; the discovery stage ends before 2020). 2024-now stays the exam and is
 never weighted into training. Batch 17 used no recency weight in its discover/confirm stages (its qualify stage did); it
 found nothing at the discovery stage, so the result does not change.
+
+## Protocol v3 for new strategies (Toluwani, Dec 4 2026 9:45 AM ET; replaces the 2024-now time exam for batch 18 on)
+
+Toluwani: train on all data including 2024-now (post-2024 matters most, AI economy), and use our own exam, not only the
+market, while still testing against the market. Recorded before batch 18:
+1. **Walk-forward exam (main evidence).** The whole process, including any scan or selection, is rerun at each yearly
+   step on data before that step only, then traded unchanged for the next year; the scored record is the chain of those
+   next-year results through the last finished month. So 2024-2026 are still scored out of sample, step by step.
+   Recency weights in every score: before 2020 x1, 2020-2023 x2, 2024 on x3. Pass mark (written first): weighted
+   walk-forward Sharpe >= 1.2, each half >= 0.8, worst drop >= -15%, t at the ledger bar, Sharpe above SPY's on the same
+   days (and on 2024-on alone), Monte Carlo gate as before.
+2. **Disjoint-asset exam.** Rules found on one fixed half of the universe (split by a hash of the ticker, set before the
+   run) must work unchanged on the other half: weighted Sharpe >= 0.4, same sign, on the held-out tickers.
+3. **Every-regime test, beat-SPY floor, equal-weight S&P comparison** as already recorded.
+4. **Forward paper record** from the day a strategy passes 1-3: the final, real exam; reviewed after 3 and 12 months.
+The final model for paper/live use is then refit on all data with the same rule (recent years weighted); that refit's
+own back-test is never evidence. Every scanned rule and step counts in the ledger as before.
+Strategies from batches 3-17 keep their recorded verdicts; they can be re-scored by walk-forward as report-only.
