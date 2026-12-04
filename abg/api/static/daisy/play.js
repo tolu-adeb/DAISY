@@ -2,7 +2,7 @@
 // signals log (entry, exit and cut signals on tagged and watchlist names, fed to the paper tracker).
 // Test pitches are not filed. Signals are untested as a strategy. Research, not advice.
 import { $, api, post, esc, state, toast, num, usd, pct, hero, section, table, kv, empty, pill } from "./ui.js";
-import { scenSection, optPlay } from "./views2.js";
+import { scenSection, optPlay, riskCheck } from "./views2.js";
 
 let after = null;
 export function afterRender(view, box) { const f = after; after = null; if (f) f(box); }
@@ -49,6 +49,7 @@ function result(t) {
     + section("On its own past", rp, { alt: true })
     + (scen ? section(scen[0], scen[1]) : "")
     + section("Options alternative", optPlay(b), { alt: true })
+    + (riskCheck(t.risk_check) ? section("Risk checklist", riskCheck(t.risk_check)) : "")
     + `</div>`;
 }
 

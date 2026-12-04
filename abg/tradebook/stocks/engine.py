@@ -122,6 +122,20 @@ class Engine:
             if sp.get("enabled", True) else pd.Series(False, index=panel.dates)
         self.month_end = last_trading_day_of_month(panel.dates)
         self.week_end = last_trading_day_of_week(panel.dates)
+        self._earn: dict[str, np.ndarray] = {}
+
+    def earnings_soon(self, t: str, i: int, n: int) -> bool:
+        """True when an earnings release (cfg["earnings_calendar"]: {ticker: [ISO days]}) falls in sessions i+1..i+n.
+        Used only by the risk-notes variant ``avoid_earnings``; with no calendar it is always False."""
+        cal = self.cfg.get("earnings_calendar")
+        if not cal:
+            return False
+        arr = self._earn.get(t)
+        if arr is None:
+            days = pd.DatetimeIndex(sorted(cal.get(t) or []))
+            arr = self._earn[t] = np.searchsorted(self.panel.dates.values, days.values) if len(days) else np.array([], dtype=int)
+        j = int(np.searchsorted(arr, i + 1))
+        return j < len(arr) and int(arr[j]) <= i + n
 
     # ------------------------------------------------------------------ run
     def run(self, start=None, end=None, live: bool = False) -> dict:

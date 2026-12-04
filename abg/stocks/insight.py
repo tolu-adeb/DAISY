@@ -519,6 +519,32 @@ class InsightMixin:
         call = (b.get("call") or {}).get("call")
         return S.options_play(call, scen, chain, (b.get("technical") or {}).get("as_of"))
 
+    def brief_riskcheck(self, b: dict, scen: dict | None, opt: dict | None, earnings: str | None = None) -> dict:
+        """The risk checklist for one card (abg/stocks/riskcheck.py). Untested; reads only."""
+        import gzip
+        from . import riskcheck as RC
+        sym = b["symbol"]
+        if earnings is None:
+            earnings = ((self.db.kv_get("earnings") or {}).get("dates") or {}).get(sym)
+        try:
+            df = self.store.frame(sym)
+            closes = [float(x) for x in df["close"].dropna().iloc[-60:]]
+        except Exception:
+            closes = []
+        hist = []
+        h = self.dir / "options" / "history"
+        if opt and opt.get("available") and h.is_dir():
+            for day in sorted(x for x in h.iterdir() if x.is_dir())[-260:]:
+                f = day / f"{sym.replace('^', '_')}.json.gz"
+                if not f.exists():
+                    continue
+                try:
+                    ch = json.loads(gzip.decompress(f.read_bytes()))
+                    hist.append(RC.atm_iv(ch, opt.get("kind") or "call"))
+                except (OSError, ValueError):
+                    continue
+        return RC.checklist(b, opt, scen, earnings, closes, hist, (b.get("technical") or {}).get("as_of"))
+
     def strategy(self) -> dict:
         """Why DAISY uses the rules it uses: each book's idea, when it works, and its record - the replay's
         base rates, our own pitches, and the last research study."""

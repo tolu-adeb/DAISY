@@ -249,6 +249,11 @@ class SandboxMixin:
         except Exception:
             ml = MS.for_symbol(MS.latest(self.dir), sym)
         replay = level_replay(df, v["direction"], entry, v.get("stop"), v.get("t1"), h)
+        try:                                             # the risk checklist from the study notes (untested)
+            rc = self.brief_riskcheck({**brief, "levels": {**brief["levels"], "last_close": price}}, scen, opt, earnings)
+        except Exception as e:
+            log.info("stocks: test pitch risk checklist for %s failed (%s)", sym, type(e).__name__)
+            rc = None
         f = factors(sym, v["direction"], row, tech, ml, gates, checks, scen)
         prof = ctx.get("profile_full") or {}
         comp = S.company(sym, row.get("name") or prof.get("name"), row.get("sector") or prof.get("sector"), None, ctx.get("profile"))
@@ -256,7 +261,7 @@ class SandboxMixin:
                 "input": {k: v.get(k) for k in ("symbol", "direction", "horizon_days", "entry", "stop", "t1", "t2")},
                 "verdict": verdict(sym, v["direction"], f, checks, replay),
                 "ml": ml, "factors": f, "fit": fit, "checks": checks, "passed": sum(1 for c in checks if c["ok"]),
-                "of": len(checks), "gates": gates, "scenarios": scen, "options_play": opt, "replay": replay,
+                "of": len(checks), "gates": gates, "scenarios": scen, "options_play": opt, "replay": replay, "risk_check": rc,
                 "company": comp, "atr": atr, "earnings": earnings or NA,
                 "promote": "Move to pitch book files it as an analyst pitch (admin): it then needs the analyst's name and "
                            "a thesis of at least a sentence, and it is scored apart from the rule pitches."}

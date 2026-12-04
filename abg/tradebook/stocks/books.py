@@ -190,6 +190,9 @@ class XSMomentum(Book):
 
 
 # ----------------------------------------------------------------------------- swing base
+RISK_SWITCHES = ("dead_exit_days", "run_lock_r", "tranche_exit_r", "scale_in_first")
+
+
 class SwingBook(Book):
     swing = True
 
@@ -212,12 +215,58 @@ class SwingBook(Book):
                 break
             if t in held:
                 continue
+            if self.p.get("avoid_earnings") and ctx.engine.earnings_soon(t, ctx.i, int(self.p.get("max_hold", 10))):
+                continue                                  # risk-notes variant: no entry with earnings inside the hold
             atr = ctx.ind.atr14[t].iat[ctx.i]
             sh = self.size(ctx, t, stop_atr * atr)
+            if self.p.get("scale_in_first"):              # risk-notes variant: a starter piece now, the rest on confirmation
+                sh = float(np.floor(sh * float(self.p["scale_in_first"])))
             if sh >= 1:
                 out.append(Order(self.name, t, "buy", sh, "entry", stop_atr=stop_atr, atr=float(atr)))
                 slots -= 1
         return out
+
+
+    def risk_overlays(self, ctx, t: str, pos) -> tuple[str | None, Order | None]:
+        """Variants from the risk notes (docs/29, "Risk rules batch"). Every switch is off unless set, so the
+        configured books behave exactly as before. Returns (exit reason, or None) and (an extra order, or None).
+          dead_exit_days / dead_exit_atr   time stop: after N sessions, close a position that has not gained
+                                           dead_exit_atr x ATR (the "dead range means close" note)
+          run_lock_r / run_lock_to_r       after a run of run_lock_r x the initial risk, raise the stop to lock
+                                           run_lock_to_r x risk (the stock stand-in for "re-hedge after a run")
+          tranche_exit_r / _frac           sell tranche_exit_frac of the position the first time the close reaches
+                                           tranche_exit_r x the initial risk (partial sales at pre-set levels)
+          scale_in_first / scale_in_after  entries buy scale_in_first of the size; after scale_in_after sessions the
+                                           rest is added once, only if the close is above the entry (confirmation)"""
+        p, I, i = self.p, ctx.ind, ctx.i
+        if not any(p.get(k) for k in RISK_SWITCHES):          # the configured books: nothing changes
+            return None, None
+        c = I.close[t].iat[i]
+        if pd.isna(c):
+            return None, None
+        a = pos.atr_at_entry or I.atr14[t].iat[i]
+        r1 = (pos.entry_price - pos.init_stop) if pos.init_stop is not None and pos.entry_price > pos.init_stop else None
+        dd = p.get("dead_exit_days")
+        if dd and pos.days_held >= int(dd) and pd.notna(a) and c < pos.entry_price + float(p.get("dead_exit_atr", 0.0)) * a:
+            return "dead_time", None
+        if r1 and p.get("run_lock_r") and pos.highest_close >= pos.entry_price + float(p["run_lock_r"]) * r1:
+            lock = pos.entry_price + float(p.get("run_lock_to_r", 1.0)) * r1
+            pos.stop = lock if pos.stop is None else max(pos.stop, lock)
+        tr = p.get("tranche_exit_r")
+        if r1 and tr and not pos.meta.get("tranche_sold") and c >= pos.entry_price + float(tr) * r1:
+            pos.meta["tranche_sold"] = True
+            keep = float(np.floor(pos.shares * (1 - float(p.get("tranche_exit_frac", 0.5)))))
+            if 1 <= keep < pos.shares:
+                return None, Order(self.name, t, "target", keep, "tranche_exit")
+        si = p.get("scale_in_first")
+        if si:
+            if "full" not in pos.meta:
+                pos.meta["full"] = float(np.floor(pos.shares / float(si)))
+            if not pos.meta.get("added") and pos.days_held >= int(p.get("scale_in_after", 2)):
+                pos.meta["added"] = True
+                if c > pos.entry_price and pos.meta["full"] > pos.shares:
+                    return None, Order(self.name, t, "target", pos.meta["full"], "scale_in_add")
+        return None, None
 
 
 # ----------------------------------------------------------------------------- Book C
@@ -250,6 +299,10 @@ class TrendPullback(SwingBook):
                 reason = "time"
             elif ctx.sentiment(t) < p.get("sentiment_floor", -0.70):
                 reason = "sentiment"
+            if not reason:
+                reason, extra = self.risk_overlays(ctx, t, pos)
+                if extra is not None:
+                    out.append(extra)
             if reason:
                 out.append(Order(self.name, t, "sell", pos.shares, reason))
             else:
@@ -307,6 +360,10 @@ class MeanReversion(SwingBook):
                 reason = "time"
             elif ctx.regime in ("risk_off", "crisis") and p.get("exit_on_regime", True):
                 reason = "regime"
+            if not reason:
+                reason, extra = self.risk_overlays(ctx, t, pos)
+                if extra is not None:
+                    out.append(extra)
             if reason:
                 out.append(Order(self.name, t, "sell", pos.shares, reason))
         if self.regime_mult(ctx.regime) <= 0:

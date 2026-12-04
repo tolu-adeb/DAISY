@@ -504,6 +504,14 @@ export const optPlay = (b) => {
     <p class="small">${esc(o.text)}</p>
     <p class="small muted">Per share at expiry, at the tested range's prices: bear ${usd(c.bear)}, base ${usd(c.base)}, bull ${usd(c.bull)} (after its cost). Quotes from ${esc(o.source || "the chain")} on ${esc(o.chain_day || "")}. ${esc(o.rules)}</p></div>`;
 };
+// Risk checklist (untested; from a trader's study notes, Dec 4 2026). Reads b.risk_check; draws nothing if absent.
+const RC_MARK = { ok: ["bot-pass", "In place"], check: ["bot-fail", "Check"], info: ["", "Plan"], na: ["muted", "n/a"] };
+export const riskCheck = (rc) => {
+  if (!rc || !(rc.items || []).length) return null;
+  const rows = rc.items.map((x) => { const [cls, word] = RC_MARK[x.status] || ["", ""];
+    return `<li class="${cls}"><b>${esc(word)}</b> ${esc(x.rule)}<br><span class="small">${esc(x.text)}</span></li>`; }).join("");
+  return `<p class="small">${pill("untested")} ${rc.ok} of ${rc.of} checks in place. ${esc(rc.label)}</p><ul class="feed">${rows}</ul><p class="muted small">${esc(rc.source || "")}</p>`;
+};
 const SRC_PILL = { rule: "tested rule", near_trigger: "untested", analyst: "analyst pitch", research: "untested" };
 const CALL_CLASS = { Buy: "up", Sell: "down", Hold: "muted", Watch: "muted", Avoid: "down" };
 const lvl = (b) => {
@@ -667,6 +675,7 @@ function thesisBody(b, big = false) {
     ["The play", `<p>${esc(b.play.instrument)}: ${esc(b.play.text)}</p>${optPlay(b)}`],
     ["Time period", `<p>${esc(b.horizon.text)}</p>`],
     ["Levels", lvl(b)],
+    ...(riskCheck(b.risk_check) ? [["Risk checklist", riskCheck(b.risk_check)]] : []),
     ["Why now", (b.why_now || []).map((x) => `<p>${esc(x)}</p>`).join("") || `<p class="muted">Not in data.</p>`],
     ["The case", `<div class="two"><div><h3>Bull case</h3>${pts(cs.bull)}</div><div><h3>Bear case</h3>${pts(cs.bear)}</div></div>`],
     ["Why this signal should play", `${(ra.fit || []).length ? `<p><b>For ${esc(b.symbol)}:</b></p><ul class="feed">${ra.fit.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}

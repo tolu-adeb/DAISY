@@ -442,3 +442,33 @@ date. `scripts/composite_wide_test.py`. The score, arms, timing, costs and pass 
 **Trial count after this:** 77 + 2 = 79.
 
 Composite wide fingerprint: `ae431f0e83dbc6fb`
+
+## Risk rules batch: registered Dec 4 2026, before it runs
+
+Toluwani asked whether study notes on one trader's risk method ("Learning from Johnny") could feed the strategy.
+`scripts/risk_rules_batch.py`. Five rules the stock back-test can carry, each tested alone on both swing books
+(trend pullback and mean reversion), one fixed setting each, no grid. Switches live in
+`SwingBook.risk_overlays` (abg/tradebook/stocks/books.py) and are off unless a variant sets them.
+
+| Variant | The note | The setting |
+|---|---|---|
+| dead_time | "a dead range means close" | trend pullback: exit after 10 sessions if not up 0.5 ATR; mean reversion: after 3 if not above entry |
+| tranche_exit | partial sales at set levels | sell half the first time the close reaches 1x the initial risk |
+| scale_in | a starter piece, add on confirmation | buy half; add the rest once after 2 sessions, only if the close is above the entry |
+| run_lock | re-hedge after a big run | after a run of 2x the initial risk, raise the stop to lock 1x (stock stand-in for buying puts) |
+| skip_earnings | avoid earnings inside the window | no entry when an 8-K item 2.02 falls inside the book's maximum hold; needs the 8-K backfill, else "not in data" and not counted |
+
+- **Not testable here** (no options history, docs/27 R7): buy options only when IV is low, the spread check, roll 30
+  days before expiry, roll at equal dollars, strangles, put hedges. These are on the thesis and test-pitch cards as
+  an untested risk checklist (abg/stocks/riskcheck.py).
+- **Window:** S&P core panel, 2015-07-01 to 2025-06-30. Full run split at 2021; anchored walk-forward with the
+  study's grid, test years 2021 to 2024. The holdout (from 2025-07-01) is sealed: no run reads it.
+- **Pass (all three, against the baseline in the same run):** walk-forward Sharpe +0.05 or more; walk-forward worst
+  drawdown no more than 2 points deeper; full-run Sharpe higher in both halves.
+- **Reported:** the standard Sharpe table for baseline, each variant and SPY, against the 1.2 goal.
+- **Stated now:** these change how trades are managed, not what is picked. The swing books are a small share of the
+  terminal's risk, so even a pass is likely to move the whole-terminal Sharpe by a few hundredths, not toward 1.2 alone.
+
+**Trial count after this:** 79 + 5 = 84 (79 + 4 if skip_earnings has no calendar).
+
+Risk rules batch fingerprint: `723bfb29507665b6`

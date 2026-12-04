@@ -736,7 +736,12 @@ async def station_brief(request: Request, bid: str):
     except Exception as e:
         log.info("stocks: options play for %s failed (%s)", bid, type(e).__name__)
         op = {"available": False, "text": "Stock only: the options play could not be built."}
-    return {**b, "scenarios": sc, "options_play": op}
+    try:                                   # added key: the risk checklist from the study notes (untested)
+        rc = jsonable(d.brief_riskcheck(b, sc, op))
+    except Exception as e:
+        log.info("stocks: risk checklist for %s failed (%s)", bid, type(e).__name__)
+        rc = None
+    return {**b, "scenarios": sc, "options_play": op, "risk_check": rc}
 
 
 @router.get("/ml-shadow")
