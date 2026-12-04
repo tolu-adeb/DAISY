@@ -1168,3 +1168,9 @@ old rule put in cash: blend_flow_long's parts 0 (its registered numbers stand), 
 blend_v10 stays on the close-to-goal watchlist at 0.858 (laptop_paper.py and laptop_montecarlo.py now use the batch 15
 series). The fix is worth about +0.02 to +0.05 Sharpe; the free daily ETF books still plateau near 0.85, 0.34 short of
 1.2. Only batch 14's mix_new_eqw_v15 has beaten SPY's return (13.1% vs 10.8%, Sharpe 0.72, worst drop -30%).
+
+**Paper check (Dec 4, scripts/paper_diag.py on the server):** the stock books' +4% in three sessions is real, not a data
+error: spread over many 2%-weight names with genuine large moves (HUT, PWR, AMD, MDB, ...). Hygiene note for any future
+stock-book batch: the wide pool's filter (composite_wide_test.common_stock: exchange + symbol shape) lets exchange-listed
+leveraged and single-stock ETFs through (TQQQ, MUU, NVDL, MSTX). The back-test pool had them too, so the paper record
+matches the tested rule; excluding them is a rule change and needs its own registered test.
