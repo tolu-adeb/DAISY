@@ -923,3 +923,21 @@ kept books. `scripts/eap_batch8.py`.
 **Trial count after this:** 110 + 4 = 114.
 
 Earnings batch 8 fingerprint: `3d639d2ad1fcc09a`
+
+### Holdout result for blend_v6 (run once, Dec 4 2026, about 12:52 AM ET, at 395304e): does not hold up
+
+- **Gates:** unrounded t 3.4969 against the unrounded bar 3.4963 (passed by 0.0006). Rebuild matched batch 6 exactly
+  on the search window (1,843 days, correlation 1.000, Sharpe 1.293 both). 8,703 symbols fetched, no failures.
+- **Holdout, 2025-07-01 to 2026-11-30 (1.4 years):** Sharpe **-0.13** (t -0.16), 1.8% a year, volatility 10.9%,
+  worst drop -12.2%, halves 0.07 / -0.29. SPY over the same months: Sharpe 0.73, 13.9% a year, worst drop -11.5%.
+  The pass mark was Sharpe 0.65 and a drop no deeper than -15%: **fails on Sharpe.**
+- **Parts in the holdout (Sharpe):** SPY 0.73, tlt_month_end -0.46, rebal_flow_ls 0.17, resid_rev_weekly_x -0.93,
+  resid_mom_monthly_x 0.64.
+- **Monthly:** 2025-07 +2.3%, 08 -1.3%, 09 +1.3%, 10 +1.9%, 11 +0.2%, 12 -1.8%; 2026-01 -0.1%, 02 +0.6%, 03 +0.1%,
+  04 +3.1%, 05 +3.3%, 06 +1.4%, 07 -5.6%, 08 +0.9%, 09 -3.1%, 10 -2.0%, 11 +1.9%.
+- **What it means:** 17 months is short (a true 1.2 blend fails this about 3 times in 10), but this is the warning the
+  test exists to give: the back-test's 1.29 should not be trusted. blend_v6 stays on paper as Toluwani asked, with no
+  money and no desk change.
+- **The holdout is now spent for blend_v6 and its five parts** (SPY, tlt_month_end, rebal_flow_ls and the two stock
+  books). These holdout numbers are not used to pick, drop or reweight anything in later batches; every new batch
+  still ends at 2025-06-30. Any later word on these parts comes from the forward paper record. Trials counted: 114.
