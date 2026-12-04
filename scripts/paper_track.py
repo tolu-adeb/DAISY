@@ -57,6 +57,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "resid_rev_weekly_x": 0.45, "resid_mom_monthly_x": 0.47, "blend_v6": 1.29,
                 # batch 21 (clean pool, 2018-03 to 2025-06); kept by Toluwani Dec 4 2026 11:20 AM ET as a watch book
                 "bond_me_ief_lqd": 0.83,                                   # batch 5, Alpaca bars (0.78 on Yahoo)
+                "late_filer20_short": 0.70,                                # batch 22, 2016-07 to 2025-06 (2020-on 0.99)
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V6_NOTE = "back-test value is batch 6's full search window (2018-03 to 2025-06), not 10 years"
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
@@ -113,6 +114,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v6": {"tier": "failed its exam", "words": "The five-part mix on the old stock pool; lost on its one exam."},
     "resid_rev_weekly_x_clean": {"tier": "part of a kept mix", "words": "Buys last week's sector laggards and shorts the leaders, real companies only."},
     "resid_mom_monthly_x_clean": {"tier": "part of a kept mix", "words": "Buys stocks beating their sector over the past year and shorts the laggards, real companies only."},
+    "late_filer20_short": {"tier": "close to goal (watch)", "words": "Bets against companies that tell the SEC their yearly or quarterly report will be late, for 20 days, hedged with SPY."},
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
 }
 
@@ -245,6 +247,35 @@ def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFra
         keep.update({"targets": {new: tg[old] for new, old in S6.SPEC["books_from_batch4"].items()},
                      "lags": {new: s4["books"][old]["lag"] for new, old in S6.SPEC["books_from_batch4"].items()}, "parts": P})
     return pd.DataFrame(out).reindex(bk.index).assign(blend_v6=bl["ret"].reindex(bk.index)), bl
+
+
+def late_filer_book(s, C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, rf_daily: pd.Series, last: pd.Timestamp) -> pd.Series:
+    """batch 22's late_filer20_short on the paper pool: NT 10-K / NT 10-Q filings from EDGAR's quarterly form index
+    (this quarter and the two before), mapped to tickers by the SEC's current ticker list."""
+    import httpx
+    import sec_events_batch22 as B22
+    from abg.stocks.feeds import EDGAR_UA
+    sh = {"User-Agent": getattr(s, "stocks_edgar_user_agent", None) or EDGAR_UA, "Accept-Encoding": "gzip, deflate"}
+    forms = set(B22.SPEC["events"]["late_filer"])
+    q = pd.Timestamp(last).to_period("Q")
+    frames = []
+    with httpx.Client(timeout=120.0, follow_redirects=True) as cl:
+        for p in (q - 2, q - 1, q):
+            r = cl.get(f"https://www.sec.gov/Archives/edgar/full-index/{p.year}/QTR{p.quarter}/form.idx", headers=sh)
+            if r.status_code == 200:
+                frames.append(B22.parse_index(r.text, forms))
+        tick = cl.get("https://www.sec.gov/files/company_tickers.json", headers=sh).json()
+    sym_of = {}
+    for v in tick.values():
+        sym_of.setdefault(int(v["cik_str"]), str(v["ticker"]).upper())
+    ev = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["form", "company", "cik", "date"])
+    ev["symbol"] = ev["cik"].map(sym_of)
+    ev["date"] = pd.to_datetime(ev["date"])
+    ev = ev[ev["symbol"].notna()].drop_duplicates(["symbol", "date"]).sort_values("date")
+    C = C[C.index <= last]
+    out, _ = B22.event_book(ev[["symbol", "date", "form"]], C, V.reindex_like(C), spy_close.reindex(C.index).ffill(), rf_daily,
+                            B22.SPEC["books"]["late_filer20_short"], B22.SPEC["bps"], B22.SPEC["borrow_pa"]["late_filer"])
+    return out
 
 
 def holdings(keep: dict, close: pd.DataFrame, W: pd.DataFrame, rf_daily: pd.Series, suffix: str) -> tuple[dict, dict]:
@@ -411,6 +442,12 @@ def main() -> None:
             pool_rep["not_clean_count"] = len(excl)
             extra_c, bl6c = v6_books(bk[["SPY", "tlt_month_end", "rebal_flow_ls"]], px, C[[c for c in C.columns if c not in excl]], V, rf, keep_new)
             bk = bk.join(extra_c.add_suffix("_clean"))
+            try:                                                   # batch 22's late-filer short, rules frozen
+                lf = late_filer_book(s, C[[c for c in C.columns if c not in excl]], V, px["SPY"], rf, bk.index[-1])
+                bk = bk.join(lf.rename("late_filer20_short"))
+                names.append("late_filer20_short")
+            except Exception as e:
+                print(json.dumps({"late_filer20_short": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             try:                                                   # holdings for live marks + the decision log; never blocks the record
                 hf = data / "research" / "paper"
                 logged = 0
