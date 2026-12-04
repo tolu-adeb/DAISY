@@ -1388,3 +1388,16 @@ sound as follows, for every strategy from batch 19 on (earlier ones may be re-sc
   "passes" (so a lucky few recent years cannot pass alone); every trial still counts.
 - Reported for each: recent and full walk-forward Sharpe, both standard errors, SPY and equal-weight S&P on the same days,
   return per year vs SPY, the regime table.
+
+## Batch 19: mood-based exposure scaling (registered Dec 4 2026, not yet run; laptop; protocol v3.1)
+
+Batch 18 showed the moods don't help pick between strategies; Toluwani (9:58 AM ET) asked how to use them. This tests the
+other use: the fixed-weight mix of the 12 logged books (batch 3's rule) at full exposure normally, and all weights times
+0.7 when fear is high and the trend is down (VIX above its 1-year median and SPY below its 200-day average), applied after
+the gross cap (the cap binds most months, so scaling the risk target alone would do nothing; caught in the synthetic check).
+Fixed rule, nothing fitted. Neighbours 0.5x and 0.85x. Scored on protocol v3.1 (headline = Sharpe 2020-now with standard
+error; crash safety; full record >= 0.4). Adopted over fixed weights only if better by 0.05 on the headline at both risk
+levels and in the neighbourhood median and not worse on the full record; report only until Toluwani reviews. Also reports
+each book's Sharpe in each of the 4 moods (2006-2023 and 2024 on). Trials 174 -> 178, ledger bar 3.63.
+
+Batch 19 fingerprint: `e1d8d811cfdbb928`
