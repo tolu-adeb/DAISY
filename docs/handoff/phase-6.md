@@ -1,4 +1,4 @@
-# Phase 6 handoff: research bot, tester bot, trackers (in progress, Dec 4 2026, 1:15 AM ET)
+# Phase 6 handoff: research bot, tester bot, trackers (in progress, Dec 4 2026, 8:50 AM ET)
 
 ## What changed (branch next)
 - 6.1 data probe (`scripts/intraday_probe.py`). Alpaca paper keys are in the test `.env` (ABG_BROKER unset). Alpaca SIP
@@ -22,7 +22,7 @@
 - Standard Sharpe table (`scripts/sharpe_windows.py`): this year, last year, 5 and 10 years with a standard error
   each; holdout cells read "sealed". Reporting only.
 
-## Results so far (all in docs/29; 114 trials registered; ledger t bar 3.52)
+## Results so far (all in docs/29; 136 trials registered by Dec 4 morning)
 - Fail: ORB (2 batches, line closed), leverage overlays, ETF trend, composite score on the S&P and on a wide moving
   pool of 5,908 US stocks, mix of books, risk rules batch, ETF batch 3, stock long-short batch 4, batch 8 (earnings
   announcement premium).
@@ -48,15 +48,15 @@
 1. Route new search batches to the server and forward logs to the Sharpe search thread (it records docs/29).
 2. Friday evening: refresh the test site's data (as of Dec 1 now), freeze the Present-mode path, Saturday dry run.
 3. Checkpoint 6: real-data screenshots, sample report, open questions. Then Phase 7.
-4. News: score the earnings 8-Ks (plan N3) as a registered trial; run `news_archive.py forward` daily.
+4. News: the earnings 8-Ks are tested as events (batch 8 failed, batch 13 drift queued); text scoring and headline
+   history are "not in data". Run `news_archive.py forward` daily.
 5. After Sunday: `ABG_LOG_LEVEL=INFO` on live, live deploy of the fixes, automate the server jobs.
 
 ## Phase 7 plan additions (Toluwani's yes, Dec 3)
-Weekly strategy lab (one registered family a week, lab table on #/bots, running trial count); a "Waiting on your
-approval" list with Approve / Deny, evidence and a log; odin.trading ideas ("Needs you" list, results in R, gate rail).
-Waiting for his yes: F4 on the live site; LLM rephrase; the Alpha Vantage options month (after Sunday).
+Weekly strategy lab (one registered family a week, lab table on #/bots, trial count); a "Waiting on your approval"
+list with Approve / Deny, evidence and a log. Waiting for his yes: F4 on live; LLM rephrase; Alpha Vantage options.
 
 ## Open problems
-- 12-1 momentum paper fills do not model the rule-exit signal yet. Shorts, options and futures stay untested. A tag with
-  no linked pitch has no stop. No schedule for the shadow model or the chain archive. Test-site data is as of Dec 1.
+- 12-1 momentum paper fills do not model the rule-exit signal. Shorts, options and futures stay untested. A tag with no
+  linked pitch has no stop. No schedule for the shadow model or the chain archive. Test-site data is as of Dec 1.
 Last commit: see `git log -1` on next. Next: Phase 7 (`7-ship.md`) in this thread.
