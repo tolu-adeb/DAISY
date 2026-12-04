@@ -24,3 +24,4 @@ swingdesk/state/*
 .env.before-*
 .env.bak*
 *.env.backup
+.venv-research/

@@ -961,3 +961,24 @@ Sharpe table: eap_7d 5y -0.01, 10y -0.03; eap_3d 5y -0.64, 10y -0.23; SPY 5y 0.8
   blend_v8_all matches blend_v6 (1.293); the one-trial difference in t only moves it under the higher bar. Neither is new
   evidence. blend_v6 already failed its holdout.
 - Earnings-premium books are closed. Trials counted: 114.
+
+## Laptop data route (Dec 4 2026, Toluwani's yes to run overnight on his laptop)
+
+The cloud and the server sandbox cannot reach public market data; Toluwani's laptop can (probed Dec 4: Yahoo chart API,
+FRED DTB3 via curl, fiscaldata.treasury.gov, federalreserve.gov, Ken French library all answer). Batches from 9 on may run
+there through scripts/laptop_data.py (Yahoo adjusted closes, cached under `research-data` next to the clone). Same rules:
+registered here before they run, search window ends 2025-06-30, every trial counted, results recorded here.
+Toluwani's target (Dec 4): 3 to 5 strategies that pass the back-test bars AND the holdout ("final exam"). He pre-approved
+one holdout look for each candidate that fully passes, with its pass mark written here first. blend_v6's five parts
+have spent their holdout: they stay on the paper track and may sit in a mix, but exam credit goes only to new books.
+
+## Batch 9: Treasury auction cycle, FOMC drift, managed-vol SPY (registered Dec 4 2026, not yet run)
+
+scripts/laptop_batch9.py. Books, all new: auction_cycle_ief (short IEF over the 5 sessions into each 10-year auction
+close, long the 5 after; Lou, Yan & Zhang 2013), auction_cycle_tlt (same on TLT around 30-year auctions), fomc_drift_spy
+(SPY held over each scheduled FOMC announcement day; Lucca & Moench 2015), vol_managed_spy (SPY at min(1.5, 15% / 63-day
+realized vol), set monthly; Moreira & Muir 2017). blend_v9 = vol_managed_spy + every candidate here, batch 3's rule.
+Costs SPY 0.75 bps, IEF/TLT 2 bps, borrow 0.5%, 1.5% a year above 1x. Event dates from fiscaldata (TIPS excluded) and
+federalreserve.gov (scheduled meetings only). Trials 114 -> 119, ledger bar 3.53. Tiers as batch 8; a book can pass.
+
+Batch 9 fingerprint: `aedab566ce316095`
