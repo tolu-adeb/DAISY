@@ -112,3 +112,39 @@ def test_num_survives_odd_shapes():
     from abg.research_bot.desks import _num
     assert _num({"sharpe": 0.6254}) == 0.625 and _num({"x": 1}) is None and _num([1]) is None and _num("n/a") is None
     assert _num("1.25") == 1.25 and _num(float("nan")) is None and _num(True) is None
+
+
+def test_paper_order_book_follows_the_tracked_return_and_sends_nothing(tmp_path):
+    import sys
+    from pathlib import Path
+    import numpy as np
+    import pandas as pd
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import paper_orders as P
+    idx = pd.bdate_range("2024-06-03", "2026-12-31")
+    rng = np.random.default_rng(3)
+    close = pd.DataFrame({"SPY": 500 * np.cumprod(1 + rng.normal(0.0004, 0.01, len(idx))), "TLT": 90 * np.cumprod(1 + rng.normal(0.0001, 0.009, len(idx)))}, index=idx)
+    close.loc[close.index > "2026-12-03"] = np.nan                       # sessions not finished yet
+    rf = pd.Series(0.04 / 252, index=idx)
+    res = P.build(close, rf)                                             # raises if the rebuilt mix differs from paper_track
+    assert set(res) == set(P.BOOKS) and all(r["sent_to_broker"] is False and r["as_of"] == "2026-12-03" for r in res.values())
+    mix = res["blend_flow_long"]
+    assert mix["orders"] and mix["orders"][0]["day"] == "2026-11-30" and mix["orders"][0]["side"] == "buy"
+    assert abs(mix["cash"] + sum(p["value"] for p in mix["positions"]) - mix["equity"]) < 0.02
+    assert res["tlt_month_end"]["orders"] == [] and res["tlt_month_end"]["positions"] == []      # early December: cash
+    # a longer look: TLT is bought before the last five sessions of a month and sold on the last one
+    bk, _, _ = P.books(close, rf)
+    _, e_pos = P.month_pos(close.index)
+    w = pd.DataFrame({"SPY": 0.0, "TLT": (e_pos < 5).astype(float)}, index=close.index)
+    o = P.order_book("tlt_month_end", close, bk["tlt_month_end"], w, {"TLT": 2.0}, track_from="2026-10-01")
+    sides = [(x["day"], x["side"]) for x in o["orders"]]
+    assert sides == [("2026-10-23", "buy"), ("2026-10-30", "sell"), ("2026-11-23", "buy"), ("2026-11-30", "sell")]
+    track = bk["tlt_month_end"][(bk.index >= "2026-10-01") & (bk.index <= "2026-12-03")]
+    assert abs(o["equity"] - 100_000 * float((1 + track).prod())) < 0.02 and o["orders"][0]["cost_est"] == round(o["orders"][0]["notional"] * 2 / 1e4, 2)
+    paper = tmp_path / "research" / "paper"
+    paper.mkdir(parents=True)
+    (paper / "orders_blend_flow_long.json").write_text(json.dumps(mix))
+    (paper / "orders_tlt_month_end.json").write_text(json.dumps({"orders": [], "sent_to_broker": True}))      # not ours: ignored
+    k = {x["id"]: x for x in DK.desks(tmp_path, Tracker.for_data_dir(tmp_path), NOW)["kept"]}
+    assert k["blend_flow_long"]["orders"]["n_orders"] == len(mix["orders"]) and k["blend_flow_long"]["orders"]["equity"] == mix["equity"]
+    assert k["tlt_month_end"]["orders"] is None and k["rebal_flow_ls"]["orders"] is None

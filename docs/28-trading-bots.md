@@ -245,3 +245,17 @@ One page for every strategy test whose result file is on the server (`abg/resear
 - **Try an idea.** A text box that adds a line to `<data>/research_bot/lab_requests.jsonl` with status "waiting for
   approval". An admin approves or denies it. Approval does not run anything: the idea is then written as a rule with
   pass bars, registered in docs/29 with a fingerprint and counted as a trial, and only then run.
+
+## Paper order book (internal, Dec 4 2026)
+
+Toluwani asked for the paper desk to keep paper orders now, inside DAISY, with the Alpaca paper bot left for later.
+`scripts/paper_orders.py` turns the forward paper record of the three kept ETF books (tlt_month_end, rebal_flow_ls,
+blend_flow_long) into a $100,000 paper account each: at every close it compares the shares the rule wants for the next
+session with the shares held, and a gap over 0.5% of the account becomes an order filled at that close, the same close
+the back-tests trade on, with the tested cost per side beside it. The account value follows `paper_track.py`'s own
+daily return after costs, and the script refuses to write if its rebuilt mix return differs from the tracker's by more
+than 1e-9. **No order is sent to Alpaca or any broker**; the script only reads the calendar and daily bars. It writes
+`<data>/research/paper/orders_<book>.json`, and the Swing desk shows the accounts and the latest orders under "Kept
+books" (payload key `kept[].orders`, added; None when the file is missing). The stock-pool books are left out because
+they did not hold up on the holdout. These accounts are a few sessions old: they say nothing yet about the rules.
+Untested as anything but bookkeeping. Research, not advice.

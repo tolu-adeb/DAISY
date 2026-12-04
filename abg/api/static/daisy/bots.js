@@ -156,6 +156,20 @@ export function wire(box) {
   };
   box.addEventListener("mousemove", move); box.addEventListener("touchstart", move, { passive: true }); box.addEventListener("touchmove", move, { passive: true });
 }
+// the internal paper accounts (scripts/paper_orders.py): what following each kept book would have meant in orders
+const money = (x) => (x == null ? "not in data" : `${x < 0 ? "−" : ""}$${Math.abs(x).toLocaleString("en-US", { maximumFractionDigits: 0 })}`);
+function paperAccounts(ks) {
+  const as = ks.filter((b) => b.orders);
+  if (!as.length) return `<p class="small muted"><b>Paper accounts:</b> not in data yet. They fill in after the next paper run.</p>`;
+  const rows = as.map((b) => { const o = b.orders, pos = (o.positions || []).map((p) => `${p.shares < 0 ? "short " : ""}${num(Math.abs(p.shares), 1)} ${esc(p.symbol)} (${pc(p.weight, 0)})`).join(", ");
+    return [`<b>${esc(b.name)}</b>`, money(o.equity), `<span class="${o.pnl >= 0 ? "up" : "down"}">${o.pnl >= 0 ? "+" : "−"}${money(Math.abs(o.pnl))}</span>`, pos || "all cash", money(o.cash), String(o.n_orders)]; });
+  const ords = as.flatMap((b) => b.orders.orders.map((o) => ({ ...o, book: b.name }))).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 12)
+    .map((o) => [esc(o.day), esc(o.book), esc(o.side), `${num(o.shares, 1)} ${esc(o.symbol)}`, `$${num(o.price, 2)}`, money(o.notional), `$${num(o.cost_est, 2)}`, esc(o.status)]);
+  return `<h3>Paper accounts</h3><p><b>Each kept book runs a $${Number(as[0].orders.start_equity).toLocaleString("en-US")} paper account inside DAISY.</b> These are the orders a desk would have placed to follow the rule, filled at that day's close like the back-test. <b>Nothing is sent to a broker.</b></p>`
+    + table("Paper accounts", ["Book", "Account value", "Gain or loss", "Holding now", "Cash", "Orders so far"], rows, { numeric: [1, 2, 4, 5] })
+    + (ords.length ? table("Latest paper orders", ["Close", "Book", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [4, 5, 6] }) : `<p class="small muted">No paper orders yet: every kept book is in cash until its month-end window.</p>`)
+    + `<p class="small muted">As of the ${esc(as[0].orders.as_of || "not in data")} close, tracked from ${esc(as[0].orders.track_from || "not in data")}. Gaps under ${pc(as[0].orders.min_order_pct, 1)} of the account are left as drift. A short position counts as negative, so cash can read above the account value.</p>`;
+}
 function keptSection(d) {
   const ks = d.kept || [];
   if (!ks.length) return "";
@@ -167,6 +181,7 @@ function keptSection(d) {
     + `<p class="small"><b>Charts.</b> Pick a book and how far ahead to look.</p><div id="kept-charts">${keptCharts()}</div>`
     + table("Kept books", ["Book", "Back-test Sharpe", "SPY, same years", "Return a year", "Worst drop", `Floor of ${num(d.keep_floor, 1)}`, "Back-test bars", "Paper record so far", "Status"], rows, { numeric: [1, 2, 3, 4] })
     + ks.filter((b) => b.holdout).map((b) => { const h = b.holdout; return `<p><b>${esc(b.name)}, final exam (one look, ${esc(h.from || "July 2025")} to ${esc(h.to || "November 2026")}):</b> ${h.ran ? `${esc(h.verdict || "not in data")}. Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}, worst drop ${pc(h.max_dd)}. About 17 months, so this is support or a warning, not proof.` : "not run yet."}</p>`; }).join("")
+    + paperAccounts(ks)
     + (w ? `<p class="small muted">Next paper window (${esc(w.month || "")}): signal at the ${esc(w.signal_close || "not in data")} close, in at the ${esc(w.entry_close || "not in data")} close, out at the ${esc(w.exit_close || "not in data")} close.</p>` : "")
     + `<p class="small muted">A paper record of a few weeks says almost nothing. Each book has a stop rule in its tracker and flags itself here if it trips.</p>`, { wide: true });
 }

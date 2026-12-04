@@ -66,6 +66,23 @@ def _years(st: dict) -> float | None:
         return None
 
 
+# a sealed book that is close kin to one the final exam marked down: (the kin, their monthly correlation as docs/29 records it)
+TWINS = {"ief_month_end": ("tlt_month_end", 0.91)}
+RECENT_KEYS = ("recent_wf_sharpe", "recent_wf_se", "spy_recent_sharpe", "full_wf_sharpe")     # protocol v3.1 (docs/29), batch 19 on
+
+
+def twin_caveat(data_dir: Path, name: str) -> str | None:
+    """Plain words for a sealed book whose near twin already sat the final exam. Never changes a rating."""
+    if name not in TWINS:
+        return None
+    kin, corr = TWINS[name]
+    h = holdout_note(data_dir, kin) or {}
+    sh = h.get("sharpe")
+    return (f"Sealed, but close kin to {kin}: their monthly returns move together (correlation {corr:.2f}, docs/29), and {kin} "
+            + (f"scored a Sharpe of {sh:.2f} on the final exam. " if isinstance(sh, (int, float)) else "has sat the final exam. ")
+            + "Read this book's back-test as a second look at the same effect, not as a fresh one.")
+
+
 def tests(data_dir: Path) -> list[dict]:
     """One row per stored test result, newest file first. Read only."""
     books = Path(data_dir) / "research" / "books"
@@ -96,6 +113,7 @@ def tests(data_dir: Path) -> list[dict]:
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
                         "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
+                        "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "twin_caveat": twin_caveat(data_dir, name),
                         "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv})
     return out
 
@@ -222,6 +240,8 @@ def explain(t: dict, goal: float) -> list[str]:
         out.append("It is a mix of: " + ", ".join(t["parts"]) + ".")
     if t.get("pool_caveat"):
         out.append(t["pool_caveat"])
+    if t.get("twin_caveat"):
+        out.append(t["twin_caveat"])
     for part, r in (t.get("parts_holdout") or {}).items():
         if r and r.get("ran") and r.get("sharpe") is not None:
             out.append(f"A warning: its part {part} was inside the one final-exam look and earned a Sharpe of only {r['sharpe']:.2f} there. "

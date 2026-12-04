@@ -152,8 +152,18 @@ def kept_books(data_dir: Path) -> list[dict]:
                                  "gap_to_goal": None if sh is None else _num(sh - GOAL_SHARPE)},
                     "paper": None if rec is None else {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far",
                                                                                  "sharpe_std_error", "max_drawdown", "status", "flags")},
-                    "next_window": win, "curve": growth_curve(csv), "fan": fan(csv)})
+                    "next_window": win, "curve": growth_curve(csv), "fan": fan(csv), "orders": paper_account(paper / f"orders_{bid}.json")})
     return out
+
+
+def paper_account(path: Path, last: int = 12) -> dict | None:
+    """The internal paper account scripts/paper_orders.py keeps for a kept book: value, positions and the latest orders.
+    Nothing here was sent to a broker. None when the file is missing or was not written by that script."""
+    o = _load(path)
+    if not isinstance(o, dict) or o.get("sent_to_broker") is not False or not isinstance(o.get("orders"), list):
+        return None
+    return {**{k: o.get(k) for k in ("as_of", "track_from", "start_equity", "equity", "pnl", "total_return", "cash", "positions", "min_order_pct", "note")},
+            "n_orders": len(o["orders"]), "orders": o["orders"][-last:][::-1], "sent_to_broker": False}
 
 
 def paper_plan(data_dir: Path) -> list[dict]:

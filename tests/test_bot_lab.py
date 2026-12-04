@@ -72,3 +72,18 @@ def test_queue_waits_for_a_yes(tmp_path):
         LB.decide(tmp_path, r["id"], "denied")
     with pytest.raises(KeyError):
         LB.decide(tmp_path, "nope", "denied")
+
+
+def test_lab_twin_caveat_and_recent_walk_forward_keys(tmp_path):
+    import json
+    from abg.research_bot import lab as L
+    books = tmp_path / "research" / "books"
+    books.mkdir(parents=True)
+    (books / "flow_batch7.json").write_text(json.dumps({"books": {"ief_month_end": {"sharpe": 0.749, "max_dd": -0.09, "from": "2002-07-01", "verdict": "candidate"}}}))
+    (books / "batch19.json").write_text(json.dumps({"books": {"new_book": {"sharpe": 0.9, "from": "2010-01-01", "recent_wf_sharpe": 0.71,
+                                                    "recent_wf_se": 0.4, "spy_recent_sharpe": 0.66, "full_wf_sharpe": 0.8, "verdict": "fails"}}}))
+    (books / "holdout_v6.json").write_text(json.dumps({"holdout": {"sharpe": -0.132}, "parts_sharpe_holdout": {"tlt_month_end": -0.463}}))
+    t = {x["name"]: x for x in L.view(tmp_path)["tests"]}
+    assert "tlt_month_end" in t["ief_month_end"]["twin_caveat"] and "0.91" in t["ief_month_end"]["twin_caveat"] and "-0.46" in t["ief_month_end"]["twin_caveat"]
+    assert t["ief_month_end"]["recent"] == {"recent_wf_sharpe": None, "recent_wf_se": None, "spy_recent_sharpe": None, "full_wf_sharpe": None}
+    assert t["new_book"]["recent"]["recent_wf_sharpe"] == 0.71 and t["new_book"]["recent"]["spy_recent_sharpe"] == 0.66 and t["new_book"]["twin_caveat"] is None

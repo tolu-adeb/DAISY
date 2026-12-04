@@ -28,13 +28,15 @@ function summary(d) {
     ${st("Meet your goals", String(s.meet_goals), `Sharpe ${num(d.goals.sharpe, 2)}, drop within ${pct(-d.goals.max_dd, 0)}${d.goals.beat_spy ? ", beats SPY" : ""}`)}
     ${st("Close", String(s.close), "Sharpe 0.8 or better, short of your goals")}</div>`;
 }
+// protocol v3.1: the walk-forward Sharpe since 2020, with its give-or-take and SPY over the same days; never computed here
+const recentCell = (r) => (r && r.recent_wf_sharpe != null ? `<b>${num(r.recent_wf_sharpe, 2)}</b>${r.recent_wf_se != null ? ` <span class="muted small">±${num(r.recent_wf_se, 2)}</span>` : ""}<br><span class="muted small">SPY ${r.spy_recent_sharpe != null ? num(r.spy_recent_sharpe, 2) : "not in data"}</span>` : `<span class="muted small">not in data</span>`);
 function results(d) {
   if (!d.tests.length) return empty("No test result file is on this server yet.");
   const rows = d.tests.map((t) => [String(t.rank), grade(t.rating), `<button type="button" class="lab-pick${t.id === picked ? " on" : ""}" data-id="${esc(t.id)}">${esc(t.name)}</button><br><span class="small muted">${esc(t.batch)} · ran ${esc(t.ran)}</span>`,
-    nd(t.sharpe, (x) => num(x, 2)), nd(t.spy_sharpe, (x) => num(x, 2)), nd(t.cagr, (x) => pct(x, 1)), nd(t.max_dd, (x) => pct(x, 1)),
+    recentCell(t.recent), nd(t.sharpe, (x) => num(x, 2)), nd(t.spy_sharpe, (x) => num(x, 2)), nd(t.cagr, (x) => pct(x, 1)), nd(t.max_dd, (x) => pct(x, 1)),
     t.odds ? pct(t.odds.p_goal, 0) : "not in data", esc(t.verdict || "not in data"), t.rating.meets_all ? `<span class="pill desk-ok">meets your goals</span>` : `<span class="pill">short</span>`,
-    t.holdout === "spent" ? pill("final exam spent") : t.holdout === "parts spent" ? pill(t.rating.weak_parts.length ? "parts failed the final exam" : "parts in the final exam") : `<span class="muted small">sealed</span>`]);
-  return table("Every stored test, best rating first", ["#", "Rating", "Test", "Sharpe", "SPY, same years", "Return a year", "Worst drop", "Odds of the goal", "Registered verdict", "Your goals", "Final exam"], rows, { numeric: [0, 3, 4, 5, 6, 7] })
+    t.holdout === "spent" ? pill("final exam spent") : t.holdout === "parts spent" ? pill(t.rating.weak_parts.length ? "parts failed the final exam" : "parts in the final exam") : t.twin_caveat ? `<span class="small" title="${esc(t.twin_caveat)}">sealed, kin failed</span>` : `<span class="muted small">sealed</span>`]);
+  return table("Every stored test, best rating first", ["#", "Rating", "Test", "Since 2020, walk-forward", "Full-history Sharpe", "SPY, same years", "Return a year", "Worst drop", "Odds of the goal", "Registered verdict", "Your goals", "Final exam"], rows, { numeric: [0, 3, 4, 5, 6, 7, 8] })
     + `<p class="muted small">Click a test's name to open it. The rating (A to F) is a reading aid, untested as a predictor.</p>`;
 }
 function detail(d) {
