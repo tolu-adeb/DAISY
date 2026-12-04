@@ -1037,3 +1037,20 @@ from batches 9 to 11) and blend_v11_lowcorr (vol_managed_spy + candidates with |
 commodity/currency ETFs 5 bps, TLT/GLD 2 bps, borrow 1% (0.5% TLT/GLD). Trials 124 -> 130, ledger bar 3.55.
 
 Batch 11 fingerprint: `5e0131bd96035540`
+
+### Batch 11 result (run Dec 4 on the laptop, fingerprint 5e0131bd96035540)
+
+Trials 130, ledger bar 3.55. **Nothing passes; no candidates.** commodity_xs_mom 0.17 (t 0.71, worst drop -70%),
+fx_xs_mom -0.38, bond_tsmom_tlt 0.08, gold_tsmom 0.21. All four are nearly uncorrelated with SPY (|corr| under 0.3) but
+carry no edge after costs on these ETFs in 2007-2025. With no new candidate, blend_v11_all equals blend_v10 (0.812)
+and blend_v11_lowcorr equals blend_v9 (0.746).
+
+## Batch 12: volatility carry, panic rebounds, dual momentum (registered Dec 4 2026, not yet run)
+
+scripts/laptop_batch12.py, laptop route. Books, all new: vix_carry_short (short VIXY at 0.5 when the VIX is below the
+3-month VIX at the close before, else T-bills), vix_spike_spy (SPY for 5 sessions after a close with the VIX 20% or
+more above its 20-session average), dual_mom_spy_ief (monthly: SPY if it beat T-bills and IEF over 12 months, else
+IEF if IEF beat T-bills, else T-bills). Blends blend_v12_all and blend_v12_lowcorr as in batch 11. Costs SPY 0.75 bps,
+IEF 2, VIXY 10; borrow 0.5% (VIXY 3%). Trials 130 -> 135, ledger bar 3.56.
+
+Batch 12 fingerprint: `8462e64854bed7b9`
