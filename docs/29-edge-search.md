@@ -1252,3 +1252,14 @@ anything is built), 2020-23 double weight. Trials 151 -> 164, ledger bar 3.61. E
 mark written here first.
 
 Batch 16 fingerprint: `7c27c9bd9235e2dd`
+
+### Re-check result (Dec 4, laptop, report only; 1,562 mixes, last bar 2026-12-03)
+
+No single strategy or mix reaches a training (to 2023, 2020-23 double) weighted Sharpe of 1.2; 2 reach 1.0
+(tlt_month_end + vix_carry_short), 150 reach 0.8. Every mix in the top 25 contains vix_carry_short, and all 10 that pass
+the Monte Carlo gate do; vix_carry_short alone fell from 0.84 in training to 0.21 in 2024-now (drop -26%), so the top
+mixes fell to 0.25-0.92 and none beat SPY's 2024-now return (17.7%/yr). blend_flow_long (kept): training 0.90, 2024-now
+1.20, 17.1%/yr vs SPY 17.7%. 2024-now Sharpe was 0.65 or more for 35% of all mixes. Lessons for new work: the Monte Carlo
+gate resamples the training history, so it cannot catch a premium that fades (VIX carry); the regime test and the
+exam must do that. Report only: nothing here changes a tier, and 2024-now numbers are not used to pick anything.
+Chart: research/sharpe-search/recheck-training-vs-2024.png.
