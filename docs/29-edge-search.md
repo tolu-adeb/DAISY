@@ -1274,3 +1274,14 @@ blend_v10 lose in every stress window; blend_flow_long gains in 1 of 6 stress wi
 auction_cycle_tlt 5 of 7 stress but 64% overall. Lead for new ideas: more forced, non-discretionary flows (index
 rebalancing, month/quarter-end flows, fund rebalancing), not risk premia that pay in calm years.
 Chart: research/sharpe-search/regimes-existing.png.
+
+### Batch 16 result (run Dec 4 on the laptop, fingerprint 7c27c9bd9235e2dd)
+
+Trials 164, ledger bar 3.61. **Nothing passes; nothing is even a candidate.** Weighted Sharpe (2020-23 double), return/yr
+vs SPY: gold_tsmom 0.43 (7.4% vs 9.8%; t 1.98, halves 0.67/0.16, neighbourhood median 0.39, unstable), curve_term 0.26
+(neighbourhood median 0.34; 2020-23 -0.52), ff_prof_inv 0.25 (3.7%), ff_umd 0.05, ff_hml 0.00. The French factors faded
+after the mid-2000s (second-half Sharpe 0.03, -0.32, -0.17), as the post-publication decay literature reports.
+mix16_all_v10 0.11, mix16_ctx_v10 0.19 (context layer: mean tilt 15%, a small gain, still below 0.4); all four mixes lose
+in 2020-23. Stress windows: ff_umd 7/7, ff_prof_inv and the mixes 6/7 positive, but they lose in calm years, so none is
+robust. Deflated Sharpe at most 0.64. Lesson: textbook risk premia (value, momentum, quality, gold and curve trend) do
+not clear the bars on 2020-23-weighted data; the robust leads remain forced, non-discretionary flows.
