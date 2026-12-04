@@ -87,3 +87,5 @@ def test_lab_twin_caveat_and_recent_walk_forward_keys(tmp_path):
     assert "tlt_month_end" in t["ief_month_end"]["twin_caveat"] and "0.91" in t["ief_month_end"]["twin_caveat"] and "-0.46" in t["ief_month_end"]["twin_caveat"]
     assert t["ief_month_end"]["recent"] == {"recent_wf_sharpe": None, "recent_wf_se": None, "spy_recent_sharpe": None, "full_wf_sharpe": None}
     assert t["new_book"]["recent"]["recent_wf_sharpe"] == 0.71 and t["new_book"]["recent"]["spy_recent_sharpe"] == 0.66 and t["new_book"]["twin_caveat"] is None
+    assert t["new_book"]["rating"]["basis"].startswith("since 2020") and t["new_book"]["rating"]["headline_sharpe"] == 0.71
+    assert t["ief_month_end"]["rating"]["basis"].startswith("full history") and t["ief_month_end"]["rating"]["headline_sharpe"] == 0.749

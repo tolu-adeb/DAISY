@@ -113,7 +113,7 @@ def tests(data_dir: Path) -> list[dict]:
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
                         "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
-                        "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "twin_caveat": twin_caveat(data_dir, name),
+                        "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "tier": v.get("tier") if isinstance(v.get("tier"), str) else None, "twin_caveat": twin_caveat(data_dir, name),
                         "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv})
     return out
 
@@ -146,10 +146,17 @@ def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
     was weak in that look, is capped at D, and an A
     is given only to a book that meets every goal the reader set (otherwise the best grade is B)."""
     s, parts, missing = t["sharpe"], [], []
+    rec = t.get("recent") or {}
+    recent = rec.get("recent_wf_sharpe")
+    # protocol v3.1 (docs/29): the headline is the walk-forward Sharpe since 2020 where the test stores one;
+    # otherwise the full-history Sharpe, labelled as such
+    head = recent if recent is not None else s
+    basis = "since 2020, walk-forward" if recent is not None else "full history (no walk-forward since 2020 in data)"
+    spy_head = rec.get("spy_recent_sharpe") if recent is not None and rec.get("spy_recent_sharpe") is not None else t["spy_sharpe"]
 
     def clip(x):
         return max(0.0, min(1.0, x))
-    parts.append(("Sharpe against the goal", 40, 40 * clip(s / goal) if goal > 0 else 0.0))
+    parts.append((f"Sharpe against the goal ({'since 2020' if recent is not None else 'full history'})", 40, 40 * clip(head / goal) if goal > 0 else 0.0))
     if t["halves"] and None not in t["halves"]:
         parts.append(("Steady across both halves", 20, 20 * clip(min(t["halves"]) / s) if s > 0 else 0.0))
     else:
@@ -162,8 +169,8 @@ def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
         parts.append(("Worst drop inside the limit", 15, 15.0 if t["max_dd"] >= dd_limit else 15 * clip(dd_limit / t["max_dd"])))
     else:
         parts.append(("Worst drop inside the limit", 15, 0.0)); missing.append("the worst drop")
-    if t["spy_sharpe"] is not None:
-        parts.append(("Beat SPY over the same years", 10, 10.0 if s > t["spy_sharpe"] else 0.0))
+    if spy_head is not None:
+        parts.append(("Beat SPY over the same years", 10, 10.0 if head > spy_head else 0.0))
     else:
         parts.append(("Beat SPY over the same years", 10, 0.0)); missing.append("SPY over the same years")
     score = round(sum(p[2] for p in parts), 1)
@@ -175,14 +182,14 @@ def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
     if (own or weak) and grade in ("A", "B", "C"):
         grade, capped = "D", True
     capped_goal = False
-    meets = {"sharpe": s >= goal, "max_dd": None if t["max_dd"] is None else t["max_dd"] >= dd_limit,
-             "beat_spy": None if t["spy_sharpe"] is None else s > t["spy_sharpe"]}
+    meets = {"sharpe": head >= goal, "max_dd": None if t["max_dd"] is None else t["max_dd"] >= dd_limit,
+             "beat_spy": None if spy_head is None else head > spy_head}
     need = [meets["sharpe"], meets["max_dd"]] + ([meets["beat_spy"]] if beat_spy else [])
     if grade == "A" and not all(x is True for x in need):          # an A means it met every goal the reader set
         grade, capped_goal = "B", True
     return {"score": score, "grade": grade, "capped_by_holdout": capped, "weak_parts": weak, "capped_by_goals": capped_goal, "missing": missing,
             "parts": [{"what": w, "of": o, "points": round(p, 1)} for w, o, p in parts],
-            "meets": meets, "meets_all": all(x is True for x in need)}
+            "meets": meets, "meets_all": all(x is True for x in need), "basis": basis, "headline_sharpe": head}
 
 
 def odds(t: dict, goal: float) -> dict | None:
