@@ -137,6 +137,11 @@ SEEN_LABEL = {"tlt_month_end": "Kept on paper. Seen in the final exam as a part 
               "blend_flow_long": "Kept on paper. Not examined as a mix, but two of its three parts were seen in the final exam. No orders are placed."}
 
 
+# Toluwani, Dec 4 2026 11:20 AM ET: "I also would like to keep this one" (after batch 21 on the clean pool)
+V6_LABEL = ("Kept on paper by Toluwani's choice (Dec 4). Passed its back-test bars on the first run; on the clean stock pool its t of 3.61 "
+            "is just under today's bar of 3.65. It failed its one final exam on unseen data. No orders are placed.")
+
+
 def seen_in_holdout(books: Path, bid: str) -> dict | None:
     """For a kept book that sat inside the blend_v6 holdout look as a part (or is built from such parts): each part's
     Sharpe in that look beside SPY's, as the holdout script stored them. Shown, never used to pick or size anything."""
@@ -166,7 +171,7 @@ def kept_books(data_dir: Path) -> list[dict]:
         win = next((w for w in ((rec or {}).get("windows") or []) if isinstance(w, dict) and w.get("status") != "done"), None)
         sh = _num(bt.get("sharpe"))
         out.append({"id": bid, "name": name, "words": words, "label": SEEN_LABEL.get(bid, "Kept on paper. No orders are placed.") if bid != "blend_v6" else
-                    "On paper. Passed its back-test bars. No orders are placed.", "holdout": holdout_row(books) if bid == "blend_v6" else None,
+                    V6_LABEL, "holdout": holdout_row(books) if bid == "blend_v6" else None,
                     "backtest": {"sharpe": sh, "cagr": _num(bt.get("cagr"), 4), "max_dd": _num(bt.get("max_dd"), 4), "from": bt.get("from"),
                                  "halves_sharpe": bt.get("halves_sharpe"), "t": _num(bt.get("t"), 2), "verdict": bt.get("verdict"),
                                  "spy_same_window": _num(bt.get("spy_same_window") if bt.get("spy_same_window") is not None else res.get("spy_same_window")), "above_floor": None if sh is None else sh >= KEEP_FLOOR,
