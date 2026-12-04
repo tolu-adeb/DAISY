@@ -1498,9 +1498,11 @@ market_neutral) on the clean pool. Each module's own verdict is reported, and ev
 vs SPY at the unrounded bar, deflated Sharpe >= 0.95, 192 trials) beside the old wide-pool series. Holdout not read.
 blend_v6's holdout stays spent: nothing here can earn it a second look. Trials 183 -> 192, bar 3.65.
 
-Re-registered before any run (Dec 4 ~11:10 AM ET): the first pool build still kept QQQ (no SEC ID), a royalty trust and
-about 75 preferreds, depositary shares and baby bonds, so the pool rule now also removes funds named Invesco/QQQ/"Trust,
-Series", and preferred, depositary, cumulative, debenture, note, unit-of-beneficial-interest and royalty-trust names or a
-coupon "%" (reason "not common stock", counted in summary.json). The old fingerprint 03720d0bd4e18686 never ran.
+Re-registered before any run (Dec 4 ~11:10 AM ET, twice): the first pool build still kept QQQ (no SEC ID), a royalty
+trust and about 75 preferreds, depositary preferreds and baby bonds. The pool rule now also removes "QQQ" and "Trust,
+Series" fund names, and names reading preferred, "interest in a share", cumulative, debenture(s), senior or subordinated
+notes, units of beneficial interest, royalty trust, or a coupon "%" (reason "not common stock"; per-pattern counts in
+summary.json). Pool decision: ADRs ("American Depositary Shares") stay, as do Invesco Ltd and Invesco Mortgage Capital.
+Fingerprints 03720d0bd4e18686 and 987dc95218ba74bd never ran.
 
-Batch 21 fingerprint: `987dc95218ba74bd`
+Batch 21 fingerprint: `7c2d9a03e7daef6a`

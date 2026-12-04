@@ -6,7 +6,8 @@ NASDAQ or AMEX, so it held funds, ETFs and leveraged/inverse products (TQQQ, NVD
 trading simply earned nothing after its last bar. This builds a clean copy:
 
   companies only   a name is removed when (a) its Alpaca name reads as a fund product (ETF, ETN, fund, index,
-                   leveraged, inverse, issuer brands such as iShares, ProShares, Direxion, YieldMax ...), or (b) it has
+                   leveraged, inverse, issuer brands such as iShares, ProShares, Direxion, YieldMax, QQQ ...; or not common stock:
+                   preferreds, debentures, notes, a coupon "%", units, royalty trusts; ADRs stay), or (b) it has
                    an SEC ID and its SEC industry code is a fund, commodity pool or blank-check shell (6221, 6722,
                    6726, 6770), or (c) it has an SEC ID but no industry code (operating companies carry one; trusts and
                    funds usually do not). Names with no SEC ID (most companies that died) stay if their name passes,
@@ -38,8 +39,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 RULE = {
     "fund_name": r"\b(etfs?|etns?|funds?|index|indexes|ishares|proshares|direxion|spdr|vaneck|wisdomtree|graniteshares|"
                  r"yieldmax|roundhill|defiance|tuttle|t-rex|tidal|leveraged?|inverse|ultrapro|ultrashort|2x|3x|-1x|-2x|-3x|"
-                 r"bull|bear|daily target|portfolio|exchange traded|notes due|ipath|microsectors|invesco|qqq|trust,? series)\b",
-    "not_common": r"\b(depositary|preferred|cumulative|debentures?|senior notes|subordinated|units of beneficial interest|"
+                 r"bull|bear|daily target|portfolio|exchange traded|notes due|ipath|microsectors|qqq|trust,? series)\b",
+    "not_common": r"\b(preferred|interest in a share|cumulative|debentures?|senior notes|subordinated|units of beneficial interest|"
                   r"royalty trust)\b|\d+(\.\d+)?\s*%",
     "fund_sic": [6221, 6722, 6726, 6770], "no_sic_with_cik": "remove",
     "delist": {"gap_days": 10, "loss": -0.30, "low_price": 5.0, "drawdown": -0.50, "high_window": 252},
@@ -54,6 +55,15 @@ def fund_name(name: str) -> bool:
 
 def not_common(name: str) -> bool:
     return bool(re.search(RULE["not_common"], str(name or "").lower()))
+
+
+def matched(name: str) -> str | None:
+    n = str(name or "").lower()
+    for k in ("fund_name", "not_common"):
+        m = re.search(RULE[k], n)
+        if m:
+            return m.group(0).strip()
+    return None
 
 
 def classify(sym: str, name: str, cik: int | None, sic) -> tuple[bool, str]:
@@ -152,7 +162,8 @@ def build(s, data: Path) -> dict:
             kept.append(sym)
             unverified += "unverified" in why
         else:
-            removed.append({"symbol": sym, "name": names.get(sym), "reason": why, "sic": info.get("sic"), "status": status.get(sym)})
+            removed.append({"symbol": sym, "name": names.get(sym), "reason": why, "match": matched(names.get(sym)), "sic": info.get("sic"),
+                            "status": status.get(sym)})
     Ck, Vk = C[kept], V[kept]
     Ck, drows = delist_bars(Ck)
     Ck.to_pickle(out / "close.pkl")
@@ -170,10 +181,12 @@ def build(s, data: Path) -> dict:
     perf = sum(r["performance_delist"] for r in drows)
     summary = {"bars_from": str(C.index[0].date()), "bars_to": str(C.index[-1].date()), "symbols_with_bars": int(C.shape[1]),
                "ever_eligible_before": len(ever), "kept": len(kept), "removed": len(removed), "removed_by_reason": rr,
-               "kept_unverified_no_sec_id": unverified, "stopped_before_end": len(drows), "performance_delists_minus_30pct": perf,
+               "kept_unverified_no_sec_id": unverified,
+               "removed_by_pattern": pd.Series([re.sub(r"\d+(\.\d+)?\s*%", "coupon %", r["match"]) for r in removed if r.get("match")],
+                                               dtype=object).value_counts().to_dict(), "stopped_before_end": len(drows), "performance_delists_minus_30pct": perf,
                "other_delists_0pct": len(drows) - perf, "sec_failed": failed, "examples_removed": [r["symbol"] for r in removed[:40]],
                "known_names_check": {x: ("kept" if x in set(kept) else "removed" if x in {r["symbol"] for r in removed} else "not eligible")
-                                     for x in ("TQQQ", "SQQQ", "NVDL", "MSTX", "MUU", "SPY", "QQQ", "GLD", "AAPL", "MSFT", "O", "NTRS")},
+                                     for x in ("TQQQ", "SQQQ", "NVDL", "MSTX", "MUU", "SPY", "QQQ", "GLD", "AAPL", "MSFT", "O", "NTRS", "IVZ", "IVR", "TSM", "BABA", "MARPS", "ACGLN", "AFGB")},
                "seconds": round(time.time() - t0)}
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     return summary
