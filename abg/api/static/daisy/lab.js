@@ -24,7 +24,7 @@ function goalsBox() {
 }
 function summary(d) {
   const s = d.summary, st = (k, v, sub) => `<div class="stat"><span class="caps muted">${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
-  return `<div class="stats">${st("Tests on this server", String(s.tests), "each registered before it ran")}${st("Passed their own bars", String(s.passed_registered), "the registered verdict")}
+  return `<div class="stats">${st("Results listed", String(s.tests), s.ledger_trials ? `of at least ${s.ledger_trials} trials counted; see the note below` : "each registered before it ran")}${st("Passed their own bars", String(s.passed_registered), "the registered verdict")}
     ${st("Meet your goals", String(s.meet_goals), `Sharpe ${num(d.goals.sharpe, 2)}, drop within ${pct(-d.goals.max_dd, 0)}${d.goals.beat_spy ? ", beats SPY" : ""}`)}
     ${st("Close", String(s.close), "Sharpe 0.8 or better, short of your goals")}</div>`;
 }
@@ -33,7 +33,7 @@ function results(d) {
   const rows = d.tests.map((t) => [String(t.rank), grade(t.rating), `<button type="button" class="lab-pick${t.id === picked ? " on" : ""}" data-id="${esc(t.id)}">${esc(t.name)}</button><br><span class="small muted">${esc(t.batch)} · ran ${esc(t.ran)}</span>`,
     nd(t.sharpe, (x) => num(x, 2)), nd(t.spy_sharpe, (x) => num(x, 2)), nd(t.cagr, (x) => pct(x, 1)), nd(t.max_dd, (x) => pct(x, 1)),
     t.odds ? pct(t.odds.p_goal, 0) : "not in data", esc(t.verdict || "not in data"), t.rating.meets_all ? `<span class="pill desk-ok">meets your goals</span>` : `<span class="pill">short</span>`,
-    t.holdout === "spent" ? pill("final exam spent") : `<span class="muted small">sealed</span>`]);
+    t.holdout === "spent" ? pill("final exam spent") : t.holdout === "parts spent" ? pill(t.rating.weak_parts.length ? "parts failed the final exam" : "parts in the final exam") : `<span class="muted small">sealed</span>`]);
   return table("Every stored test, best rating first", ["#", "Rating", "Test", "Sharpe", "SPY, same years", "Return a year", "Worst drop", "Odds of the goal", "Registered verdict", "Your goals", "Final exam"], rows, { numeric: [0, 3, 4, 5, 6, 7] })
     + `<p class="muted small">Click a test's name to open it. The rating (A to F) is a reading aid, untested as a predictor.</p>`;
 }
@@ -45,7 +45,7 @@ function detail(d) {
   return `<h3>${grade(r)} ${esc(t.name)} <span class="muted small">${esc(t.batch)}${t.fingerprint ? ` · fingerprint ${esc(t.fingerprint)}` : ""}</span></h3>
     <div class="two"><div><h3>Why it worked, or did not</h3><ul class="feed">${o.why.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
       <div><h3>Rating: ${num(r.score, 0)} of 100</h3><ul class="lab-parts">${bars}</ul>
-        ${r.missing.length ? `<p class="muted small">Not in data, so scored 0: ${esc(r.missing.join(", "))}.</p>` : ""}${r.capped_by_holdout ? `<p class="warn small">Capped at D: its final exam on unseen data failed.</p>` : ""}${r.capped_by_goals ? `<p class="muted small">Held at B: an A is only for a test that meets every goal you set.</p>` : ""}
+        ${r.missing.length ? `<p class="muted small">Not in data, so scored 0: ${esc(r.missing.join(", "))}.</p>` : ""}${r.capped_by_holdout ? `<p class="warn small">Capped at D: ${r.weak_parts.length ? `its part${r.weak_parts.length > 1 ? "s" : ""} ${esc(r.weak_parts.join(", "))} did badly in the final exam on unseen data` : "its final exam on unseen data failed"}.</p>` : ""}${r.capped_by_goals ? `<p class="muted small">Held at B: an A is only for a test that meets every goal you set.</p>` : ""}
         <p class="small">Against your goals: Sharpe ${yes(r.meets.sharpe)}, worst drop ${yes(r.meets.max_dd)}, beats SPY ${yes(r.meets.beat_spy)}.</p></div></div>
     <h3>Projection</h3>${od ? `<p>Measured Sharpe ${num(t.sharpe, 2)}, give or take ${num(od.std_error, 2)}: the true figure is probably between ${num(od.range_95[0], 2)} and ${num(od.range_95[1], 2)}. Rough odds that it is really at least ${num(d.goals.sharpe, 2)}: <b>${pct(od.p_goal, 0)}</b>. Odds that it is above zero: ${pct(od.p_positive, 0)}. <span class="muted small">These use this one back-test and ignore how many ideas were tried, so they read too high for the best ones.</span></p>` : `<p class="muted">Odds: not in data (the test stores no length of history).</p>`}
     ${o.fan ? fanChart({ name: t.name, fan: o.fan }, 12) : `<p class="muted small">Monte Carlo fan: not in data (this test stored no daily series on the server).</p>`}

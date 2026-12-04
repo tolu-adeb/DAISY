@@ -13,7 +13,7 @@ def _data(tmp_path):
         "rebal_flow_ls": {"from": "2003-01-02", "years": 22.5, "sharpe": 0.6, "t": 2.87, "halves_sharpe": [0.7, 0.5], "cagr": 0.086,
                           "max_dd": -0.205, "checks": {"sharpe": False, "t": False, "halves": True, "max_dd": False}, "verdict": "fails"}},
         "blends": {"blend_flow_long": {"from": "2003-01-02", "years": 22.5, "sharpe": 1.065, "t": 4.98, "halves_sharpe": [1.0, 1.1], "cagr": 0.125,
-                                       "max_dd": -0.171, "spy_same_window": {"sharpe": 0.55}, "checks": {"sharpe": False, "t": True, "halves": True, "max_dd": False},
+                                       "max_dd": -0.171, "spy_same_window": {"sharpe": 0.55}, "books": ["SPY", "tlt_month_end", "rebal_flow_ls"], "checks": {"sharpe": False, "t": True, "halves": True, "max_dd": False},
                                        "verdict": "fails"}}}))
     (b / "pead_batch13.json").write_text(json.dumps({"batch": "pead_batch13", "ledger_t_bar": 3.56, "book": {
         "from": "2005-09-27", "years": 19.7, "sharpe": 0.193, "t": 0.86, "halves_sharpe": [0.367, -0.002], "max_dd": -0.2862,
@@ -52,7 +52,10 @@ def test_explain_and_holdout(tmp_path):
     why = " ".join(v["detail"]["why"])
     assert "0.60" in why and "did not pass" in why and "Final exam" in why and "0.17" in why and v["detail"]["fan"] is None
     assert len(v["tests"]) == 4                                      # the holdout file is not listed as a test
-    mix = " ".join(LB.view(d, detail="flow_batch5:blends/blend_flow_long")["detail"]["why"])
+    vm = LB.view(d, goal=1.0, dd_limit=-0.25, detail="flow_batch5:blends/blend_flow_long")
+    tm = next(t for t in vm["tests"] if t["name"] == "blend_flow_long")
+    assert tm["rating"]["grade"] == "D" and tm["rating"]["weak_parts"] == ["rebal_flow_ls"] and tm["holdout"] == "parts spent"
+    mix = " ".join(vm["detail"]["why"])
     assert "its part rebal_flow_ls was inside the one final-exam look" in mix and "3.56" in mix     # today's ledger bar, not its own
     other = " ".join(LB.view(d, detail="pead_batch13:book")["detail"]["why"])
     assert "edge faded" in other and "has not been tested on the sealed" in other

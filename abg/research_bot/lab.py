@@ -24,6 +24,9 @@ from .desks import GOAL_SHARPE, KEEP_FLOOR, _load, _num, fan, growth_curve
 
 DD_LIMIT = -0.20                      # the default worst-drop goal on the page (a view setting, not a pass bar)
 HOLDOUT_PARTS = ("blend_v6", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x")
+WIDE_POOL_FILES = ("composite_wide", "stock_batch4", "stock_batch6", "stock_ls")     # result files built on the wide stock pool
+POOL_CAVEAT = ("Its stock pool was registered as US common stock but also let in exchange-listed leveraged and single-stock ETFs "
+               "(docs/29 correction, Dec 4 2026). The result stands as run; the size of the effect is not measured.")
 MIX_PARTS = {"blend_flow_long": ("tlt_month_end", "rebal_flow_ls")}      # mixes whose parts were inside the one holdout look
 GRADES = ((85, "A"), (70, "B"), (55, "C"), (40, "D"), (0, "F"))
 STAT_KEYS = ("full", "wf", "stats")
@@ -44,7 +47,7 @@ def _entries(node, path=()):
     """Every dict under ``node`` that looks like one test result: it has a verdict and a Sharpe of its own."""
     if not isinstance(node, dict):
         return
-    if isinstance(node.get("verdict"), str) and _stats(node) is not None:
+    if (isinstance(node.get("verdict"), str) or isinstance(node.get("checks"), dict) or isinstance(node.get("candidate"), bool)) and _stats(node) is not None:
         yield path, node
         return
     for k, v in node.items():
@@ -87,7 +90,11 @@ def tests(data_dir: Path) -> list[dict]:
                         "fingerprint": d.get("fingerprint"), "ran": datetime.fromtimestamp(f.stat().st_mtime, timezone.utc).date().isoformat(),
                         "sharpe": _num(st.get("sharpe")), "cagr": _num(st.get("cagr"), 4), "max_dd": _num(st.get("max_dd"), 4),
                         "t": _num(st.get("t"), 2), "t_bar": _num(d.get("ledger_t_bar"), 2), "years": _years(st), "from": st.get("from"),
-                        "halves": halves, "spy_sharpe": _num(spy), "verdict": v.get("verdict"),
+                        "halves": halves, "spy_sharpe": _num(spy),
+                        "verdict": v.get("verdict") or ("fails" if checks and not all(checks.values()) else "passes" if checks else
+                                                        "candidate, not a pass" if v.get("candidate") else "not a candidate"),
+                        "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
+                        "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
                         "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
                         "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv})
     return out
@@ -116,7 +123,8 @@ def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
       15  worst drop against the limit
       10  beat SPY's Sharpe over the same years
 
-    A part that is not in data scores 0 and is listed. A book whose one holdout look failed is capped at D, and an A
+    A part that is not in data scores 0 and is listed. A book whose one holdout look failed, or a mix holding a part that
+    was weak in that look, is capped at D, and an A
     is given only to a book that meets every goal the reader set (otherwise the best grade is B)."""
     s, parts, missing = t["sharpe"], [], []
 
@@ -143,7 +151,9 @@ def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
     grade = next(g for cut, g in GRADES if score >= cut)
     capped = False
     ho = t.get("holdout_result")
-    if ho and ho.get("ran") and ho.get("sharpe") is not None and ho["sharpe"] < KEEP_FLOOR / 2 and grade in ("A", "B", "C"):
+    weak = [p_ for p_, r in (t.get("parts_holdout") or {}).items() if r and r.get("ran") and r.get("sharpe") is not None and r["sharpe"] < KEEP_FLOOR / 2]
+    own = bool(ho and ho.get("ran") and ho.get("sharpe") is not None and ho["sharpe"] < KEEP_FLOOR / 2)
+    if (own or weak) and grade in ("A", "B", "C"):
         grade, capped = "D", True
     capped_goal = False
     meets = {"sharpe": s >= goal, "max_dd": None if t["max_dd"] is None else t["max_dd"] >= dd_limit,
@@ -151,7 +161,7 @@ def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
     need = [meets["sharpe"], meets["max_dd"]] + ([meets["beat_spy"]] if beat_spy else [])
     if grade == "A" and not all(x is True for x in need):          # an A means it met every goal the reader set
         grade, capped_goal = "B", True
-    return {"score": score, "grade": grade, "capped_by_holdout": capped, "capped_by_goals": capped_goal, "missing": missing,
+    return {"score": score, "grade": grade, "capped_by_holdout": capped, "weak_parts": weak, "capped_by_goals": capped_goal, "missing": missing,
             "parts": [{"what": w, "of": o, "points": round(p, 1)} for w, o, p in parts],
             "meets": meets, "meets_all": all(x is True for x in need)}
 
@@ -207,9 +217,10 @@ def explain(t: dict, goal: float) -> list[str]:
                    + f". The five-book mix it belongs to: {ho.get('mix_verdict') or 'not in data'}. That look is spent and is never used to pick or reweight.")
     else:
         out.append("It has not been tested on the sealed final-exam data. Only a test that passes every bar earns that one look.")
-    if t["name"].startswith("blend") and not t.get("parts_holdout") and not (ho and ho.get("ran")):
-        out.append("This is a mix of books. If it holds the month-end Treasury or month-end rebalancing books, note that those two were weak in "
-                   "the one final-exam look (the Swing desk shows it).")
+    if t.get("parts"):
+        out.append("It is a mix of: " + ", ".join(t["parts"]) + ".")
+    if t.get("pool_caveat"):
+        out.append(t["pool_caveat"])
     for part, r in (t.get("parts_holdout") or {}).items():
         if r and r.get("ran") and r.get("sharpe") is not None:
             out.append(f"A warning: its part {part} was inside the one final-exam look and earned a Sharpe of only {r['sharpe']:.2f} there. "
@@ -278,7 +289,9 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     for t in rows:
         t["t_bar_own"], t["t_bar"] = t["t_bar"], ledger_bar or t["t_bar"]
         t["holdout_result"] = holdout_note(data_dir, t["name"])
-        t["parts_holdout"] = {p_: holdout_note(data_dir, p_) for p_ in MIX_PARTS.get(t["name"], ())} or None
+        t["parts_holdout"] = {p_: holdout_note(data_dir, p_) for p_ in t["parts"] if p_ in HOLDOUT_PARTS and p_ != t["name"]} or None
+        if t["parts_holdout"] and t["holdout"] == "sealed":
+            t["holdout"] = "parts spent"
         t["rating"] = rate(t, goal, dd_limit, beat_spy)
         t["odds"] = odds(t, goal)
         t["gap_to_goal"] = _num(t["sharpe"] - goal)
@@ -295,14 +308,17 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     for t in rows:
         t.pop("_csv")
     n = len(rows)
+    ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)
     return {"label": "Research, not a signal. Research, not advice.", "goals": {"sharpe": goal, "max_dd": dd_limit, "beat_spy": bool(beat_spy)},
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
             "tests": rows, "detail": one, "queue": queue(data_dir),
-            "summary": {"tests": n, "passed_registered": sum(1 for t in rows if t["verdict"] == "passes"),
+            "summary": {"tests": n, "ledger_trials": ledger, "passed_registered": sum(1 for t in rows if t["verdict"] == "passes"),
                         "meet_goals": sum(1 for t in rows if t["rating"]["meets_all"]),
                         "close": sum(1 for t in rows if (t["sharpe"] or 0) >= 0.8 and not t["rating"]["meets_all"]),
                         "best": ({"name": rows[0]["name"], "sharpe": rows[0]["sharpe"], "grade": rows[0]["rating"]["grade"]} if rows else None)},
             "notes": ["Goals on this page change the rating, the order and the colours only. Each test's registered verdict is shown as its own script stored it.",
                       "The rating is a reading aid and has not been tested as a predictor of anything.",
                       "The odds use one book's own back-test and ignore how many ideas were tried, so they read too high for the best ones.",
-                      "The list holds the tests whose result files are on this server; tests run on the laptop appear once their files are copied over."]}
+                      (f"Coverage: {n} results are listed, against at least {ledger} trials counted in the ledger. " if ledger else f"Coverage: {n} results are listed. ")
+                      + "Missing here: tests run on the laptop (until their result files are copied to this server), the day-desk batches (on the Day desk tab) "
+                        "and any test whose file stores no Sharpe. docs/29 is the full record."]}
