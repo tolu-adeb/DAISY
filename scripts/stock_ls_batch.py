@@ -130,8 +130,8 @@ def build_books(C: pd.DataFrame, V: pd.DataFrame, E: pd.DataFrame, spy: pd.Serie
     bk = sp["books"]
     tg = {k: pd.DataFrame(np.nan, index=C.index, columns=ever) for k in bk}
     # weekly residual reversal: uses the latest month-end map at or before the decision day
-    b = bk["resid_rev_weekly"]
-    for i in np.flatnonzero(period_end(C.index, "week")):
+    b = bk.get("resid_rev_weekly")
+    for i in (np.flatnonzero(period_end(C.index, "week")) if b else []):
         d = C.index[i]
         past = [m for m in months if m <= d]
         if not past or i < b["look"]:
@@ -144,8 +144,8 @@ def build_books(C: pd.DataFrame, V: pd.DataFrame, E: pd.DataFrame, spy: pd.Serie
         valid = np.isfinite(res).sum(axis=0) >= b["look"] - 1
         sc = pd.Series(np.where(valid, np.nansum(res, axis=0), np.nan), index=names)
         tg["resid_rev_weekly"].iloc[i] = ls_weights(sc, b["frac"], ever, long_low=True)
-    b = bk["resid_mom_monthly"]
-    for d in months:
+    b = bk.get("resid_mom_monthly")
+    for d in (months if b else []):
         i = C.index.get_loc(d)
         if i < b["look"]:
             continue
@@ -164,8 +164,8 @@ def build_books(C: pd.DataFrame, V: pd.DataFrame, E: pd.DataFrame, spy: pd.Serie
             u = y - beta * x
             sc[s] = float(u.sum() / (u.std() * math.sqrt(len(u)))) if u.std() > 0 else np.nan
         tg["resid_mom_monthly"].iloc[i] = ls_weights(pd.Series(sc), b["frac"], ever, long_low=False)
-    b = bk["bab_ls"]
-    for d in months:
+    b = bk.get("bab_ls")
+    for d in (months if b else []):
         i = C.index.get_loc(d)
         mp = maps[d]
         bm = (b["shrink"] * mp["beta_m"] + (1 - b["shrink"])).dropna()
@@ -185,7 +185,7 @@ def study(C, V, E, spy, tbill_pa, prior_books: dict[str, pd.Series], sp: dict | 
     C, V, E, spy = (x[x.index < cut] for x in (C, V, E, spy))         # nothing from the holdout is read
     rf = tbill_pa.reindex(C.index).ffill().fillna(0.0) / 252
     tg, maps = build_books(C, V, E, spy, sp)
-    R = C[tg["bab_ls"].columns].pct_change(fill_method=None)
+    R = C[next(iter(tg.values())).columns].pct_change(fill_method=None)
     bps = {c: sp["bps"] for c in R.columns}
     books = {}
     gross = {}

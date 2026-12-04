@@ -757,3 +757,51 @@ Paper only: no orders, no change to the desk.
 - **Kill band, set before any record exists:** flagged after 12 months if its Sharpe is under 0.64 - 2 x 1.0 = -1.36,
   or at any time if one five-day window loses more than 8%.
 - This is not a trial and does not move the count (103).
+
+### Flow batch 5 result (run once, Dec 4 2026, about 12:22 AM ET, at 961aa7a): nothing passes; blend_flow_long 1.07
+
+| | From | Sharpe | t | Halves | Return a year | Worst drop | 5 years | 10 years | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| rebal_flow_ls | 2002-07 | 0.599 | 2.87 | 0.56 / 0.65 | 8.6% | -20.5% | 0.75 | 0.69 | candidate; under the 3.49 bar |
+| bond_me_ief_lqd | 2016-01 | 0.828 | 2.55 | 1.50 / 0.43 | 4.7% | -4.3% | 0.41 | not in data | candidate; under the bar; monthly corr. 0.84 with tlt_month_end |
+| **blend_flow_long** (SPY + tlt_month_end + rebal_flow_ls) | 2003-08 | **1.065** | **4.98** | 0.94 / 1.18 | 12.5% | -17.1% | 1.03 (±0.56) | **1.14 (±0.41)** | fails Sharpe and worst drop |
+| blend_v5 (+ two stock books) | 2020-08 | 1.119 | 2.48 | 0.52 / 1.72 | 14.5% | -7.8% | 1.12 | not in data | fails 3 of 4 |
+| SPY, same window as blend_flow_long | 2003-08 | 0.551 | | | | | 0.80 | 0.68 | |
+
+- **rebal_flow_ls** made money in 21 of 24 years, including 2008 (+29%) and 2022 (+19%), with monthly correlation
+  -0.20 to SPY and 0.07 to tlt_month_end. **blend_flow_long** was up in 22 of 23 years; worst year 2008 (-1.5%).
+- **Read with care:** the blend's t includes SPY's own return; tlt_month_end entered this blend after batch 3 picked
+  it out; and the effects are published, so the early years flatter them. No holdout run.
+- **Against the 1.2 goal:** gap -0.135 over 22 years, +-0.06 over the last ten. Trials counted: 103.
+
+## Keeper tier (Toluwani, Dec 4 2026, about 12:25 AM ET)
+
+Toluwani: "keep this strategy ... let's make 1.0 sharpe our soft/bottom lower bound, then keep searching."
+
+- **Keeper:** a blend registered and run here with a full-window Sharpe of 1.0 or more after costs and a t above
+  the ledger bar is kept: tracked forward on paper (`scripts/paper_track.py`) and shown on the Bots page, but not
+  traded and not given the holdout run. **Pass** stays 1.2 with every registered bar, and only a pass earns the
+  holdout. Results already recorded keep their registered verdicts.
+- **Kept now:** blend_flow_long (1.065, t 4.98), tracked with its parts tlt_month_end and rebal_flow_ls from
+  2026-12-01, rules frozen as batch 5 ran them. Its weights read bars from about November 2025 for sizing only; no
+  day before 2026-12-01 is scored. Kill bands are in the script header. No rule change to the desk.
+
+## Stock long-short batch 6: registered Dec 4 2026, before it runs
+
+Batch 4's two near-miss stock books, rules unchanged, on a longer survivor-free pool, plus the five-book blend.
+`scripts/stock_ls_batch6.py`. Needs batches 3 to 5 run.
+
+- **New data:** Alpaca daily bars 2016-01-01 to 2018-05-31 for every US common stock Alpaca lists (active or not,
+  the wide pool's filter), joined to the wide pool's bars from 2018-06-01. Pool, sector match, costs and accounting
+  are batch 4's.
+- **Trials:** resid_rev_weekly_x and resid_mom_monthly_x (scored from early 2017), and blend_v6 = SPY +
+  tlt_month_end + rebal_flow_ls + the two books, batch 3's blend rule, scored once all five are live (about 2018).
+- **The confirmation test:** each book also reports the months before 2019-08 on their own. Batch 4 never scored
+  them, so a book that held up there is evidence; one that did not is batch 4's luck.
+- **Bars:** books as batch 3 (candidate at 0.4, both halves positive, t 2). Blend: keeper at Sharpe 1.0 and t 3.50;
+  pass at Sharpe 1.2, 0.8 in each half, worst drop no deeper than -15%, t 3.50 (Bonferroni at 106 trials).
+- **Stated now:** blend_v6 is built from books chosen after earlier batches, so even a pass needs its forward record.
+
+**Trial count after this:** 103 + 3 = 106.
+
+Stock long-short batch 6 fingerprint: `7d48cee1a275bca4`
