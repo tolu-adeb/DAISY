@@ -1372,3 +1372,19 @@ on 2024-on alone (0.81; best half B 0.77, fixed v10 0.63). Fixed v10: 7.9%/yr vs
 8 non-SPY-type books, fixed weights): 0.94, Monte Carlo gate passed, corr SPY 0.45, +16.5% in 2008, +15.3% in 2020,
 -3.5% in 2026 so far; not robust (3 of 6 stress windows). Nothing wired into the paper desk.
 Chart: research/sharpe-search/batch18-allocator.png.
+
+## Protocol v3.1: recency-led selection (Toluwani, Dec 4 2026 9:55-9:56 AM ET, "yes, make it make sense")
+
+Toluwani: recent years matter most for how markets trade today; improve and keep strategies on recent performance. Made
+sound as follows, for every strategy from batch 19 on (earlier ones may be re-scored the same way, report only):
+- **Headline score = recent walk-forward Sharpe:** the walk-forward (out-of-sample, refit yearly on past data only) record
+  from 2020-01-01 to the last finished month, shown with its standard error (about sqrt((1 + S^2/2) / years); ~0.4 for
+  7 years) so a short window is not over-trusted.
+- **Tiers on the headline score:** goal 1.2, kept 1.0, close to goal 0.8, and in every tier t >= 2 on the recent record
+  and a recent Sharpe above SPY's over the same days (the beat-SPY floor now applies to the recent window).
+- **Safety rule (surprises happen):** the strategy may not blow up in the big stress episodes: worst drop no worse than
+  -20% inside each of 2008 (Oct 2007-Mar 2009), covid (Feb-Mar 2020) and 2022, on its walk-forward record where it existed.
+- **Full history still required as a sanity check:** full walk-forward Sharpe at least 0.4 and t at the ledger bar for a
+  "passes" (so a lucky few recent years cannot pass alone); every trial still counts.
+- Reported for each: recent and full walk-forward Sharpe, both standard errors, SPY and equal-weight S&P on the same days,
+  return per year vs SPY, the regime table.
