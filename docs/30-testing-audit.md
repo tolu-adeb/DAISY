@@ -179,10 +179,21 @@ paper books are already running. Then 6, then 5.
 could not confirm 1.2 if something had. The realistic route is several small, unrelated, economically forced books,
 judged against SPY, tracked forward with a point-in-time log, and built from data that has not been mined.
 
+## Addendum: protocol v3.1 (written the same morning, after this audit was drafted)
+
+docs/29 now makes the 2020-now walk-forward Sharpe the headline score (t of 2 or more on it, beat SPY on it, a -20%
+crash rule for 2008, covid and 2022, and the full history at 0.4 with t at the ledger bar for a pass). Batch 18's
+allocator was not adopted. How the findings above apply:
+- **Good:** the crash rule and the full-history sanity check answer part of finding 3 (recency in the pass mark).
+- **Still open:** a 7-year headline window has a standard error near 0.4 and needs a true Sharpe near 1.34 to clear the
+  174-trial bar, so picking the best headline across many ideas is where the winner's curse (panel B) is strongest.
+  Change 1 (test against SPY, not cash) and change 3 (deflate for the number of tries) matter more under v3.1, not less.
+- **SPY over 2020-now** is the window most lifted by megacap concentration, so the beat-SPY floor there is a hard bar
+  for diversifiers; showing the equal-weight S&P beside it, as v3.1 already asks, is the right fix.
+
 ## What was not checked
 
 - The engines of docs/25-28 (swing books, ORB) beyond what docs/29 records.
 - The options and news code (no history to test).
-- The context allocator (batch 18) result: it had not run when this was written.
 - Anything that needs market data. The cloud session has none, so the leveraged-ETF effect and break-even costs are
   untested.
