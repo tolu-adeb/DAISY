@@ -193,7 +193,7 @@ def _risks(c, state, cfg: dict, val: dict | None, pack_fund: dict | None) -> lis
         out.append(f"{len(on)} early-warning flag(s) are already on ({', '.join(on[:4])}"
                    f"{', …' if len(on) > 4 else ''}) — stress score {state.stress:.2f}, crisis starts "
                    f"at {(cfg.get('stress') or {}).get('enter', 0.5):g}.")
-    if val and val.get("upside") is not None and val["upside"] < 0:
+    if val and val.get("upside") is not None and val["upside"] < 0 and val.get("reliable", True):
         out.append(f"Valuation disagrees with the rule: the blended fair value is "
                    f"{_pct(val['upside'])} against the current price. The rule is what was tested, so "
                    f"the trade stands, but this is a reason to keep it small.")
@@ -461,7 +461,9 @@ def render_md(pack: dict, note: str | None = None) -> str:
         bits.append(f"{conv['bucket']} conviction ({conv['score']})")
     elif rating in ("SELL", "TRIM"):
         bits.append("rule exit")
-    if inv.get("prob_weighted") is not None:
+    if inv.get("prob_weighted") is not None and not inv.get("reliable", True):
+        bits.append("12-mo target not in data (valuation inputs disagree)")
+    elif inv.get("prob_weighted") is not None:
         bits.append(f"12-mo target {_px(inv['prob_weighted'])} ({_pct(inv['prob_upside'])}"
                     + (f", total return {_pct(inv['total_return'])}" if inv.get("total_return") is not None else "") + ")")
     if tgt.get("t1") or p.get("stop"):
@@ -484,7 +486,7 @@ def render_md(pack: dict, note: str | None = None) -> str:
                    if risk.get("risk_dollars") is not None else f"{_pct0(risk['risk_pct_of_fund'], 2)} of the fund at risk")
         L.append(f"- **Risk vs expect:** {at_risk} to the stop, for a first target {_pct((tgt['t1'] / p['price'] - 1) if p.get('price') else None)} away"
                  + (f" (R:R {risk['rr']:.1f})" if risk.get("rr") else "") + ".")
-    elif inv.get("prob_upside") is not None:
+    elif inv.get("prob_upside") is not None and inv.get("reliable", True):
         L.append(f"- **Risk vs expect:** {_pct(inv['prob_upside'])} to the 12-month probability-weighted target; "
                  f"bear case {_pct((inv.get('cases') or {}).get('bear', {}).get('upside'))}.")
     L.append("")

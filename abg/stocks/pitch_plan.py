@@ -323,6 +323,8 @@ def investment_view(val: dict | None, price: float | None, fund: dict | None, as
     out["implied_growth"] = _r(val.get("implied_growth"))
     out["growth"] = _r(inp.get("growth"))
     out["growth_source"] = inp.get("growth_source")
+    out["reliable"] = bool(val.get("reliable", True))
+    out["caveats"] = list(val.get("caveats") or [])
     out["methods"] = int(bool(out["cases"])) + int(bool(out["comps"]))
     out["available"] = bool(out["cases"] or out["comps"])
     return out

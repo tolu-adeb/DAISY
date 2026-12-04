@@ -49,7 +49,9 @@ function ranges(rows, price, label) {                      // a "football field"
     if (r.lo == null || r.hi == null) return `<text x="0" y="${y + 14}" class="t">${esc(r.label)}</text><text x="${L}" y="${y + 14}" class="t m">not in data</text>`;
     return `<text x="0" y="${y + 14}" class="t">${esc(r.label)}</text><rect x="${x(Math.min(r.lo, r.hi))}" y="${y + 2}" width="${Math.max(3, Math.abs(x(r.hi) - x(r.lo)))}" height="16" rx="4" fill="var(--accent-fill)" opacity=".75"/>
       ${r.mark != null ? `<rect x="${x(r.mark) - 1.5}" y="${y - 1}" width="3" height="22" fill="var(--text)"/>` : ""}
-      <text x="${x(Math.min(r.lo, r.hi))}" y="${y + 31}" class="t m s">${esc(usd(Math.min(r.lo, r.hi), 0))}</text><text x="${x(Math.max(r.lo, r.hi))}" y="${y + 31}" class="t m s" text-anchor="end">${esc(usd(Math.max(r.lo, r.hi), 0))}</text>`;
+      ${Math.abs(x(r.hi) - x(r.lo)) < 78       // a narrow range gets one label, so the two ends never print on top of each other
+        ? `<text x="${Math.min(W - R - 70, x(Math.min(r.lo, r.hi)))}" y="${y + 31}" class="t m s">${esc(r.lo === r.hi ? usd(r.lo, 0) : usd(Math.min(r.lo, r.hi), 0) + " to " + usd(Math.max(r.lo, r.hi), 0))}</text>`
+        : `<text x="${x(Math.min(r.lo, r.hi))}" y="${y + 31}" class="t m s">${esc(usd(Math.min(r.lo, r.hi), 0))}</text><text x="${x(Math.max(r.lo, r.hi))}" y="${y + 31}" class="t m s" text-anchor="end">${esc(usd(Math.max(r.lo, r.hi), 0))}</text>`}`;
   }).join("")}<line x1="${x(price)}" x2="${x(price)}" y1="0" y2="${rows.length * H + 8}" stroke="var(--warn)" stroke-width="2" stroke-dasharray="4 3"/>
     <text x="${x(price)}" y="${rows.length * H + 24}" class="t n" text-anchor="middle">price ${esc(usd(price))}</text></svg>`;
 }
@@ -220,12 +222,14 @@ async function fillProfile(box, c) {
       <div><h3>Wall Street's view <span class="muted small">(third-party)</span></h3>${cs ? `<p>${cs.analysts} analysts: consensus <b>${esc(cs.label)}</b>.</p>${hbars([["Strong buy", cs.strongBuy], ["Buy", cs.buy], ["Hold", cs.hold], ["Sell", cs.sell], ["Strong sell", cs.strongSell]].map(([l, v]) => ({ label: l, value: v })), { fmt: (v) => String(v), label: "Analyst recommendations" })}
         <p class="muted small">From Finnhub for ${esc(cs.period)}. Analysts' price targets are not on the free plan.</p>` : `<p class="muted">Analyst recommendations: not in data.</p>`}</div></div>`;
   const v = p.valuation, sc = (v || {}).scenarios || {}, cp = (v || {}).comps || {};
-  $("#ex-val-body", box).innerHTML = v ? `<p>${v.upside != null ? `Our cross-check puts fair value near <b>${usd(v.fair_value)}</b>, ${pct(Math.abs(v.upside), 0)} ${v.upside >= 0 ? "above" : "below"} the price of ${usd(r.close)}.` : ""}
+  const vOk = v && v.reliable !== false, vWhy = ((v || {}).caveats || []).join("; ");
+  $("#ex-val-body", box).innerHTML = v ? `<p>${!vOk ? `<b>Fair value: not in data.</b> Our earnings cross-check cannot be trusted for ${esc(c.symbol)}: ${esc(vWhy)}. The working is kept below so you can see why, but do not read it as a price target.`
+      : v.upside != null ? `Our cross-check puts fair value near <b>${usd(v.fair_value)}</b>, ${pct(Math.abs(v.upside), 0)} ${v.upside >= 0 ? "above" : "below"} the price of ${usd(r.close)}.` : ""}
       It blends two views: what the company's future earnings are worth today (a ${term("DCF")}), and what similar companies trade for (${term("Comps")}).${v.implied_growth != null ? ` Today's price already assumes earnings grow about ${pct(v.implied_growth, 0)} a year.` : ""}</p>
-    ${ranges([{ label: "52-week range", lo: f.week52_low, hi: f.week52_high }, { label: "Earnings value: bear to bull", lo: (sc.bear || {}).value, hi: (sc.bull || {}).value, mark: (sc.base || {}).value },
-        { label: "Peer multiples", lo: cp.value_pe, hi: cp.value_forward_pe, mark: cp.value }, { label: "Blended fair value", lo: v.fair_value, hi: v.fair_value, mark: v.fair_value }], r.close, `Valuation ranges for ${c.symbol} against its price`)}
+    ${ranges([{ label: "52-week range", lo: f.week52_low, hi: f.week52_high }, { label: "Earnings value: bear to bull", lo: vOk ? (sc.bear || {}).value : null, hi: vOk ? (sc.bull || {}).value : null, mark: (sc.base || {}).value },
+        { label: "Peer multiples", lo: cp.value_pe, hi: cp.value_forward_pe, mark: cp.value }, { label: "Blended fair value", lo: vOk ? v.fair_value : null, hi: vOk ? v.fair_value : null, mark: v.fair_value }], r.close, `Valuation ranges for ${c.symbol} against its price`)}
     <p class="muted small">The dark tick on each bar is that method's central estimate; the dashed line is the price. Valuation is context: the rules decide trades.</p>
-    <div class="deep">${table("The arithmetic", ["Case", "Growth", "Discount rate", "Value per share"], ["bear", "base", "bull"].filter((k) => sc[k]).map((k) => [k, pct(sc[k].growth, 1), pct(sc[k].rate, 1), usd(sc[k].value)]), { numeric: [1, 2, 3] })}
+    <div class="deep">${table(vOk ? "The arithmetic" : "The arithmetic (not trusted for this name)", ["Case", "Growth", "Discount rate", "Value per share"], ["bear", "base", "bull"].filter((k) => sc[k]).map((k) => [k, pct(sc[k].growth, 1), pct(sc[k].rate, 1), usd(sc[k].value)]), { numeric: [1, 2, 3] })}
       ${(p.peers || []).length ? table("Peers used", ["Peer", "P/E", "Forward P/E"], p.peers.map((x) => [esc(x.symbol || "—"), num(x.pe, 1), num(x.forward_pe, 1)]), { numeric: [1, 2] }) : ""}<p class="muted small">${esc(v.method || "")}</p></div>` :
     empty("Valuation needs earnings data, which is not in data for this name.");
   const obs = st.observations || 0, spanW = obs >= 440 ? "past two years" : obs >= 220 && obs <= 290 ? "past year" : obs >= 42 ? `past ${Math.round(obs / 21)} months` : `last ${obs} sessions`;

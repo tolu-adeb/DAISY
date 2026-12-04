@@ -264,7 +264,7 @@ def fundamental(pack: dict | None, prof: dict | None = None) -> dict:
     else:
         missing.append("margins")
     up = _f(inv.get("upside"))
-    if inv.get("available") and up is not None:
+    if inv.get("available") and up is not None and inv.get("reliable", True):
         lines.append(_pt(f"Fair value {_px(inv.get('fair_value'))}, {_pc(up)} from the price "
                          f"({inv.get('methods') or 0} valuation methods).", up))
     if _f(inv.get("street_upside")) is not None:

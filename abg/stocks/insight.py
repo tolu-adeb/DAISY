@@ -103,7 +103,7 @@ def summarize(sym: str, row: dict | None, stats: dict | None, fund: dict | None,
     fpe, pe = f.get("forward_pe"), f.get("pe")
     if fpe or pe:
         s = f"It is priced at {fpe:.1f} times next year's expected earnings" if fpe else f"It is priced at {pe:.1f} times trailing earnings"
-        up = (val or {}).get("upside")
+        up = (val or {}).get("upside") if (val or {}).get("reliable", True) else None
         if up is not None:
             s += f"; our valuation cross-check puts fair value {abs(up):.0%} {'above' if up > 0 else 'below'} the price"
         add(s + ".", forward_pe=fpe, pe=pe, upside=up)

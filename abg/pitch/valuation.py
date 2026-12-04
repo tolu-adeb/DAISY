@@ -60,14 +60,36 @@ def implied_growth(price: float, cf0: float, r: float, tg: float = 0.025, years:
 
 
 def scenarios(cf0: float, g: float, r: float, tg: float = 0.025) -> dict:
-    """Bear / base / bull: growth x0.5 / x1 / x1.5 (bear also loses 3 points), discount rate +1% / 0 / -0.5%."""
-    cases = {"bear": (g * 0.5 - 0.03, r + 0.01), "base": (g, r), "bull": (g * 1.5, max(tg + 0.01, r - 0.005))}
+    """Bear / base / bull: growth half a step below / at / half a step above the base (bear also loses 3 points),
+    discount rate +1% / 0 / -0.5%.  The step is |g| / 2, so with falling earnings the bull case shrinks more slowly
+    than the base and the bear faster (g x 1.5 used to make the bull the worst case when g was negative)."""
+    step = abs(g) * 0.5
+    cases = {"bear": (g - step - 0.03, r + 0.01), "base": (g, r), "bull": (g + step, max(tg + 0.01, r - 0.005))}
     # round the inputs first and value from the rounded ones, so the arithmetic a pitch prints
     # ("EPS growing 9.1%, discounted at 10.4%") reproduces the value exactly
     out = {}
     for k, (gg, rr) in cases.items():
         gg, rr = round(gg, 4), round(rr, 4)
         out[k] = {"growth": gg, "rate": rr, "value": dcf(cf0, gg, rr, tg)}
+    return out
+
+
+G_LO, G_HI, FAR = -0.20, 0.35, 0.60
+
+
+def caveats(eps: float | None, forward_eps: float | None, eps_growth_pct: float | None, fair: float | None,
+            price: float | None) -> list[str]:
+    """Plain reasons the earnings cross-check should not be trusted for a name (empty list = usable).  It reads only
+    what the free providers give, so when its inputs disagree with each other or its answer is far from the price,
+    the honest reading is "not in data", not a confident fair value."""
+    out = []
+    raw = (forward_eps / eps - 1) if eps and forward_eps and eps > 0 and forward_eps > 0 else (
+        eps_growth_pct / 100 if eps_growth_pct is not None else None)
+    if raw is not None and not (G_LO <= raw <= G_HI):
+        out.append(f"forward and trailing earnings imply {raw:+.0%} growth a year, outside the {G_LO:.0%} to +{G_HI:.0%} "
+                   f"the model accepts, so one of the two earnings figures is likely on a different basis")
+    if fair and price and abs(fair / price - 1) > FAR:
+        out.append(f"the estimate is {abs(fair / price - 1):.0%} away from the price, further than this simple model can support")
     return out
 
 
@@ -103,7 +125,9 @@ def value(fund: dict, price: float, peers: list[dict], rf: float = 0.042, erp: f
     cmp_ = comps({"eps": eps, "forward_eps": feps}, peers)
     blend = [v for v in (base, cmp_.get("value")) if v]
     fair = sum(blend) / len(blend) if blend else None
+    why = caveats(eps, feps, (fund.get("extra") or {}).get("eps_growth_ttm_yoy_pct"), fair, price)
     return {
+        "reliable": not why, "caveats": why,
         "method": "earnings DCF (EPS as owner-earnings proxy; no cash-flow statements from free providers) + peer comps",
         "inputs": {"price": price, "eps": eps, "forward_eps": feps, "beta": fund.get("beta"), "growth": g,
                    "growth_source": g_src, "discount_rate": r, "risk_free": rf, "equity_premium": erp,

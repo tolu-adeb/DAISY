@@ -107,3 +107,19 @@ def test_weekly_batch_skips_recent(tmp_path):
     b2 = asyncio.run(d.batch(post=False))
     assert not {m["symbol"] for m in b1["made"]} & {m["symbol"] for m in b2["made"]}
     assert not d.due(datetime(2026, 11, 2, 10, 30, tzinfo=NY))              # Monday
+
+
+def test_scenarios_keep_their_order_when_earnings_fall():
+    sc = V.scenarios(28.0, -0.20, 0.102)
+    assert sc["bear"]["growth"] < sc["base"]["growth"] < sc["bull"]["growth"]
+    assert sc["bear"]["value"] < sc["base"]["value"] < sc["bull"]["value"]
+    up = V.scenarios(5.0, 0.12, 0.09)                                  # rising earnings: unchanged from before
+    assert up["bull"]["growth"] == 0.18 and up["bear"]["growth"] == 0.03
+
+
+def test_value_flags_a_cross_check_it_cannot_trust():
+    fund = {"eps": 28.0, "forward_pe": 40.0, "beta": 1.2, "extra": {}}       # forward EPS 21.2, far below trailing
+    v = V.value(fund, 847.45, [])
+    assert v["reliable"] is False and len(v["caveats"]) == 2 and v["fair_value"] is not None
+    ok = V.value({"eps": 5.0, "forward_pe": 18.0, "beta": 1.0, "extra": {}}, 100.0, [])
+    assert ok["reliable"] is True and ok["caveats"] == []
