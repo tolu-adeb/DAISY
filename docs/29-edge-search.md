@@ -611,3 +611,47 @@ and candidate books it reads.
 **Trial count after this:** 95 + 4 = 99.
 
 Stock long-short batch 4 fingerprint: `60f42a9fa3623f56`
+
+### Composite score, wide pool result (run once, Dec 3 2026, about 9:40 PM ET, at c42a4d9): both arms fail
+
+Pool: 8,838 Alpaca listings (1,281 no longer trading), 7,591 with bars, 5,908 ever eligible. 4,001 have SEC records;
+1,182 have no SEC ID. Of the 712 eligible names that stopped trading before the end, only 17 have records, so dead
+companies are almost entirely unscored and absent from the benchmark: the bias stated at registration is large.
+A median of 2,129 names scored each month; 4,453 with a sector group. Window 2020-02-04 to 2025-06-30, 65 months.
+
+| | Return a year | Volatility | Sharpe | Worst drop | Bars |
+|---|---|---|---|---|---|
+| long_only (30 names) | 4.76% | 30.33% | 0.218 | -42.1% | 0 of 3 |
+| pool, equal weight (same scored names) | 7.01% | 26.76% | 0.288 | -41.2% | |
+| SPY | 14.45% | 21.55% | 0.611 | -33.7% | |
+| market_neutral | 0.03% | 8.55% | -0.264 | -19.2% | 0 of 3 |
+
+- **long_only:** 2.25% a year behind its own pool (t -0.27), lower Sharpe, halves 0.257 and 0.173. Far behind SPY.
+- **market_neutral:** flat, Sharpe negative in both halves (-0.381, -0.116), correlation with SPY 0.206 (bar 0.2).
+- **Sharpe by window (± one standard error):** last year, January to June: long_only -0.75 (±1.63), pool -0.17
+  (±1.45), SPY 0.43 (±1.50). Five years: long_only 0.35 (±0.46), pool 0.40 (±0.47), SPY 0.80 (±0.52),
+  market_neutral -0.05 (±0.45). Ten years: not in data. This year: sealed.
+- **Reading:** with sector ranks and a pool five times wider, the score still does not beat holding its own pool.
+  That agrees with the first run, so the composite is closed in this form. The wider pool itself trails SPY badly
+  in these years (large companies led), which is a fact about the pool, not about the score.
+- **Against the 1.2 goal:** nothing added. No holdout run. Trials counted: 79 for this book.
+
+### Rules batch 2 result (run once, Dec 3 2026, finished about 11:55 PM ET, at c42a4d9): crisis_off passes 4 of 4
+
+Window 2006-12-03 to 2026-12-03, 528 names, so the 2008 crash is inside the full run. Walk-forward test years 2011
+to 2025.
+
+| | Full-run Sharpe | Before 2016 | From 2016 | Full-run worst drop | Walk-forward Sharpe | Walk-forward return | Walk-forward worst drop |
+|---|---|---|---|---|---|---|---|
+| rules as they stand | 0.408 | 0.583 | 0.286 | -24.5% | 0.328 | 2.63% | -20.9% |
+| crisis_off | 0.508 | 0.584 | 0.462 | -18.5% | 0.425 | 3.56% | -15.9% |
+
+- All four bars pass: walk-forward Sharpe +0.097, walk-forward worst drop 5 points smaller, both halves higher,
+  full-run worst drop 6 points smaller.
+- **How strong each part is:** before 2016, which holds 2008, the two are level (0.584 against 0.583) and the worst
+  drop there is slightly deeper without crisis mode (-13.7% against -12.3%). The whole gain is from 2016 on. So crisis
+  mode gave a little protection in the 2008 era and has cost much more than that since.
+- **Limits:** today's index members only (survivors flatter both rows); 2008 is in the full run but not in the
+  walk-forward test years, which start in 2011; positive years are 10 of 15 for both.
+- No rule has changed. This goes to Toluwani for a yes or no. **Against the 1.2 goal:** a repair worth about 0.1
+  of Sharpe on the desk, not an edge.
