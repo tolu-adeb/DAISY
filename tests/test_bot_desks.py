@@ -235,3 +235,9 @@ def test_paper_accounts_mark_to_live_prices_for_display_only(tmp_path):
     assert PL.book(tmp_path, "nope", None) is None
     one = PL.book(tmp_path, "blend_flow_long", None)
     assert one["book"]["id"] == "blend_flow_long" and one["account"]["cash"] == 61900.0 and one["lab"] is None and one["sharpe_windows"] is None
+    books = tmp_path / "research" / "books"
+    books.mkdir(parents=True)
+    (books / "blend_flow_long_windows.json").write_text(json.dumps({"windows": {"ten_years": {"sharpe": 1.14, "std_error": 0.33}}, "spy_windows": {}, "holdout_from": "2025-07-01", "note": "reporting only"}))
+    (books / "tlt_month_end_windows.json").write_text(json.dumps({"book": "tlt_month_end", "note": "not in data"}))
+    assert PL.book(tmp_path, "blend_flow_long", None)["sharpe_windows"]["windows"]["ten_years"]["sharpe"] == 1.14
+    assert PL.book(tmp_path, "tlt_month_end", None)["sharpe_windows"] is None

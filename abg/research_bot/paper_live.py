@@ -117,6 +117,14 @@ def live(data_dir: Path, settings, now: datetime | None = None, fetch=None) -> d
     return {**base, "available": True, "error": err, "books": {b: mark(a, quotes, bars) for b, a in accts.items()}}
 
 
+def windows(data_dir: Path, bid: str) -> dict | None:
+    """The book's Sharpe by window beside SPY's, as scripts/kept_windows.py stored it. None when it is not stored."""
+    w = _load(Path(data_dir) / "research" / "books" / f"{bid}_windows.json")
+    if not isinstance(w, dict) or not isinstance(w.get("windows"), dict):
+        return None
+    return {k: w.get(k) for k in ("windows", "spy_windows", "holdout_from", "note")}
+
+
 def book(data_dir: Path, bid: str, tracker) -> dict | None:
     """One kept paper book in full: its desk row, the whole paper account (every order, the daily value line, the
     decision log check and the loss test) and its Lab rating with the plain-English why. None if it is not a kept book."""
@@ -134,5 +142,5 @@ def book(data_dir: Path, bid: str, tracker) -> dict | None:
         t = next((x for x in d["tests"] if x["id"] == t["id"]), t)
         lab = {"test": t, "why": (d.get("detail") or {}).get("why"), "goals": d["goals"]}
     return {"label": "Research, not a signal. Research, not advice.", "book": row, "account": acct, "lab": lab,
-            "sharpe_windows": None,                                  # scripts/sharpe_windows.py stores none for the kept books yet: not in data
+            "sharpe_windows": windows(data_dir, bid),
             "note": "Paper only. Nothing is sent to a broker. A paper record of a few weeks says almost nothing about the rule."}

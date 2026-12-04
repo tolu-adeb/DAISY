@@ -236,8 +236,12 @@ async function paperPage(id) {
   html += section("Back-test and exams", kv([["Back-test Sharpe", sh(t.sharpe)], ["SPY, same years", sh(t.spy_same_window)], ["Return a year", pc(t.cagr)], ["Worst drop", pc(t.max_dd)],
     ["Both halves", Array.isArray(t.halves_sharpe) ? t.halves_sharpe.map((x) => num(x, 2)).join(" / ") : "not in data"], ["Back-test bars", t.verdict ? esc(t.verdict) : "not in data"],
     ["Final exam on unseen data", h ? (h.ran ? `${esc(h.verdict || "not in data")}: Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}` : "not run") : "not taken: the paper record from here is the test"],
-    ["Sharpe this year, last year, 5 and 10 years", "not in data for this book yet"],
     ["Paper record so far", b.paper ? `${b.paper.sessions} sessions, ${pc(b.paper.total_return, 2)}, status ${esc(b.paper.status || "not in data")}` : "not started"]]), { wide: true });
+  const sw = d.sharpe_windows, wcell = (r) => (r && r.sharpe != null ? `${num(r.sharpe, 2)}${r.std_error != null ? ` <span class="muted small">±${num(r.std_error, 2)}</span>` : ""}` : `<span class="muted small">${esc((r && r.note) || "not in data")}</span>`);
+  const wk = ["this_year", "last_year", "five_years", "ten_years"];
+  html += section("Sharpe by window", sw ? table("Sharpe by window, with its give-or-take", ["", "This year", "Last year", "5 years", "10 years"],
+    [[`<b>${esc(b.name)}</b>`, ...wk.map((k) => wcell(sw.windows[k]))], ["SPY", ...wk.map((k) => wcell((sw.spy_windows || {})[k]))]], { numeric: [1, 2, 3, 4] })
+    + `<p class="small muted">${esc(sw.note || "")}. Days from ${esc(sw.holdout_from || "the holdout start")} on are sealed and never read here.</p>` : empty("Not in data yet for this book."), { alt: true });
   if (o) {
     const ords = (o.orders || []).slice().reverse().map((q) => [esc(q.day), esc(q.side), `${num(q.shares, 1)} ${esc(q.symbol)}`, `$${num(q.price, 2)}`, money(q.notional), `$${num(q.cost_est, 2)}`, esc(q.status)]);
     html += section("Paper orders", (ords.length ? table("Every paper order, newest first", ["Close", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [3, 4, 5] }) : empty("No paper orders yet: this book is in cash until its month-end window."))
