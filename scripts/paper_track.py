@@ -160,8 +160,9 @@ def stock_bars(s, cache: Path, last_session: pd.Timestamp) -> tuple[pd.DataFrame
     """The pool from SIZE_FROM, cached and topped up on each run up to the last finished session (asking for today's
     bars on SIP is refused on the free data plan). A failed top-up keeps the cache; no cache and no bars raises."""
     cf, vf = cache / "stock_close.pkl", cache / "stock_volume.pkl"
-    if cf.exists():
-        C, V = pd.read_pickle(cf), pd.read_pickle(vf)
+    C = pd.read_pickle(cf) if cf.exists() and vf.exists() else None
+    if C is not None and len(C) and C.shape[1]:            # an empty cache (left by an earlier failed run) counts as none
+        V = pd.read_pickle(vf)
         start = (C.index[-1] - pd.Timedelta(days=7)).date().isoformat()
     else:
         C, V, start = None, None, SIZE_FROM
