@@ -74,7 +74,7 @@ def growth_curve(csv: Path, max_points: int = 240) -> list | None:
     return [[str(k), round(float(v), 4)] for k, v in list(g.items())[::step]] or None
 
 
-KEEP_FLOOR = 1.1     # Toluwani, Dec 4 2026: the floor for keeping a new book on paper (1.0 at first, 1.1 from 12:47 AM ET); 1.2 is the goal, not a ceiling
+KEEP_FLOOR = 1.0     # Toluwani, Dec 4 2026: the floor for keeping a new book on paper (1.0 at first, 1.1 from 12:47 AM ET, back to 1.0 at 1:27 AM ET); 1.2 is the goal, not a ceiling
 KEPT_UNDER = {"blend_flow_long": 1.0, "tlt_month_end": 1.0, "rebal_flow_ls": 1.0}     # the floor in force when each was kept
 # kept paper books (scripts/paper_track.py): id -> (name, what it does in plain words, back-test file, key path, csv prefix)
 KEPT = [("blend_v6", "Five-book mix", "SPY, the two month-end books below, and two stock long-short books (weekly reversal and monthly momentum, "

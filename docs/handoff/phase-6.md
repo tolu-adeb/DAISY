@@ -35,9 +35,9 @@
 
 ## Standing goal and decisions (Toluwani)
 - Dec 3: terminal-wide Sharpe of at least 1.2, out of sample, after costs, every trial counted. Tax exempt.
-- Dec 4: the floor for keeping a book on paper is 1.1 (first 1.0); 1.2 is not a ceiling. Kept books are paper only,
+- Dec 4: the floor for keeping a book on paper is 1.0 (1.1 for 40 minutes, then back); 1.2 is not a ceiling. Kept books are paper only,
   tracked from Dec 2026 by `scripts/paper_track.py`, shown on the Swing desk ("Kept books", Monte Carlo fan, holdout
-  verdict) and on Signals ("Kept books: next paper trades"). No orders. `blend_flow_long` sits under the 1.1 floor
+  verdict) and on Signals ("Kept books: next paper trades"). No orders. `blend_flow_long` sits above the 1.0 floor
   and is kept and labelled until Toluwani decides.
 - Dec 3: F3 (`regime.vol_high_pct: 1.01`). Dec 4: F4 (`stress.enabled: false`). Both on next and the test site only;
   live keeps the old rules until the ship and a separate yes. Carried-over SELL/TRIM rows leave the scorecard.
