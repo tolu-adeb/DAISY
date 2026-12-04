@@ -333,6 +333,36 @@ export async function news([cat]) {
 }
 
 // ====================================================================== Portfolio: what the fund holds, how it has done, what the log shows
+// live prices on the Portfolio page (display only): each open position marked to the latest trade, refreshed each
+// minute. The performance chart, the gains and every rule still use stored closing prices.
+let pfRun = 0;
+async function pfTick(box, open, t, mine) {
+  if (mine !== pfRun || !document.body.contains(box) || document.hidden) return;
+  const syms = [...new Set(open.map((r) => r.symbol))].slice(0, 60);
+  if (!syms.length) return;
+  let d;
+  try { d = await api(`/api/stocks/quotes?symbols=${encodeURIComponent(syms.join(","))}`); } catch { return; }
+  if (mine !== pfRun) return;
+  const line = $("#pf-live", box), sg = (x, f) => `<span class="${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : "−"}${f(Math.abs(x))}</span>`;
+  if (!d.available) { if (line) line.innerHTML = `<span class="muted small">Live prices: not in data (${esc(d.why || "no feed")}). The table shows the last close.</span>`; return; }
+  let value = 0, day = 0, priced = 0, base = 0;
+  for (const r of open) {
+    const q = d.quotes[r.symbol], px = box.querySelector(`[data-pf-px="${r.symbol}"]`), dy = box.querySelector(`[data-pf-day="${r.symbol}"]`);
+    if (!q) { if (px) px.textContent = "no trade yet"; if (dy) dy.textContent = "not in data"; value += r.value || 0; continue; }
+    const prev = q.prev_close ?? r.last, chg = prev ? (q.price - prev) * r.shares : null;
+    priced += 1; value += q.price * r.shares; if (chg != null) { day += chg; base += prev * r.shares; }
+    if (px) { px.className = "num"; px.innerHTML = `<b>${esc(usd(q.price))}</b><br><span class="muted small">${esc(usd(q.price * r.shares, 0))}</span>`; }
+    if (dy) { dy.className = "num"; dy.innerHTML = chg == null ? "not in data" : `${sg(q.change ?? (q.price / prev - 1), (x) => pct(x, 1))}<br><span class="small">${sg(chg, (x) => usd(x, 0))}</span>`; }
+  }
+  if (line) line.innerHTML = priced ? `<span class="live-dot"></span><b>Holdings now ${esc(usd(value, 0))}</b>, ${sg(day, (x) => usd(x, 0))} today${base ? ` (${sg(day / base, (x) => pct(x, 2))})` : ""}${t.cash ? `, plus ${esc(usd(t.cash, 0))} cash` : ""} · live from ${esc(d.source)} at ${esc(d.as_of)} ET, ${priced} of ${open.length} positions priced <span class="muted small">· for display: the chart, gains and rules use the last close</span>`
+    : `<span class="muted small">No live trade yet today for these holdings on ${esc(d.source)}: the table shows the last close.</span>`;
+}
+function wirePfLive(box, open, t) {
+  const mine = ++pfRun;
+  if (!open.length) return;
+  pfTick(box, open, t, mine);
+  const id = setInterval(() => { if (mine !== pfRun || !document.body.contains(box)) return clearInterval(id); pfTick(box, open, t, mine); }, 60000);
+}
 export async function portfolio() {
   const d = await api("/api/stocks/portfolio");
   const t = d.totals || {}, open = d.open || [], closed = d.closed || [], admin = isAdmin(), pf = d.performance || {}, ps = pf.stats || {}, bd = d.breakdown || {}, cn = bd.concentration || {};
@@ -342,11 +372,11 @@ export async function portfolio() {
     + `It holds ${plural(open.length, "position")} worth ${money(t.invested)}${t.cash ? ` plus ${money(t.cash)} in cash` : ""}.`;
   const acts = (r, isOpen) => (admin ? `<div class="row-actions">${isOpen ? `<button data-act="edit" data-id="${r.id}">Edit</button><button data-act="close" data-id="${r.id}">Sold</button>` : `<button data-act="reopen" data-id="${r.id}">Reopen</button>`}<button data-act="delete" data-id="${r.id}">Remove</button></div>` : "");
   const pl = (r) => (r.pitch_id ? `<a href="#/pitch/${encodeURIComponent(r.pitch_id)}">pitch</a>` : "");
-  const openRows = open.map((r) => [`<a href="#/explore/${encodeURIComponent(r.symbol)}"><b>${esc(r.symbol)}</b></a>`, num(r.shares, r.shares % 1 ? 3 : 0), usd(r.cost), usd(r.last), money(r.value), r.weight == null ? "—" : pct(r.weight),
+  const openRows = open.map((r) => [`<a href="#/explore/${encodeURIComponent(r.symbol)}"><b>${esc(r.symbol)}</b></a>`, num(r.shares, r.shares % 1 ? 3 : 0), usd(r.cost), usd(r.last), `<span data-pf-px="${esc(r.symbol)}" class="muted small">waiting</span>`, `<span data-pf-day="${esc(r.symbol)}" class="muted small">waiting</span>`, money(r.value), r.weight == null ? "—" : pct(r.weight),
     `${move(r.gain_pct)}<br><span class="muted small">${signed(r.gain)}</span>`, move(r.excess), esc(shortDate(r.opened)), `${esc(r.note || "")} ${pl(r)}`, ...(admin ? [acts(r, true)] : [])]);
   const closedRows = closed.map((r) => [`<b>${esc(r.symbol)}</b>`, num(r.shares, r.shares % 1 ? 3 : 0), usd(r.cost), usd(r.exit_price), `${move(r.gain_pct)}<br><span class="muted small">${signed(r.gain)}</span>`, esc(shortDate(r.opened)), esc(shortDate(r.closed)), `${esc(r.note || "")} ${pl(r)}`, ...(admin ? [acts(r, false)] : [])]);
   const hn = d.news || {}, now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  after = (box) => { wireJumps(box); drawPerf(box, pf, d.benchmark || "SPY"); wirePortfolio(box, open.concat(closed), d.flows || []); };
+  after = (box) => { wireJumps(box); drawPerf(box, pf, d.benchmark || "SPY"); wirePortfolio(box, open.concat(closed), d.flows || []); wirePfLive(box, open, t); };
   return hero(`Portfolio · prices as of the ${shortDate(d.as_of)} close`, "What the fund holds, and how it has done.", esc(said), { short: true })
     + `<div class="grid">${onPage([["pf-perf", "Performance"], ["pf-pos", "Positions"], ["pf-where", "Where the money is"], ["pf-review", "What the log shows"], ["pf-news", "Holdings news"]].concat(admin ? [["pf-edit", "Log a position"]] : []))}</div>`
     + section("Performance", `${anchor("pf-perf")}${pf.available ? `<div class="stats">${stat("Fund return", sp(ps.total_return), `since ${shortDate(pf.start)}`, "Time-weighted: money moving in or out does not count as performance.")}
@@ -360,7 +390,8 @@ export async function portfolio() {
       <p class="muted small" style="margin-top:12px">Rebuilt from the position log and stored closing prices. Logged by hand by the fund's admins; DAISY places no orders.</p>`, { alt: true, wide: true })
     + section("Positions", `${anchor("pf-pos")}<div class="stats" style="margin-bottom:22px">${stat("Invested", money(t.invested), "at the last close")}${stat("Cash", money(t.cash), "as logged")}${stat("Total", money(t.total), "invested plus cash")}
         ${stat("Open gain", t.gain == null ? "—" : signed(t.gain), t.gain_pct == null ? "against cost" : `${pct(t.gain_pct)} against cost`)}${stat("Realised", t.realized == null ? "—" : signed(t.realized), `${t.closed ?? 0} closed`)}</div>
-      ${open.length ? table("Open positions, largest first", ["Ticker", "Shares", "Avg cost", "Last close", "Value", "Weight", "Gain", `vs ${esc(d.benchmark || "SPY")}`, "Bought", "Note", ...(admin ? ["Change"] : [])], openRows, { numeric: [1, 2, 3, 4, 5, 6, 7] }) : empty(admin ? "No open positions logged. Use the form below to add the first one." : "No open positions have been logged yet.")}
+      ${open.length ? `<p id="pf-live" class="live-line"><span class="muted small">Live prices load in a moment and refresh each minute while this page is open.</span></p>` : ""}
+      ${open.length ? table("Open positions, largest first", ["Ticker", "Shares", "Avg cost", "Last close", "Now (live)", "Today (live)", "Value at close", "Weight", "Gain", `vs ${esc(d.benchmark || "SPY")}`, "Bought", "Note", ...(admin ? ["Change"] : [])], openRows, { numeric: [1, 2, 3, 4, 5, 6, 7, 8, 9] }) : empty(admin ? "No open positions logged. Use the form below to add the first one." : "No open positions have been logged yet.")}
       ${closed.length ? `<div style="margin-top:28px">${table("Positions the fund has sold", ["Ticker", "Shares", "Avg cost", "Sold at", "Result", "Bought", "Sold", "Note", ...(admin ? ["Change"] : [])], closedRows, { numeric: [1, 2, 3, 4] })}</div>` : ""}`, { wide: true })
     + (open.length ? section("Where the money is", `${anchor("pf-where")}<div class="two"><div><h3>By sector</h3>${hbars((bd.sectors || []).map((s) => ({ label: s.sector, value: s.weight })), { fmt: (v) => pct(v, 0), label: "Fund weight by sector" })}</div>
         <div><h3>What made and lost money</h3>${hbars((bd.contributions || []).slice(0, 10).map((c) => ({ label: `${c.symbol}${c.status === "closed" ? " (sold)" : ""}`, value: c.gain })), { fmt: (v) => signed(v), label: "Gain or loss by holding, in dollars" })}</div></div>
