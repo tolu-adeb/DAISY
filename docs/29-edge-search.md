@@ -1097,3 +1097,17 @@ Trials 136, ledger bar 3.56. **Fails all four bars; not a candidate.** pead_ear_
 about 87 positions a side): Sharpe 0.193, t 0.86, halves 0.37 / -0.00, 2.7% a year vs SPY's ~10%, vol 6.3%, worst drop
 -29% (2009), corr SPY -0.10. Ten-year Sharpe 0.01. Post-earnings drift on the S&P core is gone after 2015, as the
 literature on large caps suggests. Earnings books (batches 8 and 13) are closed.
+
+## Batch 14: mixes and return-scaled mixes (registered Dec 4 2026, not yet run; laptop)
+
+Toluwani (Dec 4 ~8:51-8:53 AM ET): push returns, not only Sharpe ("we really need the thing to be profitable"), and test
+more mixes of the books we have. From now on every result reports annual return next to SPY's over the same days.
+scripts/laptop_batch14.py. No new book. Four mixes, each at two risk levels (10% expected vol, gross up to 2x; and 15%,
+about SPY's, gross up to 3x), 1.5% a year paid on gross above 1x: mix_new_all (the nine never-examined books:
+vol_managed_spy, auction_cycle_tlt, fomc_drift_spy, fomc_cycle_spy, vix_term_spy, turn_of_year_iwm, vix_carry_short,
+dual_mom_spy_ief, bond_me_ief_lqd; inverse-vol weights), mix_new_lowcorr (vol_managed_spy + the four with |corr SPY|
+under 0.3), mix_new_eqw (the nine, equal weights), mix_kept_plus (blend_flow_long's parts + the nine; holds holdout-spent
+parts, so paper only and never exam credit). A mix is kept from at least three live books. Trials 136 -> 144, ledger
+bar 3.58. Tiers: pass 1.2 / kept 1.0 / close to goal 0.8 (t 2).
+
+Batch 14 fingerprint: `046b71de8a30efe9`
