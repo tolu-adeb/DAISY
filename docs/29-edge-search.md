@@ -1506,3 +1506,30 @@ summary.json). Pool decision: ADRs ("American Depositary Shares") stay, as do In
 Fingerprints 03720d0bd4e18686 and 987dc95218ba74bd never ran.
 
 Batch 21 fingerprint: `7c2d9a03e7daef6a`
+
+### Clean pool build and batch 21 result (server, Dec 4 at c111e21, fingerprint 7c2d9a03e7daef6a, provenance 3c8a7aa99cd604e6)
+
+Pool: 6,016 names ever eligible -> 4,999 kept, 1,017 removed (funds/ETFs/leveraged by name, SEC fund or shell codes, SEC
+ID with no industry code, preferreds and baby bonds); TQQQ, SQQQ, NVDL, MSTX, QQQ, MARPS, ACGLN, AFGB removed; AAPL, MSFT,
+O, NTRS, IVZ, IVR, TSM, BABA kept. 683 names stopped trading early: 94 got the -30% delisting bar, 589 a 0% one.
+
+Trials 192, bar 3.652. **Nothing passes; the pool flaw moved results only a little.** Same days, clean vs old:
+
+| series | Sharpe clean / old | 2020-on clean / old (SPY 0.62) | alpha t vs SPY clean / old | DSR clean / old |
+|---|---|---|---|---|
+| resid_rev_weekly (b4) | 0.560 / 0.543 | 0.55 / 0.54 | 1.07 / 1.02 | 0.46 / 0.44 |
+| resid_mom_monthly (b4) | 0.499 / 0.413 | 0.61 / 0.54 | 1.42 / 1.19 | 0.40 / 0.32 |
+| bab_ls (b4) | -0.229 / -0.307 | -0.23 / -0.31 | -0.32 / -0.42 | 0.02 / 0.01 |
+| blend_all_cands (b4) | 0.772 / 0.772 | 0.62 / 0.62 | 1.00 / 1.00 | 0.66 / 0.66 |
+| resid_rev_weekly_x (b6) | 0.454 / 0.446 | 0.55 / 0.53 | 0.99 / 0.94 | 0.33 / 0.32 |
+| resid_mom_monthly_x (b6) | 0.512 / 0.469 | 0.57 / 0.54 | 1.66 / 1.50 | 0.40 / 0.35 |
+| blend_v6 (b6) | 1.336 / 1.293 | 1.28 / 1.23 | 2.94 / 2.83 | 0.978 / 0.971 |
+| composite long_only | 0.150 / 0.218 | same window | -1.09 / -0.86 | 0.15 / 0.19 |
+| composite market_neutral | -0.257 / -0.264 | same window | -1.02 / -1.04 | 0.02 / 0.02 |
+
+blend_all_cands is identical because batch 4 had no stock-book candidate (candidates []), so that blend holds no stock
+book. blend_v6 on the clean pool: own t 3.61 below today's bar 3.65 and alpha t vs SPY 2.94 (most of its edge is SPY plus
+the bond books), so it fails both; its holdout stays spent (it lost there: -0.13), and nothing here earns another look.
+resid_rev's fresh 2017-19 segment still fails (-0.02). The composite was worse once ETFs left the pool (long-only 0.15 vs
+the equal-weight pool 0.29). Conclusion: the leak flattered nothing that mattered; stock books on free price data stay
+below SPY. Ledger row committed (192).

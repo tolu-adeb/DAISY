@@ -30,3 +30,4 @@ batch17,scripts/laptop_batch17.py,f6b7ebde28f216d2,2,166,laptop,not recorded,,20
 batch18,scripts/laptop_batch18.py,20dcd28664f7ec8d,8,174,laptop,not recorded,,2026-12-04,
 batch19,scripts/laptop_batch19.py,e1d8d811cfdbb928,4,178,laptop,not recorded,,2026-12-04,
 batch20,scripts/laptop_batch20.py,db4faff92ebdfcc9,5,183,laptop,91f0e179d77a59a8,b544cdc346340ff351ff7b3c1a5ecc62c88ea3607b54a9342c43a373c8773a88,2026-12-04T15:22:10Z,docs/29 batch 20: Treasury cash and Fed liquidity
+batch21,scripts/clean_pool_batch21.py,7c2d9a03e7daef6a,9,192,server,3c8a7aa99cd604e6,722dc66c9a9fa917b59b202e32474744e2ee6b03c40b6d26a5d67581b898ddfb,2026-12-04T16:16:55Z,docs/29 batch 21: stock tests on the clean pool
