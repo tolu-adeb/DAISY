@@ -1285,3 +1285,9 @@ mix16_all_v10 0.11, mix16_ctx_v10 0.19 (context layer: mean tilt 15%, a small ga
 in 2020-23. Stress windows: ff_umd 7/7, ff_prof_inv and the mixes 6/7 positive, but they lose in calm years, so none is
 robust. Deflated Sharpe at most 0.64. Lesson: textbook risk premia (value, momentum, quality, gold and curve trend) do
 not clear the bars on 2020-23-weighted data; the robust leads remain forced, non-discretionary flows.
+
+## SPY floor (Toluwani, Dec 4 2026 9:39 AM ET)
+
+From batch 17 on, every strategy must also have a Sharpe above SPY's over the same days, in the search window and in the
+exam, as a floor next to the 1.2 goal. Each result reports "beats SPY Sharpe: yes/no" per window, beside annual return vs
+SPY. A strategy below SPY's Sharpe in either window cannot be a candidate, kept, close to goal, or pass.
