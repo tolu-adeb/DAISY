@@ -805,3 +805,24 @@ Batch 4's two near-miss stock books, rules unchanged, on a longer survivor-free 
 **Trial count after this:** 103 + 3 = 106.
 
 Stock long-short batch 6 fingerprint: `7d48cee1a275bca4`
+
+## Flow batch 7: registered Dec 4 2026, before it runs
+
+Toluwani said "continue" and that 1.2 is not a ceiling. Three more calendar and flow books on the long history, and a
+blend with the kept blend's parts. `scripts/flow_batch7.py`. Reads batch 5's bar cache and daily returns.
+
+| Trial | Rule |
+|---|---|
+| tlt_month_start_short | short TLT over the first three trading days of each month (the give-back after month-end extension buying; an untested idea) |
+| ief_month_end | tlt_month_end's rule on IEF, 2002 to mid-2025: does the effect hold on a second Treasury fund over the long history |
+| pre_holiday_spy | hold SPY over each session right before a market holiday; dates from the session calendar (the run prints the days per year; about 9 expected) |
+| blend_v7 | SPY + tlt_month_end + rebal_flow_ls + every book here that clears the candidate bars, batch 3's blend rule |
+
+- **Bars:** books as batch 3. Blend: keeper at Sharpe 1.0 and t 3.51; pass at Sharpe 1.2, 0.8 in each half, worst drop
+  no deeper than -15%, t 3.51 (Bonferroni at 110 trials).
+- **Stated now:** ief_month_end is close kin to tlt_month_end, so it mostly tests that the effect is real; it adds
+  little to the blend. pre_holiday_spy is published (1990) and has likely faded.
+
+**Trial count after this:** 106 + 4 = 110.
+
+Flow batch 7 fingerprint: `5b99877f2658a47b`
