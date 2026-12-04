@@ -325,3 +325,10 @@ order, updates the slices from the fill and records Alpaca's fill price against 
 `alpaca_reconcile.json`. A dry run writes `alpaca_plan.json` and keeps `alpaca_slices_dry.json` as if each plan had
 filled, with `tracking_gap` (the slice against the internal shares, as a share of the slice). The limits are settings,
 untested as rules. Test site only; the live site and the fund's real holdings are not involved. Research, not advice.
+
+### Voiding a decision line (Dec 4)
+
+The decision log is never edited. A line written from an unfinished bar (a tracker run during market hours on Dec 4)
+is cancelled by a later chained line `{"void": true, "voids_hash": ..., "reason": ...}`; both stay in the file and the
+checks count only standing lines (`voided_lines` reports how many were cancelled).
+`scripts/paper_orders.py void-partial YYYY-MM-DD` voids every standing line decided on that day and written before 16:20 ET.

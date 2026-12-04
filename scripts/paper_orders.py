@@ -190,6 +190,34 @@ def read_log(path: Path) -> tuple[list[dict], bool]:
     return rows, ok
 
 
+def effective(rows: list[dict]) -> list[dict]:
+    """The decisions that stand: void markers and the lines they void are left out. Nothing is ever deleted from the
+    file; a wrong line is cancelled by a later chained line that names its hash."""
+    gone = {r.get("voids_hash") for r in rows if r.get("void")}
+    return [r for r in rows if not r.get("void") and r.get("hash") not in gone]
+
+
+def void(path: Path, decided_on_close: str, reason: str, now: dt.datetime, commit: str | None, before: dt.datetime | None = None) -> int:
+    """Append one chained void line for every standing decision made on ``decided_on_close`` (and written before
+    ``before``, when given). The voided lines stay in the file. Returns how many were voided."""
+    rows, _ = read_log(path)
+    prev = str(rows[-1].get("hash", "")) if rows else ""
+    n = 0
+    with path.open("a") as f:
+        for r in effective(rows):
+            if r.get("decided_on_close") != decided_on_close:
+                continue
+            if before is not None and dt.datetime.fromisoformat(r["ts"]) >= before:
+                continue
+            body = {"ts": now.astimezone(dt.timezone.utc).isoformat(timespec="seconds"), "book": r.get("book"),
+                    "for_session": r.get("for_session"), "void": True, "reason": reason, "voids_hash": r.get("hash"),
+                    "commit": commit, "prev": prev}
+            prev = chain(prev, body)
+            f.write(json.dumps({**body, "hash": prev}, sort_keys=True) + "\n")
+            n += 1
+    return n
+
+
 def decide(close: pd.DataFrame, rf: pd.Series, ctx: dict) -> dict | None:
     """What each book will hold in the session after next, fixed by data up to the last finished close ``d``: the trade
     for it happens at the next close. None when the calendar does not reach that far."""
@@ -219,7 +247,7 @@ def append_log(path: Path, dec: dict | None, now: dt.datetime, commit: str | Non
     if dec is None:
         return 0
     rows, _ = read_log(path)
-    have = {(r.get("book"), r.get("for_session")) for r in rows}
+    have = {(r.get("book"), r.get("for_session")) for r in effective(rows)}
     prev = str(rows[-1].get("hash", "")) if rows else ""
     close_et = dt.datetime.combine(dt.date.fromisoformat(dec["trade_close"]), dt.time(16, 0), tzinfo=now.tzinfo)
     n = 0
@@ -245,6 +273,9 @@ def check_log(rows: list[dict], chain_ok: bool, close: pd.DataFrame, ctx: dict, 
     on = pd.Series((e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float), index=close.index)
     W, tgt = ctx["W"], ctx["tgt"]
     tracked = int((done >= pd.Timestamp(track_from)).sum())
+    voided = sum(1 for r in rows if r.get("void"))
+    head = str(rows[-1].get("hash", ""))[:16] if rows else None
+    rows = effective(rows)
     out = {}
     for book in BOOKS:
         mine = [r for r in rows if r.get("book") == book]
@@ -272,7 +303,7 @@ def check_log(rows: list[dict], chain_ok: bool, close: pd.DataFrame, ctx: dict, 
         out[book] = {"entries": len(mine), "late_entries": sum(1 for r in mine if r.get("late")), "sessions_logged_ahead": ahead,
                      "sessions_tracked": tracked, "sessions_rebuilt_only": max(tracked - ahead, 0), "mismatches": bad, "chain_ok": chain_ok,
                      "first_logged_session": min((r["for_session"] for r in mine if not r.get("late")), default=None),
-                     "head": str(rows[-1].get("hash", ""))[:16] if rows else None, "flags": flags}
+                     "head": head, "voided_lines": voided, "flags": flags}
     return out
 
 
@@ -359,6 +390,15 @@ def main() -> None:
     from zoneinfo import ZoneInfo
     now = dt.datetime.now(ZoneInfo("America/New_York"))
     today = pd.Timestamp(now.date())
+    if len(sys.argv) > 2 and sys.argv[1] == "void-partial":      # void-partial YYYY-MM-DD: cancel decisions made on that day's unfinished bar
+        day = dt.date.fromisoformat(sys.argv[2])
+        cut = dt.datetime.combine(day, dt.time(16, 20), tzinfo=now.tzinfo)
+        log_ = data / "research" / "paper" / LOG_NAME
+        n = void(log_, day.isoformat(), "decided on an unfinished bar (written before the 16:20 ET cut)", now, commit_now(), before=cut)
+        rows, ok = read_log(log_)
+        print(json.dumps({"voided": n, "lines": len(rows), "standing": len(effective(rows)), "chain_ok": ok,
+                          "head": str(rows[-1].get("hash", ""))[:16] if rows else None}))
+        return
     with httpx.Client(timeout=60.0) as cl:                 # market data only: the calendar and daily bars
         cal = calendar(cl, ah, SIZE_FROM, (today + pd.Timedelta(days=62)).date().isoformat())
         px = bars(cl, ah, ["SPY", "TLT"], SIZE_FROM)

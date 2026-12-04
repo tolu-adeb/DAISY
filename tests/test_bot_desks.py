@@ -301,3 +301,23 @@ def test_every_tracked_book_gets_a_paper_account_and_a_live_mark_when_holdings_a
     assert k["blend_v6_clean"]["watch"] is True and k["blend_v6_clean"]["name"] == "Five-part mix, real companies" and k["blend_v6_clean"]["orders"]["kind"] == "follows the tracked return"
     assert k["blend_v6_clean"]["backtest"]["sharpe"] == 1.34 and "broken" not in k or k["broken"]["orders"] is None
     assert PL.book(tmp_path, "blend_v6_clean", None)["account"]["equity"] == a["blend_v6_clean"]["equity"]
+
+
+def test_void_cancels_a_part_day_decision_without_deleting_it(tmp_path):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    import paper_orders as P
+    et, log = ZoneInfo("America/New_York"), tmp_path / "decisions.jsonl"
+    dec = {"decided_on_close": "2026-12-04", "trade_close": "2026-12-07", "for_session": "2026-12-08", "closes": {"SPY": 1.0},
+           "books": {"a": {"TLT": 1.0}, "b": {"TLT": 0.0}}}
+    early = dt.datetime(2026, 12, 4, 11, 33, tzinfo=et)
+    assert P.append_log(log, dec, early, "c1") == 2
+    cut = dt.datetime(2026, 12, 4, 16, 20, tzinfo=et)
+    assert P.void(log, "2026-12-04", "unfinished bar", early, "c2", before=cut) == 2
+    rows, ok = P.read_log(log)
+    assert ok and len(rows) == 4 and P.effective(rows) == []
+    late = dt.datetime(2026, 12, 4, 22, 40, tzinfo=et)
+    assert P.append_log(log, dec, late, "c3") == 2                 # the proper decision can now be logged
+    assert P.void(log, "2026-12-04", "unfinished bar", late, "c4", before=cut) == 0   # and is not voided
+    rows, ok = P.read_log(log)
+    assert ok and len(rows) == 6 and len(P.effective(rows)) == 2
