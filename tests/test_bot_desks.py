@@ -83,3 +83,13 @@ def test_kept_books_show_back_test_paper_record_and_fan(tmp_path):
     assert f["months"] == 12 and len(f["p50"]) == 13 and f["p5"][0] == f["p95"][0] == 1.0 and f["p5"][12] < f["p50"][12] < f["p95"][12]
     assert DK.fan(books / "flow5_blend_flow_long.csv") == f                                        # same seed, same fan
     assert k["rebal_flow_ls"]["backtest"]["above_floor"] is False and k["tlt_month_end"]["next_window"]["month"] == "2026-12"
+
+
+def test_paper_plan_lists_only_open_windows(tmp_path):
+    assert DK.paper_plan(tmp_path) == []
+    paper = tmp_path / "research" / "paper"
+    paper.mkdir(parents=True)
+    (paper / "tlt_month_end.json").write_text(json.dumps({"windows": [{"month": "2026-11", "status": "done"},
+        {"month": "2026-12", "signal_close": "2026-12-22", "entry_close": "2026-12-23", "exit_close": "2026-12-31", "rebal_flow_side": "not set yet", "status": "upcoming"}]}))
+    rows = DK.paper_plan(tmp_path)
+    assert [r["trade"] for r in rows] == ["Buy TLT", "not set yet"] and all(r["month"] == "2026-12" and "paper only" in r["label"] for r in rows)

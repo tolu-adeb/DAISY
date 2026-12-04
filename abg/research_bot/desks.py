@@ -131,6 +131,21 @@ def kept_books(data_dir: Path) -> list[dict]:
     return out
 
 
+def paper_plan(data_dir: Path) -> list[dict]:
+    """The kept books' month-end windows that are upcoming or in progress, as plain rows for the Signals page.
+    Paper only; the rebalancing side is unknown until its signal close and reads "not set yet" until then."""
+    rec = _load(Path(data_dir) / "research" / "paper" / "tlt_month_end.json") or _load(Path(data_dir) / "research" / "paper" / "rebal_flow_ls.json") or {}
+    out = []
+    for w in rec.get("windows") or []:
+        if not isinstance(w, dict) or w.get("status") == "done":
+            continue
+        base = {"month": w.get("month"), "signal_close": w.get("signal_close"), "entry_close": w.get("entry_close"), "exit_close": w.get("exit_close"),
+                "status": w.get("status"), "label": "paper only, not tested on the holdout"}
+        out.append({**base, "book": "Treasuries at month end", "trade": "Buy TLT"})
+        out.append({**base, "book": "Month-end rebalancing trade", "trade": w.get("rebal_flow_side") or "not set yet"})
+    return out
+
+
 def lab_status(data_dir: Path) -> dict:
     """The edge-search ledger: batches run, variants passing, trials counted there (the total is kept in docs/29)."""
     led = _load(Path(data_dir) / "research_bot" / "search" / "ledger.json") or {}

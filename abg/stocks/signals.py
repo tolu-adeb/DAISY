@@ -753,6 +753,11 @@ class SignalsMixin:
             books = book_signals(tr, datetime.now(NY).date().isoformat(), skip=(PAPER_ID,))
         except Exception:
             books = []
+        try:                                               # added key: the kept paper books' next month-end windows (read-only)
+            from abg.research_bot.desks import paper_plan
+            plan = paper_plan(Path(self.s.data_dir).expanduser())
+        except Exception:
+            plan = []
         try:                                               # added key on each log row: the line as a small pitch card
             by_id = {str(t["id"]): t for t in st.tags()}
             screen = self.screen_rows() or {}
@@ -762,7 +767,7 @@ class SignalsMixin:
                 r["card"] = pitch_card(r, tag, (screen.get(r["symbol"]) or {}).get("atr14"), rr_min)
         except Exception as e:
             log.info("stocks: signal cards failed (%s)", type(e).__name__)
-        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": log_rows, "book_signals": books, "card_label": CARD_LABEL,
+        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": log_rows, "book_signals": books, "paper_plan": plan, "card_label": CARD_LABEL,
                 "book_words": "Paper signals from the bots' books in the last 7 days. A book marked untested has not passed its tests.",
                 "live_check": live_on, "live_state": live_state, "live_minutes": every, "live_label": LIVE_LABEL,
                 "live_record": record, "live_source": LIVE_SOURCE,
