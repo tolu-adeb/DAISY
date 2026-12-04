@@ -335,6 +335,12 @@ export async function news([cat]) {
 // ====================================================================== Portfolio: what the fund holds, how it has done, what the log shows
 // live prices on the Portfolio page (display only): each open position marked to the latest trade, refreshed each
 // minute. The performance chart, the gains and every rule still use stored closing prices.
+// true while the stored bar is today's and the session has not finished (New York time, before 16:20)
+function pfPartDay(asOf) {
+  const ny = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const day = `${ny.getFullYear()}-${String(ny.getMonth() + 1).padStart(2, "0")}-${String(ny.getDate()).padStart(2, "0")}`;
+  return asOf === day && ny.getHours() * 60 + ny.getMinutes() < 16 * 60 + 20;
+}
 let pfRun = 0;
 async function pfTick(box, open, t, mine) {
   if (mine !== pfRun || !document.body.contains(box) || document.hidden) return;
@@ -390,8 +396,9 @@ export async function portfolio() {
       <p class="muted small" style="margin-top:12px">Rebuilt from the position log and stored closing prices. Logged by hand by the fund's admins; DAISY places no orders.</p>`, { alt: true, wide: true })
     + section("Positions", `${anchor("pf-pos")}<div class="stats" style="margin-bottom:22px">${stat("Invested", money(t.invested), "at the last close")}${stat("Cash", money(t.cash), "as logged")}${stat("Total", money(t.total), "invested plus cash")}
         ${stat("Open gain", t.gain == null ? "—" : signed(t.gain), t.gain_pct == null ? "against cost" : `${pct(t.gain_pct)} against cost`)}${stat("Realised", t.realized == null ? "—" : signed(t.realized), `${t.closed ?? 0} closed`)}</div>
+      ${open.length && pfPartDay(d.as_of) ? `<p class="muted small">⚑ The market is open: the stored price for some holdings is a part-day price from today's routine refresh, not a close. The rules run on the finished close after 4:20 PM ET.</p>` : ""}
       ${open.length ? `<p id="pf-live" class="live-line"><span class="muted small">Live prices load in a moment and refresh each minute while this page is open.</span></p>` : ""}
-      ${open.length ? table("Open positions, largest first", ["Ticker", "Shares", "Avg cost", "Last close", "Now (live)", "Today (live)", "Value at close", "Weight", "Gain", `vs ${esc(d.benchmark || "SPY")}`, "Bought", "Note", ...(admin ? ["Change"] : [])], openRows, { numeric: [1, 2, 3, 4, 5, 6, 7, 8, 9] }) : empty(admin ? "No open positions logged. Use the form below to add the first one." : "No open positions have been logged yet.")}
+      ${open.length ? table("Open positions, largest first", ["Ticker", "Shares", "Avg cost", pfPartDay(d.as_of) ? "Last stored (today, part day)" : "Last close", "Now (live)", "Today (live)", pfPartDay(d.as_of) ? "Value at last stored" : "Value at close", "Weight", "Gain", `vs ${esc(d.benchmark || "SPY")}`, "Bought", "Note", ...(admin ? ["Change"] : [])], openRows, { numeric: [1, 2, 3, 4, 5, 6, 7, 8, 9] }) : empty(admin ? "No open positions logged. Use the form below to add the first one." : "No open positions have been logged yet.")}
       ${closed.length ? `<div style="margin-top:28px">${table("Positions the fund has sold", ["Ticker", "Shares", "Avg cost", "Sold at", "Result", "Bought", "Sold", "Note", ...(admin ? ["Change"] : [])], closedRows, { numeric: [1, 2, 3, 4] })}</div>` : ""}`, { wide: true })
     + (open.length ? section("Where the money is", `${anchor("pf-where")}<div class="two"><div><h3>By sector</h3>${hbars((bd.sectors || []).map((s) => ({ label: s.sector, value: s.weight })), { fmt: (v) => pct(v, 0), label: "Fund weight by sector" })}</div>
         <div><h3>What made and lost money</h3>${hbars((bd.contributions || []).slice(0, 10).map((c) => ({ label: `${c.symbol}${c.status === "closed" ? " (sold)" : ""}`, value: c.gain })), { fmt: (v) => signed(v), label: "Gain or loss by holding, in dollars" })}</div></div>
