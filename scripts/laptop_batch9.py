@@ -140,10 +140,11 @@ def fomc(refresh: bool = False) -> pd.DataFrame:
     secs = re.split(r"(\d{4}) FOMC Meetings", t)
     for k in range(1, len(secs) - 1, 2):
         y, body = int(secs[k]), secs[k + 1]
+        # drop minutes-release dates and the next-year note; a 25-char look-back also dropped the meeting after them
+        body = re.sub(r"\(Released[^)]*\)", " ", body, flags=re.I)
+        body = re.sub(r"Note: .*?\d{4}\.", " ", body)
         for m in re.finditer(mon + r"(?:/" + mon + r")?\s+(\d{1,2})(?:-(\d{1,2}))?(\*?)(?!\d|,?\s*\d{4})\s*(\([^)]*\))?", body):
             note = (m.group(6) or "").lower()
-            if "released" in body[max(0, m.start() - 25):m.start()].lower():
-                continue
             if "unscheduled" in note or "notation" in note or "call" in note:
                 continue
             mt = m.group(1) + ("/" + m.group(2) if m.group(2) else "")
@@ -169,6 +170,8 @@ def fomc(refresh: bool = False) -> pd.DataFrame:
                 got.add(d)
         if got:
             found[y] = got
+    # a meeting listed on two consecutive days (2003-09-15 and 16 on the historical page) is one meeting: keep the last day
+    found = {y: {d for d in s if d + pd.Timedelta(days=1) not in s} for y, s in found.items()}
     out = pd.DataFrame({"date": sorted(d for s in found.values() for d in s)})
     f.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(f, index=False)

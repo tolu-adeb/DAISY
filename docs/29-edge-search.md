@@ -982,3 +982,22 @@ Costs SPY 0.75 bps, IEF/TLT 2 bps, borrow 0.5%, 1.5% a year above 1x. Event date
 federalreserve.gov (scheduled meetings only). Trials 114 -> 119, ledger bar 3.53. Tiers as batch 8; a book can pass.
 
 Batch 9 fingerprint: `aedab566ce316095`
+
+### Batch 9 result (run Dec 4 on the laptop, fingerprint aedab566ce316095)
+
+Trials 119, ledger bar 3.53. **Nothing passes.** Events: 269 ten-year and 215 thirty-year auctions (TIPS excluded), 251
+scheduled FOMC announcement days 1994 to mid-2025 (8 a year; 7 in 2020, the March 17-18 meeting was cancelled).
+The FOMC parser was corrected before the run (minutes-release dates had dropped some meetings; one 2003 meeting was
+listed twice); no book rule changed. Two stray auction rows in 2019 (a $25M 9-year-11-month row and a 3-year note
+tagged 10-year) were left in: one event each, found after the fact, not worth a post-hoc change.
+
+| Book / blend | From | Sharpe | t | Halves | Max drop | Corr SPY | Verdict |
+|---|---|---|---|---|---|---|---|
+| auction_cycle_ief | 2002-07 | 0.126 | 0.60 | 0.25 / 0.01 | -11% | 0.02 | not a candidate |
+| auction_cycle_tlt | 2002-07 | 0.431 | 2.06 | 0.72 / 0.22 | -25% | -0.01 | candidate (fading) |
+| fomc_drift_spy | 1993-02 | 0.553 | 3.15 | 0.70 / 0.40 | -4% | 0.18 | candidate |
+| vol_managed_spy | 1993-05 | 0.527 | 2.98 | 0.35 / 0.69 | -40% | 0.91 | candidate |
+| blend_v9 (the three candidates) | 1994-05 | 0.746 | 4.16 | 0.70 / 0.79 | -21% | | fails (SPY same window 0.505) |
+
+Ten-year Sharpe: auction_cycle_tlt 0.23, fomc_drift_spy 0.26, vol_managed_spy 0.55, blend_v9 0.65, SPY 0.68. Both
+event effects are weaker in the second half, as published effects often are after publication.
