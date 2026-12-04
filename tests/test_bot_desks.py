@@ -148,3 +148,60 @@ def test_paper_order_book_follows_the_tracked_return_and_sends_nothing(tmp_path)
     k = {x["id"]: x for x in DK.desks(tmp_path, Tracker.for_data_dir(tmp_path), NOW)["kept"]}
     assert k["blend_flow_long"]["orders"]["n_orders"] == len(mix["orders"]) and k["blend_flow_long"]["orders"]["equity"] == mix["equity"]
     assert k["tlt_month_end"]["orders"] is None and k["rebal_flow_ls"]["orders"] is None
+
+
+def test_paper_decision_log_is_append_only_checked_and_the_loss_test_can_trip(tmp_path):
+    import datetime as dt
+    import sys
+    from pathlib import Path
+    from zoneinfo import ZoneInfo
+    import numpy as np
+    import pandas as pd
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import paper_orders as P
+    idx = pd.bdate_range("2024-06-03", "2027-01-29")
+    rng = np.random.default_rng(3)
+    full = pd.DataFrame({"SPY": 500 * np.cumprod(1 + rng.normal(0.0004, 0.01, len(idx))), "TLT": 90 * np.cumprod(1 + rng.normal(0.0001, 0.009, len(idx)))}, index=idx)
+    rf = pd.Series(0.04 / 252, index=idx)
+    et, log = ZoneInfo("America/New_York"), tmp_path / "decisions.jsonl"
+
+    def run(day, at):                                                    # one evening run after ``day``'s close
+        close = full.copy()
+        close.loc[close.index > day] = np.nan
+        ctx = P.context(close, rf)
+        n = P.append_log(log, P.decide(close, rf, ctx), at, "abc1234")
+        rows, ok = P.read_log(log)
+        return n, rows, ok, P.check_log(rows, ok, close, ctx), close, ctx
+    n, rows, ok, chk, _, _ = run("2026-12-21", dt.datetime(2026, 12, 21, 17, 40, tzinfo=et))
+    assert n == 3 and ok and rows[0]["for_session"] == "2026-12-23" and rows[0]["trade_close"] == "2026-12-22" and not rows[0]["late"]
+    assert chk["tlt_month_end"]["sessions_logged_ahead"] == 0             # that session has not happened yet
+    assert run("2026-12-21", dt.datetime(2026, 12, 21, 18, 0, tzinfo=et))[0] == 0      # a second run the same evening adds nothing
+    for d in ("2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"):
+        n, rows, ok, chk, close, ctx = run(d, dt.datetime.fromisoformat(d + "T17:40").replace(tzinfo=et))
+    assert ok and len(rows) == 27 and all(c["mismatches"] == [] and c["flags"] == [] for c in chk.values())
+    assert chk["tlt_month_end"]["sessions_logged_ahead"] == 7 and chk["tlt_month_end"]["sessions_rebuilt_only"] == chk["tlt_month_end"]["sessions_tracked"] - 7
+    tlt = [r for r in rows if r["book"] == "tlt_month_end"]
+    assert [r["decision"]["TLT"] for r in tlt] == [0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]      # in for the last five sessions, logged before each trade
+    mix = [r for r in rows if r["book"] == "blend_flow_long"]
+    assert mix[-1]["decision"]["rebalance"] is True and set(mix[-1]["decision"]["book_targets"]) == {"SPY", "tlt_month_end", "rebal_flow_ls"}
+    # the month-end targets logged on Dec 31 match the rebuild once January exists
+    n, rows, ok, chk, close, ctx = run("2027-01-05", dt.datetime(2027, 1, 5, 17, 40, tzinfo=et))
+    assert chk["blend_flow_long"]["mismatches"] == [] and chk["blend_flow_long"]["sessions_logged_ahead"] == 9
+    # a late line is kept but not counted; an edited line breaks the chain and raises a flag
+    assert P.append_log(log, {**P.decide(close, rf, ctx), "for_session": "2027-01-08"}, dt.datetime(2027, 1, 6, 16, 30, tzinfo=et), None) == 3
+    assert P.read_log(log)[0][-1]["late"] is True
+    lines = log.read_text().splitlines()
+    lines[6] = lines[6].replace('"TLT": 1.0', '"TLT": 0.0')
+    log.write_text("\n".join(lines) + "\n")
+    rows, ok = P.read_log(log)
+    bad = P.check_log(rows, ok, close, ctx)["tlt_month_end"]
+    assert ok is False and len(bad["mismatches"]) == 1 and len(bad["flags"]) == 2
+    # the loss test: quiet on a steady book, tripped by a long losing run
+    days = pd.bdate_range("2025-06-02", "2029-11-30")
+    z = pd.Series(np.random.default_rng(5).normal(0.0, 0.01, len(days)), index=days)
+    zero = pd.Series(0.0, index=days)
+    good = P.loss_test(z + 0.0005, zero, 1.0)
+    lost = P.loss_test(z.where(z.index < "2026-12-01", z - 0.0015), zero, 1.0)
+    assert good["status"] == "ok" and lost["status"] == "tripped" and lost["peak"] > lost["limit"] > 0
+    assert 0 < good["catches_if_true_sharpe_0"]["1y"] < good["catches_if_true_sharpe_0"]["3y"] < 1 and good["untested"] is True
+    assert P.loss_test(z.iloc[:50], zero, 1.0)["status"] == "not in data"

@@ -162,7 +162,7 @@ def paper_account(path: Path, last: int = 12) -> dict | None:
     o = _load(path)
     if not isinstance(o, dict) or o.get("sent_to_broker") is not False or not isinstance(o.get("orders"), list):
         return None
-    return {**{k: o.get(k) for k in ("as_of", "track_from", "start_equity", "equity", "pnl", "total_return", "cash", "positions", "min_order_pct", "note")},
+    return {**{k: o.get(k) for k in ("as_of", "track_from", "start_equity", "equity", "pnl", "total_return", "cash", "positions", "min_order_pct", "note", "log", "loss_test", "flags")},
             "n_orders": len(o["orders"]), "orders": o["orders"][-last:][::-1], "sent_to_broker": False}
 
 

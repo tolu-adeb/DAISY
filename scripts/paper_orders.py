@@ -20,10 +20,23 @@ The stock-pool books (blend_v6 and its two stock books) are not included: they d
 Run it after scripts/paper_track.py, once the session has closed (16:20 ET or later); earlier in the day it stops at the
 day before.
 Writes <data>/research/paper/orders_<book>.json. Research, not advice.
+
+Decision log (docs/30 change 2; Toluwani's yes, Dec 4 2026). Each run also appends, to <data>/research/paper/decisions.jsonl,
+what every book will hold in the session AFTER next, which each rule already fixes from data up to the last finished
+close: the trade for it happens at the next close, so the line is written before that trade. Lines are never rewritten;
+each carries the time it was written, the code commit and a hash chained to the line before. On later runs the
+rebuilt record is checked against the lines written at the time, and a disagreement or a broken chain is a flag. A line
+written after its trade close is kept but marked late and not counted. Sessions before the log began stay "rebuilt".
+
+Running loss test. Each book also carries a one-sided CUSUM on its daily return over T-bills, in units of its own
+daily volatility before tracking began. It expects half the back-test Sharpe (the haircut) and trips when the
+shortfall adds up past a limit set, by simulation, so that a book truly earning the haircut Sharpe trips about once in
+ten over three years. Untested as a rule; its odds of catching a dead book are printed beside it.
 """
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import math
 import sys
@@ -36,14 +49,33 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from etf_books_batch import SPEC as B3, month_pos, period_end  # noqa: E402
 from flow_batch5 import SPEC as B5  # noqa: E402
-from paper_track import SIZE_FROM, TRACK_FROM, bars, books, calendar  # noqa: E402
+from paper_track import BACKTEST_10Y, SIZE_FROM, TRACK_FROM, bars, books, calendar  # noqa: E402
 
 START_EQUITY = 100_000.0
 MIN_ORDER = 0.005                 # of the account: smaller gaps are drift, not orders
 BOOKS = ("tlt_month_end", "rebal_flow_ls", "blend_flow_long")
+LOG_NAME = "decisions.jsonl"
+HAIRCUT = 0.5                     # the share of the back-test Sharpe the loss test expects going forward
+BAND = {"years": 3, "false_alarm": 0.10, "paths": 4000, "seed": 11}
 
 
-def mix_weights(bk: pd.DataFrame, rf: pd.Series, b: dict) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
+def mix_target(ex: pd.DataFrame, i: int, b: dict, cols: list) -> np.ndarray | None:
+    """The mix's book targets decided on the close of row ``i`` from the trailing window, or None when it cannot size."""
+    win = b["vol_window"]
+    x = ex.iloc[max(0, i - win + 1):i + 1]
+    x = x.loc[:, x.notna().sum() >= win * 0.95].dropna()
+    x = x.loc[:, x.std() > 0]
+    if x.shape[1] < b["min_books"] or len(x) < win * 0.9:
+        return None
+    v = x.std() * math.sqrt(252)
+    w = (1 / v) / (1 / v).sum()
+    e = math.sqrt(float(w @ (x.cov() * 252) @ w))
+    w = w * b["target_vol"] / e
+    w = w * min(1.0, b["gross_cap"] / w.abs().sum())
+    return w.reindex(cols).fillna(0.0).to_numpy()
+
+
+def mix_weights(bk: pd.DataFrame, rf: pd.Series, b: dict) -> tuple[pd.DataFrame, pd.Series, pd.Series, pd.DataFrame]:
     """The mix's book weights held DURING each session, and its return rebuilt from them: the same arithmetic as
     etf_books_batch.blend + drift_book (targets at month ends from trailing data, traded one session later, drifting
     in between). Returned so the caller can check the rebuilt return against paper_track's. The third value is the
@@ -52,19 +84,10 @@ def mix_weights(bk: pd.DataFrame, rf: pd.Series, b: dict) -> tuple[pd.DataFrame,
     ex = bk.sub(rf.reindex(bk.index).fillna(0.0), axis=0)
     pe = period_end(bk.index, "month")
     tgt = pd.DataFrame(np.nan, index=bk.index, columns=cols)
-    win = b["vol_window"]
     for i in np.flatnonzero(pe):
-        x = ex.iloc[max(0, i - win + 1):i + 1]
-        x = x.loc[:, x.notna().sum() >= win * 0.95].dropna()
-        x = x.loc[:, x.std() > 0]
-        if x.shape[1] < b["min_books"] or len(x) < win * 0.9:
-            continue
-        v = x.std() * math.sqrt(252)
-        w = (1 / v) / (1 / v).sum()
-        e = math.sqrt(float(w @ (x.cov() * 252) @ w))
-        w = w * b["target_vol"] / e
-        w = w * min(1.0, b["gross_cap"] / w.abs().sum())
-        tgt.iloc[i] = w.reindex(cols).fillna(0.0).to_numpy()
+        row = mix_target(ex, i, b, cols)
+        if row is not None:
+            tgt.iloc[i] = row
     r, rfa, t = bk.fillna(0.0).to_numpy(), rf.reindex(bk.index).fillna(0.0).to_numpy(), tgt.shift(1).to_numpy()
     cost = b["rebalance_bps"] / 1e4
     n, k = r.shape
@@ -81,7 +104,7 @@ def mix_weights(bk: pd.DataFrame, rf: pd.Series, b: dict) -> tuple[pd.DataFrame,
             tc = float(np.abs(new - w).sum() * cost)
             out[i] = (out[i] - tc) if started else (rfa[i] - tc)
             w, started = new, True
-    return pd.DataFrame(held, index=bk.index, columns=cols), pd.Series(out, index=bk.index), pd.Series(w, index=cols)
+    return pd.DataFrame(held, index=bk.index, columns=cols), pd.Series(out, index=bk.index), pd.Series(w, index=cols), tgt
 
 
 def instrument_weights(close: pd.DataFrame, bk: pd.DataFrame, W: pd.DataFrame, held_mix: pd.DataFrame, carry: pd.Series) -> dict[str, pd.DataFrame]:
@@ -143,10 +166,164 @@ def order_book(name: str, close: pd.DataFrame, ret: pd.Series, w: pd.DataFrame, 
                      "book's own tracked return after costs; each order's cost is the tested cost per side, shown for reference.")}
 
 
-def build(close: pd.DataFrame, rf: pd.Series) -> dict[str, dict]:
+def chain(prev: str, body: dict) -> str:
+    return hashlib.sha256((prev + json.dumps(body, sort_keys=True, separators=(",", ":"))).encode()).hexdigest()
+
+
+def read_log(path: Path) -> tuple[list[dict], bool]:
+    """Every line of the decision log and whether its hash chain is whole."""
+    rows, prev, ok = [], "", True
+    if not path.exists():
+        return rows, ok
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            ok = False
+            continue
+        if r.get("prev") != prev or r.get("hash") != chain(prev, {k: v for k, v in r.items() if k != "hash"}):
+            ok = False
+        prev = str(r.get("hash", ""))
+        rows.append(r)
+    return rows, ok
+
+
+def decide(close: pd.DataFrame, rf: pd.Series, ctx: dict) -> dict | None:
+    """What each book will hold in the session after next, fixed by data up to the last finished close ``d``: the trade
+    for it happens at the next close. None when the calendar does not reach that far."""
+    d = close.dropna(how="any").index[-1]
+    nxt = close.index[close.index > d]
+    if len(nxt) < 2:
+        return None
+    s1, s2 = nxt[0], nxt[1]
+    _, e_pos = month_pos(close.index)
+    on = pd.Series((e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float), index=close.index)
+    W, parts = ctx["W"], ctx["parts"]
+    mix = {"rebalance": False}
+    if e_pos[close.index.get_loc(d)] == 0:                 # a month end: the mix's new book targets trade at the next close
+        ex = parts.sub(rf.reindex(parts.index).fillna(0.0), axis=0)
+        row = mix_target(ex, len(parts) - 1, B3["blend"], list(parts.columns)) if parts.index[-1] == d else None
+        if row is not None:
+            mix = {"rebalance": True, "book_targets": {c: round(float(x), 6) for c, x in zip(parts.columns, row)}}
+    return {"decided_on_close": str(d.date()), "trade_close": str(s1.date()), "for_session": str(s2.date()),
+            "closes": {c: round(float(close.at[d, c]), 4) for c in ("SPY", "TLT")},
+            "books": {"tlt_month_end": {"TLT": float(on[s2])},
+                      "rebal_flow_ls": {"SPY": float(W.at[s2, "SPY"]), "TLT": float(W.at[s2, "TLT"])},
+                      "blend_flow_long": mix}}
+
+
+def append_log(path: Path, dec: dict | None, now: dt.datetime, commit: str | None) -> int:
+    """Append one line per book for the decision, unless that book already has a line for the session. Never rewrites."""
+    if dec is None:
+        return 0
+    rows, _ = read_log(path)
+    have = {(r.get("book"), r.get("for_session")) for r in rows}
+    prev = str(rows[-1].get("hash", "")) if rows else ""
+    close_et = dt.datetime.combine(dt.date.fromisoformat(dec["trade_close"]), dt.time(16, 0), tzinfo=now.tzinfo)
+    n = 0
+    with path.open("a") as f:
+        for book, what in dec["books"].items():
+            if (book, dec["for_session"]) in have:
+                continue
+            body = {"ts": now.astimezone(dt.timezone.utc).isoformat(timespec="seconds"), "book": book,
+                    "decided_on_close": dec["decided_on_close"], "trade_close": dec["trade_close"], "for_session": dec["for_session"],
+                    "decision": what, "closes": dec["closes"], "commit": commit, "late": bool(now >= close_et), "prev": prev}
+            prev = chain(prev, body)
+            f.write(json.dumps({**body, "hash": prev}, sort_keys=True) + "\n")
+            n += 1
+    return n
+
+
+def check_log(rows: list[dict], chain_ok: bool, close: pd.DataFrame, ctx: dict, track_from: str = TRACK_FROM) -> dict[str, dict]:
+    """Per book: how many finished sessions were logged ahead of their trade, and whether the rebuilt record agrees with
+    what was written at the time."""
+    done = close.dropna(how="any").index
+    last = done[-1]
+    _, e_pos = month_pos(close.index)
+    on = pd.Series((e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float), index=close.index)
+    W, tgt = ctx["W"], ctx["tgt"]
+    tracked = int((done >= pd.Timestamp(track_from)).sum())
+    out = {}
+    for book in BOOKS:
+        mine = [r for r in rows if r.get("book") == book]
+        ahead, bad = 0, []
+        for r in mine:
+            s = pd.Timestamp(r["for_session"])
+            if r.get("late") or s > last or s not in close.index:
+                continue
+            ahead += 1
+            dec = r.get("decision") or {}
+            if book == "tlt_month_end":
+                ok = abs(float(dec.get("TLT", 0.0)) - float(on[s])) < 1e-6
+            elif book == "rebal_flow_ls":
+                ok = all(abs(float(dec.get(c, 0.0)) - float(W.at[s, c])) < 1e-6 for c in ("SPY", "TLT"))
+            else:
+                dd = pd.Timestamp(r["decided_on_close"])
+                now_row = tgt.loc[dd] if dd in tgt.index else None
+                rebal_now = now_row is not None and bool(now_row.notna().any())
+                ok = bool(dec.get("rebalance")) == rebal_now and (not rebal_now or all(
+                    abs(float(dec["book_targets"].get(c, 0.0)) - float(now_row[c])) < 1e-4 for c in tgt.columns))   # restated bars move sizes a little
+            if not ok:
+                bad.append(r["for_session"])
+        flags = (["the decision log's hash chain is broken"] if not chain_ok else []) + (
+            [f"the rebuilt record disagrees with the decision logged at the time for {len(bad)} session(s)"] if bad else [])
+        out[book] = {"entries": len(mine), "late_entries": sum(1 for r in mine if r.get("late")), "sessions_logged_ahead": ahead,
+                     "sessions_tracked": tracked, "sessions_rebuilt_only": max(tracked - ahead, 0), "mismatches": bad, "chain_ok": chain_ok,
+                     "first_logged_session": min((r["for_session"] for r in mine if not r.get("late")), default=None),
+                     "head": str(rows[-1].get("hash", ""))[:16] if rows else None, "flags": flags}
+    return out
+
+
+def loss_test(ret: pd.Series, rf: pd.Series, backtest_sharpe: float, track_from: str = TRACK_FROM) -> dict:
+    """One-sided CUSUM of the book's shortfall against the haircut Sharpe, in units of its own daily volatility before
+    tracking began. The limit and the odds come from a seeded simulation. Untested as a rule."""
+    ex = (ret - rf.reindex(ret.index).fillna(0.0)).dropna()
+    before, since = ex[ex.index < pd.Timestamp(track_from)], ex[ex.index >= pd.Timestamp(track_from)]
+    sd = float(before.std()) if len(before) >= 120 else float("nan")
+    if not sd or math.isnan(sd):
+        return {"status": "not in data", "why": "under 120 sessions of history before tracking to set the volatility", "untested": True}
+    mu = HAIRCUT * backtest_sharpe / math.sqrt(252)        # expected daily return over T-bills, in volatility units
+    k = mu / 2
+    n = BAND["years"] * 252
+    rng = np.random.default_rng(BAND["seed"])
+    noise = rng.standard_normal((BAND["paths"], n))
+
+    def peaks(mean: float) -> np.ndarray:
+        c, top = np.zeros(BAND["paths"]), np.zeros((BAND["paths"], n))
+        for i in range(n):
+            c = np.maximum(0.0, c + k - (noise[:, i] + mean))
+            top[:, i] = c
+        return np.maximum.accumulate(top, axis=1)
+    limit = float(np.quantile(peaks(mu)[:, -1], 1 - BAND["false_alarm"]))
+    dead, losing = peaks(0.0), peaks(-0.5 / math.sqrt(252))
+    c, worst = 0.0, 0.0
+    for z in (since / sd).to_numpy():
+        c = max(0.0, c + k - float(z))
+        worst = max(worst, c)
+    return {"status": "tripped" if worst > limit else "ok", "stat": round(c, 3), "peak": round(worst, 3), "limit": round(limit, 3),
+            "share_of_limit": round(worst / limit, 3), "sessions": int(len(since)), "haircut": HAIRCUT, "backtest_sharpe": backtest_sharpe,
+            "expects_sharpe": round(HAIRCUT * backtest_sharpe, 3), "daily_vol_before_tracking": round(sd, 6),
+            "false_alarm_3y": BAND["false_alarm"],
+            "catches_if_true_sharpe_0": {"1y": round(float((dead[:, 251] > limit).mean()), 3), "3y": round(float((dead[:, -1] > limit).mean()), 3)},
+            "catches_if_true_sharpe_minus_half": {"1y": round(float((losing[:, 251] > limit).mean()), 3), "3y": round(float((losing[:, -1] > limit).mean()), 3)},
+            "untested": True,
+            "words": ("Adds up each day's shortfall against half the back-test Sharpe and trips past the limit. A healthy book trips about "
+                      "1 time in 10 over three years. Untested as a rule.")}
+
+
+def context(close: pd.DataFrame, rf: pd.Series) -> dict:
+    """The pieces the order books, the decision log and the loss test all read."""
     bk, bl, W = books(close[["SPY", "TLT"]], rf)
     parts = bk[["SPY", "tlt_month_end", "rebal_flow_ls"]]
-    held, rebuilt, carry = mix_weights(parts, rf.reindex(parts.index), B3["blend"])
+    held, rebuilt, carry, tgt = mix_weights(parts, rf.reindex(parts.index), B3["blend"])
+    return {"bk": bk, "bl": bl, "W": W, "parts": parts, "held": held, "rebuilt": rebuilt, "carry": carry, "tgt": tgt}
+
+
+def build(close: pd.DataFrame, rf: pd.Series, ctx: dict | None = None) -> dict[str, dict]:
+    ctx = ctx or context(close, rf)
+    bk, bl, W, held, rebuilt, carry = ctx["bk"], ctx["bl"], ctx["W"], ctx["held"], ctx["rebuilt"], ctx["carry"]
     both = pd.concat([rebuilt, bl["ret"]], axis=1).dropna()
     diff = float((both.iloc[:, 0] - both.iloc[:, 1]).abs().max()) if len(both) else 0.0
     if diff > 1e-9:
@@ -157,7 +334,16 @@ def build(close: pd.DataFrame, rf: pd.Series) -> dict[str, dict]:
     for name in BOOKS:
         out[name] = order_book(name, close[["SPY", "TLT"]], bk[name], iw[name], bps[name])
         out[name]["check"] = {"reproduces_paper_track": True, "max_abs_diff": diff}
+        out[name]["loss_test"] = loss_test(bk[name], rf, BACKTEST_10Y[name])
     return out
+
+
+def commit_now() -> str | None:
+    import subprocess
+    try:
+        return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip() or None
+    except Exception:
+        return None
 
 
 def main() -> None:
@@ -181,13 +367,21 @@ def main() -> None:
     month_end = cal[cal.to_period("M") <= (today + pd.offsets.MonthEnd(1)).to_period("M")]
     close = px.reindex(month_end)
     rf = (tbill(data / "research" / "dtb3.csv").reindex(close.index).ffill().fillna(0.0) / 252)
-    res = build(close, rf)
+    ctx = context(close, rf)
+    res = build(close, rf, ctx)
     folder = data / "research" / "paper"
     folder.mkdir(parents=True, exist_ok=True)
+    added = append_log(folder / LOG_NAME, decide(close, rf, ctx), now, commit_now())
+    rows, chain_ok = read_log(folder / LOG_NAME)
+    for name, lg in check_log(rows, chain_ok, close, ctx).items():
+        res[name]["log"] = lg
+        res[name]["flags"] = lg["flags"] + (["the running loss test tripped"] if res[name]["loss_test"].get("status") == "tripped" else [])
+    print(json.dumps({"decision_log": {"lines_added": added, "lines": len(rows), "chain_ok": chain_ok, "head": str(rows[-1]["hash"])[:16] if rows else None}}))
     for name, rec in res.items():
         (folder / f"orders_{name}.json").write_text(json.dumps(rec, indent=1))
     print(json.dumps({n: {"as_of": r["as_of"], "equity": r["equity"], "orders": len(r["orders"]), "positions": r["positions"],
-                          "last_orders": r["orders"][-3:]} for n, r in res.items()}))
+                          "last_orders": r["orders"][-3:], "flags": r.get("flags"), "loss_test": {k: r["loss_test"].get(k) for k in
+                          ("status", "peak", "limit", "catches_if_true_sharpe_0", "catches_if_true_sharpe_minus_half")}} for n, r in res.items()}))
 
 
 if __name__ == "__main__":

@@ -259,3 +259,23 @@ than 1e-9. **No order is sent to Alpaca or any broker**; the script only reads t
 books" (payload key `kept[].orders`, added; None when the file is missing). The stock-pool books are left out because
 they did not hold up on the holdout. These accounts are a few sessions old: they say nothing yet about the rules.
 Untested as anything but bookkeeping. Research, not advice.
+
+### Decision log and running loss test (docs/30 change 2; Toluwani's yes, Dec 4 2026)
+
+The paper record used to be rebuilt from bars on every run, which makes it a back-test of frozen code. From Dec 4
+`scripts/paper_orders.py` also appends to `<data>/research/paper/decisions.jsonl` what each kept ETF book will hold in
+the session after next. Every rule fixes that from data up to the last finished close, and the trade for it happens at
+the next close, so the line exists before the trade. Lines carry the time written, the code commit, the closes used
+and a hash chained to the line before; none is ever rewritten. Each later run checks the rebuilt record against the
+lines written at the time. A disagreement or a broken chain is a flag on the Swing desk. A line written after its trade
+close is kept, marked late and not counted. Sessions before the log began (Dec 1 to the first logged session) stay
+"rebuilt", and the page says how many of each. The head hash is printed on every run; note it in the weekly handoff.
+
+The old kill band (12-month Sharpe two standard errors under the back-test) almost never fires. Added beside it: a
+one-sided CUSUM on each book's daily return over T-bills, in units of its own daily volatility before tracking began.
+It expects half the back-test Sharpe (HAIRCUT 0.5), with reference value half of that, and a limit set by a seeded
+simulation so a book truly earning the haircut Sharpe trips about 1 time in 10 over three years. What it can and
+cannot do, from the same simulation: a book with no edge at all is caught about 1 to 2% of the time in one year and
+21 to 33% in three; a book losing at Sharpe -0.5 about 3 to 6% in one year and 49 to 64% in three. Daily returns
+cannot separate a small edge from none in weeks; the test catches a book that is clearly broken, and the window-loss
+and drawdown stops stay. A trip is a flag for Toluwani, not an automatic action. Untested as a rule.

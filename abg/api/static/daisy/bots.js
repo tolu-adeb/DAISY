@@ -161,12 +161,17 @@ const money = (x) => (x == null ? "not in data" : `${x < 0 ? "−" : ""}$${Math.
 function paperAccounts(ks) {
   const as = ks.filter((b) => b.orders);
   if (!as.length) return `<p class="small muted"><b>Paper accounts:</b> not in data yet. They fill in after the next paper run.</p>`;
-  const rows = as.map((b) => { const o = b.orders, pos = (o.positions || []).map((p) => `${p.shares < 0 ? "short " : ""}${num(Math.abs(p.shares), 1)} ${esc(p.symbol)} (${pc(p.weight, 0)})`).join(", ");
-    return [`<b>${esc(b.name)}</b>`, money(o.equity), `<span class="${o.pnl >= 0 ? "up" : "down"}">${o.pnl >= 0 ? "+" : "−"}${money(Math.abs(o.pnl))}</span>`, pos || "all cash", money(o.cash), String(o.n_orders)]; });
+  const rows = as.map((b) => { const o = b.orders, lt = o.loss_test, pos = (o.positions || []).map((p) => `${p.shares < 0 ? "short " : ""}${num(Math.abs(p.shares), 1)} ${esc(p.symbol)} (${pc(p.weight, 0)})`).join(", ");
+    return [`<b>${esc(b.name)}</b>`, money(o.equity), `<span class="${o.pnl >= 0 ? "up" : "down"}">${o.pnl >= 0 ? "+" : "−"}${money(Math.abs(o.pnl))}</span>`, pos || "all cash", money(o.cash), String(o.n_orders),
+      o.log ? `${o.log.sessions_logged_ahead} of ${o.log.sessions_tracked} sessions` : "not in data",
+      lt && lt.limit != null ? `<span class="${lt.status === "tripped" ? "warn" : ""}">${lt.status === "tripped" ? "tripped" : `${pc(lt.share_of_limit, 0)} of its limit`}</span>` : "not in data"]; });
+  const flags = as.flatMap((b) => (b.orders.flags || []).map((f) => `<p class="warn"><b>${esc(b.name)}:</b> ${esc(f)}.</p>`)).join("");
+  const l0 = as.map((b) => b.orders.loss_test).find((x) => x && x.limit != null);
   const ords = as.flatMap((b) => b.orders.orders.map((o) => ({ ...o, book: b.name }))).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 12)
     .map((o) => [esc(o.day), esc(o.book), esc(o.side), `${num(o.shares, 1)} ${esc(o.symbol)}`, `$${num(o.price, 2)}`, money(o.notional), `$${num(o.cost_est, 2)}`, esc(o.status)]);
   return `<h3>Paper accounts</h3><p><b>Each kept book runs a $${Number(as[0].orders.start_equity).toLocaleString("en-US")} paper account inside DAISY.</b> These are the orders a desk would have placed to follow the rule, filled at that day's close like the back-test. <b>Nothing is sent to a broker.</b></p>`
-    + table("Paper accounts", ["Book", "Account value", "Gain or loss", "Holding now", "Cash", "Orders so far"], rows, { numeric: [1, 2, 4, 5] })
+    + table("Paper accounts", ["Book", "Account value", "Gain or loss", "Holding now", "Cash", "Orders so far", "Decisions logged ahead", "Loss test"], rows, { numeric: [1, 2, 4, 5] }) + flags
+    + `<p class="small muted"><b>Decisions logged ahead</b> counts sessions whose holding was written to a timestamped, append-only log before its trade; the rest were rebuilt afterwards. ${l0 ? `<b>Loss test</b> (untested as a rule): adds up each day's shortfall against half the back-test Sharpe. A healthy book trips about ${pc(l0.false_alarm_3y, 0)} of the time in three years; a book with no edge is caught ${pc(l0.catches_if_true_sharpe_0["1y"], 0)} of the time in one year and ${pc(l0.catches_if_true_sharpe_0["3y"], 0)} in three.` : ""}</p>`
     + (ords.length ? table("Latest paper orders", ["Close", "Book", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [4, 5, 6] }) : `<p class="small muted">No paper orders yet: every kept book is in cash until its month-end window.</p>`)
     + `<p class="small muted">As of the ${esc(as[0].orders.as_of || "not in data")} close, tracked from ${esc(as[0].orders.track_from || "not in data")}. Gaps under ${pc(as[0].orders.min_order_pct, 1)} of the account are left as drift. A short position counts as negative, so cash can read above the account value.</p>`;
 }
