@@ -1216,3 +1216,14 @@ means all history up to the exam. For every NEW strategy registered from batch 1
 Existing strategies (batches 3-15) are unchanged: search to 2025-06-30, exam 2025-07-01 to 2026-11-30. The 2024 exam is
 not open to them or to mixes containing them (their rules were chosen after seeing 2024-2025). Every result keeps
 reporting annual return vs SPY beside Sharpe.
+
+## Re-check of existing strategies under the new protocol (Toluwani, Dec 4 2026 9:11 AM ET) -- REPORT ONLY
+
+Toluwani asked to run the new protocol on the strategies already found, "in many different combinations". scripts/
+laptop_recheck.py: 12 ETF books alone, blend_flow_long, blend_v10, and every mix of 2, 3 or 4 of the 12 books at two
+risk levels (1,562 mixes tried, all counted and all in the CSV). Search numbers to 2023 (2020-23 double weight), the
+Monte Carlo gate, and a 2024-now read. **Not a clean exam and not a test that can pass anything:** the ideas were chosen
+after seeing 2024-2025, and SPY / tlt_month_end / rebal_flow_ls spent the old holdout. No result here changes a tier, a
+keeper or a paper book, and its 2024-now numbers are never used to pick, drop or reweight. The 25 mixes shown in full are
+ranked on search-window data only. Not added to the trial ledger, because nothing here can be selected; any mix
+someone wants to pursue must be registered as a new batch first and can't use the 2024 exam.
