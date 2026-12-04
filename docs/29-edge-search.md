@@ -1421,5 +1421,31 @@ not a finding (batch 18 found no such switching value over 2006-2026).
 3. **All gates compare unrounded numbers.**
 4. **No new daily-ETF calendar batches.** New batches use data few combine: SEC filings x prices on the moving stock pool
    (server), the daily options-chain archive, forward news, forced-flow events.
-Before and after on existing results: scripts/laptop_rule_check.py (report only), recorded below when it has run.
+Before and after on existing results: scripts/laptop_rule_check.py (report only), recorded below.
 Everything else in v3.1 stands.
+
+### v3.2 before and after on existing results (report only, run Dec 4 on the laptop at ff5f08d)
+
+50 saved series (12 books, blend_flow_long, blend_v10, batch 14/15/16/18/19 mixes), each on its own saved window; trials
+178, ledger bar 3.632, spread of trial Sharpes 0.219/yr. Not a trial; nothing selected or reweighted.
+
+| series | Sharpe | t vs cash | MC median | before | alpha t vs SPY | Sharpe-diff t | DSR | after |
+|---|---|---|---|---|---|---|---|---|
+| blend_flow_long | 1.023 | 4.94 | 1.03 | pass | 4.58 | 2.38 | 0.981 | pass |
+| batch18_allocator_halfB_v10 | 1.047 | 4.78 | 1.07 | pass | 4.12 | 2.22 | 0.981 | pass |
+| batch18_fixed_halfB_v10 | 0.998 | 4.82 | 1.00 (below 1.0 unrounded) | fail | 4.07 | 2.01 | 0.974 | pass |
+| batch15_blend_v10 | 0.858 | 4.79 | 0.85 | fail | 4.06 | 2.87 | 0.929 | fail |
+| blend_v10 | 0.829 | 4.73 | 0.82 | fail | 3.87 | 2.66 | 0.909 | fail |
+| batch19_fixed_v10 | 0.916 | 4.18 | 0.90 | fail | 3.61 | 2.39 | 0.927 | fail |
+| bond_me_ief_lqd | 0.720 | 3.55 | 0.73 | fail | 3.97 | 0.58 | 0.730 | fail |
+| tlt_month_end | 0.642 | 3.17 | 0.65 | fail | 3.88 | 0.29 | 0.590 | fail |
+| rebal_flow_ls | 0.594 | 2.93 | 0.59 | fail | 3.07 | 0.14 | 0.495 | fail |
+| vix_carry_short | 0.716 | 2.85 | 0.71 | fail | 1.30 | -0.11 | 0.678 | fail |
+
+Count passing significance + gate: before 2, after 3. Nothing that passed before fails after. The one change is the
+fixed half B mix, which failed the old Monte Carlo gate by a hair and passes the deflated Sharpe. The single bond/flow
+books add real alpha against SPY (alpha t 3.1-4.0, beta about 0) but their Sharpe alone is too low to beat luck across
+178 trials; they earn their place inside mixes. VIX carry and the equity timing books mostly carry SPY (alpha t < 2.4).
+These are significance/gate checks only: under v3.1 a strategy still needs the recent walk-forward tier, beating SPY on
+the same days and crash safety (fixed half B: 2024-on 0.77 vs SPY 0.81, so it does not clear the SPY floor). Full output:
+<DAISY_RESEARCH_DATA>/recheck/rule_check.json. Chart: research/sharpe-search/rule-check-v32.png.
