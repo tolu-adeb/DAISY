@@ -691,3 +691,36 @@ to 2025.
   of Sharpe on the desk, not an edge.
 - **Decision (Toluwani, Dec 4 2026, 12:15 AM ET): yes, off on the test desk.** Applied on `next` in
   `configs/stocks.yaml`; the live site is unchanged.
+
+### ETF books batch 3 and stock long-short batch 4 results (run once, Dec 4 2026, about 12:15 AM ET, at 9a9ec1c): nothing passes
+
+Standard Sharpe table (holdout sealed; plus or minus one standard error; "last year" is Jan to Jun 2025 only):
+
+| | Last year (open part) | 5 years to 2025-06-30 | 10 years to 2025-06-30 | Daily corr. with SPY | Candidate |
+|---|---|---|---|---|---|
+| SPY | 0.43 (±1.50) | 0.80 (±0.51) | 0.68 (±0.35) | 1 | |
+| overnight_spy | -0.93 | 0.31 | 0.21 | monthly 0.53 | no |
+| turn_of_month_spy | 0.10 | 0.28 | 0.27 | monthly 0.40 | no |
+| **tlt_month_end** | 3.63 | 0.36 | **0.64 (±0.35)** | monthly 0.06 | **yes** (t 3.24, under the 3.47 bar) |
+| sector_mom_ls | -0.41 | -0.21 | not in data | monthly -0.29 | no |
+| sector_rev_weekly | 1.44 | -0.26 | -0.34 | monthly 0.09 | no |
+| country_mom_ls | -1.99 | -0.76 | not in data | monthly -0.10 | no |
+| lev_decay_pair | 0.45 | -0.28 | not in data | monthly -0.24 | no |
+| risk_parity_3 | 1.20 | 0.36 | not in data | monthly 0.52 | no |
+| blend_candidates (SPY + tlt_month_end) | 1.78 | 0.73 (±0.50) | **0.89 (±0.37)** | | fails 4 bars |
+| blend_all | 0.87 | 0.06 | 0.25 | | fails |
+| resid_rev_weekly (2019-08 on) | 1.28 | 0.27 | not in data | daily 0.21 | no (full 0.54, t 1.32) |
+| resid_mom_monthly (2019-08 on) | 0.27 | 0.43 | not in data | daily -0.09 | no (full 0.41, t 1.00) |
+| bab_ls (2019-08 on) | -0.22 | -0.34 | not in data | daily -0.22 | no |
+| blend_all_cands (SPY + tlt_month_end, 2019-06 on) | | 0.77 (t 1.90) | | | fails 4 bars; SPY same window 0.71 |
+
+- **Data:** the store's bars passed the total-return check for SPY (from 1993), TLT (2002) and five sector ETFs
+  (1998); every other symbol starts in 2016. The wide pool gave 71 month ends and 1,080 names ever in the pool.
+- **The one lead:** Treasuries held the last five trading days of each month made money in 23 of 24 years
+  (2002 to mid-2025, worst year -0.5%) with almost no link to stocks. Its t of 3.24 is under the ledger bar of 3.47,
+  so it does not pass, and the holdout stays sealed. With SPY it gives 0.89 over ten years against SPY's 0.68, and
+  lost about 10% in 2008 against SPY's 37%.
+- **Near misses with short data:** both sector-residual stock books earned about 0.4 to 0.5 with near-zero
+  correlation to each other, to SPY and to the Treasury book, but six years cannot give a t of 2.
+- **Dead:** sector and country momentum, weekly sector reversal, the leveraged-fund pair and low-beta long-short.
+- **Against the 1.2 goal:** best blend 0.89 (ten years), gap -0.31. Trials counted: 99.
