@@ -55,6 +55,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 # no 10-year history for these: their full search-window values (batch 6, 2017/2018 to mid-2025)
                 "resid_rev_weekly_x": 0.45, "resid_mom_monthly_x": 0.47, "blend_v6": 1.29,
                 # batch 21 (clean pool, 2018-03 to 2025-06); kept by Toluwani Dec 4 2026 11:20 AM ET as a watch book
+                "bond_me_ief_lqd": 0.83,                                   # batch 5, Alpaca bars (0.78 on Yahoo)
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V6_NOTE = "back-test value is batch 6's full search window (2018-03 to 2025-06), not 10 years"
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
@@ -101,6 +102,32 @@ def books(close: pd.DataFrame, rf_daily: pd.Series) -> pd.DataFrame:
 
 CLEAN_NOTE = ("batch 21: batch 6's rules on the clean pool (companies only; no funds, ETFs, preferreds or notes); "
               "back-test 2018-03 to 2025-06 Sharpe 1.34, t 3.61 under the 3.65 bar, alpha t vs SPY 2.94; forward delistings get no -30% bar")
+WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23 AM ET: live paper track of the best so far)
+    "tlt_month_end": {"tier": "part of a kept mix", "words": "Holds long-term Treasuries for the last five trading days of each month, when bond funds rebalance."},
+    "rebal_flow_ls": {"tier": "part of a kept mix", "words": "Bets on pension funds rebalancing between stocks and bonds in the last days of each month."},
+    "blend_flow_long": {"tier": "kept", "words": "SPY plus the two month-end bond-flow trades, sized by recent risk; Sharpe 1.02 since 2003."},
+    "bond_me_ief_lqd": {"tier": "close to goal", "words": "Holds medium-term Treasury and corporate bond funds for the last five trading days of each month."},
+    "resid_rev_weekly_x": {"tier": "failed its exam", "words": "Buys last week's sector laggards and shorts the leaders; old pool."},
+    "resid_mom_monthly_x": {"tier": "failed its exam", "words": "Buys stocks beating their sector over the past year and shorts the laggards; old pool."},
+    "blend_v6": {"tier": "failed its exam", "words": "The five-part mix on the old stock pool; lost on its one exam."},
+    "resid_rev_weekly_x_clean": {"tier": "part of a kept mix", "words": "Buys last week's sector laggards and shorts the leaders, real companies only."},
+    "resid_mom_monthly_x_clean": {"tier": "part of a kept mix", "words": "Buys stocks beating their sector over the past year and shorts the laggards, real companies only."},
+    "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
+}
+
+
+def bond_me(px: pd.DataFrame, rf_daily: pd.Series) -> pd.Series:
+    """batch 5's bond_me_ief_lqd: IEF and LQD half each over the last five sessions of each month, rules frozen."""
+    import numpy as np_
+    from flow_batch5 import SPEC as B5_
+    b = B5_["books"]["bond_me_ief_lqd"]
+    _, e_pos = month_pos(px.index)
+    Wb = pd.DataFrame({c: np_.where(e_pos < b["hold_last"], b["assets"][c], 0.0) for c in b["assets"]}, index=px.index)
+    r = held_book(px.pct_change(fill_method=None), Wb, rf_daily, B5_["bps"], B5_["borrow_pa"])
+    last = px.dropna(how="all").index[-1]
+    return r.loc[:last]
+
+
 HOLDOUT_NOTE = "did not hold up on the holdout (Dec 4 2026): Sharpe -0.13 vs SPY 0.73, 2025-07 to 2026-11; paper only"
 RETRY_WAIT = [5, 15, 30, 60, 120]
 
@@ -189,8 +216,10 @@ def stock_bars(s, cache: Path, last_session: pd.Timestamp) -> tuple[pd.DataFrame
     return C, V, rep
 
 
-def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, rf_daily: pd.Series) -> pd.DataFrame:
-    """batch 6's two stock books and blend_v6, rules frozen, up to the last bar."""
+def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, rf_daily: pd.Series,
+             keep: dict | None = None) -> pd.DataFrame:
+    """batch 6's two stock books and blend_v6, rules frozen, up to the last bar. ``keep`` (optional) receives the stock
+    books' daily targets and the blend's parts, for the holdings files."""
     import copy
     import stock_ls_batch as S4
     import stock_ls_batch6 as S6
@@ -211,7 +240,80 @@ def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFra
     P = bk[["SPY", "tlt_month_end", "rebal_flow_ls"]].join(pd.DataFrame(out).reindex(bk.index))[S6.SPEC["blend_books"]]
     P = P[P.notna().all(axis=1).cumsum() > 0]
     bl = blend(P, rf_daily.reindex(P.index).fillna(0.0), S6.SPEC["blend"])
+    if keep is not None:
+        keep.update({"targets": {new: tg[old] for new, old in S6.SPEC["books_from_batch4"].items()},
+                     "lags": {new: s4["books"][old]["lag"] for new, old in S6.SPEC["books_from_batch4"].items()}, "parts": P})
     return pd.DataFrame(out).reindex(bk.index).assign(blend_v6=bl["ret"].reindex(bk.index)), bl
+
+
+def holdings(keep: dict, close: pd.DataFrame, W: pd.DataFrame, rf_daily: pd.Series, suffix: str) -> tuple[dict, dict]:
+    """Instrument weights (fraction of the account) held in the next session (for live marks) and, fixed on the last
+    close, those for the session after it (for the decision log). Stock legs are the books' targets as traded (drift
+    since the last rebalance ignored); the mix's book weights carry their drift (paper_orders.mix_weights)."""
+    import paper_orders as PO
+    import stock_ls_batch6 as S6
+    P = keep["parts"]
+    d = P.index[-1]
+    nxt = close.index[close.index > d]
+    if len(nxt) < 2:
+        return {}, {}
+    s1, s2 = nxt[0], nxt[1]
+    _, e_pos = month_pos(close.index)
+    tlt_on = pd.Series((e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float), index=close.index)
+    legs1, legs2 = {}, {}
+    for k, tg in keep["targets"].items():
+        t = tg.reindex(P.index)
+        legs1[k] = t.shift(keep["lags"][k]).ffill().loc[d].fillna(0.0)        # traded by the close of d, held in s1
+        legs2[k] = t.ffill().loc[d].fillna(0.0) if keep["lags"][k] == 1 else legs1[k]
+        legs1[k], legs2[k] = legs1[k][legs1[k] != 0], legs2[k][legs2[k] != 0]
+    _, _, carry, _ = PO.mix_weights(P, rf_daily.reindex(P.index).fillna(0.0), S6.SPEC["blend"])
+    book2 = carry
+    if e_pos[close.index.get_loc(d)] == 0:                                     # a month end: new book targets trade at s1
+        ex = P.sub(rf_daily.reindex(P.index).fillna(0.0), axis=0)
+        row = PO.mix_target(ex, len(P) - 1, S6.SPEC["blend"], list(P.columns))
+        if row is not None:
+            book2 = pd.Series(row, index=P.columns)
+
+    def mix(bw: pd.Series, s: pd.Timestamp, legs: dict) -> dict:
+        w = {"SPY": float(bw["SPY"] + bw["rebal_flow_ls"] * W.at[s, "SPY"]),
+             "TLT": float(bw["tlt_month_end"] * tlt_on[s] + bw["rebal_flow_ls"] * W.at[s, "TLT"])}
+        for k, lg in legs.items():
+            for sym, x in lg.items():
+                w[sym] = w.get(sym, 0.0) + float(bw[k] * x)
+        return {k: round(v, 6) for k, v in w.items() if abs(v) > 1e-9}
+
+    out1, out2 = {}, {}
+    for k in keep["targets"]:
+        out1[k + suffix] = {s_: round(float(x), 6) for s_, x in legs1[k].items()}
+        out2[k + suffix] = {s_: round(float(x), 6) for s_, x in legs2[k].items()}
+    out1["blend_v6" + suffix], out2["blend_v6" + suffix] = mix(carry, s1, legs1), mix(book2, s2, legs2)
+    meta = {"as_of": str(d.date()), "for_session": str(s1.date()), "next_for_session": str(s2.date())}
+    return {k: {**meta, "weights": v} for k, v in out1.items()}, {"decided_on_close": str(d.date()), "trade_close": str(s1.date()),
+                                                                     "for_session": str(s2.date()), "weights": out2}
+
+
+def write_holdings(folder: Path, held: dict, dec: dict, close: pd.DataFrame) -> int:
+    """holdings_<book>.json for live marks, and one hash-chained decision-log line per book (paper_orders.append_log)."""
+    import datetime as dt_
+    import hashlib
+    from zoneinfo import ZoneInfo
+    import paper_orders as PO
+    for k, v in held.items():
+        (folder / f"holdings_{k}.json").write_text(json.dumps({**v, "gross": round(sum(abs(x) for x in v["weights"].values()), 4),
+                                                               "names": len(v["weights"]),
+                                                               "note": "stock legs are targets as traded (drift since the last rebalance ignored)"}, indent=1))
+    if not dec:
+        return 0
+    d = pd.Timestamp(dec["decided_on_close"])
+    books_ = {}
+    for k, w in dec["weights"].items():
+        blob = json.dumps(w, sort_keys=True).encode()
+        books_[k] = {"holdings_sha256": hashlib.sha256(blob).hexdigest(), "names": len(w), "gross": round(sum(abs(x) for x in w.values()), 4)}
+        (folder / f"decided_{k}_{dec['for_session']}.json").write_text(json.dumps({**{x: dec[x] for x in ("decided_on_close", "trade_close", "for_session")},
+                                                                                     "weights": w}, indent=1))
+    closes = {c: round(float(close.at[d, c]), 4) for c in ("SPY", "TLT") if d in close.index and pd.notna(close.at[d, c])}
+    return PO.append_log(folder / PO.LOG_NAME, {**{x: dec[x] for x in ("decided_on_close", "trade_close", "for_session")}, "closes": closes,
+                                               "books": books_}, dt_.datetime.now(ZoneInfo("America/New_York")), PO.commit_now())
 
 
 def score(r: pd.Series, rf: pd.Series, name: str) -> dict:
@@ -274,12 +376,15 @@ def main() -> None:
     with httpx.Client(timeout=60.0) as cl:
         cal = calendar(cl, ah, SIZE_FROM, (today + pd.Timedelta(days=62)).date().isoformat())
         from etf_books_batch import SECTORS
-        px = bars(cl, ah, ["SPY", "TLT"] + SECTORS, SIZE_FROM)
+        px = bars(cl, ah, ["SPY", "TLT", "IEF", "LQD"] + SECTORS, SIZE_FROM)
     month_end = cal[cal.to_period("M") <= (today + pd.offsets.MonthEnd(1)).to_period("M")]
     close = px.reindex(month_end)                          # future sessions NaN, so month positions are right
     rf = (tbill(data / "research" / "dtb3.csv").reindex(close.index).ffill().fillna(0.0) / 252)
     bk, bl, W = books(close[["SPY", "TLT"]], rf)
     names = ["tlt_month_end", "rebal_flow_ls", "blend_flow_long"]
+    if {"IEF", "LQD"} <= set(close.columns) and close[["IEF", "LQD"]].notna().any().all():
+        bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
+        names.append("bond_me_ief_lqd")
     bl6, bl6c, stock_error, pool_rep = None, None, None, {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
@@ -290,15 +395,25 @@ def main() -> None:
             last_done = px.index[px.index < today][-1] if (px.index < today).any() else px.index[-1]
             C, V, pool_rep = stock_bars(s, cache, last_done)
             print(json.dumps({"pool": pool_rep}), flush=True)
-            extra, bl6 = v6_books(bk, px, C, V, rf)
+            keep_old, keep_new = {}, {}
+            extra, bl6 = v6_books(bk, px, C, V, rf, keep_old)
             bk = bk.join(extra)
             excl = set(pool_rep.get("not_clean") or [])                     # batch 21's clean pool: companies only
             rf_ = data / "research" / "wide_clean" / "removed.csv"
             if rf_.exists():
                 excl |= set(pd.read_csv(rf_)["symbol"].astype(str))
             pool_rep["not_clean_count"] = len(excl)
-            extra_c, bl6c = v6_books(bk[["SPY", "tlt_month_end", "rebal_flow_ls"]], px, C[[c for c in C.columns if c not in excl]], V, rf)
+            extra_c, bl6c = v6_books(bk[["SPY", "tlt_month_end", "rebal_flow_ls"]], px, C[[c for c in C.columns if c not in excl]], V, rf, keep_new)
             bk = bk.join(extra_c.add_suffix("_clean"))
+            try:                                                   # holdings for live marks + the decision log; never blocks the record
+                hf = data / "research" / "paper"
+                logged = 0
+                for keep, suf in ((keep_new, "_clean"), (keep_old, "")):
+                    h1, h2 = holdings(keep, close, W, rf, suf)
+                    logged += write_holdings(hf, h1, h2, close)
+                print(json.dumps({"holdings": "written", "decision_log_lines": logged}), flush=True)
+            except Exception as e:
+                print(json.dumps({"holdings": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
         except Exception as e:                                   # the ETF books still write
             stock_error = f"{type(e).__name__}: {str(e)[:300]}"
             print(json.dumps({"stock_books": "data fetch failed", "error": stock_error}), flush=True)
@@ -314,7 +429,7 @@ def main() -> None:
             (folder / f"{name}.json").write_text(json.dumps(rec, indent=1, default=str))
             summary[name] = {"status": "data fetch failed"}
             continue
-        rec = {"book": name, "paper_only": True, "track_from": TRACK_FROM, "as_of": str(today.date()),
+        rec = {"book": name, "paper_only": True, "track_from": TRACK_FROM, "as_of": str(today.date()), **WORDS.get(name, {}),
                "last_bar": str(px.index[-1].date()) if len(px) else None, **score(track[name], rf, name),
                "windows": win if name in ("tlt_month_end", "rebal_flow_ls") else None}
         if name == "blend_flow_long":
