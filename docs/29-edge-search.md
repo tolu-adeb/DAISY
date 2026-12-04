@@ -1542,3 +1542,15 @@ scripts/paper_track.py now also tracks resid_rev_weekly_x_clean, resid_mom_month
 2026-12-01 (pool filtered by the clean rule's name test on Alpaca's live asset names plus wide_clean/removed.csv; a
 forward delisting gets no -30% bar: untested). The old-pool blend_v6 record continues unchanged beside it. Edge
 breakdown (reporting only): scripts/v6_edge.py -> research/books/blend_v6_edge.json.
+
+## Batch 22: SEC filing events x prices (registered Dec 4 2026, protocol v3.2, server)
+
+Fresh data: EDGAR's full filing index (form.idx, 2015-2025) joined to the clean pool's prices (scripts/sec_events_batch22.py).
+Rules fixed from the literature, nothing fitted: late filers (NT 10-K / NT 10-Q) shorted 60 sessions (neighbour 20),
+2% per event, short capped at 50%, SPY-hedged, borrow 5%/yr; activist Schedule 13D targets held long 60 sessions (neighbour
+20), 2% per event, capped at 100%, SPY-hedged. Entry on the close of the first session after the filing date. Stocks: clean
+pool, SEC ID mapped, $2+ and $0.5m median daily dollar volume. blend_v22 = batch 3 blend of SPY, tlt_month_end, rebal_flow_ls
+and the two 60-session books. Window 2016-07 to 2025-06-30 (holdout not read). v3.1 tiers + v3.2 significance (197 trials),
+cost stress, ledger row via run_guard. Trials 192 -> 197.
+
+Batch 22 fingerprint: `4943dd5a4d5ccda8`
