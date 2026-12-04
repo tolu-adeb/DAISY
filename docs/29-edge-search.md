@@ -1012,3 +1012,28 @@ blend_v10 = vol_managed_spy + batch 9's candidates (auction_cycle_tlt, fomc_drif
 Costs SPY 0.75 bps, IWM 1 bp, borrow 0.5%. Trials 119 -> 124, ledger bar 3.54. Tiers as batch 9; a book can pass.
 
 Batch 10 fingerprint: `d72afcdecb77cdd5`
+
+### Batch 10 result (run Dec 4 on the laptop, fingerprint d72afcdecb77cdd5)
+
+Trials 124, ledger bar 3.54. **Nothing passes.**
+
+| Book / blend | From | Sharpe | t | Halves | Max drop | Corr SPY | Verdict |
+|---|---|---|---|---|---|---|---|
+| fomc_cycle_spy | 1994-02 | 0.643 | 3.60 | 0.65 / 0.64 | -27% | 0.76 | candidate |
+| opex_week_spy | 1993-02 | 0.206 | 1.17 | 0.27 / 0.14 | -31% | 0.48 | not a candidate |
+| turn_of_year_iwm | 2000-05 | 0.277 | 1.39 | 0.33 / 0.22 | -6% | 0.05 | not a candidate |
+| vix_term_spy | 2006-07 | 0.627 | 2.73 | 0.47 / 0.79 | -39% | 0.71 | candidate |
+| blend_v10 (vol_managed_spy, auction_cycle_tlt, fomc_drift_spy, fomc_cycle_spy, vix_term_spy) | 1994-05 | 0.812 | 4.53 | 0.67 / 0.95 | -20% | | fails (SPY same window 0.505) |
+
+Ten-year Sharpe: fomc_cycle_spy 0.39, vix_term_spy 0.75, blend_v10 0.81, SPY 0.68. The two new candidates move with
+SPY (daily corr 0.6 to 0.9 with each other and vol_managed_spy), so they add little diversification.
+
+## Batch 11: diversifiers away from equities (registered Dec 4 2026, not yet run)
+
+scripts/laptop_batch11.py, laptop route. Books, all new: commodity_xs_mom (8 commodity ETFs, 12-1 month momentum,
+long top 2 / short bottom 2, monthly), fx_xs_mom (6 currency ETFs, same rule), bond_tsmom_tlt (TLT long if its
+12-month return beat T-bills, else short; monthly), gold_tsmom (same on GLD). Blends: blend_v11_all (every candidate
+from batches 9 to 11) and blend_v11_lowcorr (vol_managed_spy + candidates with |daily corr SPY| < 0.3). Costs
+commodity/currency ETFs 5 bps, TLT/GLD 2 bps, borrow 1% (0.5% TLT/GLD). Trials 124 -> 130, ledger bar 3.55.
+
+Batch 11 fingerprint: `5e0131bd96035540`
