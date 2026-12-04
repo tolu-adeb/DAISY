@@ -51,6 +51,9 @@ LIVE_SOURCE = "live"
 LIVE_LABEL = ("A live look at the same levels during the session. It changes no tag and makes no trade: the rule still "
               "acts on the close. Untested as a rule; the table here counts how often the close agreed.")
 KV_LIVE, KV_LIVE_STATE = "signals_live_check", "signals_live_state"
+KV_BOTS_POSTED = "signals_bots_posted"    # keys of bot signals already posted to Discord, so none is posted twice
+BOTS_LABEL = ("Paper signals from research books. A book marked untested has not passed its tests. No order is placed. "
+              "Research, not advice.")
 SNAP_URL = "https://data.alpaca.markets/v2/stocks/snapshots"
 PAPER_ID = "signals_log"
 AUTO = "portfolio (auto)"                 # the ``by`` of a tag the portfolio mode made
@@ -570,6 +573,52 @@ class SignalsMixin:
         q = await self._quotes(syms)                      # no Alpaca keys: the desk's own quote feed
         return {k: {**v, "source": "desk quote feed"} for k, v in q.items() if v.get("price")}, "desk quote feed", None
 
+    def _signals_webhook(self) -> str | None:
+        """Where signals-log and bot posts go: their own channel when one is set, else the desk's."""
+        return getattr(self.s, "stocks_signals_webhook_url", None) or self._webhook()
+
+    def _post_title(self, what: str) -> str:
+        tag = (getattr(self.s, "stocks_tag", "") or "").strip()
+        return ((f"[{tag}] " if tag else "") + what)[:256]
+
+    async def post_bot_signals(self, today: str | None = None) -> dict:
+        """Post the bots' paper signals dated today that have not been posted yet (one message, at most 15 lines).
+        Off unless ABG_STOCKS_POST_BOTS is on and a channel is set. Never raises."""
+        import asyncio
+        url = self._signals_webhook()
+        if not getattr(self.s, "stocks_post_bots", False) or not url:
+            return {"posted": "off"}
+        today = today or datetime.now(NY).date().isoformat()
+        try:
+            from abg.research_bot.desks import book_signals
+            from abg.research_bot.tracker import Tracker
+
+            def read():
+                tr = Tracker.for_data_dir(Path(self.s.data_dir).expanduser())
+                try:
+                    return book_signals(tr, today, days=0, skip=(PAPER_ID,))
+                finally:
+                    tr.close()
+            rows = await asyncio.to_thread(read)
+            seen = list(self.db.kv_get(KV_BOTS_POSTED) or [])
+            key = lambda r: f"{r['book_id']}|{r['ts']}|{r['symbol']}|{r['side']}"     # noqa: E731
+            new = [r for r in reversed(rows) if key(r) not in set(seen)]
+            if not new:
+                return {"posted": "nothing new", "new": 0}
+            px = lambda x: "not in data" if x is None else f"${float(x):,.2f}"       # noqa: E731
+            lines = [f"**{r['book']}**{' (untested)' if r.get('untested') else ''}: {r['side']} {r['symbol']} at {px(r['price'])}"
+                     + (f", stop {px(r['stop'])}" if r.get("stop") is not None else "") + (f". {r['why']}" if r.get("why") else "")
+                     for r in new[:15]]
+            more = f"\nand {len(new) - 15} more on the Signals page" if len(new) > 15 else ""
+            e = {"title": self._post_title(f"Bot paper signals, {today}"), "description": ("\n".join(lines) + more + f"\n\n{BOTS_LABEL}")[:4000]}
+            res = await self._post_to(url, [e], username="Research bots")
+            if res == "posted":
+                self.db.kv_set(KV_BOTS_POSTED, (seen + [key(r) for r in new])[-2000:])
+            return {"posted": res, "new": len(new)}
+        except Exception as e:
+            log.warning("stocks: bot signal post failed (%s)", type(e).__name__)
+            return {"posted": "post failed", "error": type(e).__name__}
+
     async def check_signals_live(self, now: datetime | None = None, force: bool = False) -> dict:
         """One live look at every tagged name that has a level. Logs what is new (once a day per tag and level),
         changes no tag, posts nowhere but the dashboard."""
@@ -594,12 +643,18 @@ class SignalsMixin:
         state = {"at": now.isoformat(timespec="seconds"), "day": today, "clock": clock, "tags": len(tags), "names": len(syms),
                  "quotes": len(quotes), "new": len(new), "source": source, "error": err, "market_open": bool(open_)}
         self.db.kv_set(KV_LIVE_STATE, state)
+        posted = "dashboard"
         if new:
             try:
                 self._broadcast("stocks_signals_live", {"new": new})
             except Exception:
                 pass
-        return {**state, "list": new, "posted": "dashboard"}
+            if getattr(self.s, "stocks_post_signals", False) and self._signals_webhook():   # each line is new once a day per tag and level
+                lines = [f"**{ACTIONS.get(s['action'], s['action'])}** {s['text']}" for s in new][:15]
+                e = {"title": self._post_title(f"Live look, {today} {clock} ET"), "description": ("\n".join(lines) + f"\n\n{LIVE_LABEL}")[:4000]}
+                posted = await self._post_to(self._signals_webhook(), [e])
+        bots = await self.post_bot_signals(today)
+        return {**state, "list": new, "posted": posted, "bots": bots}
 
     def _options_for(self, sym: str, call: str, h: int | None, levels: dict, as_of: str) -> dict | None:
         f = self.dir / "options" / f"{sym.replace('^', '_')}.json"
@@ -661,13 +716,15 @@ class SignalsMixin:
         out = await asyncio.to_thread(self._check_signals_sync)
         want = getattr(self.s, "stocks_post_signals", False) if post is None else post
         out["posted"] = "dashboard"
-        if want and out["new"] and self._webhook():
+        if want and out["new"] and self._signals_webhook():
             lines = [f"**{ACTIONS.get(s['action'], s['action'])}** {s['text']}" + (f"\n  Or: {s['options']}" if s.get("options") else "")
                      for s in out["new"]][:15]
             tag = (getattr(self.s, "stocks_tag", "") or "").strip()
             e = {"title": ((f"[{tag}] " if tag else "") + f"Signals log, {out['day']}")[:256],
                  "description": ("\n".join(lines) + f"\n\n{LABEL}")[:4000]}
-            out["posted"] = await self._post_to(self._webhook(), [e])
+            out["posted"] = await self._post_to(self._signals_webhook(), [e])
+        if post is None or post:
+            out["bots"] = await self.post_bot_signals()
         return out
 
     def _check_signals_sync(self) -> dict:
@@ -775,4 +832,5 @@ class SignalsMixin:
                 "auto_words": "Portfolio mode: every open holding is tagged by itself and leaves the list when it is closed.",
                 "paper_rules": PAPER_RULES, "paper_link": f"#/bot/strategy/{PAPER_ID}/1",
                 "discord": bool(getattr(self.s, "stocks_post_signals", False)),
+                "discord_bots": bool(getattr(self.s, "stocks_post_bots", False)), "discord_channel": bool(self._signals_webhook()),
                 "schedule": "checked after the 16:20 ET daily pass, and on demand with Check now"}

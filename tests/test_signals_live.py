@@ -97,3 +97,32 @@ def test_a_signal_becomes_a_small_pitch_card():
     assert sell["kind"] == "exit" and sell["level"] == 95.0 and "stop" in sell["why"]
     assert SG.pitch_card({"action": "cut_watchlist", "price": 9.0, "data": {"why": "expired"}}, None, 1.0)["do"].startswith("Remove")
     assert SG.pitch_card({"action": "live_stop", "price": 9.0, "data": {}}, None, 1.0) is None
+
+
+async def test_bot_signals_post_once_to_the_signals_channel_and_only_when_switched_on(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from abg.research_bot import desks as DK
+    from abg.research_bot import tracker as TK
+    rows = [{"ts": "2026-12-04T10:05:00", "day": "2026-12-04", "symbol": "ZZQ", "side": "long", "price": 10.0, "stop": 9.5, "why": "broke out",
+             "book": "ZZ day", "book_id": "zz_day", "untested": True}]
+    monkeypatch.setattr(DK, "book_signals", lambda tr, today, days=7, skip=(), limit=200: list(rows))
+    monkeypatch.setattr(TK.Tracker, "for_data_dir", classmethod(lambda cls, d: SimpleNamespace(close=lambda: None)))
+    kv, sent = {}, []
+
+    class Desk(SG.SignalsMixin):
+        def __init__(self, on):
+            self.s = SimpleNamespace(stocks_post_bots=on, stocks_signals_webhook_url="https://example.invalid/hook", stocks_tag="TEST SITE", data_dir=str(tmp_path))
+            self.db = SimpleNamespace(kv_get=kv.get, kv_set=kv.__setitem__)
+
+        def _webhook(self):
+            return None
+
+        async def _post_to(self, url, embeds, **kw):
+            sent.append((url, embeds))
+            return "posted"
+
+    assert (await Desk(False).post_bot_signals("2026-12-04"))["posted"] == "off" and not sent
+    assert (await Desk(True).post_bot_signals("2026-12-04")) == {"posted": "posted", "new": 1}
+    assert sent[0][0].endswith("/hook") and sent[0][1][0]["title"].startswith("[TEST SITE] Bot paper signals")
+    assert "(untested)" in sent[0][1][0]["description"] and "Research, not advice" in sent[0][1][0]["description"]
+    assert (await Desk(True).post_bot_signals("2026-12-04"))["posted"] == "nothing new" and len(sent) == 1

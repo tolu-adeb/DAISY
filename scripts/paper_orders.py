@@ -377,6 +377,31 @@ def commit_now() -> str | None:
         return None
 
 
+def post_summary(s, res: dict, as_of: str) -> str:
+    """One Discord message with tonight's paper accounts and orders, when ABG_STOCKS_POST_BOTS is on and a channel is
+    set. Prints only a status word: the address carries a token."""
+    url = getattr(s, "stocks_signals_webhook_url", None) or getattr(s, "stocks_webhook_url", None)
+    if not getattr(s, "stocks_post_bots", False) or not url:
+        return "off"
+    import httpx
+    lines = []
+    for name, r in res.items():
+        todays = [o for o in r["orders"] if o.get("day") == r["as_of"]]
+        orders = "; ".join(f"{o['side']} {o['shares']} {o['symbol']}" for o in todays[:6]) or "no order"
+        flags = f" Flags: {'; '.join(r['flags'])}." if r.get("flags") else ""
+        lines.append(f"**{name}**: ${r['equity']:,.0f} ({r['total_return']:+.2%} since {r['track_from']}). Close of {r['as_of']}: {orders}.{flags}")
+    tag = (getattr(s, "stocks_tag", "") or "").strip()
+    body = {"username": "Research bots", "allowed_mentions": {"parse": []},
+            "embeds": [{"title": ((f"[{tag}] " if tag else "") + f"Paper accounts, {as_of}")[:256],
+                        "description": ("\n".join(lines) + "\n\nInternal paper accounts. Nothing is sent to a broker. Candidates being "
+                                        "watched, not strategies shown to work. Research, not advice.")[:4000]}]}
+    try:
+        r = httpx.post(url, json=body, timeout=20.0)
+        return "posted" if r.status_code < 300 else f"post failed (http {r.status_code})"
+    except Exception as e:
+        return f"post failed ({type(e).__name__})"
+
+
 def main() -> None:
     sys.path.insert(0, str(ROOT))
     import httpx
@@ -422,6 +447,8 @@ def main() -> None:
     print(json.dumps({n: {"as_of": r["as_of"], "equity": r["equity"], "orders": len(r["orders"]), "positions": r["positions"],
                           "last_orders": r["orders"][-3:], "flags": r.get("flags"), "loss_test": {k: r["loss_test"].get(k) for k in
                           ("status", "peak", "limit", "catches_if_true_sharpe_0", "catches_if_true_sharpe_minus_half")}} for n, r in res.items()}))
+    if "--no-post" not in sys.argv and now.time() >= dt.time(16, 20):     # only a finished session is announced
+        print(json.dumps({"discord": post_summary(s, res, str(close.dropna(how="any").index[-1].date()))}))
 
 
 if __name__ == "__main__":

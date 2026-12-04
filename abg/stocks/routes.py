@@ -157,8 +157,8 @@ async def rules(request: Request):
 async def daily(request: Request, body: dict = Body(default={})):
     d = _desk(request)
     post = bool(body.get("post", False))
-    if post and not d._webhook():
-        raise HTTPException(400, "no Discord webhook configured (ABG_STOCKS_WEBHOOK_URL)")
+    if post and not d._signals_webhook():
+        raise HTTPException(400, "no Discord webhook configured (ABG_STOCKS_SIGNALS_WEBHOOK_URL or ABG_STOCKS_WEBHOOK_URL)")
     try:
         return jsonable(await d.daily(post=post, enrich=body.get("enrich")))
     except FileNotFoundError as e:

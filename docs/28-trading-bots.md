@@ -332,3 +332,11 @@ The decision log is never edited. A line written from an unfinished bar (a track
 is cancelled by a later chained line `{"void": true, "voids_hash": ..., "reason": ...}`; both stay in the file and the
 checks count only standing lines (`voided_lines` reports how many were cancelled).
 `scripts/paper_orders.py void-partial YYYY-MM-DD` voids every standing line decided on that day and written before 16:20 ET.
+
+### Discord posts for signals and bots (Dec 4, off by default)
+
+Three settings, all in `.env` only: `ABG_STOCKS_SIGNALS_WEBHOOK_URL` (a channel for these posts alone; never committed),
+`ABG_STOCKS_POST_SIGNALS=true` (signals-log lines after the daily pass, and new live-look lines) and
+`ABG_STOCKS_POST_BOTS=true` (the bots' new paper signals, and the nightly paper accounts from `paper_orders.py`).
+Each bot signal is posted once (keys kept in the desk store), at most 15 lines a message; a live-look line is new once a
+day per tag and level. Every title carries `ABG_STOCKS_TAG`; untested books say so. Nothing here places an order.
