@@ -1001,3 +1001,14 @@ tagged 10-year) were left in: one event each, found after the fact, not worth a 
 
 Ten-year Sharpe: auction_cycle_tlt 0.23, fomc_drift_spy 0.26, vol_managed_spy 0.55, blend_v9 0.65, SPY 0.68. Both
 event effects are weaker in the second half, as published effects often are after publication.
+
+## Batch 10: FOMC cycle, options-expiry week, turn of the year, VIX term structure (registered Dec 4 2026, not yet run)
+
+scripts/laptop_batch10.py, laptop route. Books, all new: fomc_cycle_spy (SPY in the even weeks of the FOMC cycle:
+days -1..3, 9..13, 19..23, 29..33 from each scheduled announcement; Cieslak, Morse & Vissing-Jorgensen 2019),
+opex_week_spy (SPY over each monthly options-expiration week, Monday to the third Friday), turn_of_year_iwm (long IWM,
+short SPY, Dec 15 to Jan 15), vix_term_spy (SPY when the VIX closes below the 3-month VIX, else T-bills).
+blend_v10 = vol_managed_spy + batch 9's candidates (auction_cycle_tlt, fomc_drift_spy) + this batch's candidates.
+Costs SPY 0.75 bps, IWM 1 bp, borrow 0.5%. Trials 119 -> 124, ledger bar 3.54. Tiers as batch 9; a book can pass.
+
+Batch 10 fingerprint: `d72afcdecb77cdd5`
