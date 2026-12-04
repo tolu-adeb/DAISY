@@ -384,3 +384,61 @@ Window 2010-03-02 to 2025-06-30, 184 months, 497 names (496 with SEC records, a 
   result is therefore for plain ranks, not ranks inside each sector. A sector-ranked version would be a new
   registered trial, not a rerun.
 - **Against the 1.2 goal:** this book adds nothing. No holdout run. Trials counted stay at 77.
+
+### Mix of books result (run once, Dec 3 2026, about 5:20 PM ET, at ececd70): no mix helps
+
+| Blend | Window | Return a year | Volatility | Sharpe | Worst drop | Gap to 1.2 | Best book alone | SPY, same window |
+|---|---|---|---|---|---|---|---|---|
+| three, equal | 2016-12 to 2025-06 (103 months) | 5.67% | 7.57% | 0.467 | -12.4% | -0.733 | core 0.771 | 0.803 |
+| three, equal risk | same | 5.25% | 6.05% | 0.498 | -10.4% | -0.702 | core 0.771 | 0.803 |
+| four, equal | 2021-02 to 2025-06 (53 months) | 5.77% | 5.45% | 0.473 | -4.4% | -0.727 | core 0.607 | 0.700 |
+| four, equal risk | same | 5.99% | 4.79% | 0.572 | -4.4% | -0.628 | core 0.607 | 0.700 |
+
+- **Every blend has a lower Sharpe than the core book alone and than SPY** over its own window, and returns 8 to 9
+  points a year less than SPY. What the blends buy is a much smaller drop (4% to 12% against SPY's 24% to 25%).
+- **Why:** mixing only lifts a Sharpe when the parts each earn something. Momentum alone earned a Sharpe of 0.004
+  and the trend book 0.342 (0.057 in its second half), so they dilute the core more than they diversify it.
+- **The parts do move differently**, which is the useful finding: core with trend_ls 0.02 (-0.278 from 2021), orb
+  with SPY -0.003, trend_ls with SPY -0.217 to -0.434. Core with momentum is 0.608 and core with SPY 0.877 to 0.928.
+- **Monte Carlo, as measured:** odds of a one-year Sharpe at 1.2 are 22% to 24%, which is the noise of a single
+  year around a true Sharpe near 0.5, not evidence of 1.2. The mix beats SPY's return in 16% to 23% of years and
+  has the smaller drop in 89% to 99%. A losing year: 9% to 20%.
+- **Against the 1.2 goal:** the goal needs several books that each earn about 0.6 with correlations near 0.1. We have
+  the low correlations and one book near that level (the core, which is mostly SPY). Trials counted stay at 77.
+
+## The standard Sharpe table (Toluwani, Dec 3 2026): reporting only
+
+Every test from here on prints its Sharpe for this year, last year, the last 5 years and the last 10 years, for the
+book and for its benchmarks (`scripts/sharpe_windows.py`). It judges nothing: the pass bars stay the registered ones.
+
+- **The holdout stays sealed.** It starts 2025-07-01, so "this year" (2026) reads "sealed" and "last year" (2025)
+  covers January to June only, marked as the open part. The 5 and 10 year windows end 2025-06-30. The sealed cells
+  fill in only for a variant that passes every bar and earns its one holdout run.
+- **Each cell carries its uncertainty.** The standard error of a Sharpe over T years is about sqrt((1 + S*S/2) / T):
+  about 1.0 for one year (1.4 for a half year), 0.45 for five years, 0.32 for ten. A one-year Sharpe of 1.5 and one
+  of 0.0 are therefore not reliably different; the 10-year column carries the most weight.
+- A window the data does not cover reads "not in data".
+- `python scripts/sharpe_windows.py` prints the table for every stored book series beside SPY.
+
+## Composite score, wide pool: registered Dec 3 2026, before it runs
+
+Toluwani asked for the composite on a wider range of companies than today's S&P 500 survivors, not frozen at one
+date. `scripts/composite_wide_test.py`. The score, arms, timing, costs and pass bars are those of the first run.
+
+- **Pool:** every US common stock Alpaca lists on NYSE, NASDAQ or AMEX, active or no longer trading (share classes,
+  warrants, rights and units left out). At each month end a stock is eligible with 273 sessions of history, a close
+  of $5 or more, and a median of $1 million or more traded a day over the last 20 sessions. Later listings join when
+  they qualify; a stock that stops trading counts while it traded, earns nothing after its last bar and leaves at the
+  next month end.
+- **Data:** Alpaca daily bars (adjusted) 2018-06-01 to 2025-06-30; SEC company facts for every pool stock with an
+  SEC ID; ranks inside ten broad groups built from each company's SIC code.
+- **Window:** scored 2020-01-02 to 2025-06-30, about 66 months. The holdout is not read.
+- **Benchmark:** the scored stocks of each month held equally, and SPY.
+- **Bias that remains, stated now:** the SEC's ticker list covers companies listed today, so a company that died
+  usually has prices but no record and cannot be scored or sit in the benchmark. The run counts those names.
+- **Stated before the run:** 66 months cannot clear a t near 3.4 unless the Sharpe is near 1.5, so a fail on that
+  bar alone is not evidence against the score. The row to read is long_only against the equal-weight pool.
+
+**Trial count after this:** 77 + 2 = 79.
+
+Composite wide fingerprint: `ae431f0e83dbc6fb`

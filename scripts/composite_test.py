@@ -153,7 +153,7 @@ def group_rank(x: pd.Series, sector: pd.Series, min_group: int, by_sector: bool 
     return x.groupby(g).rank(pct=True).where(n >= min_group, overall)
 
 
-def scores(close: pd.DataFrame, records: dict, sectors: dict, sp: dict | None = None) -> pd.DataFrame:
+def scores(close: pd.DataFrame, records: dict, sectors: dict, sp: dict | None = None, eligible: pd.DataFrame | None = None) -> pd.DataFrame:
     """The composite score on every month end (rows) for every stock (columns); NaN where it cannot be scored."""
     sp = sp or SPEC
     days = month_ends(close.index)
@@ -166,6 +166,8 @@ def scores(close: pd.DataFrame, records: dict, sectors: dict, sp: dict | None = 
         if first is not None and d < first:
             continue
         live = seasoned.loc[d] & close.loc[d].notna()
+        if eligible is not None:                             # a wider pool may add its own floor (price, volume) per day
+            live &= eligible.loc[d].reindex(live.index).fillna(False).astype(bool)
         f = fundamentals(records, close.loc[:, live[live].index], d, sp)
         if f.empty:
             continue
@@ -242,8 +244,11 @@ def judge(arm: str, book: pd.Series, bench: pd.Series, spy: pd.Series, rf_daily:
     mid = book.index[len(book) // 2]
     halves = [stats(book[book.index < mid], rf_daily).get("sharpe"), stats(book[book.index >= mid], rf_daily).get("sharpe")]
     years = {str(k): round(float(v), 4) for k, v in ((1 + book).groupby(book.index.year).prod() - 1).items()}
+    from sharpe_windows import window_table
+    win = {k: window_table(v, rf_daily, sp.get("holdout_from")) for k, v in
+           (("book", book), ("universe", bench.reindex(book.index)), ("spy", spy.reindex(book.index)))}
     out = {"full": full, "universe": ref, "spy": stats(spy.reindex(book.index), rf_daily), "halves_sharpe": halves,
-           "corr_monthly": corr, "months": int(len(bm)), "t_bar": bar, "years": years}
+           "corr_monthly": corr, "months": int(len(bm)), "t_bar": bar, "years": years, "windows": win}
     if arm == "long_only":
         out["excess_pa"] = round(full["cagr"] - ref["cagr"], 4)
         out["t_over_universe"] = _t(bm - um)
@@ -263,7 +268,7 @@ def judge(arm: str, book: pd.Series, bench: pd.Series, spy: pd.Series, rf_daily:
 
 
 def study(close: pd.DataFrame, spy_close: pd.Series, records: dict, sectors: dict, tbill_pa: pd.Series,
-          trend: pd.Series | None = None, sp: dict | None = None, holdout: bool = False) -> dict:
+          trend: pd.Series | None = None, sp: dict | None = None, holdout: bool = False, eligible: pd.DataFrame | None = None) -> dict:
     """The search run reads nothing from the holdout window: prices are cut there, and a record filed on or after
     the cut can never be used because every decision day is before it. The holdout run scores only that window."""
     sp = sp or SPEC
@@ -275,7 +280,7 @@ def study(close: pd.DataFrame, spy_close: pd.Series, records: dict, sectors: dic
     close = close.reindex(spy_close.index).dropna(how="all", axis=1)
     rf_daily = tbill_pa.reindex(close.index).ffill().fillna(0.0) / 252
     spy = spy_close.pct_change()
-    sc = scores(close, records, sectors, sp)
+    sc = scores(close, records, sectors, sp, None if eligible is None else eligible.reindex(index=close.index, columns=close.columns))
     n_scored = sc.notna().sum(axis=1)
     parts_have = {s: len(records.get(s) or []) for s in close.columns}
     out = {"book": sp["book"], "fingerprint": fingerprint(), "spec": sp, "trials": len(sp["arms"]), "t_bar": t_bar(sp),
