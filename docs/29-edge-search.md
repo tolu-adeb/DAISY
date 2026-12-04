@@ -1082,3 +1082,11 @@ Batch 13 fingerprint: `ba7f2f219d9fef8d`
 Sharpe 1.0 again (with t at the ledger bar); 1.2 stays the goal. Scripts registered with keeper 1.1 (batches 9 to 13)
 are read against 1.0 when recorded; the keeper tier is a label, not a pass bar, so no fingerprint changes. Nothing from
 batches 9 to 12 reaches 1.0 (best blend 0.812).
+
+**Close-to-goal watchlist (Toluwani, Dec 4 ~1:29 AM ET).** A third tier under kept (1.0) and the goal (1.2): strategies
+with a back-test Sharpe of 0.8 or more after costs (t at least 2) are paper-tracked and shown as "close to goal",
+labelled untested, to watch and learn from. No change to pass bars or holdout rules. Qualifiers so far: blend_v10
+(0.812) and bond_me_ief_lqd (batch 5, 0.828, t 2.55; a sibling of tlt_month_end, which did not hold up on the
+holdout). blend_v12_all (0.805) is blend_v10 plus two correlated books, so only blend_v10 is tracked. vix_carry_short
+(0.768) is under 0.8. Tracker: scripts/laptop_paper.py (laptop route, from 2026-12-01). Monte Carlo for the kept and
+close-to-goal blends: scripts/laptop_montecarlo.py (block bootstrap of the search-window returns; not a test).
