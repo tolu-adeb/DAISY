@@ -73,8 +73,8 @@ def main() -> None:
         import hashlib
         import laptop_batch18 as B18
         import laptop_recheck as RC
-        cl2 = LD.closes(sorted(set(RC.B9.SPEC["symbols"] + RC.B10.SPEC["symbols"] + RC.B12.SPEC["symbols"] + ["SPY", "TLT", "IEF", "LQD"])))
-        cl2 = cl2[cl2["SPY"].notna()]
+        cl2 = LD.closes(sorted(set(RC.B9.SPEC["symbols"] + RC.B10.SPEC["symbols"] + RC.B12.SPEC["symbols"] + ["SPY", "TLT", "IEF", "LQD"])), refresh=True)
+        cl2 = cl2[cl2["SPY"].notna() & (cl2.index <= close.index[-1])]     # same finished sessions as above
         rf2 = tb.reindex(cl2.index).ffill().fillna(0.0) / 252
         bks = RC.all_books(cl2, rf2)
         cols = [b for b in bks.columns if int(hashlib.sha256(b.encode()).hexdigest()[-1], 16) % 2 == 1]
