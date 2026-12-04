@@ -52,6 +52,11 @@ def main() -> None:
     syms = sorted(set(B9.SPEC["symbols"] + B10.SPEC["symbols"] + ["LQD"]))
     close = LD.closes(syms, refresh=True)
     close = close[close["SPY"].notna()]
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    now = dt.datetime.now(ZoneInfo("America/New_York"))
+    if len(close) and close.index[-1].date() >= now.date() and now.time() < dt.time(16, 15):
+        close = close.iloc[:-1]                 # today's bar is a live intraday price until the close: score finished sessions only
     tb = LD.tbill(refresh=True)
     rf = tb.reindex(close.index).ffill().fillna(0.0) / 252
     b9, _ = B9.build(close[B9.SPEC["symbols"]], rf, B9.auctions(refresh=True), B9.fomc(refresh=True), B9.SPEC)
