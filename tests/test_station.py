@@ -401,3 +401,25 @@ def test_goals_read_one_three_and_six_months_off_the_cone():
         assert x["available"] and x["bear"] <= x["base"] <= x["bull"] and x["base"] == c["base"][i]
     short = S.goals(S.cone(px[:150]))
     assert short[-1] == {"label": "6 months", "sessions": 126, "available": False, "tested": False, "status": "not in data"}
+
+
+def test_quotes_route_needs_a_key_and_caches(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from abg.stocks import routes as R, signals as SG
+    calls = []
+
+    def fake(kid, sec, syms, today, feed="iex", client=None):
+        calls.append(list(syms))
+        return {s: {"price": 101.0, "prev_close": 100.0} for s in syms if s != "ZZZ"}, None
+    monkeypatch.setattr(SG, "alpaca_snapshots", fake)
+    R._QUOTES.clear()
+    desk = SimpleNamespace(s=SimpleNamespace(alpaca_key_id=None, alpaca_secret_key=None))
+    monkeypatch.setattr(R, "_desk", lambda request: desk)
+    out = asyncio.run(R.quotes(None, "AAPL"))
+    assert out["available"] is False and out["quotes"] == {} and not calls
+    desk.s = SimpleNamespace(alpaca_key_id="k", alpaca_secret_key="s")
+    out = asyncio.run(R.quotes(None, "aapl, ZZZ, bad symbol!, AAPL"))
+    assert out["quotes"] == {"AAPL": {"price": 101.0, "prev_close": 100.0, "change": 0.01}} and calls == [["AAPL", "ZZZ"]]
+    asyncio.run(R.quotes(None, "AAPL"))
+    assert len(calls) == 1                                            # cached for 30 seconds

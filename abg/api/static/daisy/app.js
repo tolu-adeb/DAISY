@@ -4,6 +4,7 @@ import * as V from "./views.js";
 import * as V2 from "./views2.js";
 import * as B from "./bots.js";
 import * as LAB from "./lab.js";
+import { wireLive } from "./live.js";
 import * as PL from "./play.js";
 import * as ML from "./ml.js";
 
@@ -47,6 +48,7 @@ async function render() {
     LAB.afterRender?.(view, box);
     for (const im of $$("img[data-light]", box)) im.addEventListener("error", () => { if (im.src !== im.dataset.light) im.src = im.dataset.light; }, { once: true });
     wireTips(box);
+    wireLive(view, box, rest.map(decodeURIComponent));
   } catch (e) {
     if (mine !== seq) return;
     box.innerHTML = `<section class="hero short"><div class="grid" style="width:100%"><div class="wide"><span class="caps eyebrow">Something went wrong</span>

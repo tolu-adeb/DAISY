@@ -321,3 +321,9 @@ button.lab-pick.on { color: var(--accent); }
 .lab-parts { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
 .lab-parts li { display: grid; grid-template-columns: minmax(150px, 1.4fr) 1fr auto; gap: 12px; align-items: center; font-size: .9rem; }
 .lab-meter { display: block; height: 8px; border-radius: 4px; background: var(--stroke); overflow: hidden; } .lab-meter i { display: block; height: 100%; background: var(--accent-fill); }
+/* live prices (display only) */
+.live-px { margin-left: 10px; font-size: .85rem; white-space: nowrap; }
+.live-tag { font: 600 .625rem/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 2px 5px; border-radius: 4px; border: var(--hair) solid var(--up); color: var(--up); }
+.live-line { margin-top: 14px; } .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--up); margin-right: 8px; animation: live-pulse 2s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }

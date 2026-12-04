@@ -655,6 +655,41 @@ async def signals_check(request: Request, body: dict = Body(default={})):
     return jsonable(await d.check_signals(post=post))
 
 
+_QUOTES: dict = {}                     # symbol -> (monotonic time, quote): a 30-second cache so a page of cards is one call
+
+
+@router.get("/quotes")
+async def quotes(request: Request, symbols: str = ""):
+    """Live prices for up to 60 symbols (Alpaca's free IEX feed, read-only market data). Display only: every rule,
+    signal and pitch still uses the daily close. A symbol with no trade today on the feed is left out."""
+    import asyncio
+    import re
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from .signals import alpaca_snapshots
+    d = _desk(request)
+    syms = [x for x in dict.fromkeys(y.strip().upper() for y in symbols.split(",")) if re.fullmatch(r"[A-Z][A-Z.]{0,6}", x)][:60]
+    kid, sec = getattr(d.s, "alpaca_key_id", None), getattr(d.s, "alpaca_secret_key", None)
+    now_ny = datetime.now(ZoneInfo("America/New_York"))
+    base = {"source": "Alpaca IEX", "as_of": now_ny.strftime("%H:%M"), "day": now_ny.date().isoformat(),
+            "note": "Live prices are for display. The rules and every signal use the daily close."}
+    if not kid or not sec:
+        return {**base, "available": False, "why": "no market-data key on this server", "quotes": {}}
+    now, out = time.monotonic(), {}
+    need = [x for x in syms if x not in _QUOTES or now - _QUOTES[x][0] > 30]
+    err = None
+    if need:
+        got, err = await asyncio.to_thread(alpaca_snapshots, kid, sec, need, base["day"], "iex")
+        for x in need:
+            _QUOTES[x] = (now, got.get(x))
+    for x in syms:
+        q = (_QUOTES.get(x) or (0, None))[1]
+        if q:
+            pc = q.get("prev_close")
+            out[x] = {"price": round(q["price"], 2), "prev_close": pc, "change": round(q["price"] / pc - 1, 4) if pc else None}
+    return {**base, "available": True, "error": err, "quotes": out}
+
+
 @router.post("/signals/settings")
 async def signals_settings(request: Request, body: dict = Body(...)):
     """{auto_portfolio: true|false}: portfolio mode, where open holdings tag themselves. {live_check: true|false}: the
