@@ -387,3 +387,17 @@ def test_a_range_at_an_untested_horizon_does_not_borrow_the_tested_label():
     assert at[63]["tested"] and "55.3%" in at[63]["label"]
     assert at[7]["tested"] is False and at[7]["label"].startswith("untested at exactly 7 sessions") and "not at 7" in at[7]["label"]
     assert "At the horizons that were tested" in at[7]["plain"] and "In testing, about three times in five" in at[21]["plain"]
+
+
+def test_goals_read_one_three_and_six_months_off_the_cone():
+    import math
+    from abg.stocks import station as S
+    px = [100 * math.exp(0.0004 * i + 0.02 * math.sin(i / 7)) for i in range(700)]
+    c = S.cone(px)
+    g = S.goals(c)
+    assert [x["label"] for x in g] == ["1 month", "3 months", "6 months"] and [x["tested"] for x in g] == [True, True, False]
+    for x in g:
+        i = c["horizons"].index(x["sessions"])
+        assert x["available"] and x["bear"] <= x["base"] <= x["bull"] and x["base"] == c["base"][i]
+    short = S.goals(S.cone(px[:150]))
+    assert short[-1] == {"label": "6 months", "sessions": 126, "available": False, "tested": False, "status": "not in data"}

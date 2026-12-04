@@ -1019,6 +1019,26 @@ def cone(px: list, lookback: int = 504, k: float = 1.0, h_min: int = 5, h_max: i
     return out
 
 
+GOAL_HORIZONS = ((21, "1 month"), (63, "3 months"), (126, "6 months"))
+
+
+def goals(c: dict) -> list[dict]:
+    """Price goals at 1, 3 and 6 months, read straight off the cone (so they are the same bull, base and bear cases the
+    slider shows). One and three months were calibration-tested; six months was not and says so. A horizon the
+    stock's history cannot cover reads "not in data"."""
+    out = []
+    hs = (c or {}).get("horizons") or []
+    for h, words in GOAL_HORIZONS:
+        if h not in hs:
+            out.append({"label": words, "sessions": h, "available": False, "tested": False, "status": "not in data"})
+            continue
+        i = hs.index(h)
+        out.append({"label": words, "sessions": h, "available": True, "tested": h in CONE_TESTED,
+                    **{k: c[k][i] for k in ("bear", "base", "bull", "bear_ret", "base_ret", "bull_ret")},
+                    "up_share": c["up_share"][i], "separate": c["separate"][i], "status": c["status"][i]})
+    return out
+
+
 def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict | None = None,
               lookback: int = 504, history: int = 60, stressed: bool | None = None) -> dict:
     """Bull, base and bear paths over the thesis's horizon: the 80th, 50th and 20th percentile of the stock's own
@@ -1080,7 +1100,8 @@ def scenarios(closes: list, days: list, symbol: str, horizon=None, levels: dict 
         f"{CALIBRATION['inside']:.1%} and {CALIBRATION['h63_inside']:.1%} inside; target 60%), not at {h}. Not a forecast. "
         f"In crisis years the tested ranges were too narrow.")
     return {"available": True, "label": label, "tested": tested, "calibration": CALIBRATION, "stress": stress,
-            "cone": cone(px, lookback, k),                    # added key: the same cases at every horizon, for the slider
+            "cone": (cn := cone(px, lookback, k)),            # added key: the same cases at every horizon, for the slider
+            "goals": goals(cn),                               # added key: 1, 3 and 6 month goals read off the cone
             "horizon": h, "windows": n, "span": span, "start": round(last, 2),
             "start_day": dd[-1], "up_share": round(up, 3), **cases, "lines": lines, "rule_levels": rule,
             "history": [{"t": d, "c": round(c, 2)} for d, c in zip(dd[-history:], px[-history:])],

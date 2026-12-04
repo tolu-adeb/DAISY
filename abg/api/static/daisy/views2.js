@@ -663,6 +663,7 @@ export const scenSection = (b) => {
     ${sc.stress ? `<p class="small${sc.stress.on ? " warn" : " muted"}">${esc(sc.stress.note)}</p>` : ""}
     ${(sc.rule_levels || []).length ? `<p class="muted small">Dashed lines are the rule's own levels (${esc(sc.rule_levels.map((x) => `${x.what} ${usd(x.price)}`).join(", "))}). Those come from the tested plan; the paths do not.</p>` : ""}
     <p class="muted small">Built from ${sc.windows} overlapping ${sc.horizon}-session windows, ${esc(sc.span)}.</p>
+    ${V.goalsTable(sc.goals)}
     ${coneBlock(sc, b.symbol)}`];
 };
 

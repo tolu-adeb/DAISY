@@ -194,7 +194,13 @@ export async function pitch([id]) {
   const v = d.votes || {};
   const noteName = (() => { try { return localStorage.getItem("daisy-name") || ""; } catch { return ""; } })();
   const val = p.valuation, peers = p.peers || [];
+  const inv12 = pl.investment || {}, c12 = inv12.cases || {};
+  const twelve = inv12.reliable === false ? null : (c12.base || inv12.prob_weighted != null) ? { bear: (c12.bear || {}).value, base: inv12.prob_weighted ?? (c12.base || {}).value, base_ret: inv12.prob_upside, bull: (c12.bull || {}).value } : null;
   after = (box) => {
+    api(`/api/stocks/station/${encodeURIComponent(d.id)}`).then((b) => (b.scenarios || {}).goals).catch(() => null).then((g) => {
+      const host = $("#pitch-goals", box); if (!host) return;
+      host.innerHTML = goalsTable(g, twelve) || `<p class="muted">Price goals: not in data for this pitch.</p>`;
+    });
     $("#note-form", box)?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = new FormData(e.target), nm = String(f.get("name") || "").trim();
@@ -218,6 +224,7 @@ export async function pitch([id]) {
     + section("The plan", `<ol class="timeline">${steps.map(([k, val_, sub]) => `<li><span class="caps muted">${esc(k)}</span><span class="v num">${val_}</span><span class="muted small">${esc(sub)}</span></li>`).join("")}</ol>
         ${tr.ret != null ? `<p style="margin-top:22px">Since the ${an ? "" : "tested "}entry: ${move(tr.ret)}; SPY over the same days ${move(tr.spy)}${tr.sector != null ? `; ${esc(tr.sector_etf)} ${move(tr.sector)}` : ""}${tr.r != null ? ` · ${num(tr.r, 2)}${term("R")}` : ""}.</p>` : ""}
         ${(ent.refinements || []).length ? `<p class="muted small">Untested refinements (scored apart): ${ent.refinements.map((x) => esc(x.text)).join(" ")}</p>` : ""}`, { alt: true })
+    + section("Price goals", `<div id="pitch-goals"><p class="muted small" role="status">Loading the 1, 3 and 6 month goals…</p></div>`)
     + ((p.flags || []).length ? section("Flags", `<ul class="feed">${p.flags.map((f) => `<li>⚑ ${esc(f.text)} ${safeUrl(f.url) ? "· " + link(f.url, "source") : ""}</li>`).join("")}</ul>`) : "")
     + (mlv ? section("The ML layer's view", `<p>${pill("research, not a signal")} ${mlv.scored ? `On the ${esc(shortDate(mlv.as_of))} close the shadow model ranked ${esc(mlv.symbol)} at the ${pct(mlv.pct, 0)} percentile of the S&amp;P core${mlv.in_top ? ", in its top fifth" : ""}.${mlv.out_of_sample ? ` <span class="warn">Scored live and out of sample: ${esc((mlv.flags || []).join("; "))}.</span>` : ""}${(mlv.reasons || []).length ? ` What moves its score most: ${mlv.reasons.map((r) => `${esc(r.label)} (${r.effect > 0 ? "helps" : "hurts"})`).join(", ")}.` : ""}` : esc(mlv.why || "Not scored.")}
         It does not change this pitch. <a href="#/research">How the ML layer is being tested</a></p>`, { alt: true }) : "")
@@ -240,6 +247,18 @@ export async function pitch([id]) {
     + section("Deep dive · write-up check and pack", `<details><summary>Write-up validator log</summary><pre>${esc(JSON.stringify(d.writeup || "template text: no LLM write-up on this pitch", null, 1))}</pre></details>
         <details><summary>Pack JSON (every number behind this page, with its as-of)</summary><pre>${esc(JSON.stringify(d.pack_json || row, null, 1))}</pre></details>`, { alt: true })
     + `</div>`;
+}
+
+// price goals at 1, 3 and 6 months (station.goals, read off the tested range) plus the 12-month valuation goal when given
+export function goalsTable(goals, twelve) {
+  const gs = goals || [];
+  if (!gs.length && !twelve) return "";
+  const sg = (x) => (x == null ? "" : ` (${x > 0 ? "+" : x < 0 ? "−" : ""}${num(Math.abs(x) * 100, 1)}%)`);
+  const rows = gs.map((g) => g.available ? [esc(g.label), `${usd(g.bear)}${sg(g.bear_ret)}`, `<b>${usd(g.base)}</b>${sg(g.base_ret)}`, `${usd(g.bull)}${sg(g.bull_ret)}`, pill(g.tested ? "tested" : "untested")]
+    : [esc(g.label), "not in data", "not in data", "not in data", ""]);
+  if (twelve) rows.push(["12 months", twelve.bear != null ? usd(twelve.bear) : "not in data", twelve.base != null ? `<b>${usd(twelve.base)}</b>${sg(twelve.base_ret)}` : "not in data", twelve.bull != null ? usd(twelve.bull) : "not in data", pill("untested")]);
+  return `<h3>Price goals</h3>${table("Price goals at each horizon", ["In", "Bear", "Base", "Bull", ""], rows, { numeric: [1, 2, 3] })}
+    <p class="muted small">The 1, 3 and 6 month goals are the good, middle and bad stretches of this stock's own last two years at that horizon, not a forecast. One and three months were tested (the price ended inside the range about 6 times in 10); six months is untested and rests on a handful of separate stretches.${twelve ? " The 12-month row is a different method: the valuation's earnings cases, which are untested." : ""}</p>`;
 }
 
 // ====================================================================== Scorecard
