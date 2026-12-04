@@ -44,7 +44,7 @@ def score(r: pd.Series, rf: pd.Series, name: str) -> dict:
     sh = float(ex.mean() / ex.std() * math.sqrt(252)) if len(r) > 20 and ex.std() > 0 else None
     return {"sessions": int(len(r)), "from": str(r.index[0].date()), "to": str(r.index[-1].date()),
             "total_return": round(float(eq.iloc[-1] - 1), 5), "sharpe_so_far": None if sh is None else round(sh, 2),
-            "max_drawdown": round(float((eq / eq.cummax() - 1).min()), 4), "backtest_sharpe": BACKTEST[name],
+            "max_drawdown": round(float((eq / eq.cummax().clip(lower=1.0) - 1).min()), 4), "backtest_sharpe": BACKTEST[name],
             "note": "a Sharpe over a few months says almost nothing"}
 
 
