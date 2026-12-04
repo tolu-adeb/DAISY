@@ -50,22 +50,25 @@ function sharpeBars(books, goal) {
   const x = (v) => x0 + ((v - lo) / (hi - lo)) * (W - x0 - 50);
   return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sharpe of each tested book against the goal">
     ${arms.map((a, i) => `<text x="0" y="${i * row + 17}" class="fan-tag">${esc(a.name.slice(0, 40))}</text>
-      <rect x="${Math.min(x(0), x(a.v)).toFixed(1)}" y="${i * row + 6}" width="${Math.abs(x(a.v) - x(0)).toFixed(1)}" height="14" class="${a.pass ? "desk-bar-pass" : "desk-bar"}"/>
+      <rect x="${Math.min(x(0), x(a.v)).toFixed(1)}" y="${i * row + 6}" width="${Math.abs(x(a.v) - x(0)).toFixed(1)}" height="14" class="${a.pass ? "desk-bar-pass" : "desk-bar"}"><title>${esc(a.name)}: Sharpe ${num(a.v, 2)}, ${num(Math.abs(goal - a.v), 2)} ${a.v >= goal ? "above" : "below"} the goal of ${num(goal, 1)}. ${a.pass ? "Passed its bars." : "Did not pass its bars."}</title></rect>
       <text x="${(Math.max(x(a.v), x(0)) + 6).toFixed(1)}" y="${i * row + 17}" class="fan-tag">${num(a.v, 2)}</text>`).join("")}
     <line x1="${x(0)}" x2="${x(0)}" y1="0" y2="${H - 24}" stroke="var(--stroke-strong)"/>
     <line x1="${x(goal)}" x2="${x(goal)}" y1="0" y2="${H - 24}" stroke="var(--accent)" stroke-dasharray="4 3"/>
     <text x="${x(goal)}" y="${H - 8}" text-anchor="middle" class="fan-tag">goal ${num(goal, 1)}</text></svg>
     ${cap("How to read it: each bar is one tested book's Sharpe after costs. The dashed line is the goal for the whole terminal, which several books together must reach.")}</figure>`;
 }
+// hover data for a chart: wire() below reads it, draws a guide line and writes the values under the cursor
+const hov = (series, unit) => ` data-hover="${esc(JSON.stringify({ unit, s: series }))}"`;
 function growthLines(books) {
   const lines = books.flatMap((b) => Object.entries(b.curves || {}).map(([arm, pts]) => ({ name: `${b.name}: ${arm}`, pts })));
   if (!lines.length) return "";
   const W = 640, H = 220, all = lines.flatMap((l) => l.pts.map((p) => p[1])), lo = Math.min(1, ...all), hi = Math.max(1, ...all);
   const y = (v) => H - 8 - ((v - lo) / (hi - lo || 1)) * (H - 16), cls = ["bot-real", "bot-live", "bot-ideal"];
-  return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth of 1 for each tested book">
+  return `<figure class="fan-wrap desk-live"${hov(lines.map((l) => ({ n: l.name, x: l.pts.map((p) => p[0]), v: l.pts.map((p) => p[1]) })), "x")}><svg class="fan" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Growth of 1 for each tested book">
     <line x1="0" x2="${W}" y1="${y(1)}" y2="${y(1)}" stroke="var(--stroke-strong)"/>
-    ${lines.map((l, k) => `<path d="${l.pts.map((p, i) => `${i ? "L" : "M"}${((i / Math.max(1, l.pts.length - 1)) * W).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}" fill="none" class="${cls[k % 3]}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join("")}</svg>
-    <figcaption class="small">${lines.map((l, k) => `<span class="bot-key ${cls[k % 3]}">${esc(l.name)} ${num(l.pts[l.pts.length - 1][1], 2)}x</span>`).join(" ")}</figcaption>
+    ${lines.map((l, k) => `<path data-s="${k}" d="${l.pts.map((p, i) => `${i ? "L" : "M"}${((i / Math.max(1, l.pts.length - 1)) * W).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}" fill="none" class="${cls[k % 3]}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join("")}</svg>
+    <p class="desk-read small" aria-live="polite">Move over the chart to read each line's value on a date.${lines.length > 1 ? " Click a name to hide or show its line." : ""}</p>
+    <figcaption class="small">${lines.map((l, k) => `<button type="button" class="bot-key desk-key ${cls[k % 3]}" data-s="${k}" aria-pressed="true">${esc(l.name)} ${num(l.pts[l.pts.length - 1][1], 2)}x</button>`).join(" ")}</figcaption>
     ${cap("How to read it: 1 put into each book at its start, after costs. Each line starts when that book's own data starts, so the lines do not share a start date.")}</figure>`;
 }
 function checkChips(books) {
@@ -79,7 +82,7 @@ function heat(books) {
   const cell = (v) => (v == null ? "var(--stroke)" : v >= 0 ? `color-mix(in srgb, var(--down) ${Math.round(Math.abs(v) * 80)}%, transparent)` : `color-mix(in srgb, var(--up) ${Math.round(Math.abs(v) * 80)}%, transparent)`);
   return `<figure class="fan-wrap desk-heat"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Correlation between books">
     ${ks.map((k, j) => `<text x="${x0 + j * c + c / 2}" y="14" text-anchor="middle" class="fan-tag">${esc(k.slice(0, 8))}</text><text x="0" y="${24 + j * c + c / 2 + 4}" class="fan-tag">${esc(k.slice(0, 12))}</text>`).join("")}
-    ${ks.map((r, i) => ks.map((k, j) => { const v = (b.corr[k] || {})[r]; return `<rect x="${x0 + j * c}" y="${24 + i * c}" width="${c - 2}" height="${c - 2}" fill="${cell(v)}"/><text x="${x0 + j * c + c / 2}" y="${24 + i * c + c / 2 + 4}" text-anchor="middle" class="fan-tag">${v == null ? "" : num(v, 2)}</text>`; }).join("")).join("")}</svg>
+    ${ks.map((r, i) => ks.map((k, j) => { const v = (b.corr[k] || {})[r]; return `<rect x="${x0 + j * c}" y="${24 + i * c}" width="${c - 2}" height="${c - 2}" fill="${cell(v)}"><title>${esc(r)} and ${esc(k)}: ${v == null ? "not in data" : num(v, 2)}</title></rect><text x="${x0 + j * c + c / 2}" y="${24 + i * c + c / 2 + 4}" text-anchor="middle" class="fan-tag">${v == null ? "" : num(v, 2)}</text>`; }).join("")).join("")}</svg>
     ${cap("How to read it: how much each pair of books moved together month by month, from -1 to 1. Books near 0 or below help each other; books near 1 are the same bet twice.")}</figure>`;
 }
 function gauge(k) {
@@ -100,29 +103,67 @@ function labBars(lab) {
 }
 
 const pc = (x, d = 1) => (x == null ? "not in data" : `${(x * 100).toFixed(d)}%`);
-function fanChart(b) {
+function fanChart(b, months) {
   const f = b.fan;
   if (!f) return `<p class="muted small">The Monte Carlo fan needs this book's stored back-test days: not in data.</p>`;
-  const W = 640, H = 220, n = f.months, lo = Math.min(1, ...f.p5), hi = Math.max(1, ...f.p95);
+  const n = Math.min(f.months, months || f.months), cut = (a) => a.slice(0, n + 1), q = { p5: cut(f.p5), p25: cut(f.p25), p50: cut(f.p50), p75: cut(f.p75), p95: cut(f.p95) };
+  const W = 640, H = 220, lo = Math.min(1, ...q.p5), hi = Math.max(1, ...q.p95);
   const x = (i) => (i / n) * W, y = (v) => H - 8 - ((v - lo) / (hi - lo || 1)) * (H - 16);
   const band = (a, c) => a.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ") + " " + c.map((v, i) => `L${x(n - i).toFixed(1)},${y(c[n - i]).toFixed(1)}`).join(" ") + " Z";
   const line = (a) => a.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="One-year Monte Carlo fan for ${esc(b.name)}">
-    <path d="${band(f.p95, f.p5)}" class="desk-fan-wide"/><path d="${band(f.p75, f.p25)}" class="desk-fan-mid"/>
+  const mo = q.p50.map((_, i) => (i ? `month ${i}` : "today")), span = n === 12 ? "a year" : `${n} months`;
+  return `<figure class="fan-wrap desk-live"${hov([["Weak (1 in 20)", q.p5], ["Middle", q.p50], ["Strong (1 in 20)", q.p95]].map(([nm, v]) => ({ n: nm, x: mo, v })), "x")}><svg class="fan" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monte Carlo fan over ${span} for ${esc(b.name)}">
+    <path d="${band(q.p95, q.p5)}" class="desk-fan-wide"/><path d="${band(q.p75, q.p25)}" class="desk-fan-mid"/>
     <line x1="0" x2="${W}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" stroke="var(--stroke-strong)" stroke-dasharray="4 4"/>
-    <path d="${line(f.p50)}" fill="none" class="bot-real" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
-    <figcaption class="small"><span class="bot-key bot-real">Middle path ${num(f.p50[n], 2)}x after a year</span> · 9 in 10 paths end between ${num(f.p5[n], 2)}x and ${num(f.p95[n], 2)}x · a losing year in ${pc(f.losing_year, 0)} of paths</figcaption>
-    ${cap(`How to read it: 1 put in today, one year ahead. The dark band holds half of ${f.paths.toLocaleString("en-US")} possible years, the light band 9 in 10, and the line is the middle one. The paths are reshuffled from this book's own past, so this is an estimate from history, not a forecast.`)}</figure>`;
+    <path d="${line(q.p50)}" fill="none" class="bot-real" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <p class="desk-read small" aria-live="polite">Move over the chart to read the weak, middle and strong paths at each month.</p>
+    <figcaption class="small"><span class="bot-key bot-real">Middle path ${num(q.p50[n], 2)}x after ${span}</span> · 9 in 10 paths end between ${num(q.p5[n], 2)}x and ${num(q.p95[n], 2)}x${n === f.months ? ` · a losing year in ${pc(f.losing_year, 0)} of paths` : ""}</figcaption>
+    ${cap(`How to read it: 1 put in today, ${span} ahead. The dark band holds half of ${f.paths.toLocaleString("en-US")} possible paths, the light band 9 in 10, and the line is the middle one. The paths are reshuffled from this book's own past, so this is an estimate from history, not a forecast.`)}</figure>`;
+}
+// the kept-book charts: a picker for the book and for how far ahead the fan looks; wire() redraws on a click
+let kept = [], keptPick = { id: null, months: 12 };
+function keptCharts() {
+  const b = kept.find((k) => k.id === keptPick.id) || kept.find((k) => k.fan) || kept[0];
+  if (!b) return "";
+  const pill = (attr, val, on, text) => `<button type="button" class="pill${on ? " on" : ""}" data-${attr}="${esc(val)}" aria-pressed="${on}">${esc(text)}</button>`;
+  return `<p class="bot-tabs">${kept.map((k) => pill("kept", k.id, k.id === b.id, k.name)).join("")}</p>
+    <p class="bot-tabs">${[[3, "3 months"], [6, "6 months"], [12, "1 year"]].map(([m, t]) => pill("months", m, m === keptPick.months, t)).join("")}</p>
+    ${fanChart(b, keptPick.months)}${b.curve ? growthLines([{ name: b.name, curves: { "back-test": b.curve } }]) : ""}`;
+}
+function wire(box) {
+  box.addEventListener("click", (e) => {
+    const k = e.target.closest("[data-kept],[data-months]"), key = e.target.closest(".desk-key");
+    if (k) {
+      if (k.dataset.kept) keptPick.id = k.dataset.kept; else keptPick.months = Number(k.dataset.months);
+      const host = $("#kept-charts", box); if (host) host.innerHTML = keptCharts();
+    } else if (key) {
+      const fig = key.closest("figure"), path = fig.querySelector(`path[data-s="${key.dataset.s}"]`), off = key.getAttribute("aria-pressed") === "true";
+      key.setAttribute("aria-pressed", String(!off)); key.classList.toggle("desk-off", off); if (path) path.style.display = off ? "none" : "";
+    }
+  });
+  const move = (e) => {
+    const svg = e.target.closest ? e.target.closest("figure.desk-live svg") : null;
+    if (!svg) return;
+    const fig = svg.closest("figure"), d = fig._hov || (fig._hov = JSON.parse(fig.dataset.hover)), r = svg.getBoundingClientRect();
+    const pt = e.touches ? e.touches[0] : e, fr = Math.max(0, Math.min(1, (pt.clientX - r.left) / r.width)), W = svg.viewBox.baseVal.width, H = svg.viewBox.baseVal.height;
+    let g = svg.querySelector(".desk-guide");
+    if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "line"); g.setAttribute("class", "desk-guide"); g.setAttribute("y1", 0); g.setAttribute("y2", H); svg.appendChild(g); }
+    g.setAttribute("x1", fr * W); g.setAttribute("x2", fr * W);
+    const shown = d.s.filter((_, k) => { const key = fig.querySelector(`.desk-key[data-s="${k}"]`); return !key || key.getAttribute("aria-pressed") === "true"; });
+    const read = fig.querySelector(".desk-read");
+    if (read) read.innerHTML = shown.map((l) => { const i = Math.round(fr * (l.v.length - 1)); return `<b>${esc(l.n)}</b> ${esc(String(l.x[i]))}: ${num(l.v[i], 2)}${esc(d.unit)}`; }).join(" · ") || "Every line is hidden. Click a name to show it.";
+  };
+  box.addEventListener("mousemove", move); box.addEventListener("touchstart", move, { passive: true }); box.addEventListener("touchmove", move, { passive: true });
 }
 function keptSection(d) {
   const ks = d.kept || [];
   if (!ks.length) return "";
   const rows = ks.map((b) => { const t = b.backtest, p = b.paper; return [`<b>${esc(b.name)}</b><br><span class="small muted">${esc(b.words)}</span>`, sh(t.sharpe), sh(t.spy_same_window), pc(t.cagr), pc(t.max_dd),
     t.above_floor == null ? "not in data" : t.above_floor ? "above" : "below", t.verdict ? esc(t.verdict) : "not in data", p ? `${p.sessions} sessions, ${pc(p.total_return, 2)}` : "not started", p ? esc(p.status || "") : "not in data"]; });
-  const main = ks.find((b) => b.fan) || ks[0], w = ks.map((b) => b.next_window).find(Boolean);
-  const curve = main.curve ? growthLines([{ name: main.name, curves: { "back-test": main.curve } }]) : "";
+  const w = ks.map((b) => b.next_window).find(Boolean);
+  kept = ks; if (!ks.some((b) => b.id === keptPick.id)) keptPick.id = (ks.find((b) => b.fan) || ks[0]).id;
   return section("Kept books (paper only)", `<p><b>Kept on paper, not traded.</b> The floor for keeping a new book is a back-test Sharpe of ${num(d.keep_floor, 1)}. The books below were kept by name when the floor was ${num(Math.min(...ks.map((b) => b.backtest.kept_under_floor ?? d.keep_floor)), 1)}, or are parts of one that was. Unless a row says it passed, a book failed its own pass bars and has <b>not been tested on the holdout</b>, so the paper record from here is the test.</p>`
-    + `<p class="small"><b>Charts: ${esc(main.name)}.</b></p>` + fanChart(main) + curve
+    + `<p class="small"><b>Charts.</b> Pick a book and how far ahead to look.</p><div id="kept-charts">${keptCharts()}</div>`
     + table("Kept books", ["Book", "Back-test Sharpe", "SPY, same years", "Return a year", "Worst drop", `Floor of ${num(d.keep_floor, 1)}`, "Back-test bars", "Paper record so far", "Status"], rows, { numeric: [1, 2, 3, 4] })
     + ks.filter((b) => b.holdout).map((b) => { const h = b.holdout; return `<p><b>${esc(b.name)}, final exam (one look, ${esc(h.from || "July 2025")} to ${esc(h.to || "November 2026")}):</b> ${h.ran ? `${esc(h.verdict || "not in data")}. Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}, worst drop ${pc(h.max_dd)}. About 17 months, so this is support or a warning, not proof.` : "not run yet."}</p>`; }).join("")
     + (w ? `<p class="small muted">Next paper window (${esc(w.month || "")}): signal at the ${esc(w.signal_close || "not in data")} close, in at the ${esc(w.entry_close || "not in data")} close, out at the ${esc(w.exit_close || "not in data")} close.</p>` : "")
@@ -155,7 +196,7 @@ export async function bots([tab] = []) {
   const head = hero("Bots", cur === "day" ? "Day desk." : cur === "swing" ? "Swing desk." : "Strategies under test.",
     cur ? "What this desk is watching and what has been tested. Paper only, and nothing is armed until a strategy passes every bar and its paper weeks."
       : "Every strategy and mix keeps two records: the bot's own paper tracker, which nobody edits, and the trades members actually took. A strategy stays research until it passes every bar and then 20 to 30 days of paper trading.", { short: true, extra: tabs(cur) });
-  if (cur) return head + deskView(await api("/api/research-bot/desks"), cur);
+  if (cur) { after = wire; return head + deskView(await api("/api/research-bot/desks"), cur); }
   const d = await api("/api/research-bot/strategies");
   const rows = d.items.map((i) => [`<a href="#/bot/${enc(i.kind)}/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, esc(i.kind === "mix" ? "mix" : i.style),
     `v${i.version}`, esc(i.status), String(i.signals), String(i.live_trades)]);

@@ -303,3 +303,11 @@ html[data-present] .nav, html[data-present] footer { display: none; }
 
 .desk-fan-wide { fill: var(--accent, #3b82f6); opacity: 0.12; stroke: none; }
 .desk-fan-mid { fill: var(--accent, #3b82f6); opacity: 0.25; stroke: none; }
+
+/* Bots desks: interactive charts (hover read-out, series on and off, book and horizon pickers) */
+.desk-live svg { cursor: crosshair; touch-action: pan-y; width: 100%; height: clamp(200px, 32vh, 320px); }
+.desk-guide { stroke: var(--text); stroke-width: 1; opacity: .55; vector-effect: non-scaling-stroke; pointer-events: none; }
+.desk-read { min-height: 1.4em; margin: 6px 0 2px; }
+button.desk-key { background: none; border: 0; font: inherit; cursor: pointer; padding-top: 2px; padding-bottom: 2px; }
+button.desk-key.desk-off { opacity: .4; text-decoration: line-through; }
+button.desk-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
