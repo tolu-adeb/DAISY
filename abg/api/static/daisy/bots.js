@@ -212,6 +212,21 @@ function wirePaperLive(box) {
   paperLive(box, mine);
   const id = setInterval(() => { if (mine !== liveRun || !document.body.contains(box)) return clearInterval(id); paperLive(box, mine); }, 60000);
 }
+// where a mix's edge comes from: each part's share of return and risk, each year against SPY, and the hard stretches
+function edgeSection(b, e) {
+  if (!e) return "";
+  const me = b.id, f = (x, d = 2) => (x == null ? "not in data" : num(x, d)), p = (x, d = 1) => (x == null ? "not in data" : pc(x, d)), bl = e.blend || {}, vs = bl.vs_spy || {};
+  const parts = Object.entries(e.parts).map(([k, v]) => [`<b>${esc(k)}</b>`, p(v.avg_weight, 0), p(v.share_of_excess_return, 0), p(v.share_of_risk, 0), f(v.own_sharpe), f(v.corr_spy), f(v.alpha_t_vs_spy)]);
+  const years = Object.entries(e.years || {}).map(([y, r]) => { const a = r[me], s0 = r.SPY; return [esc(y), a == null ? "not in data" : `<span class="${a >= 0 ? "up" : "down"}">${pc(a, 1)}</span>`, p(s0), a == null || s0 == null ? "not in data" : a > s0 ? `<span class="up">ahead</span>` : `<span class="down">behind</span>`]; });
+  const names = { covid_2020: "Covid crash, 2020", year_2022: "2022, stocks and bonds both fell", q4_2018: "Late 2018 sell-off" };
+  const stress = Object.entries(e.stress || {}).map(([k, r]) => [esc(names[k] || k), p((r[me] || {}).return), p((r[me] || {}).worst_drop), p((r.SPY || {}).return), p((r.SPY || {}).worst_drop)]);
+  return section("Where the edge comes from", `<p><b>Back-test, ${esc(Array.isArray(e.window) ? e.window.join(" to ") : String(e.window || "its test window"))}.</b> Sharpe ${f(bl.sharpe)} at ${p(bl.cagr)} a year, against SPY's ${f(bl.spy_sharpe)} at ${p(bl.spy_cagr)}. Against SPY it earned ${p(vs.alpha_pa)} a year that SPY does not explain (t ${f(vs.alpha_t)}), with a beta of ${f(vs.beta)}.</p>`
+    + table("What each part adds", ["Part", "Average weight", "Share of return over T-bills", "Share of risk", "Its own Sharpe", "Moves with SPY", "t against SPY"], parts, { numeric: [1, 2, 3, 4, 5, 6] })
+    + `<p class="small muted">How to read it: a part with a small share of risk and a real share of return is doing the diversifying. "Moves with SPY" is correlation: 0 means unrelated, 1 means identical.</p>`
+    + (years.length ? table(`Each year against SPY (ahead in ${e.years_blend_beats_spy ?? "not in data"} of ${years.length})`, ["Year", esc(b.name), "SPY", ""], years, { numeric: [1, 2] }) : "")
+    + (stress.length ? table("Hard stretches", ["Stretch", `${esc(b.name)}: return`, "its worst drop", "SPY: return", "SPY's worst drop"], stress, { numeric: [1, 2, 3, 4] }) : "")
+    + `<p class="warn small"><b>Read with this beside it.</b> Everything above is the back-test. ${esc(e.holdout_note || "")}${b.holdout && b.holdout.ran ? `: Sharpe ${sh(b.holdout.sharpe)} against SPY ${sh(b.holdout.spy_sharpe)}.` : "."}</p>`, { wide: true });
+}
 // one kept paper book in full, like a thesis page
 async function paperPage(id) {
   const d = await api(`/api/research-bot/paper/book/${enc(id)}`), b = d.book, o = d.account, t = b.backtest, lab = d.lab, lt = o && o.loss_test, lg = o && o.log;
@@ -237,6 +252,10 @@ async function paperPage(id) {
     ["Both halves", Array.isArray(t.halves_sharpe) ? t.halves_sharpe.map((x) => num(x, 2)).join(" / ") : "not in data"], ["Back-test bars", t.verdict ? esc(t.verdict) : "not in data"],
     ["Final exam on unseen data", h ? (h.ran ? `${esc(h.verdict || "not in data")}: Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}` : "not run") : seenText(b) ? `${b.seen_in_holdout.own ? "seen as a part of the five-book mix" : "not examined as a mix; its parts were seen"}: Sharpe ${seenText(b)}` : "not taken"],
     ["Paper record so far", b.paper ? `${b.paper.sessions} sessions, ${pc(b.paper.total_return, 2)}, status ${esc(b.paper.status || "not in data")}` : "not started"]]), { wide: true });
+  html += edgeSection(b, d.edge);
+  if (d.paper_clean) { const c = d.paper_clean; html += section("Clean-pool paper record", kv([["Tier", esc(c.tier || "not in data")], ["Tracked from", esc(c.track_from || "not in data")],
+    ["Sessions so far", c.sessions == null ? "not in data" : String(c.sessions)], ["Return so far", pc(c.total_return, 2)], ["Status", esc(c.status || "not in data")]])
+    + `<p class="small muted">The same rule on the stock pool with funds, preferreds and bonds removed. A few sessions say almost nothing.</p>`, { alt: true }); }
   const sw = d.sharpe_windows, wcell = (r) => (r && r.sharpe != null ? `${num(r.sharpe, 2)}${r.std_error != null ? ` <span class="muted small">±${num(r.std_error, 2)}</span>` : ""}` : `<span class="muted small">${esc((r && r.note) || "not in data")}</span>`);
   const wk = ["this_year", "last_year", "five_years", "ten_years"];
   html += section("Sharpe by window", sw ? table("Sharpe by window, with its give-or-take", ["", "This year", "Last year", "5 years", "10 years"],

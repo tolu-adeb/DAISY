@@ -256,3 +256,17 @@ def test_kept_books_say_what_the_final_exam_already_showed(tmp_path):
     z = k["blend_flow_long"]["seen_in_holdout"]
     assert z["parts"] == {"tlt_month_end": -0.463, "rebal_flow_ls": 0.17} and z["spy_sharpe"] == 0.728 and z["own"] is False
     assert k["tlt_month_end"]["seen_in_holdout"]["own"] is True and "Seen in the final exam" in k["tlt_month_end"]["label"]
+
+
+def test_paper_book_page_reads_the_edge_breakdown_and_clean_record(tmp_path):
+    from abg.research_bot import paper_live as PL
+    assert PL.book(tmp_path, "blend_v6", None)["edge"] is None and PL.book(tmp_path, "blend_v6", None)["paper_clean"] is None
+    books, paper = tmp_path / "research" / "books", tmp_path / "research" / "paper"
+    books.mkdir(parents=True), paper.mkdir(parents=True)
+    (books / "blend_v6_edge.json").write_text(json.dumps({"window": "2018-03-01 to 2025-06-30", "blend": {"sharpe": 1.336}, "parts": {"SPY": {"avg_weight": 0.4}},
+                                                          "years": {"2022": {"blend_v6": 0.07, "SPY": -0.18}}, "years_blend_beats_spy": 1, "stress": {}, "extra": 1}))
+    (books / "other_edge.json").write_text(json.dumps({"parts": "nope"}))
+    (paper / "blend_v6_clean.json").write_text(json.dumps({"sessions": 3, "tier": "kept (watch): paper only, not a pass", "total_return": 0.01}))
+    one = PL.book(tmp_path, "blend_v6", None)
+    assert one["edge"]["blend"]["sharpe"] == 1.336 and "extra" not in one["edge"] and one["edge"]["years"]["2022"]["SPY"] == -0.18
+    assert one["paper_clean"]["tier"].startswith("kept (watch)") and PL.edge(tmp_path, "other") is None

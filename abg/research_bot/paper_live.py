@@ -125,6 +125,23 @@ def windows(data_dir: Path, bid: str) -> dict | None:
     return {k: w.get(k) for k in ("windows", "spy_windows", "holdout_from", "note")}
 
 
+def edge(data_dir: Path, bid: str) -> dict | None:
+    """The book's edge breakdown as its reporting script stored it (scripts/v6_edge.py): what each part added to
+    return and risk, each year against SPY, and the stress windows. None when it is not stored. Reporting only."""
+    e = _load(Path(data_dir) / "research" / "books" / f"{bid}_edge.json")
+    if not isinstance(e, dict) or not isinstance(e.get("parts"), dict):
+        return None
+    return {k: e.get(k) for k in ("window", "tier", "blend", "parts", "years", "years_blend_beats_spy", "stress", "holdout_note")}
+
+
+def clean_record(data_dir: Path, bid: str) -> dict | None:
+    """The forward paper record of the book's clean-pool version (scripts/paper_track.py), when one is kept."""
+    r = _load(Path(data_dir) / "research" / "paper" / f"{bid}_clean.json")
+    if not isinstance(r, dict):
+        return None
+    return {k: r.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far", "max_drawdown", "status", "flags", "tier")}
+
+
 def book(data_dir: Path, bid: str, tracker) -> dict | None:
     """One kept paper book in full: its desk row, the whole paper account (every order, the daily value line, the
     decision log check and the loss test) and its Lab rating with the plain-English why. None if it is not a kept book."""
@@ -142,5 +159,5 @@ def book(data_dir: Path, bid: str, tracker) -> dict | None:
         t = next((x for x in d["tests"] if x["id"] == t["id"]), t)
         lab = {"test": t, "why": (d.get("detail") or {}).get("why"), "goals": d["goals"]}
     return {"label": "Research, not a signal. Research, not advice.", "book": row, "account": acct, "lab": lab,
-            "sharpe_windows": windows(data_dir, bid),
+            "sharpe_windows": windows(data_dir, bid), "edge": edge(data_dir, bid), "paper_clean": clean_record(data_dir, bid),
             "note": "Paper only. Nothing is sent to a broker. A paper record of a few weeks says almost nothing about the rule."}
