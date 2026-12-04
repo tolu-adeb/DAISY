@@ -342,6 +342,7 @@ class Settings(BaseSettings):
     stocks_tag: str = "RESEARCH"                   # shown on every post (the desk pitches; it places no orders)
     stocks_fund_holdings: str | None = None        # path to the fund's holdings list (default: configs/fund_holdings.yaml;
                                                    # the list saved from Settings wins and stays out of the repo)
+    stocks_crisis_mode: bool | None = None          # true/false overrides stress.enabled in the rule file for this site only; unset = the rule file
     stocks_config: str | None = None               # path to the rule file (default: configs/stocks.yaml)
     stocks_daily_time: str = "16:20"               # ET, weekdays: the after-close pass that produces the pitches
     stocks_post_max: int = 5                       # detailed pitch embeds per post; the rest are in the digest

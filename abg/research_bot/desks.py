@@ -159,7 +159,7 @@ def seen_in_holdout(books: Path, bid: str) -> dict | None:
 
 WATCH_NAMES = {"blend_v6_clean": "Five-part mix, real companies", "resid_rev_weekly_x_clean": "Stock reversal, real companies",
                "resid_mom_monthly_x_clean": "Stock momentum, real companies", "resid_rev_weekly_x": "Stock reversal", "resid_mom_monthly_x": "Stock momentum",
-               "bond_me_ief_lqd": "Bond month-end (IEF + LQD)", "late_filer20_short": "Short late filers (20 days)"}
+               "bond_me_ief_lqd": "Bond month-end (IEF + LQD)", "late_filer20_short": "Short late filers (20 days)", "blend_v23": "Kept mix + late-filer short"}
 
 
 def kept_books(data_dir: Path) -> list[dict]:

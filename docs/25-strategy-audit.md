@@ -88,3 +88,9 @@ These fixes are on `next` and the test site only. Live gets them after Sunday (P
 0.409 on 10 years and 0.328 to 0.425 on 20 years (2008 inside the full run), worst drop smaller both times (docs/29,
 rules batches 1 and 2). The live site keeps crisis mode on until after the presentation and a separate yes. To switch
 back: set `stress.enabled: true`.
+
+### Crisis mode per site (Dec 4)
+
+`configs/stocks.yaml` keeps `stress.enabled: true`, so the live site keeps crisis mode. A site can override it in its
+own `.env` with `ABG_STOCKS_CRISIS_MODE=false` (the test site does, by Toluwani's yes for the test desk). Turning it off
+on live needs his separate yes.

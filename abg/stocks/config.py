@@ -73,6 +73,10 @@ def build_config(settings, universe, overrides: list[str] | None = None) -> dict
             f"set ABG_STOCKS_CONFIG to point somewhere else.")
     cfg = load_config(str(p), list(overrides or []))
 
+    cm = getattr(settings, "stocks_crisis_mode", None)
+    if cm is not None:                                     # a per-site switch (ABG_STOCKS_CRISIS_MODE), so live and the test site can differ
+        cfg.setdefault("stress", {})["enabled"] = bool(cm)
+
     # the store is the data source, not per-ticker CSVs
     cfg.setdefault("data", {})
     cfg["data"]["dir"] = None

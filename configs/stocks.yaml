@@ -34,7 +34,7 @@ regime:
   er_trend: 0.30
 
 stress:                    # early-warning flags -> stress score -> crisis mode
-  enabled: false           # off on next and the test site only (Toluwani's yes, Dec 4 2026; docs/29 rules batches 1 and 2). Live keeps true until a separate yes
+  enabled: true            # live keeps crisis mode on. The test site turns it off with ABG_STOCKS_CRISIS_MODE=false (Toluwani's yes for the test desk, Dec 4 2026; docs/29 rules batches 1 and 2); live needs a separate yes
   enter: 0.50              # crisis on when >= 50% of available flags are on
   exit: 0.25
   min_days: 10
