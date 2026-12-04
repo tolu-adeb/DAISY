@@ -197,3 +197,19 @@ allocator was not adopted. How the findings above apply:
 - The options and news code (no history to test).
 - Anything that needs market data. The cloud session has none, so the leveraged-ETF effect and break-even costs are
   untested.
+
+## What has been applied (Toluwani's yes, Dec 4 2026, about 10:04 AM ET)
+
+| Change | Status | Where |
+|---|---|---|
+| 1. Edge over SPY (alpha t, Sharpe-difference t) | done, protocol v3.2 | scripts/edge_stats.py, docs/29 (before/after: 2 -> 3 pass, none lost) |
+| 2. Point-in-time paper log, CUSUM loss test | done | scripts/paper_orders.py, docs/28 |
+| 3. Deflated Sharpe instead of the Monte Carlo gate | done, protocol v3.2 | scripts/edge_stats.py |
+| 4. Code + data provenance, committed ledger | done (bookkeeping only) | scripts/run_guard.py, docs/ledger.csv (seeded from docs/29: 30 rows, 178 trials; old rows read "not recorded") |
+| 7. Cost stress at 1x/2x/3x, break-even costs | done (reporting only) | scripts/cost_stress.py |
+| 10. Unrounded gates | done in edge_stats; old batch scripts left as they ran | |
+| 5, 6, 8, 9 | not started | 6 needs counted reruns on the server; 8 and 9 are rule changes still to ask |
+
+Batches from 20 on call `run_guard.require_clean()`, `assert_not_run(...)`, store `provenance(...)` in the result JSON,
+append their row with `record(...)`, and report `cost_stress.stress(...)` for every book. Tests:
+tests/test_run_guard_cost_stress.py.

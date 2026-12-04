@@ -1,0 +1,31 @@
+name,script,spec_fingerprint,trials_added,trials_after,where,provenance,result_sha256,ran_at,note
+alpha_study,scripts/alpha_study.py,,41,41,server,not recorded,,2026-12-03,docs/26; 41 ideas
+overlay_v1,scripts/overlay_test.py,df7572ac56024ee5,2,43,server,not recorded,,2026-12-03,
+overlay_v2,scripts/overlay_test.py,2baef5c4bf29d6d9,2,45,server,not recorded,,2026-12-03,
+orb_batch1,abg/research_bot/search.py,6d07581c7bd76f28,14,59,server,not recorded,,2026-12-03,
+orb_batch2,abg/research_bot/search.py,fed3b68e2c20c3d9,6,65,server,not recorded,,2026-12-03,
+trend_book,scripts/trend_book_test.py,4d87b049715b2d8c,2,67,server,not recorded,,2026-12-03,
+book_mix,scripts/book_mix.py,5a62111046e279b2,4,71,server,not recorded,,2026-12-03,
+composite_v1,scripts/composite_test.py,4c7a27d8156585f0,2,73,server,not recorded,,2026-12-03,
+rules_batch1,scripts/rules_batch.py,eca92ea34882fe5c,4,77,server,not recorded,,2026-12-03,
+composite_wide_v1,scripts/composite_wide_test.py,ae431f0e83dbc6fb,2,79,server,not recorded,,2026-12-03,pool includes exchange-listed ETFs (docs/29 correction)
+risk_rules,scripts/risk_rules_batch.py,723bfb29507665b6,5,84,server,not recorded,,2026-12-04,
+rules_batch2,scripts/rules_batch_2.py,6902d314ee450b53,1,85,server,not recorded,,2026-12-03,
+etf_batch3,scripts/etf_books_batch.py,20fe62572619849c,10,95,server,not recorded,,2026-12-04,
+stock_batch4,scripts/stock_ls_batch.py,60f42a9fa3623f56,4,99,server,not recorded,,2026-12-04,pool includes exchange-listed ETFs
+flow_batch5,scripts/flow_batch5.py,578dea6bde71fbaa,4,103,server,not recorded,,2026-12-04,
+stock_batch6,scripts/stock_ls_batch6.py,7d48cee1a275bca4,3,106,server,not recorded,,2026-12-04,pool includes exchange-listed ETFs
+flow_batch7,scripts/flow_batch7.py,5b99877f2658a47b,4,110,server,not recorded,,2026-12-04,
+holdout_v6,scripts/holdout_v6.py,638722c3a953d350,0,110,server,not recorded,,2026-12-04,the one holdout look; spent for blend_v6 and its parts
+eap_batch8,scripts/eap_batch8.py,3d639d2ad1fcc09a,4,114,server,not recorded,,2026-12-04,
+batch9,scripts/laptop_batch9.py,aedab566ce316095,5,119,laptop,not recorded,,2026-12-04,
+batch10,scripts/laptop_batch10.py,d72afcdecb77cdd5,5,124,laptop,not recorded,,2026-12-04,
+batch11,scripts/laptop_batch11.py,5e0131bd96035540,6,130,laptop,not recorded,,2026-12-04,
+batch12,scripts/laptop_batch12.py,8462e64854bed7b9,5,135,laptop,not recorded,,2026-12-04,
+batch13,scripts/pead_batch13.py,ba7f2f219d9fef8d,1,136,server,not recorded,,2026-12-04,
+batch14,scripts/laptop_batch14.py,046b71de8a30efe9,8,144,laptop,not recorded,,2026-12-04,
+batch15,scripts/laptop_batch15.py,7e1b09a3811e910a,7,151,laptop,not recorded,,2026-12-04,
+batch16,scripts/laptop_batch16.py,7c27c9bd9235e2dd,13,164,laptop,not recorded,,2026-12-04,
+batch17,scripts/laptop_batch17.py,f6b7ebde28f216d2,2,166,laptop,not recorded,,2026-12-04,
+batch18,scripts/laptop_batch18.py,20dcd28664f7ec8d,8,174,laptop,not recorded,,2026-12-04,
+batch19,scripts/laptop_batch19.py,e1d8d811cfdbb928,4,178,laptop,not recorded,,2026-12-04,
