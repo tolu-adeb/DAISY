@@ -235,7 +235,8 @@ One page for every strategy test whose result file is on the server (`abg/resear
   rating, the order and the colours only. They never change a pass bar or a verdict.
 - **Rating, A to F** (0 to 100): 40 Sharpe against the goal, 20 steadiness across the two halves, 15 t against today's
   trial-ledger bar, 15 worst drop against the limit, 10 beating SPY over the same years. A part that is not in data
-  scores 0 and is listed. A failed final exam caps the grade at D. The rating is a reading aid and is **untested** as a
+  scores 0 and is listed. A failed final exam caps the grade at D, and an A is given only to a test that meets every
+  goal set on the page. The rating is a reading aid and is **untested** as a
   predictor.
 - **Why it worked or did not.** Sentences built only from the stored numbers and checks, plus the holdout result where one
   exists (shown for honesty, never used to pick or reweight).

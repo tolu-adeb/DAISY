@@ -116,7 +116,8 @@ def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
       15  worst drop against the limit
       10  beat SPY's Sharpe over the same years
 
-    A part that is not in data scores 0 and is listed. A book whose one holdout look failed is capped at D."""
+    A part that is not in data scores 0 and is listed. A book whose one holdout look failed is capped at D, and an A
+    is given only to a book that meets every goal the reader set (otherwise the best grade is B)."""
     s, parts, missing = t["sharpe"], [], []
 
     def clip(x):
@@ -144,10 +145,13 @@ def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
     ho = t.get("holdout_result")
     if ho and ho.get("ran") and ho.get("sharpe") is not None and ho["sharpe"] < KEEP_FLOOR / 2 and grade in ("A", "B", "C"):
         grade, capped = "D", True
+    capped_goal = False
     meets = {"sharpe": s >= goal, "max_dd": None if t["max_dd"] is None else t["max_dd"] >= dd_limit,
              "beat_spy": None if t["spy_sharpe"] is None else s > t["spy_sharpe"]}
     need = [meets["sharpe"], meets["max_dd"]] + ([meets["beat_spy"]] if beat_spy else [])
-    return {"score": score, "grade": grade, "capped_by_holdout": capped, "missing": missing,
+    if grade == "A" and not all(x is True for x in need):          # an A means it met every goal the reader set
+        grade, capped_goal = "B", True
+    return {"score": score, "grade": grade, "capped_by_holdout": capped, "capped_by_goals": capped_goal, "missing": missing,
             "parts": [{"what": w, "of": o, "points": round(p, 1)} for w, o, p in parts],
             "meets": meets, "meets_all": all(x is True for x in need)}
 
@@ -203,6 +207,9 @@ def explain(t: dict, goal: float) -> list[str]:
                    + f". The five-book mix it belongs to: {ho.get('mix_verdict') or 'not in data'}. That look is spent and is never used to pick or reweight.")
     else:
         out.append("It has not been tested on the sealed final-exam data. Only a test that passes every bar earns that one look.")
+    if t["name"].startswith("blend") and not t.get("parts_holdout") and not (ho and ho.get("ran")):
+        out.append("This is a mix of books. If it holds the month-end Treasury or month-end rebalancing books, note that those two were weak in "
+                   "the one final-exam look (the Swing desk shows it).")
     for part, r in (t.get("parts_holdout") or {}).items():
         if r and r.get("ran") and r.get("sharpe") is not None:
             out.append(f"A warning: its part {part} was inside the one final-exam look and earned a Sharpe of only {r['sharpe']:.2f} there. "
@@ -276,7 +283,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         t["odds"] = odds(t, goal)
         t["gap_to_goal"] = _num(t["sharpe"] - goal)
         t["has_series"] = t["_csv"] is not None
-    rows.sort(key=lambda t: (-t["rating"]["score"], -(t["sharpe"] or -9)))
+    rows.sort(key=lambda t: ("ABCDF".index(t["rating"]["grade"]), -t["rating"]["score"], -(t["sharpe"] or -9)))
     for i, t in enumerate(rows, 1):
         t["rank"] = i
     one = None

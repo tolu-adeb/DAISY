@@ -28,7 +28,7 @@ def test_view_reads_ranks_and_rates(tmp_path):
     assert set(names) == {"rebal_flow_ls", "blend_flow_long", "pead_batch13", "crisis_off"} and names[0] == "blend_flow_long"
     top = v["tests"][0]
     assert top["verdict"] == "fails" and top["spy_sharpe"] == 0.55 and top["rating"]["meets"]["sharpe"] is False
-    assert top["rating"]["grade"] in ("A", "B") and top["rank"] == 1 and "_csv" not in top
+    assert top["rating"]["grade"] == "B" and top["rating"]["capped_by_goals"] and top["rank"] == 1 and "_csv" not in top
     assert v["summary"]["tests"] == 4 and v["summary"]["passed_registered"] == 1 and v["summary"]["meet_goals"] == 0
     pead = next(t for t in v["tests"] if t["name"] == "pead_batch13")
     assert pead["rating"]["grade"] == "F" and pead["odds"]["p_goal"] < 0.01
@@ -40,7 +40,7 @@ def test_goals_change_the_view_not_the_verdict(tmp_path):
     d = _data(tmp_path)
     easy = LB.view(d, goal=1.0, dd_limit=-0.25, beat_spy=True)
     top = next(t for t in easy["tests"] if t["name"] == "blend_flow_long")
-    assert top["rating"]["meets_all"] is True and top["verdict"] == "fails" and easy["summary"]["meet_goals"] == 1
+    assert top["rating"]["meets_all"] is True and top["rating"]["grade"] == "A" and top["verdict"] == "fails" and easy["summary"]["meet_goals"] == 1
     assert easy["goals"] == {"sharpe": 1.0, "max_dd": -0.25, "beat_spy": True}
 
 
