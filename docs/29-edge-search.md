@@ -1533,3 +1533,12 @@ the bond books), so it fails both; its holdout stays spent (it lost there: -0.13
 resid_rev's fresh 2017-19 segment still fails (-0.02). The composite was worse once ETFs left the pool (long-only 0.15 vs
 the equal-weight pool 0.29). Conclusion: the leak flattered nothing that mattered; stock books on free price data stay
 below SPY. Ledger row committed (192).
+
+### blend_v6 on the clean pool kept as a watch book (Toluwani Dec 4 2026 11:20 AM ET)
+
+Toluwani: "I also would like to keep this one" (blend_v6 on the clean pool: Sharpe 1.34, t 3.61 vs bar 3.65). Kept tier
+(paper only, watched, not a pass, never examined again: its one exam look on the old pool lost, -0.13 vs SPY 0.73).
+scripts/paper_track.py now also tracks resid_rev_weekly_x_clean, resid_mom_monthly_x_clean and blend_v6_clean from
+2026-12-01 (pool filtered by the clean rule's name test on Alpaca's live asset names plus wide_clean/removed.csv; a
+forward delisting gets no -30% bar: untested). The old-pool blend_v6 record continues unchanged beside it. Edge
+breakdown (reporting only): scripts/v6_edge.py -> research/books/blend_v6_edge.json.

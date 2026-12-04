@@ -53,7 +53,9 @@ TRACK_FROM = "2026-12-01"
 SIZE_FROM = "2024-06-01"          # sizing and signal history only (blend weights, stock-book look-backs); never scored
 BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long": 1.14,
                 # no 10-year history for these: their full search-window values (batch 6, 2017/2018 to mid-2025)
-                "resid_rev_weekly_x": 0.45, "resid_mom_monthly_x": 0.47, "blend_v6": 1.29}
+                "resid_rev_weekly_x": 0.45, "resid_mom_monthly_x": 0.47, "blend_v6": 1.29,
+                # batch 21 (clean pool, 2018-03 to 2025-06); kept by Toluwani Dec 4 2026 11:20 AM ET as a watch book
+                "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V6_NOTE = "back-test value is batch 6's full search window (2018-03 to 2025-06), not 10 years"
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
 
@@ -97,6 +99,8 @@ def books(close: pd.DataFrame, rf_daily: pd.Series) -> pd.DataFrame:
     return bk, bl, W
 
 
+CLEAN_NOTE = ("batch 21: batch 6's rules on the clean pool (companies only; no funds, ETFs, preferreds or notes); "
+              "back-test 2018-03 to 2025-06 Sharpe 1.34, t 3.61 under the 3.65 bar, alpha t vs SPY 2.94; forward delistings get no -30% bar")
 HOLDOUT_NOTE = "did not hold up on the holdout (Dec 4 2026): Sharpe -0.13 vs SPY 0.73, 2025-07 to 2026-11; paper only"
 RETRY_WAIT = [5, 15, 30, 60, 120]
 
@@ -108,15 +112,19 @@ def fetch_pool(s, start: str, end: str) -> tuple[pd.DataFrame, pd.DataFrame, dic
     import httpx
     from composite_wide_test import add_bars, common_stock
     ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
-    close, volume, rep, failed = {}, {}, {"calls": 0}, {}
+    import clean_pool as CP
+    close, volume, rep, failed, not_clean = {}, {}, {"calls": 0}, {}, set()
     with httpx.Client(timeout=120.0, follow_redirects=True) as cl:
         syms = set()
         for status in ("active", "inactive"):
             r = cl.get("https://paper-api.alpaca.markets/v2/assets", params={"status": status, "asset_class": "us_equity"}, headers=ah)
             if r.status_code != 200:
                 raise RuntimeError(f"alpaca assets HTTP {r.status_code}")
-            syms |= {a["symbol"] for a in r.json() if common_stock(a)}
+            rows = [a for a in r.json() if common_stock(a)]
+            syms |= {a["symbol"] for a in rows}
+            not_clean |= {a["symbol"] for a in rows if CP.fund_name(a.get("name")) or CP.not_common(a.get("name"))}
         syms = sorted(syms)
+        rep["not_clean"] = sorted(not_clean)
         rep["symbols_asked"] = len(syms)
         t0 = time.time()
         for i in range(0, len(syms), 100):
@@ -216,7 +224,7 @@ def score(r: pd.Series, rf: pd.Series, name: str) -> dict:
     yrs = len(r) / 252
     months = r.index.to_period("M").nunique()
     flags = []
-    if name in ("blend_flow_long", "blend_v6") and float((eq / eq.cummax() - 1).min()) < KILL["blend_max_dd"]:
+    if name in ("blend_flow_long", "blend_v6", "blend_v6_clean") and float((eq / eq.cummax() - 1).min()) < KILL["blend_max_dd"]:
         flags.append("blend fell more than 15% from its peak")
     if months >= KILL["after_months"] and sh is not None and sh < BACKTEST_10Y[name] - 2 * KILL["se_1y"]:
         flags.append("12-month Sharpe under the kill band")
@@ -272,18 +280,25 @@ def main() -> None:
     rf = (tbill(data / "research" / "dtb3.csv").reindex(close.index).ffill().fillna(0.0) / 252)
     bk, bl, W = books(close[["SPY", "TLT"]], rf)
     names = ["tlt_month_end", "rebal_flow_ls", "blend_flow_long"]
-    bl6, stock_error, pool_rep = None, None, {}
+    bl6, bl6c, stock_error, pool_rep = None, None, None, {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
         cache = data / "research" / "paper"
         cache.mkdir(parents=True, exist_ok=True)
-        names += ["resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6"]
+        names += ["resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6"] + [f"{x}_clean" for x in v6_names]
         try:
             last_done = px.index[px.index < today][-1] if (px.index < today).any() else px.index[-1]
             C, V, pool_rep = stock_bars(s, cache, last_done)
             print(json.dumps({"pool": pool_rep}), flush=True)
             extra, bl6 = v6_books(bk, px, C, V, rf)
             bk = bk.join(extra)
+            excl = set(pool_rep.get("not_clean") or [])                     # batch 21's clean pool: companies only
+            rf_ = data / "research" / "wide_clean" / "removed.csv"
+            if rf_.exists():
+                excl |= set(pd.read_csv(rf_)["symbol"].astype(str))
+            pool_rep["not_clean_count"] = len(excl)
+            extra_c, bl6c = v6_books(bk[["SPY", "tlt_month_end", "rebal_flow_ls"]], px, C[[c for c in C.columns if c not in excl]], V, rf)
+            bk = bk.join(extra_c.add_suffix("_clean"))
         except Exception as e:                                   # the ETF books still write
             stock_error = f"{type(e).__name__}: {str(e)[:300]}"
             print(json.dumps({"stock_books": "data fetch failed", "error": stock_error}), flush=True)
@@ -293,7 +308,7 @@ def main() -> None:
     win = windows(close, W, today)
     summary = {}
     for name in names:
-        if name in v6_names and stock_error:
+        if (name in v6_names or name.removesuffix("_clean") in v6_names) and stock_error:
             rec = {"book": name, "paper_only": True, "track_from": TRACK_FROM, "as_of": str(today.date()),
                    "status": "data fetch failed", "error": stock_error, "holdout": HOLDOUT_NOTE}
             (folder / f"{name}.json").write_text(json.dumps(rec, indent=1, default=str))
@@ -305,6 +320,13 @@ def main() -> None:
         if name == "blend_flow_long":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls"]
             rec["gross_now"] = round(float(bl["gross"].iloc[-1]), 3) if len(bl) else None
+        if name.endswith("_clean"):
+            rec["backtest_note"] = CLEAN_NOTE
+            rec["holdout"] = HOLDOUT_NOTE
+            rec["tier"] = "kept (watch): paper only, not a pass"
+        if name == "blend_v6_clean":
+            rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x_clean", "resid_mom_monthly_x_clean"]
+            rec["gross_now"] = round(float(bl6c["gross"].iloc[-1]), 3) if bl6c is not None and len(bl6c) else None
         if name in v6_names:
             rec["backtest_note"] = V6_NOTE
             rec["holdout"] = HOLDOUT_NOTE
