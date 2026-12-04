@@ -859,3 +859,25 @@ Pool: 100 month ends (2017-02 to 2025-06), 1,210 names ever in it, 7,611 symbols
   month made money in 22 of 24 years. Its monthly correlation with tlt_month_end is 0.91, so it confirms that effect
   rather than adding a new one, and blend_v7 is the kept blend again (1.067 against 1.065).
 - **Trials counted: 110.**
+
+## Holdout test for blend_v6: registered Dec 4 2026, before any holdout day is read
+
+Toluwani said yes (decision card in the build thread, 12:43 AM ET: "Yes, one look, pass mark first") to spending
+the one holdout run on blend_v6, and on blend_v6 only. `scripts/holdout_v6.py`. Nothing about blend_v6 changes:
+its five parts, rules, costs and blend rule are batch 6's.
+
+- **Gates, checked before any holdout day is read:** blend_v6 passed batch 6; its t recomputed unrounded from the
+  stored daily returns is at or above the unrounded bar at 106 trials (3.4963; both printed as 3.50); the run has not
+  happened before. If the t gate fails, blend_v6 does not pass after all and the holdout stays sealed.
+- **Window:** 2025-07-01 to 2026-11-30, the last complete month (about 17 months).
+- **Rebuild check:** every part is rebuilt from Alpaca bars and must match batch 6 on the search window (daily
+  correlation 0.95 or more); otherwise the result is void and says so.
+- **Holds up if both:** Sharpe after costs of 0.65 or more (half of the search value, 1.293) and a worst drop no
+  deeper than -15%.
+- **How much 17 months can say:** a blend whose true Sharpe is 1.2 clears 0.65 about 7 times in 10; one whose true
+  Sharpe is 0 clears it about 1 time in 4. So "holds up" is support, not proof, and "does not hold up" is a strong
+  warning, not certainty. Either way the forward paper record decides from here.
+- **One look:** after this run the holdout is spent for blend_v6 and its five parts. The script refuses a second
+  run. The result is reported in full, whatever it shows, with the parts' holdout Sharpes and SPY's.
+
+Holdout v6 fingerprint: `638722c3a953d350`
