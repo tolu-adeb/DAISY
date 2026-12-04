@@ -1,0 +1,115 @@
+"""The Alpaca paper mirror: plans from the internal paper accounts, never sends in a dry run, and refuses when unsafe."""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import paper_alpaca as PA  # noqa: E402
+import paper_orders as PO  # noqa: E402
+
+
+def _world(last="2026-12-21"):
+    idx = pd.bdate_range("2024-06-03", "2027-01-29")
+    rng = np.random.default_rng(3)
+    close = pd.DataFrame({"SPY": 500 * np.cumprod(1 + rng.normal(0.0004, 0.01, len(idx))), "TLT": 90 * np.cumprod(1 + rng.normal(0.0001, 0.009, len(idx)))}, index=idx)
+    close.loc[close.index > last] = np.nan
+    rf = pd.Series(0.04 / 252, index=idx)
+    ctx = PO.context(close, rf)
+    return close, rf, ctx, PO.build(close, rf, ctx)
+
+
+class Resp:
+    def __init__(self, code, body):
+        self.status_code, self._b, self.content = code, body, b"x"
+
+    def json(self):
+        return self._b
+
+
+class Fake:
+    """Stands in for httpx.Client; records every call and never leaves the paper host."""
+
+    def __init__(self, positions=None, account=None):
+        self.calls, self.posts, self.positions = [], [], positions or []
+        self.account = {"status": "ACTIVE", "equity": "100000", "last_equity": "100000", "buying_power": "200000", "shorting_enabled": True} | (account or {})
+        self.orders = {}
+
+    def get(self, url, headers=None, params=None):
+        assert url.startswith("https://paper-api.alpaca.markets/")
+        self.calls.append(url)
+        if url.endswith("/v2/account"):
+            return Resp(200, self.account)
+        if url.endswith("/v2/positions"):
+            return Resp(200, self.positions)
+        if "by_client_order_id" in url:
+            o = self.orders.get(params["client_order_id"])
+            return Resp(200, o) if o else Resp(404, {})
+        return Resp(404, {})
+
+    def post(self, url, headers=None, json=None):
+        assert url == "https://paper-api.alpaca.markets/v2/orders"
+        if json["client_order_id"] in self.orders:
+            return Resp(422, {"message": "client_order_id must be unique"})
+        self.posts.append(json)
+        self.orders[json["client_order_id"]] = {"status": "accepted", "filled_qty": "0"}
+        return Resp(200, {"id": f"id-{len(self.posts)}"})
+
+
+def test_plan_sizes_each_books_slice_and_nets_one_order_per_symbol():
+    close, rf, ctx, res = _world("2026-12-22")                           # decided on Dec 22, traded at the Dec 23 close, held from Dec 24
+    ahead = PA.ahead_weights(close, rf, ctx)
+    assert (ahead["decided_on_close"], ahead["trade_close"], ahead["for_session"]) == ("2026-12-22", "2026-12-23", "2026-12-24")
+    assert ahead["weights"]["tlt_month_end"] == {"SPY": 0.0, "TLT": 0.0}                    # Dec 24 is the sixth session from the end
+    close, rf, ctx, res = _world("2026-12-23")
+    ahead = PA.ahead_weights(close, rf, ctx)
+    assert ahead["weights"]["tlt_month_end"]["TLT"] == 1.0 and abs(sum(ahead["weights"]["rebal_flow_ls"].values())) < 1e-9
+    p = PA.plan(ahead, res, {}, 0.25)
+    tlt = next(r for r in p["books"]["tlt_month_end"]["rows"] if r["symbol"] == "TLT")
+    assert tlt["target_shares"] == int(res["tlt_month_end"]["equity"] * 0.25 / ahead["closes"]["TLT"]) and tlt["order_shares"] == tlt["target_shares"]
+    by = {o["symbol"]: o for o in p["orders"]}
+    asked = {c: sum(r["order_shares"] for b in p["books"].values() for r in b["rows"] if r["symbol"] == c) for c in ("SPY", "TLT")}
+    assert all((o["qty"] if o["side"] == "buy" else -o["qty"]) == asked[c] for c, o in by.items())
+    assert all(o["time_in_force"] == "cls" and o["type"] == "market" for o in by.values())
+    assert all(o["client_order_id"].startswith("daisy-" + p["trade_close"]) for o in p["orders"]) and p["host"] == "https://paper-api.alpaca.markets"
+    # filled in full, the slices hold exactly what each book asked for, and the next plan asks for nothing
+    slices = PA.dry_fill({}, p)
+    assert sum(slices[b].get("TLT", 0) for b in PO.BOOKS) == asked["TLT"] and PA.plan(ahead, res, slices, 0.25)["orders"] == []
+    assert max(PA.tracking(slices, res, 0.25).values()) < 1.0
+    # a book past its loss limit only reduces
+    hurt = {**res, "tlt_month_end": {**res["tlt_month_end"], "equity": 90000.0}}
+    q = PA.plan(ahead, hurt, slices, 0.25)
+    row = next(r for r in q["books"]["tlt_month_end"]["rows"] if r["symbol"] == "TLT")
+    assert q["books"]["tlt_month_end"]["reduce_only"] and row["target_shares"] == 0 and row["order_shares"] == -slices["tlt_month_end"]["TLT"] and q["flags"]
+
+
+def test_send_goes_only_to_the_paper_host_and_every_guard_holds_it_back(tmp_path):
+    close, rf, ctx, res = _world("2026-12-23")
+    p = PA.plan(PA.ahead_weights(close, rf, ctx), res, {}, 0.25)
+    with pytest.raises(SystemExit):
+        PA.Paper("AKLIVEKEY", "s", Fake())                                # not a paper key
+    api = PA.Paper("PKTEST", "s", Fake())
+    assert PA.checks(api, tmp_path, p, {}) == []
+    (tmp_path / PA.STOP_FILE).write_text("stop")
+    assert any("kill switch" in w for w in PA.checks(api, tmp_path, p, {}))
+    (tmp_path / PA.STOP_FILE).unlink()
+    assert any("day loss" in w for w in PA.checks(PA.Paper("PKTEST", "s", Fake(account={"equity": "96000"})), tmp_path, p, {}))
+    assert any("reconcile" in w for w in PA.checks(PA.Paper("PKTEST", "s", Fake(positions=[{"symbol": "SPY", "qty": "3"}])), tmp_path, p, {}))
+    assert any("other symbols" in w for w in PA.checks(PA.Paper("PKTEST", "s", Fake(positions=[{"symbol": "AAPL", "qty": "1"}])), tmp_path, p, {}))
+    assert any("buying power" in w for w in PA.checks(PA.Paper("PKTEST", "s", Fake(account={"buying_power": "10"})), tmp_path, p, {}))
+    http = Fake()
+    api = PA.Paper("PKTEST", "s", http)
+    sent = PA.send(api, tmp_path, p)
+    assert [r["event"] for r in sent] == ["sent"] * len(p["orders"]) and len(http.posts) == len(p["orders"]) and all(b["time_in_force"] == "cls" for b in http.posts)
+    assert [r["event"] for r in PA.send(api, tmp_path, p)] == ["already sent"] * len(p["orders"]) and len(http.posts) == len(p["orders"])       # never twice
+    # nothing settles while the orders wait; a fill moves the slices and is compared with the internal fill
+    slices, rows = PA.reconcile(api, tmp_path, {}, res)
+    assert slices == {} and all(r["status"] == "accepted" for r in rows)
+    for o in p["orders"]:
+        http.orders[o["client_order_id"]] = {"status": "filled", "filled_qty": str(o["qty"]), "filled_avg_price": "100.0"}
+    slices, rows = PA.reconcile(api, tmp_path, {}, res)
+    assert slices == PA.dry_fill({}, p) and all(r["filled"] == r["asked"] for r in rows)
+    assert PA.reconcile(api, tmp_path, slices, res) == (slices, [])        # settled once

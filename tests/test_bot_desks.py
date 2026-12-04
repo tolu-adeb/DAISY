@@ -298,6 +298,6 @@ def test_every_tracked_book_gets_a_paper_account_and_a_live_mark_when_holdings_a
     m = PL.live(tmp_path, none, now, fetch=lambda s, d: ({"SPY": q["SPY"]}, {}, None))["books"]["blend_v6_clean"]
     assert m["available"] is False and "cover only" in m["why"]
     k = {x["id"]: x for x in DK.desks(tmp_path, Tracker.for_data_dir(tmp_path), NOW)["kept"]}
-    assert k["blend_v6_clean"]["watch"] is True and k["blend_v6_clean"]["name"] == "Five-book mix, clean pool" and k["blend_v6_clean"]["orders"]["kind"] == "follows the tracked return"
+    assert k["blend_v6_clean"]["watch"] is True and k["blend_v6_clean"]["name"] == "Five-part mix, real companies" and k["blend_v6_clean"]["orders"]["kind"] == "follows the tracked return"
     assert k["blend_v6_clean"]["backtest"]["sharpe"] == 1.34 and "broken" not in k or k["broken"]["orders"] is None
     assert PL.book(tmp_path, "blend_v6_clean", None)["account"]["equity"] == a["blend_v6_clean"]["equity"]

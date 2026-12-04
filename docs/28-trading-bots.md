@@ -308,3 +308,20 @@ the ETF books are marked from their shares; any other book is marked only when `
 move of each holding from its last close. Holdings with no live trade count as flat, and below 90% of gross holdings
 priced the live value reads "not in data". No holdings file, or a stale one, means no live guess. Display only.
 `GET /api/research-bot/paper/book/<id>` also returns `edge` (from `<id>_edge.json`) and `paper_clean`.
+
+### Alpaca paper mirror (Toluwani's choice, Dec 4 2026: "Dry run today, send from Monday")
+
+`scripts/paper_alpaca.py` mirrors the three kept ETF books' close orders to the Alpaca **paper** account. The paper host
+is fixed in the code, the script never reads ABG_BROKER or ABG_ALPACA_LIVE, and it refuses a key id that does not start
+with PK. It is a dry run unless both `--send` and `ABG_PAPER_SEND=yes` are given. Each rule fixes its holding for the
+session after next from the last finished close, so the order for the next close is known the evening before and goes
+in as a market-on-close order, whole shares. One paper account holds all books: `alpaca_slices.json` records each
+book's shares per symbol, one net order per symbol is sent, and a fill is shared back to the books that asked for it.
+A slice is the book's internal account times `--scale` (default 0.25 for a $100,000 paper account; scale 1 needs about
+$400,000). Before any send: kill switch file `ALPACA_STOP`, account active, day loss above -3%, a book down more than
+8% only reduces, no order above 1.25 times its slice, Alpaca's positions equal the slices, the buys fit the buying
+power. Sent orders carry `daisy-<close>-<symbol>` ids so a rerun never sends twice. The next run looks up each sent
+order, updates the slices from the fill and records Alpaca's fill price against the internal fill in
+`alpaca_reconcile.json`. A dry run writes `alpaca_plan.json` and keeps `alpaca_slices_dry.json` as if each plan had
+filled, with `tracking_gap` (the slice against the internal shares, as a share of the slice). The limits are settings,
+untested as rules. Test site only; the live site and the fund's real holdings are not involved. Research, not advice.

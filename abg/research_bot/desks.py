@@ -157,8 +157,9 @@ def seen_in_holdout(books: Path, bid: str) -> dict | None:
             "words": "Seen once, inside the five-book mix's final exam. About 17 months: a warning, not proof either way."}
 
 
-WATCH_NAMES = {"blend_v6_clean": "Five-book mix, clean pool", "resid_rev_weekly_x_clean": "Weekly reversal, clean pool",
-               "resid_mom_monthly_x_clean": "Monthly momentum, clean pool", "resid_rev_weekly_x": "Weekly reversal", "resid_mom_monthly_x": "Monthly momentum"}
+WATCH_NAMES = {"blend_v6_clean": "Five-part mix, real companies", "resid_rev_weekly_x_clean": "Stock reversal, real companies",
+               "resid_mom_monthly_x_clean": "Stock momentum, real companies", "resid_rev_weekly_x": "Stock reversal", "resid_mom_monthly_x": "Stock momentum",
+               "bond_me_ief_lqd": "Bond month-end (IEF + LQD)"}
 
 
 def kept_books(data_dir: Path) -> list[dict]:
