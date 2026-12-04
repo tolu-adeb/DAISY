@@ -254,6 +254,7 @@ def holdings(keep: dict, close: pd.DataFrame, W: pd.DataFrame, rf_daily: pd.Seri
     import paper_orders as PO
     import stock_ls_batch6 as S6
     P = keep["parts"]
+    P = P.loc[:P.dropna(how="any").index[-1]]           # the last session every part has a finished bar for
     d = P.index[-1]
     nxt = close.index[close.index > d]
     if len(nxt) < 2:
@@ -399,7 +400,7 @@ def main() -> None:
         try:
             last_done = px.index[px.index < today][-1] if (px.index < today).any() else px.index[-1]
             C, V, pool_rep = stock_bars(s, cache, last_done)
-            print(json.dumps({"pool": pool_rep}), flush=True)
+            print(json.dumps({"pool": {k: (len(v) if k == "not_clean" else v) for k, v in pool_rep.items()}}), flush=True)
             keep_old, keep_new = {}, {}
             extra, bl6 = v6_books(bk, px, C, V, rf, keep_old)
             bk = bk.join(extra)
