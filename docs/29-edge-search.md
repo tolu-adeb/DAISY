@@ -1054,3 +1054,26 @@ IEF if IEF beat T-bills, else T-bills). Blends blend_v12_all and blend_v12_lowco
 IEF 2, VIXY 10; borrow 0.5% (VIXY 3%). Trials 130 -> 135, ledger bar 3.56.
 
 Batch 12 fingerprint: `8462e64854bed7b9`
+
+### Batch 12 result (run Dec 4 on the laptop, fingerprint 8462e64854bed7b9)
+
+Trials 135, ledger bar 3.56. **Nothing passes.** vix_carry_short 0.768 (t 2.92, from 2011, worst drop -34%, corr SPY
+0.61, -24% in 2018) and dual_mom_spy_ief 0.578 (t 2.70, corr SPY 0.52) are candidates; vix_spike_spy 0.341 is not.
+blend_v12_all (seven books) 0.805, below blend_v10's 0.812; blend_v12_lowcorr unchanged at 0.746. SPY same window 0.505.
+Ten-year Sharpe: vix_carry_short 0.70, dual_mom_spy_ief 0.51, blend_v12_all 0.76, SPY 0.68.
+
+**What batches 9 to 12 show.** Every book with a Sharpe over 0.5 moves with SPY (daily corr 0.5 or more); every book
+nearly uncorrelated with SPY has a Sharpe under 0.45. Blending them stops improving at about 0.8. Free daily ETF data
+on known calendar, flow, trend and volatility effects does not reach 1.2; what could is a market-neutral stock-level
+source, which needs the server's stock data (batch 13).
+
+## Batch 13: post-earnings drift on the announcement return (registered Dec 4 2026, not yet run; server)
+
+scripts/pead_batch13.py. One book, pead_ear_60d: for each 8-K item 2.02 release of an S&P core name (batch 8's events
+and session rule), EAR = stock minus SPY return from the close of E-2 to the close of E+1; at the close of E+1 an EAR in
+the top fifth of the past 252 sessions' EARs goes long, bottom fifth short, held 60 sessions (E+2..E+61) at a fixed
+weight 1/K per side (K = trailing average open count, at least 10), each side capped at 1x. Long leg minus short leg,
+no index hedge. 5 bps a side, borrow 0.5%. Brandt et al. 2008; Chan, Jegadeesh & Lakonishok 1996. Survivor prices
+(today's members) on both legs. Trials 135 -> 136, ledger bar 3.56.
+
+Batch 13 fingerprint: `ba7f2f219d9fef8d`
