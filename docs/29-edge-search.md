@@ -891,3 +891,35 @@ Holdout v6 fingerprint: `638722c3a953d350`
   ran them, whatever the holdout run shows (Toluwani asked whether it starts now: on paper, yes; with money, no).
   It reads bars from June 2024 for signals and sizing only and scores nothing before 2026-12-01. It does not touch
   the holdout script or its data.
+
+## Earnings batch 8: registered Dec 4 2026, before it runs
+
+Toluwani: keep looking, keeper floor 1.1. The earnings-announcement premium (Beaver 1968; Frazzini-Lamont 2007;
+Barber et al. 2013): stocks earn more around their scheduled earnings release. It needs only release dates, which the
+SEC 8-K archive holds (item 2.02, from August 2004), so it has about 20 years of data and a low expected link to the
+kept books. `scripts/eap_batch8.py`.
+
+- **No look-ahead:** each name's next release is predicted as the session of its same-quarter release a year earlier
+  plus 364 days. A release accepted at or after 4 PM New York time belongs to the next session.
+- **Book:** long every name inside its predicted window at a fixed weight 1/K (K = the past year's average number
+  of names in a window, so weights do not churn), long leg capped at 1.5x; short the eligible S&P core universe equal
+  weight at 1x, reset only at month starts. Flat for the first year and when under 10 names qualify. Costs 5 bps a
+  side, borrow 0.5%, 1.5% a year on gross above 1x. Prices: the store's S&P core (today's members; the hedge is the
+  same names, so survivorship mostly cancels).
+
+| Trial | Rule |
+|---|---|
+| eap_7d | window from 5 sessions before the predicted release to 1 after |
+| eap_3d | window from 1 session before to 1 after |
+| blend_v8_long | SPY + tlt_month_end + rebal_flow_ls + every eap book that clears the candidate bars, from about 2005 |
+| blend_v8_all | blend_v6's five parts + every eap candidate, scored once all are live (about 2018) |
+
+- **Bars:** books as batch 3. Blends: keeper at Sharpe 1.1 and t 3.52; pass at Sharpe 1.2, 0.8 in each half, worst
+  drop no deeper than -15%, t 3.52 (Bonferroni at 114 trials).
+- **Stated now:** the cost of entering and leaving about 2,000 windows a year is roughly 4 to 6% a year, close to the
+  premium the papers report, so the book may well fail on costs. blend_v8_all reuses parts whose holdout is being
+  spent, so it can be kept or not but cannot earn a holdout run of its own.
+
+**Trial count after this:** 110 + 4 = 114.
+
+Earnings batch 8 fingerprint: `3d639d2ad1fcc09a`
