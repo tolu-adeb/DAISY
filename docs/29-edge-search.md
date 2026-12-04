@@ -1322,3 +1322,8 @@ puts the best of 1,551 tries. Recurring themes: Treasury and corporate-bond mont
 already use) and equities' 5-day move leading LQD. Trials 164 -> 166 (0 survivors + 2 for the mix, per the rule).
 Lesson: simple daily price patterns on liquid ETFs are arbitraged; the discovery window (often only 2002-2012 for bond
 ETFs) is also short. Next discovery work needs data others don't combine (filings x prices, options archive, flows).
+
+Recency weighting in scans (Toluwani, Dec 4 9:44 AM ET): from batch 18 on, discovery scans also weight 2020-2023 double
+(in the confirmation stage and the qualify stage; the discovery stage ends before 2020). 2024-now stays the exam and is
+never weighted into training. Batch 17 used no recency weight in its discover/confirm stages (its qualify stage did); it
+found nothing at the discovery stage, so the result does not change.
