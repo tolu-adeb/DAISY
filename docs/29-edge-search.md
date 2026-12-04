@@ -1585,3 +1585,26 @@ blend_v23_distress = kept mix + distress20_short. Every-regime test on late_file
 Trials 197 -> 203.
 
 Batch 23 fingerprint: `790038f272f061a4`
+
+### Batch 23 result (server, Dec 4 at cd0ed09, fingerprint 790038f272f061a4, provenance 76f39fd4191efece)
+
+Trials 203, bar 3.666. 8-K items from 4,306 companies' SEC histories (none failed): auditor changes 2,457 events (1,047
+traded), restatements 728 (339), delisting notices 4,986 (1,060). **Nothing passes the significance bar.**
+
+| book | 2020-on (SPY 0.61) | yearly 2020-on (SPY 14.4%) | full | max drop | alpha t vs SPY | DSR | tier |
+|---|---|---|---|---|---|---|---|
+| auditor20_short | -0.05 | 1.9% | -0.11 | -22% | -0.12 | 0.01 | below |
+| restate20_short | 0.23 | 3.6% | 0.29 | -9% | 0.99 | 0.18 | below |
+| delist_notice20_short | -0.20 | -1.6% | -0.11 | -42% | -0.22 | 0.01 | below |
+| distress20_short (all four) | -0.06 | 0.2% | -0.04 | -53% | 0.12 | 0.03 | below |
+| blend_v23 (SPY + 2 bond-flow + late filer) | **1.402 +/-0.60** | **17.3%** | 1.385 since 2017 | -10.1% | 3.37 | 0.988 | kept (not a pass) |
+| blend_v23_distress | 0.75 | 10.8% | 0.94 | -23% | 1.97 | 0.83 | below |
+
+blend_v23: covid drop -5.7%, 2022 -6.5%, beta 0.18, alpha 9.6% a year; it clears every v3.1 check (recent t, beats SPY,
+crash safety, full Sharpe) and DSR at 203 trials (0.988 >= 0.95), but its alpha t vs SPY 3.37 is under the 3.666 bar, so
+v3.2 calls it not significant: tier kept. Honest caveats: the late-filer leg was chosen after batch 22 showed it (that
+choice is counted, but the mix is a second look at the same data); two of its parts (tlt_month_end, rebal_flow_ls) were
+already seen in blend_v6's holdout; its own 2025-07 on window stays sealed (exam looks are for full passes only), so its
+exam is the forward paper track. The other distress filings carry no signal (closed; not flipped). Every-regime test on
+late_filer20_short (report only): positive in 5 of 7 windows (0.71 < 0.75 needed), all 3 stress windows positive, down
+beta -0.03, worst calm 2016-17 -3.4%: not robust by the rule, close. Ledger row committed (203).
