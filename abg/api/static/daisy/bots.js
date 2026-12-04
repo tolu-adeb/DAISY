@@ -235,13 +235,13 @@ async function paperPage(id) {
   const h = b.holdout;
   html += section("Back-test and exams", kv([["Back-test Sharpe", sh(t.sharpe)], ["SPY, same years", sh(t.spy_same_window)], ["Return a year", pc(t.cagr)], ["Worst drop", pc(t.max_dd)],
     ["Both halves", Array.isArray(t.halves_sharpe) ? t.halves_sharpe.map((x) => num(x, 2)).join(" / ") : "not in data"], ["Back-test bars", t.verdict ? esc(t.verdict) : "not in data"],
-    ["Final exam on unseen data", h ? (h.ran ? `${esc(h.verdict || "not in data")}: Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}` : "not run") : "not taken: the paper record from here is the test"],
+    ["Final exam on unseen data", h ? (h.ran ? `${esc(h.verdict || "not in data")}: Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}` : "not run") : seenText(b) ? `${b.seen_in_holdout.own ? "seen as a part of the five-book mix" : "not examined as a mix; its parts were seen"}: Sharpe ${seenText(b)}` : "not taken"],
     ["Paper record so far", b.paper ? `${b.paper.sessions} sessions, ${pc(b.paper.total_return, 2)}, status ${esc(b.paper.status || "not in data")}` : "not started"]]), { wide: true });
   const sw = d.sharpe_windows, wcell = (r) => (r && r.sharpe != null ? `${num(r.sharpe, 2)}${r.std_error != null ? ` <span class="muted small">±${num(r.std_error, 2)}</span>` : ""}` : `<span class="muted small">${esc((r && r.note) || "not in data")}</span>`);
   const wk = ["this_year", "last_year", "five_years", "ten_years"];
   html += section("Sharpe by window", sw ? table("Sharpe by window, with its give-or-take", ["", "This year", "Last year", "5 years", "10 years"],
     [[`<b>${esc(b.name)}</b>`, ...wk.map((k) => wcell(sw.windows[k]))], ["SPY", ...wk.map((k) => wcell((sw.spy_windows || {})[k]))]], { numeric: [1, 2, 3, 4] })
-    + `<p class="small muted">${esc(sw.note || "")}. Days from ${esc(sw.holdout_from || "the holdout start")} on are sealed and never read here.</p>` : empty("Not in data yet for this book."), { alt: true });
+    + `${seenText(b) ? `<p class="warn small"><b>Read with this beside it.</b> These are back-test numbers. On unseen data from ${esc(b.seen_in_holdout.from || "July 2025")} to ${esc(b.seen_in_holdout.to || "November 2026")}, Sharpe: ${seenText(b)}.</p>` : ""}<p class="small muted">${esc(sw.note || "")}. Days from ${esc(sw.holdout_from || "the holdout start")} on are sealed and never read here.</p>` : empty("Not in data yet for this book."), { alt: true });
   if (o) {
     const ords = (o.orders || []).slice().reverse().map((q) => [esc(q.day), esc(q.side), `${num(q.shares, 1)} ${esc(q.symbol)}`, `$${num(q.price, 2)}`, money(q.notional), `$${num(q.cost_est, 2)}`, esc(q.status)]);
     html += section("Paper orders", (ords.length ? table("Every paper order, newest first", ["Close", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [3, 4, 5] }) : empty("No paper orders yet: this book is in cash until its month-end window."))
@@ -257,6 +257,15 @@ async function paperPage(id) {
   after = (box) => { wire(box); wirePaperLive(box); };
   return html;
 }
+// what the one final-exam look already showed about the kept books that were inside it as parts
+const seenText = (b) => { const z = b.seen_in_holdout; if (!z || !z.ran) return ""; return Object.entries(z.parts).map(([k, v]) => `${esc(k)} ${v == null ? "not in data" : num(v, 2)}`).join(", ") + ` against SPY ${z.spy_sharpe == null ? "not in data" : num(z.spy_sharpe, 2)}`; };
+function seenLine(ks) {
+  const m = ks.find((b) => b.id === "blend_flow_long" && b.seen_in_holdout && b.seen_in_holdout.ran);
+  if (!m) return "";
+  const lt = m.orders && m.orders.loss_test && m.orders.loss_test.limit != null ? m.orders.loss_test : null;
+  return `<p class="warn"><b>Already seen on unseen data (${esc(m.seen_in_holdout.from || "July 2025")} to ${esc(m.seen_in_holdout.to || "November 2026")}), Sharpe:</b> ${seenText(m)}. The month-end flow mix was not examined as a mix, but these are two of its three parts. Read every back-test Sharpe below with that beside it.</p>`
+    + (lt ? `<p class="small"><b>How long paper takes to judge:</b> if the month-end flow mix truly had no edge, its loss test would catch that ${pc(lt.catches_if_true_sharpe_0["1y"], 0)} of the time within a year and ${pc(lt.catches_if_true_sharpe_0["3y"], 0)} within three. These are candidates being watched, not strategies shown to work.</p>` : "");
+}
 function keptSection(d) {
   const ks = d.kept || [];
   if (!ks.length) return "";
@@ -264,7 +273,7 @@ function keptSection(d) {
     t.above_floor == null ? "not in data" : t.above_floor ? "above" : "below", t.verdict ? esc(t.verdict) : "not in data", p ? `${p.sessions} sessions, ${pc(p.total_return, 2)}` : "not started", p ? esc(p.status || "") : "not in data"]; });
   const w = ks.map((b) => b.next_window).find(Boolean);
   kept = ks; if (!ks.some((b) => b.id === keptPick.id)) keptPick.id = (ks.find((b) => b.fan) || ks[0]).id;
-  return section("Kept books (paper only)", `<p><b>Kept on paper, not traded.</b> The floor for keeping a new book is a back-test Sharpe of ${num(d.keep_floor, 1)}. The books below were kept by name when the floor was ${num(Math.min(...ks.map((b) => b.backtest.kept_under_floor ?? d.keep_floor)), 1)}, or are parts of one that was. Unless a row says it passed, a book failed its own pass bars and has <b>not been tested on the holdout</b>, so the paper record from here is the test.</p>`
+  return section("Kept books (paper only)", `<p><b>Kept on paper, not traded.</b> The floor for keeping a new book is a back-test Sharpe of ${num(d.keep_floor, 1)}. The books below were kept by name when the floor was ${num(Math.min(...ks.map((b) => b.backtest.kept_under_floor ?? d.keep_floor)), 1)}, or are parts of one that was. Unless a row says it passed, a book failed its own pass bars. <b>None of these has passed a final exam.</b> The five-book mix failed its one look at unseen data, and the two month-end books were inside that look as parts.</p>` + seenLine(ks)
     + `<p class="small"><b>Charts.</b> Pick a book and how far ahead to look.</p><div id="kept-charts">${keptCharts()}</div>`
     + table("Kept books", ["Book", "Back-test Sharpe", "SPY, same years", "Return a year", "Worst drop", `Floor of ${num(d.keep_floor, 1)}`, "Back-test bars", "Paper record so far", "Status"], rows, { numeric: [1, 2, 3, 4] })
     + ks.filter((b) => b.holdout).map((b) => { const h = b.holdout; return `<p><b>${esc(b.name)}, final exam (one look, ${esc(h.from || "July 2025")} to ${esc(h.to || "November 2026")}):</b> ${h.ran ? `${esc(h.verdict || "not in data")}. Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}, worst drop ${pc(h.max_dd)}. About 17 months, so this is support or a warning, not proof.` : "not run yet."}</p>`; }).join("")

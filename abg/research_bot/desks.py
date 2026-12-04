@@ -130,6 +130,28 @@ def holdout_row(books: Path) -> dict:
             "from": hs.get("from"), "to": hs.get("to"), "spy_sharpe": _num(spy.get("sharpe")), "checks": h.get("checks")}
 
 
+# what the one holdout look (blend_v6, 2025-07 on) already showed about the other kept books: they were inside it as parts
+SEEN_PARTS = {"tlt_month_end": ("tlt_month_end",), "rebal_flow_ls": ("rebal_flow_ls",), "blend_flow_long": ("tlt_month_end", "rebal_flow_ls")}
+SEEN_LABEL = {"tlt_month_end": "Kept on paper. Seen in the final exam as a part of the five-book mix. No orders are placed.",
+              "rebal_flow_ls": "Kept on paper. Seen in the final exam as a part of the five-book mix. No orders are placed.",
+              "blend_flow_long": "Kept on paper. Not examined as a mix, but two of its three parts were seen in the final exam. No orders are placed."}
+
+
+def seen_in_holdout(books: Path, bid: str) -> dict | None:
+    """For a kept book that sat inside the blend_v6 holdout look as a part (or is built from such parts): each part's
+    Sharpe in that look beside SPY's, as the holdout script stored them. Shown, never used to pick or size anything."""
+    if bid not in SEEN_PARTS:
+        return None
+    h = _load(books / "holdout_v6.json")
+    if h is None:
+        return {"ran": False, "parts": {p_: None for p_ in SEEN_PARTS[bid]}}
+    ph = h.get("parts_sharpe_holdout") if isinstance(h.get("parts_sharpe_holdout"), dict) else {}
+    hs = h.get("holdout") or {}
+    return {"ran": True, "own": bid in SEEN_PARTS[bid], "parts": {p_: _num(ph.get(p_)) for p_ in SEEN_PARTS[bid]},
+            "spy_sharpe": _num((h.get("spy_holdout") or {}).get("sharpe")), "from": hs.get("from"), "to": hs.get("to"),
+            "words": "Seen once, inside the five-book mix's final exam. About 17 months: a warning, not proof either way."}
+
+
 def kept_books(data_dir: Path) -> list[dict]:
     """Books Toluwani chose to keep on paper. Each row: the back-test that earned it, the forward paper record since
     tracking began, the next trade window, a growth curve and a one-year Monte Carlo fan. Missing parts read None."""
@@ -143,7 +165,7 @@ def kept_books(data_dir: Path) -> list[dict]:
         csv = next((c for c in (books / f"{pre}_{bid}.csv", books / f"{pre}_book_{bid}.csv") if c.exists()), books / f"{pre}_{bid}.csv")
         win = next((w for w in ((rec or {}).get("windows") or []) if isinstance(w, dict) and w.get("status") != "done"), None)
         sh = _num(bt.get("sharpe"))
-        out.append({"id": bid, "name": name, "words": words, "label": "Kept on paper. Not tested on the holdout. No orders are placed." if bid != "blend_v6" else
+        out.append({"id": bid, "name": name, "words": words, "label": SEEN_LABEL.get(bid, "Kept on paper. No orders are placed.") if bid != "blend_v6" else
                     "On paper. Passed its back-test bars. No orders are placed.", "holdout": holdout_row(books) if bid == "blend_v6" else None,
                     "backtest": {"sharpe": sh, "cagr": _num(bt.get("cagr"), 4), "max_dd": _num(bt.get("max_dd"), 4), "from": bt.get("from"),
                                  "halves_sharpe": bt.get("halves_sharpe"), "t": _num(bt.get("t"), 2), "verdict": bt.get("verdict"),
@@ -152,7 +174,7 @@ def kept_books(data_dir: Path) -> list[dict]:
                                  "gap_to_goal": None if sh is None else _num(sh - GOAL_SHARPE)},
                     "paper": None if rec is None else {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far",
                                                                                  "sharpe_std_error", "max_drawdown", "status", "flags")},
-                    "next_window": win, "curve": growth_curve(csv), "fan": fan(csv), "orders": paper_account(paper / f"orders_{bid}.json")})
+                    "next_window": win, "curve": growth_curve(csv), "fan": fan(csv), "seen_in_holdout": seen_in_holdout(books, bid), "orders": paper_account(paper / f"orders_{bid}.json")})
     return out
 
 

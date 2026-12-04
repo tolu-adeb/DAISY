@@ -78,7 +78,7 @@ def test_kept_books_show_back_test_paper_record_and_fan(tmp_path):
     k = {x["id"]: x for x in d["kept"]}
     b = k["blend_flow_long"]
     assert d["keep_floor"] == 1.0 and b["backtest"]["above_floor"] is True and b["backtest"]["kept_under_floor"] == 1.0 and b["backtest"]["gap_to_goal"] == -0.135 and b["backtest"]["verdict"] == "fails"
-    assert "holdout" in b["label"] and b["paper"]["sessions"] == 3 and b["curve"]
+    assert "final exam" in b["label"] and b["paper"]["sessions"] == 3 and b["curve"]
     f = b["fan"]
     assert f["months"] == 12 and len(f["p50"]) == 13 and f["p5"][0] == f["p95"][0] == 1.0 and f["p5"][12] < f["p50"][12] < f["p95"][12]
     assert DK.fan(books / "flow5_blend_flow_long.csv") == f                                        # same seed, same fan
@@ -241,3 +241,18 @@ def test_paper_accounts_mark_to_live_prices_for_display_only(tmp_path):
     (books / "tlt_month_end_windows.json").write_text(json.dumps({"book": "tlt_month_end", "note": "not in data"}))
     assert PL.book(tmp_path, "blend_flow_long", None)["sharpe_windows"]["windows"]["ten_years"]["sharpe"] == 1.14
     assert PL.book(tmp_path, "tlt_month_end", None)["sharpe_windows"] is None
+
+
+def test_kept_books_say_what_the_final_exam_already_showed(tmp_path):
+    tr = Tracker.for_data_dir(tmp_path)
+    k = {x["id"]: x for x in DK.desks(tmp_path, tr, NOW)["kept"]}
+    assert k["tlt_month_end"]["seen_in_holdout"] == {"ran": False, "parts": {"tlt_month_end": None}} and k["blend_v6"]["seen_in_holdout"] is None
+    assert all("Not tested on the holdout" not in x["label"] for x in k.values())
+    books = tmp_path / "research" / "books"
+    books.mkdir(parents=True)
+    (books / "holdout_v6.json").write_text(json.dumps({"verdict": "does not hold up", "holdout": {"sharpe": -0.132, "from": "2025-07-01", "to": "2026-11-30"},
+                                                      "spy_holdout": {"sharpe": 0.728}, "parts_sharpe_holdout": {"tlt_month_end": -0.463, "rebal_flow_ls": 0.17}}))
+    k = {x["id"]: x for x in DK.desks(tmp_path, tr, NOW)["kept"]}
+    z = k["blend_flow_long"]["seen_in_holdout"]
+    assert z["parts"] == {"tlt_month_end": -0.463, "rebal_flow_ls": 0.17} and z["spy_sharpe"] == 0.728 and z["own"] is False
+    assert k["tlt_month_end"]["seen_in_holdout"]["own"] is True and "Seen in the final exam" in k["tlt_month_end"]["label"]

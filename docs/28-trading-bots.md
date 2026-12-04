@@ -290,3 +290,9 @@ reached from the book's name on the Swing desk: the money (live line and daily c
 parts, the plain-English why, back-test and exam status, every paper order, the decision-log and loss-test checks,
 and the one-year fan. Sharpe by window (this year, last year, 5 and 10 years) reads "not in data" until
 `scripts/sharpe_windows.py` output is stored for the kept books. Neither route is on the Present-mode path.
+
+**Correction, Dec 4 2026.** The Kept books section said the month-end flow mix and its parts had "not been tested on
+the holdout". That was wrong: tlt_month_end and rebal_flow_ls were inside the one blend_v6 holdout look as parts. Each
+kept row now carries `seen_in_holdout` (the parts' Sharpes in that look beside SPY's, read from holdout_v6.json), the
+labels and the page say so, and the back-test Sharpe table on a book's page carries the same warning. The numbers are
+shown; they are still never used to pick or size anything.
