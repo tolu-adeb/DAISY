@@ -1180,7 +1180,7 @@ and 6, holdout_v6, and the resid paper books) filters only by exchange (NYSE/NAS
 includes exchange-listed leveraged and single-stock ETFs (TQQQ, MUU, NVDL, MSTX seen). The registered wording "US common
 stock" is wrong on that point. Results stand as run; the effect of the ETFs on them is not measured.
 
-## Protocol change: exam from 2022 for new strategies (Toluwani, Dec 4 2026 ~9:08 AM ET, decision card yes)
+## Protocol change: exam from 2022 for new strategies (Toluwani, Dec 4 2026 ~9:08 AM ET, decision card yes) -- SUPERSEDED at 9:10 AM ET, see the next section
 
 For every NEW strategy registered from batch 16 on:
 - **Search window:** design, tuning and the back-test bars use data up to **2021-12-31** only.
@@ -1195,3 +1195,24 @@ Existing strategies and books (batches 3-15, everything already examined on 2022
 2025-06-30, exam 2025-07-01 to 2026-11-30 (spent for blend_v6 and its parts). They can't use the 2022 exam, because their
 rules were chosen after seeing 2022-2025. A new mix that contains any of them is in the same position.
 Every result keeps reporting annual return vs SPY beside Sharpe.
+
+## Protocol for new strategies, revised (Toluwani, Dec 4 2026 9:10 AM ET; replaces the 2022 split above)
+
+Toluwani: "train them on full data but higher weight 2020 till now, then test them on both random monte carlo sims and
+also 2024- now". Reading recorded here: training on the exam years would make the exam meaningless, so "full data"
+means all history up to the exam. For every NEW strategy registered from batch 16 on:
+- **Search window:** all available history up to **2023-12-31**; the batch script refuses bars on or after 2024-01-01 in
+  its search step.
+- **Recent weight:** sessions from 2020-01-01 to 2023-12-31 count **double** in the search-window Sharpe used for the
+  Sharpe bar (weighted mean and std of daily excess returns). The 2020-2023 Sharpe on its own is reported too. Halves,
+  worst drop and t are on the unweighted series (t with the ledger bar as before).
+- **Monte Carlo gate (extra, not a substitute for the exam):** stationary block bootstrap of the search-window daily
+  returns (21-session blocks, 5,000 paths, 5-year horizon, as scripts/laptop_montecarlo.py). Gate: median 5-year Sharpe
+  >= 1.0 and odds of a 5-year loss <= 5%. Reported for every candidate; only a candidate passing the bars and this gate
+  earns the exam.
+- **Exam:** **2024-01-01 to the last finished session**, read once per candidate, pass mark written here and committed
+  before the look. Default pass mark: Sharpe >= 0.65 and worst drop >= -15% over the exam, with annual return vs SPY
+  over the same days reported.
+Existing strategies (batches 3-15) are unchanged: search to 2025-06-30, exam 2025-07-01 to 2026-11-30. The 2024 exam is
+not open to them or to mixes containing them (their rules were chosen after seeing 2024-2025). Every result keeps
+reporting annual return vs SPY beside Sharpe.
