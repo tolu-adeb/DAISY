@@ -826,3 +826,36 @@ blend with the kept blend's parts. `scripts/flow_batch7.py`. Reads batch 5's bar
 **Trial count after this:** 106 + 4 = 110.
 
 Flow batch 7 fingerprint: `5b99877f2658a47b`
+
+### Stock long-short batch 6 result (run once, Dec 4 2026, finished about 12:40 AM ET, at 25096b4): blend_v6 passes, on the line
+
+Pool: 100 month ends (2017-02 to 2025-06), 1,210 names ever in it, 7,611 symbols with bars (4,716 with bars before
+2018-06; 1,281 no longer trading listed by Alpaca). No failed downloads.
+
+| | From | Sharpe | t | Halves | Return a year | Worst drop | Fresh 2017-03 to 2019-07 | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| resid_rev_weekly_x | 2017-03 | 0.446 | 1.29 | 0.62 / 0.25 | 10.4% | -30.2% | **0.06 (t 0.09): did not hold up** | not a candidate |
+| resid_mom_monthly_x | 2017-03 | 0.469 | 1.35 | 0.41 / 0.55 | 11.2% | -42.4% | **0.77 (t 1.20): held up** | not a candidate (t) |
+| **blend_v6** | 2018-03 | **1.293** | **3.50** | 1.09 / 1.53 | 17.5% | -14.0% | | **passes 4 of 4** (bar 3.50) |
+| SPY, same window | 2018-03 | 0.625 | | | | | | |
+
+- **Read with care, all stated before the run or plain from the output:** the blend's t is 3.50 against a bar of
+  3.50, equal at two decimals, so the pass is on the line; the reversal book failed its confirmation segment, so part
+  of the blend's lift rests on a book whose earlier result looks like luck; the blend's parts were chosen after
+  earlier batches; and the window is 7.3 years. By the registered rule it earns its one holdout run, which needs
+  Toluwani's yes and a holdout test registered before it runs.
+- Standard table: blend_v6 5 years 1.14 (±0.58), last year (Jan to Jun 2025) 2.04; SPY 0.80 and 0.43.
+
+### Flow batch 7 result (run once, Dec 4 2026, about 12:42 AM ET, at 573d48c): the Treasury month-end effect confirmed
+
+| | From | Sharpe | t | Halves | Worst drop | 10 years | Corr. SPY (daily) | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| tlt_month_start_short | 2002-07 | 0.373 | 1.79 | 0.70 / 0.09 | -15.9% | -0.10 | 0.14 | not a candidate (faded) |
+| **ief_month_end** | 2002-07 | **0.749** | **3.58** | 0.62 / 0.90 | -9.0% | 0.81 | -0.13 | **candidate; clears the ledger bar (3.51)** |
+| pre_holiday_spy | 1993-02 | 0.225 | 1.28 | 0.19 / 0.27 | -5.6% | 0.35 | 0.16 | not a candidate (9.0 days a year, as expected) |
+| blend_v7 (kept blend + ief_month_end) | 2003-08 | 1.067 | 4.99 | 0.97 / 1.17 | -17.6% | 1.13 | | keeper; fails Sharpe and worst drop |
+
+- **ief_month_end is the first single book to clear the ledger bar.** IEF held over the last five trading days of each
+  month made money in 22 of 24 years. Its monthly correlation with tlt_month_end is 0.91, so it confirms that effect
+  rather than adding a new one, and blend_v7 is the kept blend again (1.067 against 1.065).
+- **Trials counted: 110.**
