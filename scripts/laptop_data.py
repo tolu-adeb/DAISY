@@ -62,7 +62,7 @@ def yahoo(sym: str, start: str = "1990-01-01", refresh: bool = False) -> pd.Data
     df = df[~df.index.duplicated(keep="last")].sort_index()
     f.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(f)
-    (f.with_suffix(".fetched")).write_text(pd.Timestamp.utcnow().isoformat())
+    (f.with_suffix(".fetched")).write_text(pd.Timestamp.now("UTC").isoformat())
     time.sleep(0.5)
     return df
 
