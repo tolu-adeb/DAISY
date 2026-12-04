@@ -1,4 +1,4 @@
-# Phase 6 handoff: research bot, tester bot, trackers (in progress, Dec 3 2026, 4:25 PM ET)
+# Phase 6 handoff: research bot, tester bot, trackers (in progress, Dec 4 2026, 12:45 AM ET)
 
 ## What changed (branch next)
 - 6.1 data probe (`scripts/intraday_probe.py`). Alpaca paper keys are in the test `.env` (ABG_BROKER unset). Alpaca SIP
@@ -12,46 +12,42 @@
 - Done: company fill, 20-name minute backfill, EDGAR facts (500 of 503; briefs do not read them). 60-name backfill running.
 - Tests at the F3 commit: 565 pass, 8 skipped, 2 fail and both predate this phase (test_research_day morning catchup; test_swing needs `mnq`).
 
-## Added Dec 3 afternoon (docs/28 sections 9 and 10, docs/29)
-- ORB on real data: 2 of 8 bars, -0.028R after costs over 11,941 trades. It stays research.
-- Test pitch (`#/testpitch`, `abg/stocks/sandbox.py`) and Signals log (`#/signals`, `abg/stocks/signals.py`): buys go to
-  the paper tracker (`signals_log`); Discord off (ABG_STOCKS_POST_SIGNALS).
-- Portfolio mode: open holdings tag themselves in Signals (switch on the page, on by default); tags live in the data dir.
-- ML shadow: `scripts/ml_shadow.py` also writes `model.joblib`, `xsec.json`, `history.json`; any name outside the S&P core
-  is scored on demand and flagged out of sample. ML page `#/ml`. Not scheduled: run by hand (`--history` rebuilds history).
-- Options chains: each fetch keeps a gzipped copy per day (`<data>/stocks/options/history/`).
-- Edge search (docs/29): pre-registered batches, every trial in a ledger, holdout from 2025-07-01 never read.
-  Batch 1 (14 trials): nothing passes; best `orb_quality_retest` 5 of 8, +0.052R, t 1.57 on 560 trades.
-  Batch 2 registered (`fed3b68e2c20c3d9`, 6 trials): the same three rules on 60 unseen names and the old names before 2020.
-- Leverage overlay on SPY, v1 and v2 (4 trials): both fail 1 of 4. No third overlay here.
-- ETF trend book (`scripts/trend_book_test.py`, 2 trials): both arms fail (Sharpe 0.30 long-short, 0.49 long-flat with
-  correlation 0.34); both decayed in the second half. No holdout run.
-- Mix of books (`scripts/book_mix.py`, 4 trials, a diagnostic with a block-bootstrap Monte Carlo): registered
-  (`5a62111046e279b2`), runs once after the live pass. 71 trials counted in all.
-- Live look (docs/28 section 11): tagged names' levels against Alpaca `iex` snapshots every 15 min; logs only, the close
-  still decides; off by default. Thesis page: horizon slider, 5 to 126 sessions (section 12); only 5, 21, 63 are tested.
+## Added Dec 3 (docs/28 sections 9 to 13, docs/29)
+- Test pitch (`#/testpitch`), Signals log (`#/signals`) with pitch-style cards and a "From the books" table, portfolio
+  mode, live look (Alpaca `iex`, logs only), ML shadow page `#/ml`, options chain archive, thesis horizon slider.
+- Bots (`#/bots`, an add-on section; terminal look unchanged): Day desk and Swing desk tabs with charts, each with a
+  "How to read it" line. `abg/research_bot/desks.py`, route `/api/research-bot/desks`.
+- News archive (`scripts/news_archive.py`): 42,110 earnings 8-Ks back to 1994. Alpaca headlines on our keys start
+  2026-04-29, so a headline back-test is "not in data"; only the forward archive builds history.
+- Standard Sharpe table (`scripts/sharpe_windows.py`): this year, last year, 5 and 10 years with a standard error
+  each; holdout cells read "sealed". Reporting only.
 
-## Standing goal (Toluwani, Dec 3)
-Terminal-wide Sharpe of at least 1.2, out of sample, after costs, every trial counted; then keep improving. The fund
-is tax exempt. The phased plan is in the project files (`research/sharpe-plan/plan.md`): about 5 to 6 books near 0.6.
+## Results so far (all in docs/29; 110 trials registered; holdout from 2025-07-01 never read)
+- Fail: ORB (2 batches, line closed), leverage overlays, ETF trend, composite score on the S&P and on a wide moving
+  pool of 5,908 US stocks, mix of books, risk rules batch, ETF batch 3, stock long-short batch 4.
+- Pass: `crisis_off`, 3 of 3 on 10 years and 4 of 4 on 20 years with 2008 (rules batches 1 and 2).
+- Lead: `blend_flow_long` (SPY + TLT at month end + month-end rebalancing trade), Sharpe 1.07 for 2003 to mid 2025,
+  SPY 0.55; fails its Sharpe and drawdown bars. Batches 6 and 7 are running or queued (Sharpe search thread).
 
-## Approved Dec 3, 3:48 PM ET (applied on next and the test site only)
-- F3: `regime.vol_high_pct: 1.01` in configs/stocks.yaml (risk-off = under the 200-day only). Live keeps 0.80 until the ship.
-- Carried-over SELL/TRIM rows leave the scorecard (payload key `dropped`); they stay in the pitch book.
-- Near-trigger ideas stay in Present mode, labelled untested as a call (no code change).
-- After Sunday, with the ship: `ABG_LOG_LEVEL=INFO` on live and the live deploy of the bug fixes.
+## Standing goal and decisions (Toluwani)
+- Dec 3: terminal-wide Sharpe of at least 1.2, out of sample, after costs, every trial counted. Tax exempt.
+- Dec 4: 1.0 is the floor for keeping a book on paper; 1.2 is not a ceiling. `blend_flow_long` is kept: paper-tracked
+  from Dec 2026 by `scripts/paper_track.py`, shown on the Swing desk with a Monte Carlo fan, no orders, holdout sealed.
+- Dec 3: F3 (`regime.vol_high_pct: 1.01`). Dec 4: F4 (`stress.enabled: false`). Both on next and the test site only;
+  live keeps the old rules until the ship and a separate yes. Carried-over SELL/TRIM rows leave the scorecard.
+- Build before Sunday on next and the test site; the live site is untouched until after the presentation.
 
-## Next steps (order agreed with Toluwani, Dec 3)
-1. Tonight, after 5:05 PM ET: `scripts/book_mix.py run`, `-m abg.research_bot.search run 2` (last ORB batch); docs/29.
-2. Before Sunday: no new edges. Lock the demo (Present mode, Thesis Station, ML page, scorecard, labels); Checkpoint 6.
-3. After Sunday: the composite score on EDGAR data (long-only and market-neutral), then one registered batch (F4, forced
-   exit on a regime flip, weekly momentum, entries and stops on live prices). Automate the server jobs. Combine books
-   only once 2 or 3 pass alone.
+## Next steps
+1. Read batches 6 and 7; forward logs to the Sharpe search thread, which records them in docs/29.
+2. Friday evening: refresh the test site's data (as of Dec 1 now), freeze the Present-mode path, Saturday dry run.
+3. Checkpoint 6: real-data screenshots, sample report, open questions. Then Phase 7.
+4. News: score the earnings 8-Ks (plan N3) as a registered trial; run `news_archive.py forward` daily.
+5. After Sunday: `ABG_LOG_LEVEL=INFO` on live, live deploy of the fixes, automate the server jobs.
 
 ## Phase 7 plan additions (Toluwani's yes, Dec 3)
 Weekly strategy lab (one registered family a week, lab table on #/bots, running trial count); a "Waiting on your
 approval" list with Approve / Deny, evidence and a log; odin.trading ideas ("Needs you" list, results in R, gate rail).
-Waiting for his yes: F4 (after its walk-forward); LLM rephrase; the Alpha Vantage options month (after Sunday).
+Waiting for his yes: F4 on the live site; LLM rephrase; the Alpha Vantage options month (after Sunday).
 
 ## Open problems
 - 12-1 momentum paper fills do not model the rule-exit signal yet. Shorts, options and futures stay untested. A tag with
