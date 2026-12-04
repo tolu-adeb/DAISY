@@ -941,3 +941,23 @@ Earnings batch 8 fingerprint: `3d639d2ad1fcc09a`
 - **The holdout is now spent for blend_v6 and its five parts** (SPY, tlt_month_end, rebal_flow_ls and the two stock
   books). These holdout numbers are not used to pick, drop or reweight anything in later batches; every new batch
   still ends at 2025-06-30. Any later word on these parts comes from the forward paper record. Trials counted: 114.
+
+### Flow batch 8 result: earnings-announcement premium (run Dec 4, at 4872a0d)
+
+Trials 110 -> 114, ledger bar 3.52. 493 names priced, 39,004 earnings events (8-K item 2.02) from 2004-08. **Nothing passes; no candidates.**
+
+| Book / blend | From | Sharpe | t | Halves | Max drop | Corr SPY | Verdict |
+|---|---|---|---|---|---|---|---|
+| eap_7d (long names E-5..E+1, short the pool) | 2005-09 | -0.00 | -0.01 | 0.03 / -0.04 | -58% | -0.47 | not a candidate |
+| eap_3d (E-1..E+1) | 2005-09 | -0.20 | -0.88 | -0.15 / -0.25 | -83% | -0.54 | not a candidate |
+| blend_v8_long (SPY + tlt_month_end + rebal_flow_ls, no new book) | 2003-08 | 1.062 | 4.97 | 0.94 / 1.17 | -17.1% | | fails (Sharpe, drop) |
+| blend_v8_all (blend_v6 parts, no new book) | 2018-03 | 1.289 | 3.49 | 1.09 / 1.53 | -13.5% | | fails (t 3.49 < bar 3.52) |
+
+Sharpe table: eap_7d 5y -0.01, 10y -0.03; eap_3d 5y -0.64, 10y -0.23; SPY 5y 0.80, 10y 0.68.
+
+- The premium is not there after costs on large caps over 2005-2025: the long leg lost to the short hedge in most years
+  (eap_3d down 11 of 20 years). Both books are strongly short SPY (corr -0.5), so the short leg did most of the work.
+- With no candidate, both blends are just earlier blends rebuilt: blend_v8_long matches blend_flow_long (1.065) and
+  blend_v8_all matches blend_v6 (1.293); the one-trial difference in t only moves it under the higher bar. Neither is new
+  evidence. blend_v6 already failed its holdout.
+- Earnings-premium books are closed. Trials counted: 114.
