@@ -106,3 +106,9 @@ def test_five_book_mix_shows_its_holdout_run_only_when_stored(tmp_path):
     k = v6()
     assert k["backtest"]["verdict"] == "passes" and k["backtest"]["above_floor"] is True and k["backtest"]["spy_same_window"] == 0.625
     assert k["holdout"]["ran"] and k["holdout"]["verdict"] == "does not hold up" and k["holdout"]["sharpe"] == 0.31 and k["holdout"]["spy_sharpe"] == 0.9
+
+
+def test_num_survives_odd_shapes():
+    from abg.research_bot.desks import _num
+    assert _num({"sharpe": 0.6254}) == 0.625 and _num({"x": 1}) is None and _num([1]) is None and _num("n/a") is None
+    assert _num("1.25") == 1.25 and _num(float("nan")) is None and _num(True) is None

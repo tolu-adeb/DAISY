@@ -30,7 +30,17 @@ def _load(p: Path):
 
 
 def _num(x, n=3):
-    return None if x is None or isinstance(x, bool) or x != x else round(float(x), n)
+    """A rounded number, or None. A dict (some batches store {"sharpe": ..}) gives its "sharpe"; anything else that is
+    not a number reads None (the page shows "not in data") instead of failing the whole page."""
+    if isinstance(x, dict):
+        x = x.get("sharpe")
+    if x is None or isinstance(x, (bool, dict, list, tuple)):
+        return None
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if x != x else round(x, n)
 
 
 def book_rows(data_dir: Path) -> list[dict]:
