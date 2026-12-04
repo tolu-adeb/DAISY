@@ -1174,3 +1174,8 @@ error: spread over many 2%-weight names with genuine large moves (HUT, PWR, AMD,
 stock-book batch: the wide pool's filter (composite_wide_test.common_stock: exchange + symbol shape) lets exchange-listed
 leveraged and single-stock ETFs through (TQQQ, MUU, NVDL, MSTX). The back-test pool had them too, so the paper record
 matches the tested rule; excluding them is a rule change and needs its own registered test.
+
+**Correction (Dec 4):** the "wide US stock pool" registered as "every US common stock" (composite_wide_v1, stock batches 4
+and 6, holdout_v6, and the resid paper books) filters only by exchange (NYSE/NASDAQ/AMEX) and symbol shape, so it also
+includes exchange-listed leveraged and single-stock ETFs (TQQQ, MUU, NVDL, MSTX seen). The registered wording "US common
+stock" is wrong on that point. Results stand as run; the effect of the ETFs on them is not measured.
