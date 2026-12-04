@@ -746,3 +746,14 @@ Accounting, costs, splice check and holdout as batch 3. Needs batches 3 and 4 ru
 **Trial count after this:** 99 + 4 = 103.
 
 Flow batch 5 fingerprint: `578dea6bde71fbaa`
+
+## Forward paper track: tlt_month_end (Toluwani's yes, Dec 4 2026, about 12:21 AM ET)
+
+tlt_month_end missed the ledger bar (t 3.24 against 3.47), so the holdout stays sealed. Instead it is tracked forward
+on paper with the rule frozen as batch 3 tested it. `scripts/paper_track.py` rebuilds the record from Alpaca bars on
+every run and scores only sessions from 2026-12-01, so the sealed holdout (2025-07-01 to 2026-11-30) is not read.
+Paper only: no orders, no change to the desk.
+
+- **Kill band, set before any record exists:** flagged after 12 months if its Sharpe is under 0.64 - 2 x 1.0 = -1.36,
+  or at any time if one five-day window loses more than 8%.
+- This is not a trial and does not move the count (103).
