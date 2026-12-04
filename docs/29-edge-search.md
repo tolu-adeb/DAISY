@@ -581,3 +581,33 @@ is a round one from the literature; nothing is fitted.
 **Trial count after this:** 85 + 10 = 95.
 
 ETF books batch 3 fingerprint: `20fe62572619849c`
+
+## Stock long-short batch 4: registered Dec 4 2026, before it runs
+
+Three market-neutral stock books from the papers shortlist (research/papers), on a moving pool with no survivor
+filter, plus one blend of every candidate so far. `scripts/stock_ls_batch.py`. Runs after batch 3, whose ETF bars
+and candidate books it reads.
+
+- **Pool:** the wide pool's Alpaca bars (every US common stock, active or no longer trading, 2018-06-01 to
+  2025-06-30). Each month end: the 500 names with the largest median dollar volume over 20 sessions, close $5 or
+  more, 273 sessions of history. A name that stops trading earns nothing after its last bar. A delisting loss after
+  the last bar is not in data, which flatters the long leg of a reversal book (stated now).
+- **Sector:** each month end, every pool name is matched to the SPDR sector ETF its last 252 daily returns
+  correlate with most, with its beta to that ETF over the same days. Trailing data only.
+
+| Book | Rule |
+|---|---|
+| resid_rev_weekly | 5-session sector-residual return: long the worst tenth, short the best tenth, weekly, next close |
+| resid_mom_monthly | sector-residual return from 252 to 21 sessions back over its volatility: long best tenth, short worst tenth, monthly |
+| bab_ls | beta to SPY over 252 sessions, shrunk 0.6/0.4 to 1: long lowest fifth, short highest fifth, each leg scaled to beta 1, monthly |
+| blend_all_cands | SPY plus every book from batch 3 or 4 that clears the candidate bars, batch 3's blend rule |
+
+- **Costs:** 5 bps a side, borrow 0.5% a year, 1.5% a year on gross above 1x, T-bills on the rest.
+- **Bars:** batch 3's. A book is a candidate at Sharpe 0.4+, positive in both halves, t 2+. The blend passes at
+  Sharpe 1.2+, 0.8+ in each half, worst drop no deeper than -15% and t of 3.48+ (Bonferroni at 99 trials).
+- **Stated now:** the scored window is about six years (mid-2019 to mid-2025), so the t bar needs a Sharpe near 1.4.
+  A book can be useful in a blend without clearing it alone.
+
+**Trial count after this:** 95 + 4 = 99.
+
+Stock long-short batch 4 fingerprint: `60f42a9fa3623f56`
