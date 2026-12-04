@@ -956,7 +956,7 @@ Trials 110 -> 114, ledger bar 3.52. 493 names priced, 39,004 earnings events (8-
 Sharpe table: eap_7d 5y -0.01, 10y -0.03; eap_3d 5y -0.64, 10y -0.23; SPY 5y 0.80, 10y 0.68.
 
 - The premium is not there after costs on large caps over 2005-2025: the long leg lost to the short hedge in most years
-  (eap_3d down 11 of 20 years). Both books are strongly short SPY (corr -0.5), so the short leg did most of the work.
+  (eap_3d down 12 of 21 years). Both books are strongly short SPY (corr -0.5), so the short leg did most of the work.
 - With no candidate, both blends are just earlier blends rebuilt: blend_v8_long matches blend_flow_long (1.065) and
   blend_v8_all matches blend_v6 (1.293); the one-trial difference in t only moves it under the higher bar. Neither is new
   evidence. blend_v6 already failed its holdout.
