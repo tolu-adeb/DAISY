@@ -279,3 +279,14 @@ cannot do, from the same simulation: a book with no edge at all is caught about 
 21 to 33% in three; a book losing at Sharpe -0.5 about 3 to 6% in one year and 49 to 64% in three. Daily returns
 cannot separate a small edge from none in weeks; the test catches a book that is clearly broken, and the window-loss
 and drawdown stops stay. A trip is a flag for Toluwani, not an automatic action. Untested as a rule.
+
+### Live paper values and a page per paper book (Toluwani, Dec 4 2026)
+
+`abg/research_bot/paper_live.py`, display only. `GET /api/research-bot/paper/live` marks the shares each paper account
+already holds to live prices (Alpaca IEX snapshots plus today's 5-minute bars, one call per half minute): value now,
+today's gain or loss and a 5-minute line. The accounts still trade only at the close by the tested rules; a held
+symbol with no live trade reads "not in data". `GET /api/research-bot/paper/book/<id>` feeds the page `#/bot/paper/<id>`,
+reached from the book's name on the Swing desk: the money (live line and daily closing value), the Lab rating and its
+parts, the plain-English why, back-test and exam status, every paper order, the decision-log and loss-test checks,
+and the one-year fan. Sharpe by window (this year, last year, 5 and 10 years) reads "not in data" until
+`scripts/sharpe_windows.py` output is stored for the kept books. Neither route is on the Present-mode path.

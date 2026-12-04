@@ -162,7 +162,7 @@ function paperAccounts(ks) {
   const as = ks.filter((b) => b.orders);
   if (!as.length) return `<p class="small muted"><b>Paper accounts:</b> not in data yet. They fill in after the next paper run.</p>`;
   const rows = as.map((b) => { const o = b.orders, lt = o.loss_test, pos = (o.positions || []).map((p) => `${p.shares < 0 ? "short " : ""}${num(Math.abs(p.shares), 1)} ${esc(p.symbol)} (${pc(p.weight, 0)})`).join(", ");
-    return [`<b>${esc(b.name)}</b>`, money(o.equity), `<span class="${o.pnl >= 0 ? "up" : "down"}">${o.pnl >= 0 ? "+" : "−"}${money(Math.abs(o.pnl))}</span>`, pos || "all cash", money(o.cash), String(o.n_orders),
+    return [`<a href="#/bot/paper/${enc(b.id)}"><b>${esc(b.name)}</b></a><br><span class="small muted">open its page</span>`, `<span data-live-val="${esc(b.id)}" class="muted small">waiting</span>`, `<span data-live-today="${esc(b.id)}" class="muted small">waiting</span>`, money(o.equity), `<span class="${o.pnl >= 0 ? "up" : "down"}">${o.pnl >= 0 ? "+" : "−"}${money(Math.abs(o.pnl))}</span>`, pos || "all cash", money(o.cash), String(o.n_orders),
       o.log ? `${o.log.sessions_logged_ahead} of ${o.log.sessions_tracked} sessions` : "not in data",
       lt && lt.limit != null ? `<span class="${lt.status === "tripped" ? "warn" : ""}">${lt.status === "tripped" ? "tripped" : `${pc(lt.share_of_limit, 0)} of its limit`}</span>` : "not in data"]; });
   const flags = as.flatMap((b) => (b.orders.flags || []).map((f) => `<p class="warn"><b>${esc(b.name)}:</b> ${esc(f)}.</p>`)).join("");
@@ -170,10 +170,88 @@ function paperAccounts(ks) {
   const ords = as.flatMap((b) => b.orders.orders.map((o) => ({ ...o, book: b.name }))).sort((a, b) => (a.day < b.day ? 1 : -1)).slice(0, 12)
     .map((o) => [esc(o.day), esc(o.book), esc(o.side), `${num(o.shares, 1)} ${esc(o.symbol)}`, `$${num(o.price, 2)}`, money(o.notional), `$${num(o.cost_est, 2)}`, esc(o.status)]);
   return `<h3>Paper accounts</h3><p><b>Each kept book runs a $${Number(as[0].orders.start_equity).toLocaleString("en-US")} paper account inside DAISY.</b> These are the orders a desk would have placed to follow the rule, filled at that day's close like the back-test. <b>Nothing is sent to a broker.</b></p>`
-    + table("Paper accounts", ["Book", "Account value", "Gain or loss", "Holding now", "Cash", "Orders so far", "Decisions logged ahead", "Loss test"], rows, { numeric: [1, 2, 4, 5] }) + flags
+    + table("Paper accounts", ["Book", "Value now (live)", "Today (live)", "Value at last close", "Gain or loss since start", "Holding now", "Cash", "Orders so far", "Decisions logged ahead", "Loss test"], rows, { numeric: [1, 2, 3, 4, 6, 7] }) + flags
+    + `<p class="small" id="paper-live-note"><span class="muted">Live values load in a moment and refresh each minute while this page is open.</span></p>`
     + `<p class="small muted"><b>Decisions logged ahead</b> counts sessions whose holding was written to a timestamped, append-only log before its trade; the rest were rebuilt afterwards. ${l0 ? `<b>Loss test</b> (untested as a rule): adds up each day's shortfall against half the back-test Sharpe. A healthy book trips about ${pc(l0.false_alarm_3y, 0)} of the time in three years; a book with no edge is caught ${pc(l0.catches_if_true_sharpe_0["1y"], 0)} of the time in one year and ${pc(l0.catches_if_true_sharpe_0["3y"], 0)} in three.` : ""}</p>`
     + (ords.length ? table("Latest paper orders", ["Close", "Book", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [4, 5, 6] }) : `<p class="small muted">No paper orders yet: every kept book is in cash until its month-end window.</p>`)
     + `<p class="small muted">As of the ${esc(as[0].orders.as_of || "not in data")} close, tracked from ${esc(as[0].orders.track_from || "not in data")}. Gaps under ${pc(as[0].orders.min_order_pct, 1)} of the account are left as drift. A short position counts as negative, so cash can read above the account value.</p>`;
+}
+// a line of dollars: [[label, value], ...] against a base (the dashed line)
+function moneyLine(pts, base, label, note) {
+  if (!pts || pts.length < 2) return `<p class="muted small">${esc(label)}: not enough points to draw yet.</p>`;
+  const W = 640, H = 200, vals = pts.map((q) => q[1]), lo = Math.min(base, ...vals), hi = Math.max(base, ...vals), pad = (hi - lo || 1) * 0.08;
+  const y = (v) => H - 8 - ((v - (lo - pad)) / ((hi + pad) - (lo - pad))) * (H - 16), last = vals[vals.length - 1];
+  return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:220px" role="img" aria-label="${esc(label)}">
+    <line x1="0" x2="${W}" y1="${y(base).toFixed(1)}" y2="${y(base).toFixed(1)}" stroke="var(--stroke-strong)" stroke-dasharray="4 4"/>
+    <path d="${pts.map((q, i) => `${i ? "L" : "M"}${((i / (pts.length - 1)) * W).toFixed(1)},${y(q[1]).toFixed(1)}`).join(" ")}" fill="none" class="${last >= base ? "bot-real" : "bot-live"}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <figcaption class="small"><b>${esc(label)}.</b> ${esc(pts[0][0])} ${money(pts[0][1])} to ${esc(pts[pts.length - 1][0])} <b>${money(last)}</b>. Dashed line: ${money(base)}. ${esc(note || "")}</figcaption></figure>`;
+}
+const signed = (x) => `<span class="${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : "−"}${money(Math.abs(x))}</span>`;
+// the paper accounts marked to live prices: display only, refreshed each minute while the page stays open
+let liveRun = 0;
+async function paperLive(box, mine) {
+  if (mine !== liveRun || !document.body.contains(box) || document.hidden) return;
+  let d;
+  try { d = await api("/api/research-bot/paper/live"); } catch { return; }
+  if (mine !== liveRun) return;
+  const note = $("#paper-live-note", box);
+  if (!d.available) { if (note) note.innerHTML = `<span class="muted">Live values: not in data (${esc(d.why || "no feed")}). The table shows the last close.</span>`; return; }
+  for (const [id, m] of Object.entries(d.books)) {
+    const v = box.querySelector(`[data-live-val="${id}"]`), t = box.querySelector(`[data-live-today="${id}"]`), ln = box.querySelector(`[data-live-line="${id}"]`);
+    if (v) { v.className = "num"; v.innerHTML = m.available ? `<b>${money(m.value)}</b>` : `<span class="muted small">not in data</span>`; }
+    if (t) { t.className = "num"; t.innerHTML = m.available ? (m.in_cash ? `<span class="muted small">all cash</span>` : `${signed(m.today)} <span class="small">(${pc(m.today_pct, 2)})</span>`) : `<span class="muted small" title="${esc(m.why || "")}">not in data</span>`; }
+    if (ln) ln.innerHTML = !m.available ? `<p class="muted small">Live line: not in data (${esc(m.why || "no live trade yet today")}).</p>`
+      : m.in_cash ? `<p class="muted">All cash today, so the value does not move until the next month-end window.</p>`
+        : `<p><span class="live-dot"></span><b>${money(m.value)}</b> now, ${signed(m.today)} today (${pc(m.today_pct, 2)}) · live from ${esc(d.source)} at ${esc(d.as_of)} ET</p>` + moneyLine(m.line, m.close_value, "Today, every 5 minutes", "Holdings are from the last close; the account trades only at the close.");
+  }
+  if (note) note.innerHTML = `<span class="live-dot"></span><b>Live</b> from ${esc(d.source)} at ${esc(d.as_of)} ET, refreshed each minute. <span class="muted">Display only: the accounts trade at the close by the tested rules, and today's value marks the shares already held to the latest price.</span>`;
+}
+function wirePaperLive(box) {
+  const mine = ++liveRun;
+  if (!box.querySelector("[data-live-val],[data-live-line]")) return;
+  paperLive(box, mine);
+  const id = setInterval(() => { if (mine !== liveRun || !document.body.contains(box)) return clearInterval(id); paperLive(box, mine); }, 60000);
+}
+// one kept paper book in full, like a thesis page
+async function paperPage(id) {
+  const d = await api(`/api/research-bot/paper/book/${enc(id)}`), b = d.book, o = d.account, t = b.backtest, lab = d.lab, lt = o && o.loss_test, lg = o && o.log;
+  let html = hero("Paper book", esc(b.name), esc(b.words), { short: true, extra: `<p class="small"><b>${esc(b.label)}</b> <a href="#/bots/swing">Back to the Swing desk</a></p>` });
+  if (o) {
+    const pos = (o.positions || []).map((q) => `${q.shares < 0 ? "short " : ""}${num(Math.abs(q.shares), 1)} ${esc(q.symbol)} at $${num(q.price, 2)} (${pc(q.weight, 0)})`).join(", ") || "all cash";
+    html += section("The money", `<p><b>A $${Number(o.start_equity).toLocaleString("en-US")} paper account that follows this book's rule.</b> Nothing is sent to a broker.</p>`
+      + `<div data-live-line="${esc(b.id)}"><p class="muted small">Live value loads in a moment.</p></div>`
+      + kv([["Value at the last close", `${money(o.equity)} (${esc(o.as_of || "not in data")})`], ["Gain or loss since the start", signed(o.pnl)], ["Holding now", pos], ["Cash", money(o.cash)], ["Tracked from", esc(o.track_from || "not in data")]])
+      + moneyLine(o.curve, o.start_equity, "Each day's closing value", "After costs.")
+      + (o.flags || []).map((f) => `<p class="warn">${esc(f)}.</p>`).join(""), { wide: true });
+  } else html += section("The money", empty("No paper account for this book yet. The three ETF books get one after the next paper run; the stock-pool books are left out because they did not hold up on the final exam."), { wide: true });
+  if (lab) {
+    const r = lab.test.rating, rc = lab.test.recent || {};
+    html += section("Rating", `<p><span class="lab-grade lab-${esc(r.grade)}">${esc(r.grade)}</span> <b>${num(r.score, 0)} of 100</b>, rated on its Sharpe ${esc(r.basis || "full history")} against a goal of ${num(lab.goals.sharpe, 2)}.</p>
+      <ul class="lab-parts">${r.parts.map((q) => `<li><span>${esc(q.what)}</span><span class="lab-meter"><i style="width:${Math.round((q.points / q.of) * 100)}%"></i></span><span class="num">${num(q.points, 0)} of ${q.of}</span></li>`).join("")}</ul>
+      ${r.capped_by_holdout ? `<p class="warn small">Capped at D: ${r.weak_parts.length ? `its part${r.weak_parts.length > 1 ? "s" : ""} ${esc(r.weak_parts.join(", "))} did badly in the final exam` : "its final exam failed"}.</p>` : ""}
+      <p class="small muted">Since 2020, walk-forward: ${rc.recent_wf_sharpe != null ? `${num(rc.recent_wf_sharpe, 2)} against SPY ${rc.spy_recent_sharpe != null ? num(rc.spy_recent_sharpe, 2) : "not in data"}` : "not in data"}. The rating is a reading aid, not a pass bar. <a href="#/lab">Open the Lab</a></p>`)
+      + section("Why it worked, or did not", lab.why && lab.why.length ? `<ul class="feed">${lab.why.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : empty("Not in data."), { alt: true });
+  }
+  const h = b.holdout;
+  html += section("Back-test and exams", kv([["Back-test Sharpe", sh(t.sharpe)], ["SPY, same years", sh(t.spy_same_window)], ["Return a year", pc(t.cagr)], ["Worst drop", pc(t.max_dd)],
+    ["Both halves", Array.isArray(t.halves_sharpe) ? t.halves_sharpe.map((x) => num(x, 2)).join(" / ") : "not in data"], ["Back-test bars", t.verdict ? esc(t.verdict) : "not in data"],
+    ["Final exam on unseen data", h ? (h.ran ? `${esc(h.verdict || "not in data")}: Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}` : "not run") : "not taken: the paper record from here is the test"],
+    ["Sharpe this year, last year, 5 and 10 years", "not in data for this book yet"],
+    ["Paper record so far", b.paper ? `${b.paper.sessions} sessions, ${pc(b.paper.total_return, 2)}, status ${esc(b.paper.status || "not in data")}` : "not started"]]), { wide: true });
+  if (o) {
+    const ords = (o.orders || []).slice().reverse().map((q) => [esc(q.day), esc(q.side), `${num(q.shares, 1)} ${esc(q.symbol)}`, `$${num(q.price, 2)}`, money(q.notional), `$${num(q.cost_est, 2)}`, esc(q.status)]);
+    html += section("Paper orders", (ords.length ? table("Every paper order, newest first", ["Close", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [3, 4, 5] }) : empty("No paper orders yet: this book is in cash until its month-end window."))
+      + `<p class="small muted">Filled at that day's close, as the back-test trades. Paper only.</p>`, { wide: true })
+      + section("Checks on the record", kv([["Decisions logged before their trade", lg ? `${lg.sessions_logged_ahead} of ${lg.sessions_tracked} sessions (the rest were rebuilt afterwards)` : "not in data"],
+        ["Log agrees with the rebuilt record", lg ? (lg.mismatches.length ? `no: ${lg.mismatches.length} session(s) differ` : lg.sessions_logged_ahead ? "yes" : "nothing to compare yet") : "not in data"],
+        ["Log untouched (hash chain)", lg ? (lg.chain_ok ? "yes" : "no: broken") : "not in data"],
+        ["Running loss test (untested as a rule)", lt && lt.limit != null ? `${lt.status === "tripped" ? "tripped" : "ok"}: ${pc(lt.share_of_limit, 0)} of its limit after ${lt.sessions} sessions` : "not in data"],
+        ["What the loss test expects", lt && lt.limit != null ? `a Sharpe of ${num(lt.expects_sharpe, 2)}, half the back-test's` : "not in data"],
+        ["How often it catches a book with no edge", lt && lt.limit != null ? `${pc(lt.catches_if_true_sharpe_0["1y"], 0)} within a year, ${pc(lt.catches_if_true_sharpe_0["3y"], 0)} within three` : "not in data"]]), { alt: true });
+  }
+  html += section("One year ahead, from its own back-test", fanChart(b, 12) + (b.curve ? growthLines([{ name: b.name, curves: { "back-test": b.curve } }]) : ""), { wide: true }) + LABEL;
+  after = (box) => { wire(box); wirePaperLive(box); };
+  return html;
 }
 function keptSection(d) {
   const ks = d.kept || [];
@@ -217,7 +295,7 @@ export async function bots([tab] = []) {
   const head = hero("Bots", cur === "day" ? "Day desk." : cur === "swing" ? "Swing desk." : "Strategies under test.",
     cur ? "What this desk is watching and what has been tested. Paper only, and nothing is armed until a strategy passes every bar and its paper weeks."
       : "Every strategy and mix keeps two records: the bot's own paper tracker, which nobody edits, and the trades members actually took. A strategy stays research until it passes every bar and then 20 to 30 days of paper trading.", { short: true, extra: tabs(cur) });
-  if (cur) { after = wire; return head + deskView(await api("/api/research-bot/desks"), cur); }
+  if (cur) { after = (box) => { wire(box); wirePaperLive(box); }; return head + deskView(await api("/api/research-bot/desks"), cur); }
   const d = await api("/api/research-bot/strategies");
   const rows = d.items.map((i) => [`<a href="#/bot/${enc(i.kind)}/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, esc(i.kind === "mix" ? "mix" : i.style),
     `v${i.version}`, esc(i.status), String(i.signals), String(i.live_trades)]);
@@ -228,6 +306,7 @@ export async function bots([tab] = []) {
 }
 
 export async function bot([kind, id, rawVer]) {
+  if (kind === "paper") return paperPage(String(id || "").split("?")[0]);
   const ver = String(rawVer || "").split("?")[0];
   const [t, card] = await Promise.all([api(`/api/research-bot/tracker/${enc(kind)}/${enc(id)}/${enc(ver)}`),
     api(`/api/research-bot/report/${enc(id)}`).catch(() => null)]);

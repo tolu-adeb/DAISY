@@ -89,6 +89,24 @@ async def desks(request: Request):
     return DK.desks(Path(request.app.state.settings.data_dir).expanduser(), _tracker(request))
 
 
+@router.get("/paper/live")
+async def paper_live(request: Request):
+    """The paper accounts marked to live prices (display only; they trade at the close). Read-only market data."""
+    import asyncio
+    from . import paper_live as PL
+    return await asyncio.to_thread(PL.live, Path(request.app.state.settings.data_dir).expanduser(), request.app.state.settings)
+
+
+@router.get("/paper/book/{bid}")
+async def paper_book(request: Request, bid: str):
+    """One kept paper book in full: account, orders, rating and why. Read-only."""
+    from . import paper_live as PL
+    out = PL.book(Path(request.app.state.settings.data_dir).expanduser(), bid, _tracker(request))
+    if out is None:
+        raise HTTPException(404, f"no kept paper book {bid}")
+    return out
+
+
 @router.get("/report/{sid}")
 async def report(request: Request, sid: str):
     p = _dir(request) / "reports" / f"{Path(sid).name}.json"

@@ -205,3 +205,33 @@ def test_paper_decision_log_is_append_only_checked_and_the_loss_test_can_trip(tm
     assert good["status"] == "ok" and lost["status"] == "tripped" and lost["peak"] > lost["limit"] > 0
     assert 0 < good["catches_if_true_sharpe_0"]["1y"] < good["catches_if_true_sharpe_0"]["3y"] < 1 and good["untested"] is True
     assert P.loss_test(z.iloc[:50], zero, 1.0)["status"] == "not in data"
+
+
+def test_paper_accounts_mark_to_live_prices_for_display_only(tmp_path):
+    from datetime import datetime
+    from types import SimpleNamespace
+    from zoneinfo import ZoneInfo
+    from abg.research_bot import paper_live as PL
+    now = datetime(2026, 12, 4, 11, 0, tzinfo=ZoneInfo("America/New_York"))
+    none = SimpleNamespace(alpaca_key_id=None, alpaca_secret_key=None)
+    assert PL.live(tmp_path, none, now)["available"] is False                                   # no account yet
+    paper = tmp_path / "research" / "paper"
+    paper.mkdir(parents=True)
+    mk = lambda pos, cash, eq: {"sent_to_broker": False, "as_of": "2026-12-03", "start_equity": 100000.0, "equity": eq, "cash": cash, "positions": pos, "orders": []}  # noqa: E731
+    (paper / "orders_blend_flow_long.json").write_text(json.dumps(mk([{"symbol": "SPY", "shares": 40.0}, {"symbol": "TLT", "shares": -10.0}], 61900.0, 100000.0)))
+    (paper / "orders_tlt_month_end.json").write_text(json.dumps(mk([], 100048.0, 100048.0)))
+    (paper / "orders_other.json").write_text(json.dumps({"sent_to_broker": True, "positions": []}))          # not ours
+    assert PL.live(tmp_path, none, now)["why"] == "no market-data key on this server"
+    feed = lambda syms, day: ({"SPY": {"price": 1010.0, "prev_close": 1000.0}, "TLT": {"price": 91.0, "prev_close": 90.0}},      # noqa: E731
+                              {"SPY": [["09:30", 1000.0], ["09:35", 1005.0]], "TLT": [["09:30", 90.0], ["09:35", 90.5], ["09:40", 91.0]]}, None)
+    d = PL.live(tmp_path, none, now, fetch=feed)
+    b = d["books"]
+    assert set(b) == {"blend_flow_long", "tlt_month_end"} and d["sent_to_broker"] is False and d["as_of"] == "11:00"
+    assert b["blend_flow_long"]["value"] == 61900 + 40 * 1010 - 10 * 91 and b["blend_flow_long"]["today"] == 1390.0
+    assert b["blend_flow_long"]["line"] == [["09:30", 101000.0], ["09:35", 101195.0]]             # only times both symbols traded
+    assert b["tlt_month_end"]["in_cash"] is True and b["tlt_month_end"]["today"] == 0.0 and b["tlt_month_end"]["line"] == []
+    gone = PL.live(tmp_path, none, now, fetch=lambda s, day: ({"SPY": {"price": 1010.0}}, {}, None))["books"]["blend_flow_long"]
+    assert gone["available"] is False and "TLT" in gone["why"]                                   # never guesses a missing price
+    assert PL.book(tmp_path, "nope", None) is None
+    one = PL.book(tmp_path, "blend_flow_long", None)
+    assert one["book"]["id"] == "blend_flow_long" and one["account"]["cash"] == 61900.0 and one["lab"] is None and one["sharpe_windows"] is None
