@@ -1313,3 +1313,12 @@ days. Synthetic check before registering: on random data the scan found nothing;
 ETF was found and confirmed. Intraday seasonality is not in data on this route.
 
 Batch 17 fingerprint: `f6b7ebde28f216d2`
+
+### Batch 17 result (run Dec 4 on the laptop, fingerprint f6b7ebde28f216d2)
+
+**Nothing discovered.** 1,551 rules scanned; under the 10% false-discovery rate a rule needed p <= ~6.4e-5 on the
+discovery window (to 2012); the best was p 0.0013 (ll5 XLU->XLP short, t 3.21). The top 30 (t 2.3-3.2) sit where chance
+puts the best of 1,551 tries. Recurring themes: Treasury and corporate-bond month-end/start (the flows our existing books
+already use) and equities' 5-day move leading LQD. Trials 164 -> 166 (0 survivors + 2 for the mix, per the rule).
+Lesson: simple daily price patterns on liquid ETFs are arbitraged; the discovery window (often only 2002-2012 for bond
+ETFs) is also short. Next discovery work needs data others don't combine (filings x prices, options archive, flows).
