@@ -1,4 +1,4 @@
-# Phase 6 handoff: research bot, tester bot, trackers (in progress, Dec 4 2026, 12:45 AM ET)
+# Phase 6 handoff: research bot, tester bot, trackers (in progress, Dec 4 2026, 1:15 AM ET)
 
 ## What changed (branch next)
 - 6.1 data probe (`scripts/intraday_probe.py`). Alpaca paper keys are in the test `.env` (ABG_BROKER unset). Alpaca SIP
@@ -22,23 +22,30 @@
 - Standard Sharpe table (`scripts/sharpe_windows.py`): this year, last year, 5 and 10 years with a standard error
   each; holdout cells read "sealed". Reporting only.
 
-## Results so far (all in docs/29; 110 trials registered; holdout from 2025-07-01 never read)
+## Results so far (all in docs/29; 114 trials registered; ledger t bar 3.52)
 - Fail: ORB (2 batches, line closed), leverage overlays, ETF trend, composite score on the S&P and on a wide moving
-  pool of 5,908 US stocks, mix of books, risk rules batch, ETF batch 3, stock long-short batch 4.
+  pool of 5,908 US stocks, mix of books, risk rules batch, ETF batch 3, stock long-short batch 4, batch 8 (earnings
+  announcement premium).
 - Pass: `crisis_off`, 3 of 3 on 10 years and 4 of 4 on 20 years with 2008 (rules batches 1 and 2).
-- Lead: `blend_flow_long` (SPY + TLT at month end + month-end rebalancing trade), Sharpe 1.07 for 2003 to mid 2025,
-  SPY 0.55; fails its Sharpe and drawdown bars. Batches 6 and 7 are running or queued (Sharpe search thread).
+- `blend_v6` (five-book mix) passed 4 of 4 in sample (Sharpe 1.293, 2018-03 to 2025-06) and got the one holdout look
+  with Toluwani's yes. It did NOT hold up: 2025-07-01 to 2026-11-30 Sharpe -0.132 against SPY 0.728 (pass mark 0.65).
+  The holdout is spent for `blend_v6` and its five parts; never use those numbers to pick or reweight.
+- Nothing has reached 1.2 out of sample. `blend_flow_long` (Sharpe 1.07 for 2003 to mid 2025, 10-year 1.14) fails
+  its Sharpe and drawdown bars and never earned a holdout read.
 
 ## Standing goal and decisions (Toluwani)
 - Dec 3: terminal-wide Sharpe of at least 1.2, out of sample, after costs, every trial counted. Tax exempt.
-- Dec 4: 1.0 is the floor for keeping a book on paper; 1.2 is not a ceiling. `blend_flow_long` is kept: paper-tracked
-  from Dec 2026 by `scripts/paper_track.py`, shown on the Swing desk with a Monte Carlo fan, no orders, holdout sealed.
+- Dec 4: the floor for keeping a book on paper is 1.1 (first 1.0); 1.2 is not a ceiling. Kept books are paper only,
+  tracked from Dec 2026 by `scripts/paper_track.py`, shown on the Swing desk ("Kept books", Monte Carlo fan, holdout
+  verdict) and on Signals ("Kept books: next paper trades"). No orders. `blend_flow_long` sits under the 1.1 floor
+  and is kept and labelled until Toluwani decides.
 - Dec 3: F3 (`regime.vol_high_pct: 1.01`). Dec 4: F4 (`stress.enabled: false`). Both on next and the test site only;
   live keeps the old rules until the ship and a separate yes. Carried-over SELL/TRIM rows leave the scorecard.
 - Build before Sunday on next and the test site; the live site is untouched until after the presentation.
+- Dec 4: Toluwani allows server commands to be run for him through his PC (test site only; keys never printed).
 
 ## Next steps
-1. Read batches 6 and 7; forward logs to the Sharpe search thread, which records them in docs/29.
+1. Route new search batches to the server and forward logs to the Sharpe search thread (it records docs/29).
 2. Friday evening: refresh the test site's data (as of Dec 1 now), freeze the Present-mode path, Saturday dry run.
 3. Checkpoint 6: real-data screenshots, sample report, open questions. Then Phase 7.
 4. News: score the earnings 8-Ks (plan N3) as a registered trial; run `news_archive.py forward` daily.
