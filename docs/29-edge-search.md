@@ -772,7 +772,7 @@ Paper only: no orders, no change to the desk.
   -0.20 to SPY and 0.07 to tlt_month_end. **blend_flow_long** was up in 22 of 23 years; worst year 2008 (-1.5%).
 - **Read with care:** the blend's t includes SPY's own return; tlt_month_end entered this blend after batch 3 picked
   it out; and the effects are published, so the early years flatter them. No holdout run.
-- **Against the 1.2 goal:** gap -0.135 over 22 years, +-0.06 over the last ten. Trials counted: 103.
+- **Against the 1.2 goal:** gap -0.135 over 22 years and -0.06 over the last ten. Trials counted: 103.
 
 ## Keeper tier (Toluwani, Dec 4 2026, about 12:25 AM ET)
 
