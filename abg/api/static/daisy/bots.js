@@ -118,12 +118,13 @@ function keptSection(d) {
   const ks = d.kept || [];
   if (!ks.length) return "";
   const rows = ks.map((b) => { const t = b.backtest, p = b.paper; return [`<b>${esc(b.name)}</b><br><span class="small muted">${esc(b.words)}</span>`, sh(t.sharpe), sh(t.spy_same_window), pc(t.cagr), pc(t.max_dd),
-    t.above_floor == null ? "not in data" : t.above_floor ? "above" : "below", p ? `${p.sessions} sessions, ${pc(p.total_return, 2)}` : "not started", p ? esc(p.status || "") : "not in data"]; });
-  const main = ks[0], w = ks.map((b) => b.next_window).find(Boolean);
+    t.above_floor == null ? "not in data" : t.above_floor ? "above" : "below", t.verdict ? esc(t.verdict) : "not in data", p ? `${p.sessions} sessions, ${pc(p.total_return, 2)}` : "not started", p ? esc(p.status || "") : "not in data"]; });
+  const main = ks.find((b) => b.fan) || ks[0], w = ks.map((b) => b.next_window).find(Boolean);
   const curve = main.curve ? growthLines([{ name: main.name, curves: { "back-test": main.curve } }]) : "";
-  return section("Kept books (paper only)", `<p><b>Kept on paper, not traded.</b> The floor for keeping a new book is a back-test Sharpe of ${num(d.keep_floor, 1)}. The books below were kept by name when the floor was ${num(Math.min(...ks.map((b) => b.backtest.kept_under_floor ?? d.keep_floor)), 1)}, or are parts of one that was. They failed their own pass bars and have <b>not been tested on the holdout</b>, so the paper record from here is the test.</p>`
-    + fanChart(main) + curve
-    + table("Kept books", ["Book", "Back-test Sharpe", "SPY, same years", "Return a year", "Worst drop", `Floor of ${num(d.keep_floor, 1)}`, "Paper record so far", "Status"], rows, { numeric: [1, 2, 3, 4] })
+  return section("Kept books (paper only)", `<p><b>Kept on paper, not traded.</b> The floor for keeping a new book is a back-test Sharpe of ${num(d.keep_floor, 1)}. The books below were kept by name when the floor was ${num(Math.min(...ks.map((b) => b.backtest.kept_under_floor ?? d.keep_floor)), 1)}, or are parts of one that was. Unless a row says it passed, a book failed its own pass bars and has <b>not been tested on the holdout</b>, so the paper record from here is the test.</p>`
+    + `<p class="small"><b>Charts: ${esc(main.name)}.</b></p>` + fanChart(main) + curve
+    + table("Kept books", ["Book", "Back-test Sharpe", "SPY, same years", "Return a year", "Worst drop", `Floor of ${num(d.keep_floor, 1)}`, "Back-test bars", "Paper record so far", "Status"], rows, { numeric: [1, 2, 3, 4] })
+    + ks.filter((b) => b.holdout).map((b) => { const h = b.holdout; return `<p><b>${esc(b.name)}, final exam (one look, ${esc(h.from || "July 2025")} to ${esc(h.to || "November 2026")}):</b> ${h.ran ? `${esc(h.verdict || "not in data")}. Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}, worst drop ${pc(h.max_dd)}. About 17 months, so this is support or a warning, not proof.` : "not run yet."}</p>`; }).join("")
     + (w ? `<p class="small muted">Next paper window (${esc(w.month || "")}): signal at the ${esc(w.signal_close || "not in data")} close, in at the ${esc(w.entry_close || "not in data")} close, out at the ${esc(w.exit_close || "not in data")} close.</p>` : "")
     + `<p class="small muted">A paper record of a few weeks says almost nothing. Each book has a stop rule in its tracker and flags itself here if it trips.</p>`, { wide: true });
 }

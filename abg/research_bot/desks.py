@@ -77,7 +77,9 @@ def growth_curve(csv: Path, max_points: int = 240) -> list | None:
 KEEP_FLOOR = 1.1     # Toluwani, Dec 4 2026: the floor for keeping a new book on paper (1.0 at first, 1.1 from 12:47 AM ET); 1.2 is the goal, not a ceiling
 KEPT_UNDER = {"blend_flow_long": 1.0, "tlt_month_end": 1.0, "rebal_flow_ls": 1.0}     # the floor in force when each was kept
 # kept paper books (scripts/paper_track.py): id -> (name, what it does in plain words, back-test file, key path, csv prefix)
-KEPT = [("blend_flow_long", "Month-end flow mix", "SPY, plus Treasuries held for the last 5 trading days of each month, plus a month-end "
+KEPT = [("blend_v6", "Five-book mix", "SPY, the two month-end books below, and two stock long-short books (weekly reversal and monthly momentum, "
+         "each measured after taking out the sector's move).", "stock_batch6", ("blends", "blend_v6"), "stock6"),
+        ("blend_flow_long", "Month-end flow mix", "SPY, plus Treasuries held for the last 5 trading days of each month, plus a month-end "
          "rebalancing trade that buys whichever of stocks or bonds lagged that month.", "flow_batch5", ("blends", "blend_flow_long"), "flow5"),
         ("tlt_month_end", "Treasuries at month end", "Holds long-term Treasuries (TLT) for the last 5 trading days of each month, cash otherwise.",
          "etf_batch3", ("books", "tlt_month_end"), "etf3"),
@@ -108,6 +110,16 @@ def fan(csv: Path, paths: int = 2000, block: int = 21, days: int = 252, seed: in
             "losing_year": round(float((g[:, -1] < 1).mean()), 3)}
 
 
+def holdout_row(books: Path) -> dict:
+    """The one holdout run for blend_v6 as its script stored it, or that it has not run."""
+    h = _load(books / "holdout_v6.json")
+    if h is None:
+        return {"ran": False, "verdict": "not run yet"}
+    hs, spy = h.get("holdout") or {}, h.get("spy_holdout") or {}
+    return {"ran": True, "verdict": h.get("verdict"), "sharpe": _num(hs.get("sharpe")), "max_dd": _num(hs.get("max_dd"), 4),
+            "from": hs.get("from"), "to": hs.get("to"), "spy_sharpe": _num(spy.get("sharpe")), "checks": h.get("checks")}
+
+
 def kept_books(data_dir: Path) -> list[dict]:
     """Books Toluwani chose to keep on paper. Each row: the back-test that earned it, the forward paper record since
     tracking began, the next trade window, a growth curve and a one-year Monte Carlo fan. Missing parts read None."""
@@ -121,10 +133,11 @@ def kept_books(data_dir: Path) -> list[dict]:
         csv = next((c for c in (books / f"{pre}_{bid}.csv", books / f"{pre}_book_{bid}.csv") if c.exists()), books / f"{pre}_{bid}.csv")
         win = next((w for w in ((rec or {}).get("windows") or []) if isinstance(w, dict) and w.get("status") != "done"), None)
         sh = _num(bt.get("sharpe"))
-        out.append({"id": bid, "name": name, "words": words, "label": "Kept on paper. Not tested on the holdout. No orders are placed.",
+        out.append({"id": bid, "name": name, "words": words, "label": "Kept on paper. Not tested on the holdout. No orders are placed." if bid != "blend_v6" else
+                    "On paper. Passed its back-test bars. No orders are placed.", "holdout": holdout_row(books) if bid == "blend_v6" else None,
                     "backtest": {"sharpe": sh, "cagr": _num(bt.get("cagr"), 4), "max_dd": _num(bt.get("max_dd"), 4), "from": bt.get("from"),
                                  "halves_sharpe": bt.get("halves_sharpe"), "t": _num(bt.get("t"), 2), "verdict": bt.get("verdict"),
-                                 "spy_same_window": _num(bt.get("spy_same_window")), "above_floor": None if sh is None else sh >= KEEP_FLOOR,
+                                 "spy_same_window": _num(bt.get("spy_same_window") if bt.get("spy_same_window") is not None else res.get("spy_same_window")), "above_floor": None if sh is None else sh >= KEEP_FLOOR,
                                  "kept_under_floor": KEPT_UNDER.get(bid, KEEP_FLOOR),
                                  "gap_to_goal": None if sh is None else _num(sh - GOAL_SHARPE)},
                     "paper": None if rec is None else {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far",

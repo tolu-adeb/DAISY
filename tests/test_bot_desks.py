@@ -63,7 +63,7 @@ def test_kept_books_show_back_test_paper_record_and_fan(tmp_path):
     import numpy as np
     import pandas as pd
     tr = Tracker.for_data_dir(tmp_path)
-    assert [k["paper"] for k in DK.desks(tmp_path, tr, NOW)["kept"]] == [None, None, None]      # nothing stored: honest blanks
+    assert [k["paper"] for k in DK.desks(tmp_path, tr, NOW)["kept"]] == [None] * 4               # nothing stored: honest blanks
     assert all(k["fan"] is None and k["backtest"]["sharpe"] is None for k in DK.desks(tmp_path, tr, NOW)["kept"])
     books, paper = tmp_path / "research" / "books", tmp_path / "research" / "paper"
     books.mkdir(parents=True), paper.mkdir(parents=True)
@@ -93,3 +93,16 @@ def test_paper_plan_lists_only_open_windows(tmp_path):
         {"month": "2026-12", "signal_close": "2026-12-22", "entry_close": "2026-12-23", "exit_close": "2026-12-31", "rebal_flow_side": "not set yet", "status": "upcoming"}]}))
     rows = DK.paper_plan(tmp_path)
     assert [r["trade"] for r in rows] == ["Buy TLT", "not set yet"] and all(r["month"] == "2026-12" and "paper only" in r["label"] for r in rows)
+
+
+def test_five_book_mix_shows_its_holdout_run_only_when_stored(tmp_path):
+    tr = Tracker.for_data_dir(tmp_path)
+    v6 = lambda: next(k for k in DK.desks(tmp_path, tr, NOW)["kept"] if k["id"] == "blend_v6")   # noqa: E731
+    assert v6()["holdout"] == {"ran": False, "verdict": "not run yet"}
+    books = tmp_path / "research" / "books"
+    books.mkdir(parents=True)
+    (books / "stock_batch6.json").write_text(json.dumps({"spy_same_window": 0.625, "blends": {"blend_v6": {"sharpe": 1.293, "verdict": "passes", "max_dd": -0.1397}}}))
+    (books / "holdout_v6.json").write_text(json.dumps({"verdict": "does not hold up", "holdout": {"sharpe": 0.31, "max_dd": -0.09}, "spy_holdout": {"sharpe": 0.9}}))
+    k = v6()
+    assert k["backtest"]["verdict"] == "passes" and k["backtest"]["above_floor"] is True and k["backtest"]["spy_same_window"] == 0.625
+    assert k["holdout"]["ran"] and k["holdout"]["verdict"] == "does not hold up" and k["holdout"]["sharpe"] == 0.31 and k["holdout"]["spy_sharpe"] == 0.9
