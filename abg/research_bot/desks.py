@@ -74,7 +74,8 @@ def growth_curve(csv: Path, max_points: int = 240) -> list | None:
     return [[str(k), round(float(v), 4)] for k, v in list(g.items())[::step]] or None
 
 
-KEEP_FLOOR = 1.0     # Toluwani, Dec 4 2026: a Sharpe of 1.0 is the floor for keeping a book on paper; 1.2 stays the goal
+KEEP_FLOOR = 1.1     # Toluwani, Dec 4 2026: the floor for keeping a new book on paper (1.0 at first, 1.1 from 12:47 AM ET); 1.2 is the goal, not a ceiling
+KEPT_UNDER = {"blend_flow_long": 1.0, "tlt_month_end": 1.0, "rebal_flow_ls": 1.0}     # the floor in force when each was kept
 # kept paper books (scripts/paper_track.py): id -> (name, what it does in plain words, back-test file, key path, csv prefix)
 KEPT = [("blend_flow_long", "Month-end flow mix", "SPY, plus Treasuries held for the last 5 trading days of each month, plus a month-end "
          "rebalancing trade that buys whichever of stocks or bonds lagged that month.", "flow_batch5", ("blends", "blend_flow_long"), "flow5"),
@@ -124,6 +125,7 @@ def kept_books(data_dir: Path) -> list[dict]:
                     "backtest": {"sharpe": sh, "cagr": _num(bt.get("cagr"), 4), "max_dd": _num(bt.get("max_dd"), 4), "from": bt.get("from"),
                                  "halves_sharpe": bt.get("halves_sharpe"), "t": _num(bt.get("t"), 2), "verdict": bt.get("verdict"),
                                  "spy_same_window": _num(bt.get("spy_same_window")), "above_floor": None if sh is None else sh >= KEEP_FLOOR,
+                                 "kept_under_floor": KEPT_UNDER.get(bid, KEEP_FLOOR),
                                  "gap_to_goal": None if sh is None else _num(sh - GOAL_SHARPE)},
                     "paper": None if rec is None else {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far",
                                                                                  "sharpe_std_error", "max_drawdown", "status", "flags")},

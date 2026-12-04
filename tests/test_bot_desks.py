@@ -77,7 +77,7 @@ def test_kept_books_show_back_test_paper_record_and_fan(tmp_path):
     d = DK.desks(tmp_path, tr, NOW)
     k = {x["id"]: x for x in d["kept"]}
     b = k["blend_flow_long"]
-    assert d["keep_floor"] == 1.0 and b["backtest"]["above_floor"] is True and b["backtest"]["gap_to_goal"] == -0.135 and b["backtest"]["verdict"] == "fails"
+    assert d["keep_floor"] == 1.1 and b["backtest"]["above_floor"] is False and b["backtest"]["kept_under_floor"] == 1.0 and b["backtest"]["gap_to_goal"] == -0.135 and b["backtest"]["verdict"] == "fails"
     assert "holdout" in b["label"] and b["paper"]["sessions"] == 3 and b["curve"]
     f = b["fan"]
     assert f["months"] == 12 and len(f["p50"]) == 13 and f["p5"][0] == f["p95"][0] == 1.0 and f["p5"][12] < f["p50"][12] < f["p95"][12]
