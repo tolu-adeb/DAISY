@@ -881,3 +881,13 @@ its five parts, rules, costs and blend rule are batch 6's.
   run. The result is reported in full, whatever it shows, with the parts' holdout Sharpes and SPY's.
 
 Holdout v6 fingerprint: `638722c3a953d350`
+
+## Keeper floor raised to 1.1; blend_v6 on paper (Toluwani, Dec 4 2026, about 12:47 AM ET)
+
+- Toluwani: "keep looking for more strategies tightening our soft lower bound to 1.1". From batch 8 on, a blend is a
+  keeper at a full-window Sharpe of 1.1 or more after costs with a t above the ledger bar. blend_flow_long (1.065)
+  stays kept, because it was kept by name under the earlier floor. The pass stays at 1.2 with every registered bar.
+- `scripts/paper_track.py` now also tracks blend_v6 and its two stock books from 2026-12-01, rules frozen as batch 6
+  ran them, whatever the holdout run shows (Toluwani asked whether it starts now: on paper, yes; with money, no).
+  It reads bars from June 2024 for signals and sizing only and scores nothing before 2026-12-01. It does not touch
+  the holdout script or its data.
