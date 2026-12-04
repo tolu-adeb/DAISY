@@ -1574,3 +1574,14 @@ an alpha t above 2.3, though under the 3.66 bar. Activist 13D targets lost heavi
 effect does not show here); flipping that sign afterwards would be fitting to this result, so it is not done.
 blend_v22 (SPY + two bond-flow books + the two 60-day event books): Sharpe 1.13 since 2017, 1.07 since 2020, worst
 drop -7.7%, 13.1% a year vs SPY 14.4%; alpha t 2.73 and DSR 0.939 miss v3.2's bars. Ledger row committed (197).
+
+## Batch 23: SEC distress events and the late-filer mix (registered Dec 4 2026, protocol v3.2, server)
+
+Follow-up to batch 22's lead, rules fixed first (scripts/sec_distress_batch23.py): blend_v23 = batch 3 blend of SPY,
+tlt_month_end, rebal_flow_ls and late_filer20_short (no activist book). Other distress filings from each company's SEC
+history (original 8-K items): 4.01 auditor change, 4.02 non-reliance/restatement, 3.01 delisting notice, each a 20-session
+SPY-hedged short with batch 22's sizing and costs; distress20_short shorts all four kinds (NT filings included);
+blend_v23_distress = kept mix + distress20_short. Every-regime test on late_filer20_short reported (not a trial).
+Trials 197 -> 203.
+
+Batch 23 fingerprint: `790038f272f061a4`
