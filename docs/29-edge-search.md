@@ -1461,3 +1461,22 @@ significance (alpha t vs SPY at the unrounded bar, deflated Sharpe >= 0.95, 183 
 equal-weight shown. Ledger row via run_guard. Trials 178 -> 183, bar 3.64.
 
 Batch 20 fingerprint: `db4faff92ebdfcc9`
+
+### Batch 20 result (run Dec 4 on the laptop at 2432f02, fingerprint db4faff92ebdfcc9, provenance 91f0e179d77a59a8)
+
+Trials 183, bar 3.639. **Nothing passes; every book is tier "below" and none is significant under v3.2.**
+
+| book | recent 2020-now (SPY 0.616, equal-weight 0.502) | full from 2006 | max drop | alpha t vs SPY | DSR |
+|---|---|---|---|---|---|
+| liq4w_spy | 0.603 +/-0.41 | 0.533 | -46% | 0.73 | 0.38 |
+| liq13w_spy | 0.635 +/-0.42 | 0.496 | -47% | 0.39 | 0.32 |
+| withheld_spy_ief | 0.062 +/-0.38 | 0.153 | -36% | -0.64 | 0.03 |
+| withheld21_spy_ief | 0.044 +/-0.38 | 0.217 | -36% | -0.26 | 0.05 |
+| blend_v20 | 0.462 +/-0.40 | 0.827 | -28% | 1.66 | 0.83 |
+
+The liquidity books sit in SPY about 60% of the time and still take nearly all of the 2008 and covid drops: Fed money
+flow did not time the market. The withheld-tax books lose to a plain SPY/IEF hold and are cost-fragile (Sharpe halves at
+2.6-3.4x costs). Correction note: the registered match "contains withheld" also caught the "Not Withheld" / "Non
+Withheld" (estimated-tax) categories, so the nowcast mixed quarterly estimated payments into payroll withholding. The
+result stands as registered; a withheld-only version would be a new counted trial. Ledger row committed (docs/ledger.csv,
+183). Fed-liquidity and tax-receipt timing closed.
