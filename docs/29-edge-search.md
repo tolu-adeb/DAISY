@@ -741,7 +741,7 @@ Accounting, costs, splice check and holdout as batch 3. Needs batches 3 and 4 ru
   chosen on data already seen. It counts as a trial and faces the same bar; even a pass would need a forward record
   before anyone trusts it. Its window is about five years, so the t bar asks for a Sharpe near 1.6.
 - **Bars:** batch 3's. Books: candidate at Sharpe 0.4+, both halves positive, t 2+. Blends: Sharpe 1.2+, 0.8+ each
-  half, worst drop no deeper than -15%, t of 3.50+ (Bonferroni at 103 trials).
+  half, worst drop no deeper than -15%, t of 3.49+ (Bonferroni at 103 trials).
 
 **Trial count after this:** 99 + 4 = 103.
 
