@@ -1077,3 +1077,8 @@ no index hedge. 5 bps a side, borrow 0.5%. Brandt et al. 2008; Chan, Jegadeesh &
 (today's members) on both legs. Trials 135 -> 136, ledger bar 3.56.
 
 Batch 13 fingerprint: `ba7f2f219d9fef8d`
+
+**Keeper floor back to 1.0 (Toluwani, Dec 4 ~1:27 AM ET).** The soft lower bound for keeping a strategy on paper is
+Sharpe 1.0 again (with t at the ledger bar); 1.2 stays the goal. Scripts registered with keeper 1.1 (batches 9 to 13)
+are read against 1.0 when recorded; the keeper tier is a label, not a pass bar, so no fingerprint changes. Nothing from
+batches 9 to 12 reaches 1.0 (best blend 0.812).
