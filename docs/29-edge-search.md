@@ -1361,3 +1361,14 @@ Caveat: the 12 books were chosen with data to mid-2025, so their selection is no
 Trials 166 -> 174, ledger bar 3.62. Synthetic check: on random books the allocator did not beat fixed weights (correct).
 
 Batch 18 fingerprint: `20dcd28664f7ec8d`
+
+### Batch 18 result (run Dec 4 on the laptop, fingerprint 20dcd28664f7ec8d)
+
+Trials 174, ledger bar 3.63. **Allocator not adopted: all adoption checks false; fixed weights stay.** Walk-forward
+weighted Sharpe 2006-2026 (2020-23 x2, 2024+ x3): fixed mix v10 0.825 vs allocator 0.813 (tilt 0.25: 0.820, 0.75: 0.805),
+ridge tilt 0.775; v15 0.756 / 0.744 / 0.707; unseen halves A 0.477 vs 0.457, B 0.938 vs 0.933. Tilts stayed gentle
+(0.59x-1.41x, mean 7.8%) and cost about 0.01 Sharpe everywhere. All beat SPY's weighted Sharpe (0.58) but none beats SPY
+on 2024-on alone (0.81; best half B 0.77, fixed v10 0.63). Fixed v10: 7.9%/yr vs SPY 10.9%, worst drop -8.6%. Half B (the
+8 non-SPY-type books, fixed weights): 0.94, Monte Carlo gate passed, corr SPY 0.45, +16.5% in 2008, +15.3% in 2020,
+-3.5% in 2026 so far; not robust (3 of 6 stress windows). Nothing wired into the paper desk.
+Chart: research/sharpe-search/batch18-allocator.png.
