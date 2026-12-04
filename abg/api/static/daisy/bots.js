@@ -161,8 +161,8 @@ const money = (x) => (x == null ? "not in data" : `${x < 0 ? "−" : ""}$${Math.
 function paperAccounts(ks) {
   const as = ks.filter((b) => b.orders);
   if (!as.length) return `<p class="small muted"><b>Paper accounts:</b> not in data yet. They fill in after the next paper run.</p>`;
-  const rows = as.map((b) => { const o = b.orders, lt = o.loss_test, pos = (o.positions || []).map((p) => `${p.shares < 0 ? "short " : ""}${num(Math.abs(p.shares), 1)} ${esc(p.symbol)} (${pc(p.weight, 0)})`).join(", ");
-    return [`<a href="#/bot/paper/${enc(b.id)}"><b>${esc(b.name)}</b></a><br><span class="small muted">open its page</span>`, `<span data-live-val="${esc(b.id)}" class="muted small">waiting</span>`, `<span data-live-today="${esc(b.id)}" class="muted small">waiting</span>`, money(o.equity), `<span class="${o.pnl >= 0 ? "up" : "down"}">${o.pnl >= 0 ? "+" : "−"}${money(Math.abs(o.pnl))}</span>`, pos || "all cash", money(o.cash), String(o.n_orders),
+  const rows = as.map((b) => { const o = b.orders, lt = o.loss_test, follow = o.positions == null, pos = follow ? "follows its tracked return" : (o.positions || []).map((p) => `${p.shares < 0 ? "short " : ""}${num(Math.abs(p.shares), 1)} ${esc(p.symbol)} (${pc(p.weight, 0)})`).join(", ");
+    return [`<a href="#/bot/paper/${enc(b.id)}"><b>${esc(b.name)}</b></a><br><span class="small muted">open its page</span>`, `<span data-live-val="${esc(b.id)}" class="muted small">waiting</span>`, `<span data-live-today="${esc(b.id)}" class="muted small">waiting</span>`, money(o.equity), `<span class="${o.pnl >= 0 ? "up" : "down"}">${o.pnl >= 0 ? "+" : "−"}${money(Math.abs(o.pnl))}</span>`, pos || "all cash", follow ? `<span class="muted small">not listed</span>` : money(o.cash), follow ? `<span class="muted small">not listed</span>` : String(o.n_orders),
       o.log ? `${o.log.sessions_logged_ahead} of ${o.log.sessions_tracked} sessions` : "not in data",
       lt && lt.limit != null ? `<span class="${lt.status === "tripped" ? "warn" : ""}">${lt.status === "tripped" ? "tripped" : `${pc(lt.share_of_limit, 0)} of its limit`}</span>` : "not in data"]; });
   const flags = as.flatMap((b) => (b.orders.flags || []).map((f) => `<p class="warn"><b>${esc(b.name)}:</b> ${esc(f)}.</p>`)).join("");
@@ -199,10 +199,11 @@ async function paperLive(box, mine) {
   for (const [id, m] of Object.entries(d.books)) {
     const v = box.querySelector(`[data-live-val="${id}"]`), t = box.querySelector(`[data-live-today="${id}"]`), ln = box.querySelector(`[data-live-line="${id}"]`);
     if (v) { v.className = "num"; v.innerHTML = m.available ? `<b>${money(m.value)}</b>` : `<span class="muted small">not in data</span>`; }
+    if (v && !m.available) v.title = m.why || "";
     if (t) { t.className = "num"; t.innerHTML = m.available ? (m.in_cash ? `<span class="muted small">all cash</span>` : `${signed(m.today)} <span class="small">(${pc(m.today_pct, 2)})</span>`) : `<span class="muted small" title="${esc(m.why || "")}">not in data</span>`; }
     if (ln) ln.innerHTML = !m.available ? `<p class="muted small">Live line: not in data (${esc(m.why || "no live trade yet today")}).</p>`
       : m.in_cash ? `<p class="muted">All cash today, so the value does not move until the next month-end window.</p>`
-        : `<p><span class="live-dot"></span><b>${money(m.value)}</b> now, ${signed(m.today)} today (${pc(m.today_pct, 2)}) · live from ${esc(d.source)} at ${esc(d.as_of)} ET</p>` + moneyLine(m.line, m.close_value, "Today, every 5 minutes", "Holdings are from the last close; the account trades only at the close.");
+        : `<p><span class="live-dot"></span><b>${money(m.value)}</b> now, ${signed(m.today)} today (${pc(m.today_pct, 2)}) · live from ${esc(d.source)} at ${esc(d.as_of)} ET${m.priced != null ? ` · live prices for ${pc(m.priced, 0)} of its ${m.names} holdings, the rest counted as flat` : ""}</p>` + (m.priced != null ? "" : moneyLine(m.line, m.close_value, "Today, every 5 minutes", "Holdings are from the last close; the account trades only at the close."));
   }
   if (note) note.innerHTML = `<span class="live-dot"></span><b>Live</b> from ${esc(d.source)} at ${esc(d.as_of)} ET, refreshed each minute. <span class="muted">Display only: the accounts trade at the close by the tested rules, and today's value marks the shares already held to the latest price.</span>`;
 }
@@ -232,10 +233,10 @@ async function paperPage(id) {
   const d = await api(`/api/research-bot/paper/book/${enc(id)}`), b = d.book, o = d.account, t = b.backtest, lab = d.lab, lt = o && o.loss_test, lg = o && o.log;
   let html = hero("Paper book", esc(b.name), esc(b.words), { short: true, extra: `<p class="small"><b>${esc(b.label)}</b> <a href="#/bots/swing">Back to the Swing desk</a></p>` });
   if (o) {
-    const pos = (o.positions || []).map((q) => `${q.shares < 0 ? "short " : ""}${num(Math.abs(q.shares), 1)} ${esc(q.symbol)} at $${num(q.price, 2)} (${pc(q.weight, 0)})`).join(", ") || "all cash";
+    const follow = o.positions == null, pos = follow ? "not listed share by share: the account follows the book's tracked daily return" : (o.positions || []).map((q) => `${q.shares < 0 ? "short " : ""}${num(Math.abs(q.shares), 1)} ${esc(q.symbol)} at $${num(q.price, 2)} (${pc(q.weight, 0)})`).join(", ") || "all cash";
     html += section("The money", `<p><b>A $${Number(o.start_equity).toLocaleString("en-US")} paper account that follows this book's rule.</b> Nothing is sent to a broker.</p>`
       + `<div data-live-line="${esc(b.id)}"><p class="muted small">Live value loads in a moment.</p></div>`
-      + kv([["Value at the last close", `${money(o.equity)} (${esc(o.as_of || "not in data")})`], ["Gain or loss since the start", signed(o.pnl)], ["Holding now", pos], ["Cash", money(o.cash)], ["Tracked from", esc(o.track_from || "not in data")]])
+      + kv([["Value at the last close", `${money(o.equity)} (${esc(o.as_of || "not in data")})`], ["Gain or loss since the start", signed(o.pnl)], ["Holding now", pos], ["Cash", follow ? "not listed" : money(o.cash)], ["Tracked from", esc(o.track_from || "not in data")]])
       + moneyLine(o.curve, o.start_equity, "Each day's closing value", "After costs.")
       + (o.flags || []).map((f) => `<p class="warn">${esc(f)}.</p>`).join(""), { wide: true });
   } else html += section("The money", empty("No paper account for this book yet. The three ETF books get one after the next paper run; the stock-pool books are left out because they did not hold up on the final exam."), { wide: true });
@@ -263,7 +264,7 @@ async function paperPage(id) {
     + `${seenText(b) ? `<p class="warn small"><b>Read with this beside it.</b> These are back-test numbers. On unseen data from ${esc(b.seen_in_holdout.from || "July 2025")} to ${esc(b.seen_in_holdout.to || "November 2026")}, Sharpe: ${seenText(b)}.</p>` : ""}<p class="small muted">${esc(sw.note || "")}. Days from ${esc(sw.holdout_from || "the holdout start")} on are sealed and never read here.</p>` : empty("Not in data yet for this book."), { alt: true });
   if (o) {
     const ords = (o.orders || []).slice().reverse().map((q) => [esc(q.day), esc(q.side), `${num(q.shares, 1)} ${esc(q.symbol)}`, `$${num(q.price, 2)}`, money(q.notional), `$${num(q.cost_est, 2)}`, esc(q.status)]);
-    html += section("Paper orders", (ords.length ? table("Every paper order, newest first", ["Close", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [3, 4, 5] }) : empty("No paper orders yet: this book is in cash until its month-end window."))
+    html += section("Paper orders", (ords.length ? table("Every paper order, newest first", ["Close", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [3, 4, 5] }) : empty(o.positions == null ? "This account follows the book's tracked daily return, so it has no single orders to list." : "No paper orders yet: this book is in cash until its month-end window."))
       + `<p class="small muted">Filled at that day's close, as the back-test trades. Paper only.</p>`, { wide: true })
       + section("Checks on the record", kv([["Decisions logged before their trade", lg ? `${lg.sessions_logged_ahead} of ${lg.sessions_tracked} sessions (the rest were rebuilt afterwards)` : "not in data"],
         ["Log agrees with the rebuilt record", lg ? (lg.mismatches.length ? `no: ${lg.mismatches.length} session(s) differ` : lg.sessions_logged_ahead ? "yes" : "nothing to compare yet") : "not in data"],

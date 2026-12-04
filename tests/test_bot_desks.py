@@ -270,3 +270,33 @@ def test_paper_book_page_reads_the_edge_breakdown_and_clean_record(tmp_path):
     one = PL.book(tmp_path, "blend_v6", None)
     assert one["edge"]["blend"]["sharpe"] == 1.336 and "extra" not in one["edge"] and one["edge"]["years"]["2022"]["SPY"] == -0.18
     assert one["paper_clean"]["tier"].startswith("kept (watch)") and PL.edge(tmp_path, "other") is None
+
+
+def test_every_tracked_book_gets_a_paper_account_and_a_live_mark_when_holdings_are_stored(tmp_path):
+    from datetime import datetime
+    from types import SimpleNamespace
+    from zoneinfo import ZoneInfo
+    from abg.research_bot import paper_live as PL
+    paper = tmp_path / "research" / "paper"
+    paper.mkdir(parents=True)
+    (paper / "blend_v6_clean.json").write_text(json.dumps({"track_from": "2026-12-01", "sessions": 2, "status": "ok", "tier": "kept (watch): paper only, not a pass", "backtest_10y_sharpe": 1.34}))
+    (paper / "blend_v6_clean.csv").write_text("date,ret\n2026-12-02,0.01\n2026-12-03,-0.005\n")
+    (paper / "broken.json").write_text(json.dumps({"track_from": "2026-12-01", "status": "data fetch failed"}))
+    a = PL.accounts(tmp_path)
+    assert set(a) == {"blend_v6_clean"} and a["blend_v6_clean"]["equity"] == round(100000 * 1.01 * 0.995, 2) and a["blend_v6_clean"]["sent_to_broker"] is False
+    assert a["blend_v6_clean"]["curve"] == [["2026-12-02", 101000.0], ["2026-12-03", 100495.0]] and a["blend_v6_clean"]["weights"] is None
+    now, none = datetime(2026, 12, 4, 11, 0, tzinfo=ZoneInfo("America/New_York")), SimpleNamespace(alpaca_key_id=None, alpaca_secret_key=None)
+    m = PL.live(tmp_path, none, now, fetch=lambda s, d: ({}, {}, None))["books"]["blend_v6_clean"]
+    assert m["available"] is False and "not stored" in m["why"]                                   # no holdings file: no live guess
+    (paper / "holdings_blend_v6_clean.json").write_text(json.dumps({"as_of": "2026-12-02", "weights": {"SPY": 0.5}}))
+    assert "2026-12-02" in PL.accounts(tmp_path)["blend_v6_clean"]["weights_note"]                # stale holdings are not used
+    (paper / "holdings_blend_v6_clean.json").write_text(json.dumps({"as_of": "2026-12-03", "weights": {"SPY": 0.5, "AAA": 0.3, "BBB": -0.3, "CCC": 0.05}}))
+    q = {"SPY": {"price": 101.0, "prev_close": 100.0}, "AAA": {"price": 51.0, "prev_close": 50.0}, "BBB": {"price": 20.4, "prev_close": 20.0}}
+    m = PL.live(tmp_path, none, now, fetch=lambda s, d: (q, {}, None))["books"]["blend_v6_clean"]
+    assert m["available"] and abs(m["today_pct"] - (0.5 * 0.01 + 0.3 * 0.02 - 0.3 * 0.02)) < 1e-9 and m["priced"] == round(1.1 / 1.15, 3) and m["names"] == 4
+    m = PL.live(tmp_path, none, now, fetch=lambda s, d: ({"SPY": q["SPY"]}, {}, None))["books"]["blend_v6_clean"]
+    assert m["available"] is False and "cover only" in m["why"]
+    k = {x["id"]: x for x in DK.desks(tmp_path, Tracker.for_data_dir(tmp_path), NOW)["kept"]}
+    assert k["blend_v6_clean"]["watch"] is True and k["blend_v6_clean"]["name"] == "Five-book mix, clean pool" and k["blend_v6_clean"]["orders"]["kind"] == "follows the tracked return"
+    assert k["blend_v6_clean"]["backtest"]["sharpe"] == 1.34 and "broken" not in k or k["broken"]["orders"] is None
+    assert PL.book(tmp_path, "blend_v6_clean", None)["account"]["equity"] == a["blend_v6_clean"]["equity"]

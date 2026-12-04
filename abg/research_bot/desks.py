@@ -157,6 +157,10 @@ def seen_in_holdout(books: Path, bid: str) -> dict | None:
             "words": "Seen once, inside the five-book mix's final exam. About 17 months: a warning, not proof either way."}
 
 
+WATCH_NAMES = {"blend_v6_clean": "Five-book mix, clean pool", "resid_rev_weekly_x_clean": "Weekly reversal, clean pool",
+               "resid_mom_monthly_x_clean": "Monthly momentum, clean pool", "resid_rev_weekly_x": "Weekly reversal", "resid_mom_monthly_x": "Monthly momentum"}
+
+
 def kept_books(data_dir: Path) -> list[dict]:
     """Books Toluwani chose to keep on paper. Each row: the back-test that earned it, the forward paper record since
     tracking began, the next trade window, a growth curve and a one-year Monte Carlo fan. Missing parts read None."""
@@ -180,6 +184,18 @@ def kept_books(data_dir: Path) -> list[dict]:
                     "paper": None if rec is None else {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far",
                                                                                  "sharpe_std_error", "max_drawdown", "status", "flags")},
                     "next_window": win, "curve": growth_curve(csv), "fan": fan(csv), "seen_in_holdout": seen_in_holdout(books, bid), "orders": paper_account(paper / f"orders_{bid}.json")})
+    known = {k[0] for k in KEPT}
+    for f in sorted(paper.glob("*.json")) if paper.exists() else []:     # every other book the tracker follows: a watch row, built from its record
+        rec = _load(f)
+        if f.stem in known or f.stem.startswith(("orders_", "holdings_")) or not isinstance(rec, dict) or "track_from" not in rec:
+            continue
+        sh = _num(rec.get("backtest_10y_sharpe"))
+        out.append({"id": f.stem, "name": WATCH_NAMES.get(f.stem, f.stem.replace("_", " ")), "words": str(rec.get("words") or rec.get("backtest_note") or "A book the paper tracker follows."),
+                    "label": f"{rec.get('tier') or 'Watched on paper'}. {rec.get('holdout') or 'Not examined on unseen data.'} No orders are placed.", "holdout": None,
+                    "backtest": {"sharpe": sh, "cagr": None, "max_dd": None, "from": None, "halves_sharpe": None, "t": None, "verdict": None, "spy_same_window": None,
+                                 "above_floor": None if sh is None else sh >= KEEP_FLOOR, "kept_under_floor": KEEP_FLOOR, "gap_to_goal": None if sh is None else _num(sh - GOAL_SHARPE)},
+                    "paper": {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far", "sharpe_std_error", "max_drawdown", "status", "flags")},
+                    "next_window": None, "curve": None, "fan": None, "seen_in_holdout": None, "watch": True, "orders": paper_account(paper / f"orders_{f.stem}.json")})
     return out
 
 
@@ -187,9 +203,12 @@ def paper_account(path: Path, last: int = 12) -> dict | None:
     """The internal paper account scripts/paper_orders.py keeps for a kept book: value, positions and the latest orders.
     Nothing here was sent to a broker. None when the file is missing or was not written by that script."""
     o = _load(path)
+    if o is None:                                                      # no order book: the account that follows the tracked return, if any
+        from . import paper_live as PL
+        o = PL.follow_account(path.parent, path.stem[len("orders_"):])
     if not isinstance(o, dict) or o.get("sent_to_broker") is not False or not isinstance(o.get("orders"), list):
         return None
-    return {**{k: o.get(k) for k in ("as_of", "track_from", "start_equity", "equity", "pnl", "total_return", "cash", "positions", "min_order_pct", "note", "log", "loss_test", "flags")},
+    return {**{k: o.get(k) for k in ("as_of", "track_from", "start_equity", "equity", "pnl", "total_return", "cash", "positions", "min_order_pct", "note", "log", "loss_test", "flags", "kind", "tier")},
             "n_orders": len(o["orders"]), "orders": o["orders"][-last:][::-1], "sent_to_broker": False}
 
 

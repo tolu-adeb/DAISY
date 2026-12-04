@@ -27,19 +27,86 @@ def _load(p: Path):
         return None
 
 
+START_EQUITY = 100_000.0
+FOLLOW_NOTE = ("A $100,000 paper account that follows this book's tracked daily return after costs (scripts/paper_track.py). Its holdings are "
+               "not listed share by share, so there are no single orders to show. Nothing is sent to a broker.")
+MIN_PRICED = 0.90                      # a live mark needs live prices for at least this share of the book's gross holdings
+
+
+def follow_account(paper: Path, book: str) -> dict | None:
+    """A $100,000 account for a tracked book that has no order book of its own: its value is the tracker's own daily
+    returns compounded from the tracking start. With a holdings file beside it (holdings_<book>.json: the weights held
+    in the next session), it can also be marked to live prices. None when the tracker stores no returns for it."""
+    rec, csv = _load(paper / f"{book}.json"), paper / f"{book}.csv"
+    if not isinstance(rec, dict) or not csv.exists() or rec.get("status") == "data fetch failed":
+        return None
+    eq, curve = START_EQUITY, []
+    try:
+        for line in csv.read_text().splitlines()[1:]:
+            day, r = line.split(",")[:2]
+            eq *= 1 + float(r)
+            curve.append([day[:10], round(eq, 2)])
+    except ValueError:
+        return None
+    if not curve:
+        return None
+    h = _load(paper / f"holdings_{book}.json")
+    w = h.get("weights") if isinstance(h, dict) and isinstance(h.get("weights"), dict) else None
+    fresh = bool(w is not None and h.get("as_of") == curve[-1][0])       # the weights must be the ones entered at the last tracked close
+    return {"book": book, "kind": "follows the tracked return", "paper_only": True, "sent_to_broker": False, "track_from": rec.get("track_from"),
+            "as_of": curve[-1][0], "start_equity": START_EQUITY, "equity": round(eq, 2), "pnl": round(eq - START_EQUITY, 2),
+            "total_return": round(eq / START_EQUITY - 1, 5), "positions": None, "cash": None, "orders": [], "curve": curve,
+            "weights": {str(k): float(v) for k, v in w.items()} if fresh else None,
+            "weights_note": None if fresh else ("holdings for the next session are not stored for this book" if w is None else
+                                                f"stored holdings are from {h.get('as_of')}, not the last tracked close"),
+            "flags": list(rec.get("flags") or []), "tier": rec.get("tier"), "note": FOLLOW_NOTE}
+
+
 def accounts(data_dir: Path) -> dict[str, dict]:
-    """Every paper account file written by scripts/paper_orders.py (and nothing else)."""
-    out = {}
-    for f in sorted((Path(data_dir) / "research" / "paper").glob("orders_*.json")):
+    """Every paper account: the order books scripts/paper_orders.py writes, then a return-following account for every
+    other book the tracker follows."""
+    paper, out = Path(data_dir) / "research" / "paper", {}
+    for f in sorted(paper.glob("orders_*.json")):
         o = _load(f)
         if isinstance(o, dict) and o.get("sent_to_broker") is False and isinstance(o.get("positions"), list):
             out[f.stem[len("orders_"):]] = o
+    for f in sorted(paper.glob("*.json")):
+        if f.stem.startswith(("orders_", "holdings_")) or f.stem in out:
+            continue
+        a = follow_account(paper, f.stem)
+        if a is not None:
+            out[f.stem] = a
     return out
+
+
+def mark_weights(acct: dict, quotes: dict) -> dict:
+    """A return-following account marked to live prices from its stored weights: today's move is the weighted move of
+    each holding from its last close. Holdings with no live trade count as flat; below MIN_PRICED of gross it is not shown."""
+    eq, w = acct.get("equity"), acct.get("weights")
+    base = {"as_of": acct.get("as_of"), "close_value": eq, "holding": None, "line": [], "in_cash": False}
+    if not w:
+        return {**base, "available": False, "why": acct.get("weights_note") or "holdings are not stored for this book"}
+    gross = sum(abs(x) for x in w.values())
+    if gross < 1e-9:
+        return {**base, "available": True, "value": eq, "today": 0.0, "today_pct": 0.0, "in_cash": True, "priced": 1.0}
+    move, priced = 0.0, 0.0
+    for sym, x in w.items():
+        q = quotes.get(sym) or {}
+        if q.get("price") and q.get("prev_close"):
+            move += x * (q["price"] / q["prev_close"] - 1)
+            priced += abs(x)
+    share = priced / gross
+    if share < MIN_PRICED:
+        return {**base, "available": False, "why": f"live prices cover only {share:.0%} of its holdings today"}
+    return {**base, "available": True, "value": round(eq * (1 + move), 2), "today": round(eq * move, 2), "today_pct": round(move, 5),
+            "since_start": round(eq * (1 + move) - acct["start_equity"], 2), "priced": round(share, 3), "names": len(w)}
 
 
 def mark(acct: dict, quotes: dict, bars: dict) -> dict:
     """One account marked to live prices. ``quotes``: symbol -> {price, prev_close}. ``bars``: symbol -> [[hh:mm, close]].
     A held symbol with no live trade makes the live value "not in data" rather than a guess."""
+    if acct.get("positions") is None:
+        return mark_weights(acct, quotes)
     pos = [p for p in acct.get("positions") or [] if p.get("shares")]
     eq, cash = acct.get("equity"), acct.get("cash")
     base = {"as_of": acct.get("as_of"), "close_value": eq, "holding": [{"symbol": p["symbol"], "shares": p["shares"]} for p in pos]}
@@ -96,7 +163,8 @@ def live(data_dir: Path, settings, now: datetime | None = None, fetch=None) -> d
             "day": now.date().isoformat(), "paper_only": True, "sent_to_broker": False}
     if not accts:
         return {**base, "available": False, "why": "no paper account on this server yet: they fill in after the next paper run", "books": {}}
-    syms = sorted({p["symbol"] for a in accts.values() for p in a.get("positions") or [] if p.get("shares")})
+    held = sorted({p["symbol"] for a in accts.values() for p in a.get("positions") or [] if p.get("shares")})    # share-level accounts: also drawn as a line
+    syms = sorted(set(held) | {s_ for a in accts.values() for s_ in (a.get("weights") or {})})
     quotes, bars, err = {}, {}, None
     if syms:
         if fetch is None:
@@ -109,7 +177,7 @@ def live(data_dir: Path, settings, now: datetime | None = None, fetch=None) -> d
             else:
                 from abg.stocks.signals import alpaca_snapshots
                 quotes, err = alpaca_snapshots(kid, sec, syms, base["day"], "iex")
-                bars, err2 = intraday_bars(kid, sec, syms, base["day"])
+                bars, err2 = intraday_bars(kid, sec, held, base["day"]) if held else ({}, None)
                 err = err or err2
                 _CACHE["feed"] = (time.monotonic(), quotes, bars, err, (tuple(syms), base["day"]))
         else:

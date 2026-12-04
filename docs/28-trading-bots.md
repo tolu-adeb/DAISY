@@ -296,3 +296,15 @@ the holdout". That was wrong: tlt_month_end and rebal_flow_ls were inside the on
 kept row now carries `seen_in_holdout` (the parts' Sharpes in that look beside SPY's, read from holdout_v6.json), the
 labels and the page say so, and the back-test Sharpe table on a book's page carries the same warning. The numbers are
 shown; they are still never used to pick or size anything.
+
+### A paper account for every tracked book (Toluwani, Dec 4 2026: "start live paper trading with the best strategies so far")
+
+Every book `scripts/paper_track.py` follows now has a $100,000 paper account, not only the three ETF books. A book
+without an order book of its own gets an account that compounds the tracker's own daily returns after costs from the
+tracking start (the close before Dec 1 2026), so its value cannot disagree with the tracked record. Books the tracker
+follows that are not in the kept list appear on the Swing desk as watch rows built from their record. Live marks:
+the ETF books are marked from their shares; any other book is marked only when `<data>/research/paper/holdings_<book>.json`
+(`{"as_of": <last tracked close>, "weights": {symbol: weight}}`) is stored for the last tracked close, as the weighted
+move of each holding from its last close. Holdings with no live trade count as flat, and below 90% of gross holdings
+priced the live value reads "not in data". No holdings file, or a stale one, means no live guess. Display only.
+`GET /api/research-bot/paper/book/<id>` also returns `edge` (from `<id>_edge.json`) and `paper_clean`.
