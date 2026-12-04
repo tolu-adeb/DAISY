@@ -1090,3 +1090,10 @@ labelled untested, to watch and learn from. No change to pass bars or holdout ru
 holdout). blend_v12_all (0.805) is blend_v10 plus two correlated books, so only blend_v10 is tracked. vix_carry_short
 (0.768) is under 0.8. Tracker: scripts/laptop_paper.py (laptop route, from 2026-12-01). Monte Carlo for the kept and
 close-to-goal blends: scripts/laptop_montecarlo.py (block bootstrap of the search-window returns; not a test).
+
+### Batch 13 result (run Dec 4 on the server, fingerprint ba7f2f219d9fef8d)
+
+Trials 136, ledger bar 3.56. **Fails all four bars; not a candidate.** pead_ear_60d (493 names, 37,886 releases,
+about 87 positions a side): Sharpe 0.193, t 0.86, halves 0.37 / -0.00, 2.7% a year vs SPY's ~10%, vol 6.3%, worst drop
+-29% (2009), corr SPY -0.10. Ten-year Sharpe 0.01. Post-earnings drift on the S&P core is gone after 2015, as the
+literature on large caps suggests. Earnings books (batches 8 and 13) are closed.
