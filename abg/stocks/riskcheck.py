@@ -1,7 +1,7 @@
 """Risk checklist on the thesis and test-pitch cards (untested; Toluwani, Dec 4 2026).
 
 The items come from study notes on one trader's risk habits ("Learning from Johnny"): write both outcomes down
-before entry, buy options only when they are cheap, check the spread, keep earnings out of the option's life, size
+before entry, start small after a run, never be one-sided, buy options only when they are cheap, check the spread, keep earnings out of the option's life, size
 in dollars per leg and in tranches, roll or close 30 days before expiry, re-hedge after a big run, pre-set partial
 sales and a close-regardless date. None of it is back-tested and none of it changes a rule or a pitch: it is a
 checklist a member reads before acting. The stock-testable parts are registered as trials in docs/29
@@ -98,6 +98,30 @@ def checklist(b: dict, opt: dict | None, scen: dict | None, earnings: str | None
     items.append(_item("outcomes", "Write down the upside, the downside and the invalidation level before entry",
                        "ok" if have == 3 else "check", "; ".join(parts) + "."))
 
+    # 1b. a small first piece after a run (KWEB note)
+    rv0 = realised_vol(closes or [])
+    xs = [c for c in (closes or []) if c and c > 0]
+    if len(xs) >= 21 and rv0:
+        ret = xs[-1] / xs[-21] - 1
+        bar = 2 * rv0 * math.sqrt(20 / 252)
+        ran = (ret >= bar) if long_side else (ret <= -bar)
+        items.append(_item("after_run", "Take a small first piece after a run", "check" if ran else "ok",
+                           f"{ret:+.1%} over the last 20 sessions against a two-sigma move of {bar:.1%}"
+                           + (": it has just run, so start small and add the next day if it holds." if ran else ": no outsized run.")))
+    else:
+        items.append(_item("after_run", "Take a small first piece after a run", "na", f"Recent price history is {NA}."))
+
+    # 1c. never one-sided: a second way out
+    st = str((opt or {}).get("structure") or "")
+    if o_ok and "spread" in st:
+        txt = "The option is a spread: the upside is capped, so the cost is capped too."
+    elif o_ok:
+        txt = (f"A single {st or 'option'} wins one way only. When direction is unclear the notes pair it with the opposite "
+               f"option (a strangle); on shares they hold puts against the position.")
+    else:
+        txt = "Stock only: a protective put, a spread or a smaller size gives the trade a second way out."
+    items.append(_item("structure", "Never one-sided: give the trade a second way to win", "info", txt))
+
     # 2. options only when cheap
     if not o_ok:
         items.append(_item("iv", "Buy options only when implied volatility is low", "na",
@@ -165,7 +189,8 @@ def checklist(b: dict, opt: dict | None, scen: dict | None, earnings: str | None
         roll = exp - timedelta(days=ROLL_DAYS)
         tight = end_stock is not None and end_stock > roll
         items.append(_item("roll", f"Roll or close {ROLL_DAYS} days before expiry", "check" if tight else "ok",
-                           f"Roll or close by {roll:%b %-d %Y} ({exp:%b %-d} expiry less {ROLL_DAYS} days)."
+                           f"Roll or close by {roll:%b %-d %Y} ({exp:%b %-d} expiry less {ROLL_DAYS} days). If the option is down "
+                           f"about 19-26% by then, roll to a later month at the same dollar value; if the price is stuck in a range, close."
                            + (" The planned hold runs past that date: pick a later expiry or plan the roll now." if tight else "")))
     else:
         items.append(_item("roll", f"Roll or close {ROLL_DAYS} days before expiry", "na", "No option on this card."))
@@ -176,7 +201,8 @@ def checklist(b: dict, opt: dict | None, scen: dict | None, earnings: str | None
         lvl = entry + RUN_HEDGE_R * r if long_side else entry - RUN_HEDGE_R * r
         items.append(_item("rehedge", "Re-hedge after a big run", "info",
                            f"If the price reaches ${lvl:,.2f} ({RUN_HEDGE_R:g}x the risk to the stop), lock gains: raise the stop "
-                           f"to ${entry + (r if long_side else -r):,.2f} or buy a protective {'put' if long_side else 'call'}."))
+                           f"to ${entry + (r if long_side else -r):,.2f} or buy a protective {'put' if long_side else 'call'}, and move its strike "
+                           f"up as the run continues. With calls, roll up and out to bank part of the gain."))
     else:
         items.append(_item("rehedge", "Re-hedge after a big run", "na", f"No stop, so the run level is {NA}."))
 

@@ -26,7 +26,7 @@ def test_checklist_marks_every_rule_and_counts_only_judged_items():
     closes = [100 * (1.01 if i % 2 else 0.99) ** (i % 3) for i in range(40)]
     rc = RC.checklist(_brief(), OPT, SCEN, "2026-12-10", closes, [], "2026-12-01")
     keys = [x["key"] for x in rc["items"]]
-    assert keys == ["outcomes", "iv", "spread", "earnings", "sizing", "roll", "rehedge", "partials", "close_by"]
+    assert keys == ["outcomes", "after_run", "structure", "iv", "spread", "earnings", "sizing", "roll", "rehedge", "partials", "close_by"]
     by = {x["key"]: x for x in rc["items"]}
     assert by["outcomes"]["status"] == "ok"
     assert by["earnings"]["status"] == "check"                   # Dec 10 is inside both the hold and the option's life
@@ -85,3 +85,10 @@ def test_switches_are_off_by_default_and_each_one_changes_the_run(tmp_path):
             if len(a["trades"]):
                 assert not r["equity"]["equity"].equals(base_eq), key
     st.close()
+
+
+def test_after_a_run_says_start_small():
+    closes = [100 * 1.02 ** i * (1.004 if i % 2 else 0.996) for i in range(40)]
+    by = {x["key"]: x for x in RC.checklist(_brief(), None, SCEN, None, closes, [], "2026-12-01")["items"]}
+    assert by["after_run"]["status"] == "check" and "start small" in by["after_run"]["text"]
+    assert by["structure"]["status"] == "info" and "Stock only" in by["structure"]["text"]
