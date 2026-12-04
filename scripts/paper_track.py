@@ -40,6 +40,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -377,6 +378,10 @@ def main() -> None:
         cal = calendar(cl, ah, SIZE_FROM, (today + pd.Timedelta(days=62)).date().isoformat())
         from etf_books_batch import SECTORS
         px = bars(cl, ah, ["SPY", "TLT", "IEF", "LQD"] + SECTORS, SIZE_FROM)
+    now_ny = dt.datetime.now(ZoneInfo("America/New_York"))
+    today = pd.Timestamp(now_ny.date())
+    if now_ny.time() < dt.time(16, 20):                    # before the close today's bar is unfinished: leave it out
+        px = px[px.index < today]
     month_end = cal[cal.to_period("M") <= (today + pd.offsets.MonthEnd(1)).to_period("M")]
     close = px.reindex(month_end)                          # future sessions NaN, so month positions are right
     rf = (tbill(data / "research" / "dtb3.csv").reindex(close.index).ffill().fillna(0.0) / 252)
