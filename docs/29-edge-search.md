@@ -1345,3 +1345,19 @@ market, while still testing against the market. Recorded before batch 18:
 The final model for paper/live use is then refit on all data with the same rule (recent years weighted); that refit's
 own back-test is never evidence. Every scanned rule and step counts in the ledger as before.
 Strategies from batches 3-17 keep their recorded verdicts; they can be re-scored by walk-forward as report-only.
+
+## Batch 18: context allocator (registered Dec 4 2026, not yet run; laptop; protocol v3)
+
+Toluwani (9:48-9:50 AM ET): "mixes" means a desk that leans into or out of the logged strategies by market context; test it
+first, gentle tilts only, don't wire it into the paper desk until he has reviewed the results, and keep fixed weights
+unless it clearly wins without overfitting. scripts/laptop_batch18.py: 4 market states (VIX above/below its 1-year
+median x SPY above/below its 200-day average); per book, its state Sharpe vs overall Sharpe on past data only (recency
+x1/x2/x3), shrunk half-way; weight = inverse vol x (1 + 0.5 tanh(state - overall)), so 0.5x-1.5x, never zero.
+Walk-forward: refit each January from 2006, trade the year unchanged; scored 2006 to the last bar. Compared with the fixed
+inverse-vol mix and batch 16's ridge tilt. Overfit checks: tilt strengths 0.25/0.75 (neighbourhood), unseen-books halves
+(hash split). Adoption (written first): allocator beats the fixed mix by at least 0.05 weighted Sharpe at both risk
+levels, in the neighbourhood median and on both halves; otherwise fixed weights stay. Report only until Toluwani reviews.
+Caveat: the 12 books were chosen with data to mid-2025, so their selection is not out of sample; the allocator's fitting is.
+Trials 166 -> 174, ledger bar 3.62. Synthetic check: on random books the allocator did not beat fixed weights (correct).
+
+Batch 18 fingerprint: `20dcd28664f7ec8d`
