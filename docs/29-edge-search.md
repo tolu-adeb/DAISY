@@ -1179,3 +1179,19 @@ matches the tested rule; excluding them is a rule change and needs its own regis
 and 6, holdout_v6, and the resid paper books) filters only by exchange (NYSE/NASDAQ/AMEX) and symbol shape, so it also
 includes exchange-listed leveraged and single-stock ETFs (TQQQ, MUU, NVDL, MSTX seen). The registered wording "US common
 stock" is wrong on that point. Results stand as run; the effect of the ETFs on them is not measured.
+
+## Protocol change: exam from 2022 for new strategies (Toluwani, Dec 4 2026 ~9:08 AM ET, decision card yes)
+
+For every NEW strategy registered from batch 16 on:
+- **Search window:** design, tuning and the back-test bars use data up to **2021-12-31** only.
+- **Exam (holdout):** **2022-01-01 to the last finished session**, read once per candidate that fully passes the
+  back-test bars, with the pass mark written in this file and committed before the look. Same full-pass rule (Sharpe 1.2,
+  each half 0.8, worst drop -15%, t at the ledger bar on the search window; then the exam).
+- Exam pass mark default (each batch restates it before running): Sharpe >= 0.65 and worst drop >= -15% over the exam
+  window, and the annual return reported against SPY over the same days.
+- A batch 16+ script must refuse to read bars on or after 2022-01-01 in its search step.
+
+Existing strategies and books (batches 3-15, everything already examined on 2022-2025 data) keep the old split: search to
+2025-06-30, exam 2025-07-01 to 2026-11-30 (spent for blend_v6 and its parts). They can't use the 2022 exam, because their
+rules were chosen after seeing 2022-2025. A new mix that contains any of them is in the same position.
+Every result keeps reporting annual return vs SPY beside Sharpe.
