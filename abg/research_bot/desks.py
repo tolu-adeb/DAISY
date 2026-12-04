@@ -74,6 +74,63 @@ def growth_curve(csv: Path, max_points: int = 240) -> list | None:
     return [[str(k), round(float(v), 4)] for k, v in list(g.items())[::step]] or None
 
 
+KEEP_FLOOR = 1.0     # Toluwani, Dec 4 2026: a Sharpe of 1.0 is the floor for keeping a book on paper; 1.2 stays the goal
+# kept paper books (scripts/paper_track.py): id -> (name, what it does in plain words, back-test file, key path, csv prefix)
+KEPT = [("blend_flow_long", "Month-end flow mix", "SPY, plus Treasuries held for the last 5 trading days of each month, plus a month-end "
+         "rebalancing trade that buys whichever of stocks or bonds lagged that month.", "flow_batch5", ("blends", "blend_flow_long"), "flow5"),
+        ("tlt_month_end", "Treasuries at month end", "Holds long-term Treasuries (TLT) for the last 5 trading days of each month, cash otherwise.",
+         "etf_batch3", ("books", "tlt_month_end"), "etf3"),
+        ("rebal_flow_ls", "Month-end rebalancing trade", "Late each month, buys whichever of SPY or TLT lagged and sells the other, for 5 days.",
+         "flow_batch5", ("books", "rebal_flow_ls"), "flow5")]
+
+
+def fan(csv: Path, paths: int = 2000, block: int = 21, days: int = 252, seed: int = 7) -> dict | None:
+    """Monte Carlo fan for one year ahead: ``paths`` one-year paths drawn from the book's own back-test days in blocks
+    of ``block`` sessions. Growth of 1 at each month, as percentiles. An estimate from the past, not a forecast."""
+    if not csv.exists():
+        return None
+    try:
+        import numpy as np
+        import pandas as pd
+        r = pd.read_csv(csv, index_col=0, parse_dates=True)["ret"].dropna().to_numpy()
+    except Exception:
+        return None
+    if len(r) < 500:
+        return None
+    rng = np.random.default_rng(seed)
+    starts = rng.integers(0, len(r) - block, size=(paths, days // block))
+    idx = (starts[:, :, None] + np.arange(block)[None, None, :]).reshape(paths, -1)
+    g = np.cumprod(1 + r[idx], axis=1)[:, block - 1::block]                     # growth at each month end
+    g = np.concatenate([np.ones((paths, 1)), g], axis=1)
+    q = {f"p{k}": [round(float(v), 4) for v in np.percentile(g, k, axis=0)] for k in (5, 25, 50, 75, 95)}
+    return {**q, "months": g.shape[1] - 1, "paths": paths, "block_days": block, "from_days": int(len(r)),
+            "losing_year": round(float((g[:, -1] < 1).mean()), 3)}
+
+
+def kept_books(data_dir: Path) -> list[dict]:
+    """Books Toluwani chose to keep on paper. Each row: the back-test that earned it, the forward paper record since
+    tracking began, the next trade window, a growth curve and a one-year Monte Carlo fan. Missing parts read None."""
+    books, paper, out = Path(data_dir) / "research" / "books", Path(data_dir) / "research" / "paper", []
+    for bid, name, words, stem, path, pre in KEPT:
+        rec, res = _load(paper / f"{bid}.json"), _load(books / f"{stem}.json") or {}
+        bt = res
+        for k in path:
+            bt = (bt or {}).get(k) if isinstance(bt, dict) else None
+        bt = bt if isinstance(bt, dict) else {}
+        csv = next((c for c in (books / f"{pre}_{bid}.csv", books / f"{pre}_book_{bid}.csv") if c.exists()), books / f"{pre}_{bid}.csv")
+        win = next((w for w in ((rec or {}).get("windows") or []) if isinstance(w, dict) and w.get("status") != "done"), None)
+        sh = _num(bt.get("sharpe"))
+        out.append({"id": bid, "name": name, "words": words, "label": "Kept on paper. Not tested on the holdout. No orders are placed.",
+                    "backtest": {"sharpe": sh, "cagr": _num(bt.get("cagr"), 4), "max_dd": _num(bt.get("max_dd"), 4), "from": bt.get("from"),
+                                 "halves_sharpe": bt.get("halves_sharpe"), "t": _num(bt.get("t"), 2), "verdict": bt.get("verdict"),
+                                 "spy_same_window": _num(bt.get("spy_same_window")), "above_floor": None if sh is None else sh >= KEEP_FLOOR,
+                                 "gap_to_goal": None if sh is None else _num(sh - GOAL_SHARPE)},
+                    "paper": None if rec is None else {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far",
+                                                                                 "sharpe_std_error", "max_drawdown", "status", "flags")},
+                    "next_window": win, "curve": growth_curve(csv), "fan": fan(csv)})
+    return out
+
+
 def lab_status(data_dir: Path) -> dict:
     """The edge-search ledger: batches run, variants passing, trials counted there (the total is kept in docs/29)."""
     led = _load(Path(data_dir) / "research_bot" / "search" / "ledger.json") or {}
@@ -110,7 +167,8 @@ def desks(data_dir: Path, tracker, now: datetime | None = None) -> dict:
              for s in tracker.strategies()]
     books = book_rows(data_dir)
     lab = lab_status(data_dir)
-    out = {"label": "Research, not a signal. Research, not advice.", "goal_sharpe": GOAL_SHARPE, "lab": lab}
+    out = {"label": "Research, not a signal. Research, not advice.", "goal_sharpe": GOAL_SHARPE, "keep_floor": KEEP_FLOOR, "lab": lab,
+           "kept": kept_books(data_dir)}
     for desk in ("day", "swing"):
         mine = [s for s in strat if s["style"] == desk]
         approved = [s for s in mine if s["status"] not in ("research", "retired")]

@@ -99,6 +99,35 @@ function labBars(lab) {
     ${cap("How to read it: each row is one variant the lab tested. The bar fills as it meets more of the fixed pass bars; a variant needs a full bar before it can paper trade. The number after it is the average result per trade after costs.")}</figure>`;
 }
 
+const pc = (x, d = 1) => (x == null ? "not in data" : `${(x * 100).toFixed(d)}%`);
+function fanChart(b) {
+  const f = b.fan;
+  if (!f) return `<p class="muted small">The Monte Carlo fan needs this book's stored back-test days: not in data.</p>`;
+  const W = 640, H = 220, n = f.months, lo = Math.min(1, ...f.p5), hi = Math.max(1, ...f.p95);
+  const x = (i) => (i / n) * W, y = (v) => H - 8 - ((v - lo) / (hi - lo || 1)) * (H - 16);
+  const band = (a, c) => a.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ") + " " + c.map((v, i) => `L${x(n - i).toFixed(1)},${y(c[n - i]).toFixed(1)}`).join(" ") + " Z";
+  const line = (a) => a.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return `<figure class="fan-wrap"><svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="One-year Monte Carlo fan for ${esc(b.name)}">
+    <path d="${band(f.p95, f.p5)}" class="desk-fan-wide"/><path d="${band(f.p75, f.p25)}" class="desk-fan-mid"/>
+    <line x1="0" x2="${W}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" stroke="var(--stroke-strong)" stroke-dasharray="4 4"/>
+    <path d="${line(f.p50)}" fill="none" class="bot-real" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <figcaption class="small"><span class="bot-key bot-real">Middle path ${num(f.p50[n], 2)}x after a year</span> · 9 in 10 paths end between ${num(f.p5[n], 2)}x and ${num(f.p95[n], 2)}x · a losing year in ${pc(f.losing_year, 0)} of paths</figcaption>
+    ${cap(`How to read it: 1 put in today, one year ahead. The dark band holds half of ${f.paths.toLocaleString("en-US")} possible years, the light band 9 in 10, and the line is the middle one. The paths are reshuffled from this book's own past, so this is an estimate from history, not a forecast.`)}</figure>`;
+}
+function keptSection(d) {
+  const ks = d.kept || [];
+  if (!ks.length) return "";
+  const rows = ks.map((b) => { const t = b.backtest, p = b.paper; return [`<b>${esc(b.name)}</b><br><span class="small muted">${esc(b.words)}</span>`, sh(t.sharpe), sh(t.spy_same_window), pc(t.cagr), pc(t.max_dd),
+    t.above_floor == null ? "not in data" : t.above_floor ? "above" : "below", p ? `${p.sessions} sessions, ${pc(p.total_return, 2)}` : "not started", p ? esc(p.status || "") : "not in data"]; });
+  const main = ks[0], w = ks.map((b) => b.next_window).find(Boolean);
+  const curve = main.curve ? growthLines([{ name: main.name, curves: { "back-test": main.curve } }]) : "";
+  return section("Kept books (paper only)", `<p><b>Kept on paper, not traded.</b> These books reached the keeping floor of a ${num(d.keep_floor, 1)} Sharpe in a back-test, or are parts of one that did. They failed their own pass bars and have <b>not been tested on the holdout</b>, so the paper record from here is the test.</p>`
+    + fanChart(main) + curve
+    + table("Kept books", ["Book", "Back-test Sharpe", "SPY, same years", "Return a year", "Worst drop", `Floor of ${num(d.keep_floor, 1)}`, "Paper record so far", "Status"], rows, { numeric: [1, 2, 3, 4] })
+    + (w ? `<p class="small muted">Next paper window (${esc(w.month || "")}): signal at the ${esc(w.signal_close || "not in data")} close, in at the ${esc(w.entry_close || "not in data")} close, out at the ${esc(w.exit_close || "not in data")} close.</p>` : "")
+    + `<p class="small muted">A paper record of a few weeks says almost nothing. Each book has a stop rule in its tracker and flags itself here if it trips.</p>`, { wide: true });
+}
+
 function deskView(d, which) {
   const k = d[which], pt = k.paper_today, lab = d.lab;
   const state = `<p class="${k.armed ? "warn" : "muted"}"><b>${k.armed ? "Armed." : "Not armed."}</b> ${esc(k.state)}</p>`;
@@ -114,6 +143,7 @@ function deskView(d, which) {
     html += section("Strategy lab", labBars(lab) + (lrows.length ? table("Edge-search batches", ["Batch", "Variants", "Passing every bar", "Best"], lrows, { numeric: [1] }) : empty("No batch has run on this server yet."))
       + `<p class="small muted">${lab.ledger_trials} trials counted in the day-strategy ledger. The holdout has been opened for: ${lab.holdout_used.length ? esc(lab.holdout_used.join(", ")) : "nothing"}.</p>`, { wide: true });
   } else {
+    html += keptSection(d);
     html += section("Research books", sharpeBars(k.books, d.goal_sharpe) + growthLines(k.books) + checkChips(k.books) + heat(k.books) + bookTable(k.books, d.goal_sharpe) + `<p class="small muted">Each book was registered before it ran. A book joins the terminal only after it passes alone; the goal is a combined Sharpe of ${num(d.goal_sharpe, 1)} after costs.</p>`, { wide: true });
   }
   return html + LABEL;

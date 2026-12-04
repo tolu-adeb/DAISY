@@ -57,3 +57,29 @@ def test_book_signals_for_the_signals_page_are_recent_and_marked_untested(tmp_pa
     got = DK.book_signals(fake, "2026-12-03", skip=("signals_log",))
     assert [(r["symbol"], r["book"], r["desk"], r["untested"]) for r in got] == [("ZZQ", "ZZ day", "day", True)]
     assert DK.book_signals(tr, "2026-12-03") == []
+
+
+def test_kept_books_show_back_test_paper_record_and_fan(tmp_path):
+    import numpy as np
+    import pandas as pd
+    tr = Tracker.for_data_dir(tmp_path)
+    assert [k["paper"] for k in DK.desks(tmp_path, tr, NOW)["kept"]] == [None, None, None]      # nothing stored: honest blanks
+    assert all(k["fan"] is None and k["backtest"]["sharpe"] is None for k in DK.desks(tmp_path, tr, NOW)["kept"])
+    books, paper = tmp_path / "research" / "books", tmp_path / "research" / "paper"
+    books.mkdir(parents=True), paper.mkdir(parents=True)
+    (books / "flow_batch5.json").write_text(json.dumps({"blends": {"blend_flow_long": {"sharpe": 1.065, "cagr": 0.1251, "max_dd": -0.1707,
+                                            "verdict": "fails", "spy_same_window": 0.551, "halves_sharpe": [0.9, 1.2]}}, "books": {"rebal_flow_ls": {"sharpe": 0.599}}}))
+    idx = pd.bdate_range("2015-01-02", periods=1500)
+    pd.Series(np.random.default_rng(3).normal(0.0005, 0.006, 1500), index=idx, name="ret").to_csv(books / "flow5_blend_flow_long.csv", header=True)
+    (paper / "blend_flow_long.json").write_text(json.dumps({"sessions": 3, "total_return": 0.00323, "status": "ok", "flags": [], "windows": None}))
+    (paper / "tlt_month_end.json").write_text(json.dumps({"sessions": 3, "status": "ok", "windows": [{"month": "2026-11", "status": "done"},
+                                                         {"month": "2026-12", "entry_close": "2026-12-23", "exit_close": "2026-12-31", "status": "upcoming"}]}))
+    d = DK.desks(tmp_path, tr, NOW)
+    k = {x["id"]: x for x in d["kept"]}
+    b = k["blend_flow_long"]
+    assert d["keep_floor"] == 1.0 and b["backtest"]["above_floor"] is True and b["backtest"]["gap_to_goal"] == -0.135 and b["backtest"]["verdict"] == "fails"
+    assert "holdout" in b["label"] and b["paper"]["sessions"] == 3 and b["curve"]
+    f = b["fan"]
+    assert f["months"] == 12 and len(f["p50"]) == 13 and f["p5"][0] == f["p95"][0] == 1.0 and f["p5"][12] < f["p50"][12] < f["p95"][12]
+    assert DK.fan(books / "flow5_blend_flow_long.csv") == f                                        # same seed, same fan
+    assert k["rebal_flow_ls"]["backtest"]["above_floor"] is False and k["tlt_month_end"]["next_window"]["month"] == "2026-12"

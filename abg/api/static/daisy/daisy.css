@@ -300,3 +300,6 @@ html[data-present] .nav, html[data-present] footer { display: none; }
 .sig-card { border: var(--hair) solid var(--stroke-strong); border-radius: 12px; padding: 12px 14px; }
 .sig-card header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 6px; }
 .sig-card.sig-entry { border-color: var(--up); } .sig-card.sig-exit { border-color: var(--down); }
+
+.desk-fan-wide { fill: var(--accent, #3b82f6); opacity: 0.12; stroke: none; }
+.desk-fan-mid { fill: var(--accent, #3b82f6); opacity: 0.25; stroke: none; }

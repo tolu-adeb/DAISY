@@ -216,3 +216,12 @@ stop, target, reward to risk, time limit and why. Levels come from the tag; a mi
 the entry) or target (the pitch desk's minimum reward to risk) is filled in and marked suggested. Sell, cut and
 review cards show the level crossed. Live-look lines get no card. Untested as a strategy. The "From the books" table
 also shows each bot signal's target and time limit.
+
+### Kept books on the Swing desk (Dec 4 2026)
+
+Toluwani set a Sharpe of 1.0 as the floor for keeping a book on paper (1.2 stays the goal, and is not a ceiling) and
+kept the month-end flow mix. `desks()` adds `keep_floor` and `kept`: for each book in `<data>/research/paper/` its
+back-test numbers as stored by its batch, the forward paper record from `scripts/paper_track.py`, the next trade
+window, a growth curve and a one-year Monte Carlo fan (2,000 paths drawn in 21-session blocks from the book's own
+stored back-test days, fixed seed, so the same data always draws the same fan). The section says in words that the
+books failed their own pass bars and are not tested on the holdout. Paper only: nothing here places an order.
