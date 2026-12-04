@@ -1291,3 +1291,8 @@ not clear the bars on 2020-23-weighted data; the robust leads remain forced, non
 From batch 17 on, every strategy must also have a Sharpe above SPY's over the same days, in the search window and in the
 exam, as a floor next to the 1.2 goal. Each result reports "beats SPY Sharpe: yes/no" per window, beside annual return vs
 SPY. A strategy below SPY's Sharpe in either window cannot be a candidate, kept, close to goal, or pass.
+
+Concentration check (Dec 4, laptop, Yahoo, market data only): SPY beat the equal-weight S&P (RSP) by +12.5, +12.1 and
++6.5 points in 2023, 2024, 2025 (+34.8 points 2023-01-01 to 2026-12-04; SPY Sharpe 0.95 vs RSP 0.68 over 2023-now, vs
+0.49 vs 0.57 in 2003-2014). 2026 so far reversed (RSP +16.7% vs SPY +8.4%). The recent SPY bar is unusually high and
+narrow (mega-cap, AI-linked), so books without full mega-cap exposure look like they fade against it.
