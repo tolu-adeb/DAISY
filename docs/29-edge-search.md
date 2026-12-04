@@ -1401,3 +1401,25 @@ levels and in the neighbourhood median and not worse on the full record; report 
 each book's Sharpe in each of the 4 moods (2006-2023 and 2024 on). Trials 174 -> 178, ledger bar 3.63.
 
 Batch 19 fingerprint: `e1d8d811cfdbb928`
+
+### Batch 19 result (run Dec 4 on the laptop, fingerprint e1d8d811cfdbb928)
+
+Trials 178. **Not adopted; fixed weights stay.** Cutting the fixed mix to 0.7x in "fear high, trend down" months lowered
+crash drops (2008 -7.1% vs -8.6%, covid -3.0% vs -4.3%) but not the recent Sharpe: 2020-now walk-forward 0.667 vs fixed
+0.678 (+/-0.42; SPY 0.617, equal-weight 0.502); 0.5x 0.650, 0.85x 0.675. Full record 0.914 vs 0.916. Recent return 7.8-8.2%
+a year vs SPY 14.2%. None clears the recent t >= 2 check (6 years, error 0.42). Mood table (report): in 2024 on, the bond
+and flow books led in "fear, uptrend" months (tlt_month_end 1.56, rebal_flow 1.47, bond_me 1.53; VIX carry -1.40), and
+the equity books in "calm, uptrend" months (fomc_cycle 1.94, VIX carry 1.51, SPY 1.41). Cells are 14-18 months: a lead,
+not a finding (batch 18 found no such switching value over 2006-2026).
+
+## Protocol v3.2 (Toluwani yes, Dec 4 2026 10:00 AM ET; docs/30 changes 1, 3 and 5)
+
+1. **Significance is tested against SPY, not cash.** The ledger bar is applied to the Newey-West alpha t of daily excess
+   returns regressed on SPY's (scripts/edge_stats.py), reported with the Sharpe-difference t (Jobson-Korkie/Memmel).
+2. **The Monte Carlo gate is replaced by the deflated Sharpe ratio** (Bailey-Lopez de Prado) with the full trial count
+   and the spread of Sharpes across trials; gate DSR >= 0.95. The Monte Carlo stays only as error bars.
+3. **All gates compare unrounded numbers.**
+4. **No new daily-ETF calendar batches.** New batches use data few combine: SEC filings x prices on the moving stock pool
+   (server), the daily options-chain archive, forward news, forced-flow events.
+Before and after on existing results: scripts/laptop_rule_check.py (report only), recorded below when it has run.
+Everything else in v3.1 stands.
