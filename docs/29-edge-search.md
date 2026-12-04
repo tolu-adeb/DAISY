@@ -519,9 +519,10 @@ No book is distinguishable from SPY on any window; the composite's long_only arm
 ### News archive backfill (finished Dec 3 2026, 971 seconds, 0 errors)
 
 SEC filings: 158,499 rows from 1994, of which 42,110 are earnings 8-Ks, for 500 of 503 names. Alpaca news: 68,301
-rows, but the earliest is 2026-04-29 although 2015-01-01 was asked for. The cause is not known yet (a cap on the
-plan, or on stories returned per symbol); until it is, news before that date reads "not in data" and no news
-back-test is registered.
+rows, but the earliest is 2026-04-29 although 2015-01-01 was asked for. Probed Dec 3, 8:39 PM ET: with our keys the
+news endpoint returns nothing for AAPL in Jan to Feb 2019 and nothing for any name on 2017-06-01, and AAPL asked from
+2015 starts at 2026-04-29. So the archive these keys can read begins there (about 7 months). News before that date
+reads "not in data", no news back-test is registered, and the forward archive is the only free way to build history.
 
 ## Rules batch 2: registered Dec 3 2026, before it runs
 
