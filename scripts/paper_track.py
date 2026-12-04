@@ -58,7 +58,10 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 # batch 21 (clean pool, 2018-03 to 2025-06); kept by Toluwani Dec 4 2026 11:20 AM ET as a watch book
                 "bond_me_ief_lqd": 0.83,                                   # batch 5, Alpaca bars (0.78 on Yahoo)
                 "late_filer20_short": 0.70,                                # batch 22, 2016-07 to 2025-06 (2020-on 0.99)
+                "blend_v23": 1.39,                                         # batch 23, 2017-01 to 2025-06 (2020-on 1.40)
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
+V23_NOTE = ("batch 23: back-test 2017-01 to 2025-06 Sharpe 1.39 (2020-on 1.40, 17.3% a year vs SPY 14.4%), alpha t 3.37 under the "
+            "3.67 bar; the late-filer part was picked after batch 22 showed it; 2025-07 on not read: this paper record is its exam")
 V6_NOTE = "back-test value is batch 6's full search window (2018-03 to 2025-06), not 10 years"
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
 
@@ -115,6 +118,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "resid_rev_weekly_x_clean": {"tier": "part of a kept mix", "words": "Buys last week's sector laggards and shorts the leaders, real companies only."},
     "resid_mom_monthly_x_clean": {"tier": "part of a kept mix", "words": "Buys stocks beating their sector over the past year and shorts the laggards, real companies only."},
     "late_filer20_short": {"tier": "close to goal (watch)", "words": "Bets against companies that tell the SEC their yearly or quarterly report will be late, for 20 days, hedged with SPY."},
+    "blend_v23": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades and the late-filer short, sized by recent risk; not a pass."},
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
 }
 
@@ -251,19 +255,33 @@ def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFra
 
 def late_filer_book(s, C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, rf_daily: pd.Series, last: pd.Timestamp) -> pd.Series:
     """batch 22's late_filer20_short on the paper pool: NT 10-K / NT 10-Q filings from EDGAR's quarterly form index
-    (this quarter and the two before), mapped to tickers by the SEC's current ticker list."""
+    from SIZE_FROM's quarter (the history sizes blend_v23's weights; only TRACK_FROM on is scored), mapped to tickers by
+    the SEC's current ticker list. Finished quarters are read from batch 22's index files or cached under paper/sec_index."""
     import httpx
     import sec_events_batch22 as B22
+    from abg.config import Settings
     from abg.stocks.feeds import EDGAR_UA
     sh = {"User-Agent": getattr(s, "stocks_edgar_user_agent", None) or EDGAR_UA, "Accept-Encoding": "gzip, deflate"}
     forms = set(B22.SPEC["events"]["late_filer"])
+    data = Path(Settings().data_dir).expanduser().resolve()
+    cache = data / "research" / "paper" / "sec_index"
+    cache.mkdir(parents=True, exist_ok=True)
     q = pd.Timestamp(last).to_period("Q")
     frames = []
     with httpx.Client(timeout=120.0, follow_redirects=True) as cl:
-        for p in (q - 2, q - 1, q):
+        for p in pd.period_range(pd.Timestamp(SIZE_FROM).to_period("Q"), q, freq="Q"):
+            name = f"form_{p.year}Q{p.quarter}.csv"
+            hit = next((f for f in (data / "research" / "sec_index" / name, cache / name) if f.exists()), None)
+            if hit is not None and p < q:
+                df = pd.read_csv(hit)
+                frames.append(df[df["form"].isin(forms)])
+                continue
             r = cl.get(f"https://www.sec.gov/Archives/edgar/full-index/{p.year}/QTR{p.quarter}/form.idx", headers=sh)
             if r.status_code == 200:
-                frames.append(B22.parse_index(r.text, forms))
+                df = B22.parse_index(r.text, forms)
+                frames.append(df)
+                if p < q:
+                    df.to_csv(cache / name, index=False)
         tick = cl.get("https://www.sec.gov/files/company_tickers.json", headers=sh).json()
     sym_of = {}
     for v in tick.values():
@@ -422,7 +440,7 @@ def main() -> None:
     if {"IEF", "LQD"} <= set(close.columns) and close[["IEF", "LQD"]].notna().any().all():
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
-    bl6, bl6c, stock_error, pool_rep = None, None, None, {}
+    bl6, bl6c, bl23, stock_error, pool_rep = None, None, None, None, {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
         cache = data / "research" / "paper"
@@ -446,6 +464,11 @@ def main() -> None:
                 lf = late_filer_book(s, C[[c for c in C.columns if c not in excl]], V, px["SPY"], rf, bk.index[-1])
                 bk = bk.join(lf.rename("late_filer20_short"))
                 names.append("late_filer20_short")
+                P23 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short"]]          # batch 23's mix, rules frozen
+                P23 = P23[P23.notna().all(axis=1).cumsum() > 0]
+                bl23 = blend(P23, rf.reindex(P23.index).fillna(0.0), B3["blend"])
+                bk = bk.join(bl23["ret"].rename("blend_v23"))
+                names.append("blend_v23")
             except Exception as e:
                 print(json.dumps({"late_filer20_short": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             try:                                                   # holdings for live marks + the decision log; never blocks the record
@@ -490,6 +513,10 @@ def main() -> None:
             rec["holdout"] = HOLDOUT_NOTE
             if pool_rep.get("stale_cache"):
                 rec["data_note"] = "stock bar top-up failed this run; the record stops at the cached bars"
+        if name == "blend_v23":
+            rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short"]
+            rec["gross_now"] = round(float(bl23["gross"].iloc[-1]), 3) if bl23 is not None and len(bl23) else None
+            rec["backtest_note"] = V23_NOTE
         if name == "blend_v6":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x"]
             rec["gross_now"] = round(float(bl6["gross"].iloc[-1]), 3) if bl6 is not None and len(bl6) else None

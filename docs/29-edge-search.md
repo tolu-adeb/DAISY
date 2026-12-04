@@ -1608,3 +1608,33 @@ already seen in blend_v6's holdout; its own 2025-07 on window stays sealed (exam
 exam is the forward paper track. The other distress filings carry no signal (closed; not flipped). Every-regime test on
 late_filer20_short (report only): positive in 5 of 7 windows (0.71 < 0.75 needed), all 3 stress windows positive, down
 beta -0.03, worst calm 2016-17 -3.4%: not robust by the rule, close. Ledger row committed (203).
+
+## Exam of blend_v23 (protocol v3 own-exam steps; registered Dec 4 2026 before any number is read; report only)
+
+Asked by the coordinator after batch 23. blend_v23 is not a full pass (alpha t 3.37 < 3.666), so its 2025-07 on window
+stays sealed and the tier cannot rise above kept whatever this shows; the forward paper track (scripts/paper_track.py,
+from 2026-12-01) is its final exam. These are the in-sample exam steps, one look, nothing selected or reweighted, no
+trials added (scripts/exam_v23.py, same window, pool, rules and costs as batch 23). Pass marks, fixed now:
+
+1. Halves by ticker (sha256(symbol) even = A, odd = B; late-filer events only). On each half: late_filer20_short 2020-on
+   Sharpe >= 0.35 and alpha t vs SPY >= 1.0 (a uniform edge on half the names keeps about 0.99/sqrt(2) = 0.70; the mark
+   is half of that), and blend_v23 rebuilt with that half 2020-on Sharpe >= 1.0 and above SPY's. Both halves were in batch
+   22's sample, so this tests that the edge is spread across names, not that it holds on unseen names.
+2. Costs: blend_v23 at 3x trading costs (late-filer stock trades, SPY hedge, the blend's rebalancing; the bond-flow
+   parts' own costs stay at 1x as stored; borrow and spread at 1x): Sharpe >= 1.0 and excess return above zero.
+3. Deflated Sharpe at 203 trials >= 0.95.
+4. Every-regime rule (scripts/laptop_regimes.py: >= 75% of windows positive, >= 60% of stress windows, |down beta| <= 0.3).
+5. Equal weight: 2020-on Sharpe above RSP's over the same days (RSP from the wide pool's Alpaca bars; missing reads
+   "not in data" and the step neither passes nor fails).
+
+Exam passed = every step with data passes. The script stops before scoring if its rebuilt blend_v23 differs from batch
+23's stored series.
+
+Exam v23 fingerprint: `e22ee9eed2bc1a09`
+
+### blend_v23 paper track
+
+scripts/paper_track.py adds blend_v23 (batch 3 blend of SPY, tlt_month_end, rebal_flow_ls, late_filer20_short, rules
+frozen) from 2026-12-01, tier kept (watch). The late-filer book now reads EDGAR's index from SIZE_FROM (2024-06) so the
+blend's 252-day risk window has the book's history; that history only sizes weights and is never scored or printed.
+Holdings for live marks are not written for the late-filer book or blend_v23 yet (daily close record only).
