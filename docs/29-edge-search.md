@@ -1498,4 +1498,9 @@ market_neutral) on the clean pool. Each module's own verdict is reported, and ev
 vs SPY at the unrounded bar, deflated Sharpe >= 0.95, 192 trials) beside the old wide-pool series. Holdout not read.
 blend_v6's holdout stays spent: nothing here can earn it a second look. Trials 183 -> 192, bar 3.65.
 
-Batch 21 fingerprint: `03720d0bd4e18686`
+Re-registered before any run (Dec 4 ~11:10 AM ET): the first pool build still kept QQQ (no SEC ID), a royalty trust and
+about 75 preferreds, depositary shares and baby bonds, so the pool rule now also removes funds named Invesco/QQQ/"Trust,
+Series", and preferred, depositary, cumulative, debenture, note, unit-of-beneficial-interest and royalty-trust names or a
+coupon "%" (reason "not common stock", counted in summary.json). The old fingerprint 03720d0bd4e18686 never ran.
+
+Batch 21 fingerprint: `987dc95218ba74bd`

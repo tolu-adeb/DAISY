@@ -38,7 +38,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 RULE = {
     "fund_name": r"\b(etfs?|etns?|funds?|index|indexes|ishares|proshares|direxion|spdr|vaneck|wisdomtree|graniteshares|"
                  r"yieldmax|roundhill|defiance|tuttle|t-rex|tidal|leveraged?|inverse|ultrapro|ultrashort|2x|3x|-1x|-2x|-3x|"
-                 r"bull|bear|daily target|portfolio|exchange traded|notes due|ipath|microsectors)\b",
+                 r"bull|bear|daily target|portfolio|exchange traded|notes due|ipath|microsectors|invesco|qqq|trust,? series)\b",
+    "not_common": r"\b(depositary|preferred|cumulative|debentures?|senior notes|subordinated|units of beneficial interest|"
+                  r"royalty trust)\b|\d+(\.\d+)?\s*%",
     "fund_sic": [6221, 6722, 6726, 6770], "no_sic_with_cik": "remove",
     "delist": {"gap_days": 10, "loss": -0.30, "low_price": 5.0, "drawdown": -0.50, "high_window": 252},
     "eligible": {"min_price": 5.0, "min_dollar_volume": 1e6, "window": 20},
@@ -50,10 +52,16 @@ def fund_name(name: str) -> bool:
     return bool(re.search(RULE["fund_name"], str(name or "").lower()))
 
 
+def not_common(name: str) -> bool:
+    return bool(re.search(RULE["not_common"], str(name or "").lower()))
+
+
 def classify(sym: str, name: str, cik: int | None, sic) -> tuple[bool, str]:
     """(keep, reason)."""
     if fund_name(name):
         return False, "fund-like name"
+    if not_common(name):
+        return False, "preferred, debt, unit or royalty trust (not common stock)"
     if cik is None:
         return True, "kept, no SEC ID (unverified)"
     try:
