@@ -270,6 +270,7 @@ def test_paper_book_page_reads_the_edge_breakdown_and_clean_record(tmp_path):
     one = PL.book(tmp_path, "blend_v6", None)
     assert one["edge"]["blend"]["sharpe"] == 1.336 and "extra" not in one["edge"] and one["edge"]["years"]["2022"]["SPY"] == -0.18
     assert one["paper_clean"]["tier"].startswith("kept (watch)") and PL.edge(tmp_path, "other") is None
+    assert one["edge"]["key"] == "blend_v6" and PL.edge(tmp_path, "blend_v6_clean")["key"] == "blend_v6"       # the clean version reads the same file
 
 
 def test_every_tracked_book_gets_a_paper_account_and_a_live_mark_when_holdings_are_stored(tmp_path):

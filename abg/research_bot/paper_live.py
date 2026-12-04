@@ -196,10 +196,14 @@ def windows(data_dir: Path, bid: str) -> dict | None:
 def edge(data_dir: Path, bid: str) -> dict | None:
     """The book's edge breakdown as its reporting script stored it (scripts/v6_edge.py): what each part added to
     return and risk, each year against SPY, and the stress windows. None when it is not stored. Reporting only."""
-    e = _load(Path(data_dir) / "research" / "books" / f"{bid}_edge.json")
+    books, key = Path(data_dir) / "research" / "books", bid
+    e = _load(books / f"{bid}_edge.json")
+    if e is None and bid.endswith("_clean"):                    # the clean-pool version shares its base book's breakdown file
+        key = bid[:-len("_clean")]
+        e = _load(books / f"{key}_edge.json")
     if not isinstance(e, dict) or not isinstance(e.get("parts"), dict):
         return None
-    return {k: e.get(k) for k in ("window", "tier", "blend", "parts", "years", "years_blend_beats_spy", "stress", "holdout_note")}
+    return {**{k: e.get(k) for k in ("book", "window", "tier", "blend", "parts", "years", "years_blend_beats_spy", "stress", "holdout_note")}, "key": key}
 
 
 def clean_record(data_dir: Path, bid: str) -> dict | None:
