@@ -540,3 +540,44 @@ years, bars from 2005 where they exist), so the 2008 crash is inside the full ru
 **Trial count after this:** 84 + 1 = 85 (79 after the wide composite, 84 after the risk rules batch).
 
 Rules batch 2 fingerprint: `6902d314ee450b53`
+
+## ETF books batch 3: registered Dec 4 2026, before it runs
+
+Toluwani asked (Dec 4) for a standing loop of new strategies aimed at the 1.2 goal. The plan (research/sharpe-plan)
+says 1.2 comes from several books that move differently, not from one better stock signal, so this batch tries
+cheap ETF and calendar books with low expected correlation to the desk. `scripts/etf_books_batch.py`. Every setting
+is a round one from the literature; nothing is fitted.
+
+| Book | Rule | Cost a side |
+|---|---|---|
+| overnight_spy | hold SPY from each close to the next open (auctions) | 0.75 bps |
+| turn_of_month_spy | hold SPY on the last trading day of a month and the first three of the next | 0.75 bps |
+| tlt_month_end | hold TLT on the last five trading days of each month | 2 bps |
+| sector_mom_ls | 9 SPDR sectors, 12-1 month return: long top 3, short bottom 3, monthly | 3 bps |
+| sector_rev_weekly | 9 SPDR sectors, last 5 sessions: long the 2 worst, short the 2 best, weekly | 3 bps |
+| country_mom_ls | 18 country ETFs, 12-1 month return: long top 4, short bottom 4, monthly | 8 bps |
+| lev_decay_pair | short SSO and SDS, half each, reset weekly (decay of daily-reset funds; crash risk) | 5 bps |
+| risk_parity_3 | SPY, TLT, GLD by inverse 63-day volatility, scaled to 10% expected volatility, monthly | 2 bps |
+
+- **Blends (one trial each):** `blend_candidates` is SPY plus every book that clears the candidate bars;
+  `blend_all` is SPY plus all eight. Weights are inverse trailing-12-month volatility, the whole scaled to 10%
+  expected volatility, gross capped at 2x, decided at a month end and traded the next close.
+- **Accounting:** T-bills + weights x (ETF return - T-bills), less costs, borrow on shorts (0.5% a year; country
+  ETFs 1%; SSO 1%; SDS 3%, an assumption, not a measured rate) and 1.5% a year on gross above 1x. Signal books trade
+  on the close after the signal.
+- **Data:** Alpaca daily bars adjusted for dividends, 2016-01-01 to 2025-06-30. Earlier store bars are spliced in
+  for a symbol only if they match Alpaca's daily returns on the overlap (correlation 0.995+, gap under 0.3% a year),
+  so books on SPY, sectors, TLT or GLD may reach back before 2016; the run prints where each starts. The holdout
+  (from 2025-07-01) is not read.
+- **Candidate bars (a book):** Sharpe after costs of 0.4 or more, positive in both halves, t of 2 or more.
+  A book "clears the ledger bar" only with t of 3.47 or more (two-sided Bonferroni at 95 trials).
+- **Pass (a blend, all four):** Sharpe 1.2 or more, 0.8 or more in each half, worst drop no deeper than -15%, and t
+  of 3.47 or more. Only a passing blend earns its one holdout run.
+- **Stated now:** these effects are published (turn of month 1987, Treasury month end 2000s, overnight drift
+  2010s, sector and country momentum 1990s), so the years before publication flatter them. The 10-year column is the
+  one to read. A blend that clears 1.2 here is still a back-test; the plan expects about a quarter to a half of it to
+  vanish live.
+
+**Trial count after this:** 85 + 10 = 95.
+
+ETF books batch 3 fingerprint: `20fe62572619849c`
