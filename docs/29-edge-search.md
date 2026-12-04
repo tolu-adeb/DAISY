@@ -724,3 +724,25 @@ Standard Sharpe table (holdout sealed; plus or minus one standard error; "last y
   correlation to each other, to SPY and to the Treasury book, but six years cannot give a t of 2.
 - **Dead:** sector and country momentum, weekly sector reversal, the leveraged-fund pair and low-beta long-short.
 - **Against the 1.2 goal:** best blend 0.89 (ten years), gap -0.31. Trials counted: 99.
+
+## Flow batch 5: registered Dec 4 2026, before it runs
+
+Follows up batch 3's one lead (Treasuries held over the last five trading days of each month). `scripts/flow_batch5.py`.
+Accounting, costs, splice check and holdout as batch 3. Needs batches 3 and 4 run (reads their daily returns).
+
+| Trial | Rule |
+|---|---|
+| rebal_flow_ls | Pension rebalancing (Harvey, Mazzoleni and Melone). On the close 7 trading days before the month end, compare SPY and TLT month to date. Over the last five trading days: long TLT / short SPY if SPY was ahead, else long SPY / short TLT, 1x each leg, entered a day after the signal |
+| bond_me_ief_lqd | The month-end trade on IEF and LQD, half each, last five trading days. Tests whether the TLT effect is general |
+| blend_flow_long | SPY + tlt_month_end + rebal_flow_ls, batch 3's blend rule, longest common history |
+| blend_v5 | SPY + tlt_month_end + rebal_flow_ls + resid_rev_weekly + resid_mom_monthly, scored once all five are live (about 2020-08 on) |
+
+- **Stated now:** blend_v5 includes the two stock books because batch 4 showed them near the bar, so it is partly
+  chosen on data already seen. It counts as a trial and faces the same bar; even a pass would need a forward record
+  before anyone trusts it. Its window is about five years, so the t bar asks for a Sharpe near 1.6.
+- **Bars:** batch 3's. Books: candidate at Sharpe 0.4+, both halves positive, t 2+. Blends: Sharpe 1.2+, 0.8+ each
+  half, worst drop no deeper than -15%, t of 3.50+ (Bonferroni at 103 trials).
+
+**Trial count after this:** 99 + 4 = 103.
+
+Flow batch 5 fingerprint: `578dea6bde71fbaa`
