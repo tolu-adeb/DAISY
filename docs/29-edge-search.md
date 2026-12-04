@@ -472,3 +472,70 @@ Toluwani asked whether study notes on one trader's risk method ("Learning from J
 **Trial count after this:** 79 + 5 = 84 (79 + 4 if skip_earnings has no calendar).
 
 Risk rules batch fingerprint: `723bfb29507665b6`
+
+### Batch 2 result (run Dec 3 2026, finished about 7 PM ET, at ececd70): nothing passes; the ORB line stops
+
+| Variant | Trades | Mean R | t | Mean R before fills and costs | Fill rate | Bars |
+|---|---|---|---|---|---|---|
+| orb_retest_b2 | 36,683 | -0.0719 | -15.75 | -0.0016 | 73.9% | 1 of 8 |
+| orb_quality_b2 | 4,329 | -0.0568 | -5.28 | +0.0017 | 100% | 1 of 8 |
+| orb_quality_retest_b2 (the candidate) | 3,016 | -0.0161 | -1.13 | +0.0278 | 69.7% | 3 of 8 |
+
+On names and years no batch had read, the candidate's +0.05R from batch 1 became -0.016R on 3,016 trades. As
+stated before the run, that makes the batch 1 result luck. 20 ORB trials are counted and no batch 3 is registered.
+The holdout was not read. **Against the 1.2 goal:** the opening-range book adds nothing.
+
+### Rules batch 1 result (run once, Dec 3 2026, finished about 7:30 PM ET, at ececd70): crisis_off passes
+
+Window 2016-12-03 to 2026-12-03, 528 names. Walk-forward test years 2021 to 2025.
+
+| | Full-run Sharpe | Before 2021 | From 2021 | Walk-forward Sharpe | Walk-forward return | Walk-forward worst drop | Up years | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| rules as they stand | 0.350 | 0.381 | 0.352 | 0.286 | 2.16% | -15.5% | 2 of 5 | |
+| crisis_off | 0.491 | 0.531 | 0.489 | 0.409 | 3.26% | -14.7% | 4 of 5 | passes 3 of 3 |
+| crisis_short | 0.399 | 0.412 | 0.413 | 0.311 | 2.38% | -15.8% | 3 of 5 | fails (gain 0.025) |
+| hold_through_regime | 0.357 | 0.388 | 0.359 | 0.289 | 2.18% | -15.5% | 3 of 5 | fails (gain 0.003) |
+| weekly_momentum | 0.363 | 0.376 | 0.378 | 0.422 | 3.33% | -11.9% | 4 of 5 | fails (worse before 2021) |
+
+- **crisis_off** is the only pass: the full-run worst drop is also smaller (-15.6% against -19.0%). No rule has
+  changed; it waits for Toluwani's yes or no.
+- **What the pass does not cover:** the window holds the 2020 and 2022 drops but nothing like 2008, the kind of year
+  crisis mode exists for. It is one of four variants, on today's index members, on a window earlier studies read.
+  Rules batch 2 below checks it on a longer history before the decision.
+- **Against the 1.2 goal:** a repair, not an edge. The desk's Sharpe goes from about 0.35 to about 0.49.
+
+### The standard Sharpe table for the books run so far (Dec 3 2026, 8:30 PM ET; plus or minus one standard error)
+
+| | This year | Last year (Jan to Jun only) | 5 years to 2025-06-30 | 10 years to 2025-06-30 |
+|---|---|---|---|---|
+| SPY | sealed | 0.43 (±1.50) | 0.80 (±0.52) | 0.68 (±0.35) |
+| composite_v1 long_only | sealed | 0.84 (±1.67) | 0.91 (±0.53) | 0.61 (±0.34) |
+| composite_v1 market_neutral | sealed | 0.10 (±1.44) | 0.08 (±0.45) | -0.46 (±0.33) |
+| etf_trend_v1 long_flat | sealed | 0.45 (±1.51) | 0.05 (±0.45) | 0.28 (±0.32) |
+| etf_trend_v1 long_short | sealed | -0.81 (±1.66) | -0.07 (±0.45) | 0.05 (±0.32) |
+
+No book is distinguishable from SPY on any window; the composite's long_only arm holds survivors (see its result).
+
+### News archive backfill (finished Dec 3 2026, 971 seconds, 0 errors)
+
+SEC filings: 158,499 rows from 1994, of which 42,110 are earnings 8-Ks, for 500 of 503 names. Alpaca news: 68,301
+rows, but the earliest is 2026-04-29 although 2015-01-01 was asked for. The cause is not known yet (a cap on the
+plan, or on stories returned per symbol); until it is, news before that date reads "not in data" and no news
+back-test is registered.
+
+## Rules batch 2: registered Dec 3 2026, before it runs
+
+`scripts/rules_batch_2.py`. One trial: `crisis_off` again, on the longest history the test store holds (up to 20
+years, bars from 2005 where they exist), so the 2008 crash is inside the full run.
+
+- **Halves:** before 2016 and from 2016. **Walk-forward:** anchored, first test year as early as five training
+  years allow.
+- **Pass (all four, against the baseline measured in the same run):** walk-forward Sharpe higher by 0.05 or more;
+  walk-forward worst drawdown no more than 2 points deeper; full-run Sharpe higher in both halves; full-run worst
+  drawdown no more than 2 points deeper.
+- **Known limit:** only today's index members with bars that far back (about 446 names), so survivors flatter both
+  rows alike. The run prints the window it actually got; if it does not reach 2008 the result says so.
+
+**Trial count after this:** 84 + 1 = 85 (79 after the wide composite, 84 after the risk rules batch).
+
+Rules batch 2 fingerprint: `6902d314ee450b53`

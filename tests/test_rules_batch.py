@@ -63,3 +63,19 @@ def test_measure_on_a_small_made_up_panel(tmp_path):
     assert week["trades"] != base["trades"] or week["all"] != base["all"]       # the weekly clock really changes the run
     assert RB.judge(base, week)["verdict"] in ("passes", "fails")
     st.close()
+
+
+def test_batch_2_has_its_own_registration_and_a_full_run_drawdown_check(monkeypatch):
+    import importlib
+    one = dict(RB.SPEC)
+    B2 = importlib.import_module("rules_batch_2")
+    try:
+        assert RB.LABEL() == "Rules batch 2 fingerprint" and RB.SPEC["variants"] == {"crisis_off": {"stress.enabled": False}}
+        base = {**_m(0.27, -0.15, 0.40, 0.30), "all": {"max_dd": -0.20}}
+        ok = RB.judge(base, {**_m(0.40, -0.15, 0.50, 0.50), "all": {"max_dd": -0.21}}, RB.SPEC)
+        bad = RB.judge(base, {**_m(0.40, -0.15, 0.50, 0.50), "all": {"max_dd": -0.30}}, RB.SPEC)
+        assert ok["verdict"] == "passes" and ok["of"] == 4 and bad["checks"]["full_drawdown"] is False and bad["verdict"] == "fails"
+    finally:
+        RB.SPEC = one
+        sys.modules.pop("rules_batch_2", None)
+    assert RB.LABEL() == "Rules batch 1 fingerprint" and RB.fingerprint() == "eca92ea34882fe5c"

@@ -57,11 +57,15 @@ def fingerprint() -> str:
     return hashlib.sha256(json.dumps(SPEC, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def LABEL() -> str:
+    return f"Rules batch {SPEC['batch'].rsplit('_', 1)[-1]} fingerprint"
+
+
 def registered(doc: Path | None = None) -> str | None:
     doc = doc or DOC
     if not doc.exists():
         return None
-    m = re.search(r"Rules batch 1 fingerprint: `([0-9a-f]{16})`", doc.read_text(encoding="utf-8"))
+    m = re.search(LABEL() + r": `([0-9a-f]{16})`", doc.read_text(encoding="utf-8"))
     return m.group(1) if m else None
 
 
@@ -77,6 +81,9 @@ def judge(base: dict, var: dict, sp: dict | None = None) -> dict:
     checks = {"wf_sharpe": None not in (bw, vw) and vw - bw >= p["wf_sharpe_gain"] - 1e-12,
               "wf_drawdown": None not in (bd, vd) and vd >= bd - p["wf_dd_slack"] - 1e-12,
               "both_halves": all(a is not None and b is not None and b > a for a, b in halves)}
+    if "full_dd_slack" in p:                                   # later batches: the whole run's worst drop, crash years included
+        ba, va = g(base, "all", "max_dd"), g(var, "all", "max_dd")
+        checks["full_drawdown"] = None not in (ba, va) and va >= ba - p["full_dd_slack"] - 1e-12
     return {"wf_sharpe_gain": None if None in (bw, vw) else round(vw - bw, 3),
             "wf_dd_change": None if None in (bd, vd) else round(vd - bd, 4), "checks": checks,
             "passed": sum(checks.values()), "of": len(checks), "verdict": "passes" if all(checks.values()) else "fails"}
@@ -91,12 +98,12 @@ def _blk(eq: pd.Series, a=None, b=None) -> dict:
     return {"cagr": r("cagr", 4), "sharpe": r("sharpe", 3), "max_dd": r("max_drawdown", 4)}
 
 
-def measure(lab_cls, walk_forward, grid, cfg: dict, panel, split: int, registry: str) -> dict:
+def measure(lab_cls, walk_forward, grid, cfg: dict, panel, split: int, registry: str, wf_first: int | None = -1) -> dict:
     lab = lab_cls(cfg, panel)
     res = lab.run()
     eq = res["equity"]["equity"]
     tr = res["trades"]
-    wf = walk_forward(lab_cls(cfg, panel), grid, first_test_year=split, registry=registry)
+    wf = walk_forward(lab_cls(cfg, panel), grid, first_test_year=split if wf_first == -1 else wf_first, registry=registry)
     oos = wf.get("oos") or {}
     n = lambda v, k: None if v is None or v != v else round(float(v), k)                             # noqa: E731
     return {"all": _blk(eq), "is": _blk(eq, None, f"{split - 1}-12-31"), "oos": _blk(eq, f"{split}-01-01"),
@@ -113,7 +120,7 @@ def main(argv=None) -> None:
         print(json.dumps({"batch": SPEC["batch"], "fingerprint": fingerprint(), "registered": registered()}))
         return
     if registered() != fingerprint():
-        sys.exit(f"not registered: write 'Rules batch 1 fingerprint: `{fingerprint()}`' in docs/29 and commit it first")
+        sys.exit(f"not registered: write '{LABEL()}: `{fingerprint()}`' in docs/29 and commit it first")
     sys.path.insert(0, str(ROOT))
     from abg.config import Settings
     from abg.stocks.config import build_config
@@ -135,6 +142,9 @@ def main(argv=None) -> None:
     u = Universe.load(store)
     c = copy.deepcopy(build_config(s, u))
     c["non_stock_tickers"] = sorted(set(c.get("non_stock_tickers", [])) | set(u.non_stock()))
+    if SPEC.get("panel_start"):                               # later batches may ask for a longer history than the desk's own
+        c["panel_start"], c["start"] = SPEC["panel_start"], None
+    wf_first = SPEC["wf_first_year"] if "wf_first_year" in SPEC else -1
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         panel = store.panel(u.core(), benchmark=c["benchmark"], start=c.get("panel_start"), min_bars=int(c.get("min_bars", 250)), warn=False)
@@ -144,11 +154,11 @@ def main(argv=None) -> None:
         reg = str(folder / f"{SPEC['batch']}_wf_trials.csv")
         R = {"batch": SPEC["batch"], "fingerprint": fingerprint(), "spec": SPEC, "window": [c["start"], str(last.date())],
              "names": len(panel.tickers), "vol_high_pct": (c.get("regime") or {}).get("vol_high_pct"), "variants": {}}
-        R["baseline"] = measure(Lab, walk_forward, DEFAULT_GRID, c, panel, SPEC["split_year"], reg)
+        R["baseline"] = measure(Lab, walk_forward, DEFAULT_GRID, c, panel, SPEC["split_year"], reg, wf_first)
         print(json.dumps({"baseline": R["baseline"]["wf"], "seconds": round(time.time() - t0)}), flush=True)
         for key, ov in SPEC["variants"].items():
-            m = measure(Lab, walk_forward, DEFAULT_GRID, with_overrides(c, ov), panel, SPEC["split_year"], reg)
-            R["variants"][key] = {**m, "overrides": ov, **judge(R["baseline"], m)}
+            m = measure(Lab, walk_forward, DEFAULT_GRID, with_overrides(c, ov), panel, SPEC["split_year"], reg, wf_first)
+            R["variants"][key] = {**m, "overrides": ov, **judge(R["baseline"], m, SPEC)}
             print(json.dumps({key: {k: R["variants"][key][k] for k in ("wf", "verdict", "checks")}, "seconds": round(time.time() - t0)}), flush=True)
             out_file.with_suffix(".partial.json").write_text(json.dumps(R, default=str, indent=1))
     R["found"] = [k for k, v in R["variants"].items() if v["verdict"] == "passes"]
