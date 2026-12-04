@@ -1449,3 +1449,15 @@ books add real alpha against SPY (alpha t 3.1-4.0, beta about 0) but their Sharp
 These are significance/gate checks only: under v3.1 a strategy still needs the recent walk-forward tier, beating SPY on
 the same days and crash safety (fixed half B: 2024-on 0.77 vs SPY 0.81, so it does not clear the SPY floor). Full output:
 <DAISY_RESEARCH_DATA>/recheck/rule_check.json. Chart: research/sharpe-search/rule-check-v32.png.
+
+## Batch 20: Treasury cash and Fed liquidity flows (registered Dec 4 2026, protocol v3.2, laptop)
+
+Fresh data, fixed rules, nothing fitted (scripts/laptop_batch20.py). Fed net liquidity (Fed assets - Treasury cash
+account - reverse repo, weekly) 4-week change > 0 -> SPY, else T-bills (neighbour: 13 weeks). Withheld income and payroll
+tax deposits from the Daily Treasury Statement (2005 on) as a pay-roll nowcast: 63-day sum's year-on-year growth above its
+own 1-year average -> SPY, else IEF (neighbour: 21-day sum). blend_v20 = batch 3 inverse-vol blend of SPY, tlt_month_end,
+rebal_flow_ls and the two main new books. Data used two sessions after its date. Scored with v3.1 tiers and v3.2
+significance (alpha t vs SPY at the unrounded bar, deflated Sharpe >= 0.95, 183 trials), cost stress 1x/2x/3x, regimes,
+equal-weight shown. Ledger row via run_guard. Trials 178 -> 183, bar 3.64.
+
+Batch 20 fingerprint: `db4faff92ebdfcc9`
