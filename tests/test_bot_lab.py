@@ -1,0 +1,71 @@
+"""The Lab page (abg/research_bot/lab.py): stored tests read as stored, the rating, odds, plain words and the queue."""
+import json
+
+import pytest
+
+from abg.research_bot import lab as LB
+
+
+def _data(tmp_path):
+    b = tmp_path / "research" / "books"
+    b.mkdir(parents=True)
+    (b / "flow_batch5.json").write_text(json.dumps({"batch": "flow_batch5", "fingerprint": "abc", "ledger_t_bar": 3.49, "books": {
+        "rebal_flow_ls": {"from": "2003-01-02", "years": 22.5, "sharpe": 0.6, "t": 2.87, "halves_sharpe": [0.7, 0.5], "cagr": 0.086,
+                          "max_dd": -0.205, "checks": {"sharpe": False, "t": False, "halves": True, "max_dd": False}, "verdict": "fails"}},
+        "blends": {"blend_flow_long": {"from": "2003-01-02", "years": 22.5, "sharpe": 1.065, "t": 4.98, "halves_sharpe": [1.0, 1.1], "cagr": 0.125,
+                                       "max_dd": -0.171, "spy_same_window": {"sharpe": 0.55}, "checks": {"sharpe": False, "t": True, "halves": True, "max_dd": False},
+                                       "verdict": "fails"}}}))
+    (b / "pead_batch13.json").write_text(json.dumps({"batch": "pead_batch13", "ledger_t_bar": 3.56, "book": {
+        "from": "2005-09-27", "years": 19.7, "sharpe": 0.193, "t": 0.86, "halves_sharpe": [0.367, -0.002], "max_dd": -0.2862,
+        "checks": {"sharpe": False, "halves": False, "max_dd": False, "t": False}, "verdict": "fails"}}))
+    (b / "rules_batch.json").write_text(json.dumps({"arms": {"crisis_off": {"verdict": "passes", "wf": {"sharpe": 0.425, "max_dd": -0.185}}}}))
+    return tmp_path
+
+
+def test_view_reads_ranks_and_rates(tmp_path):
+    v = LB.view(_data(tmp_path))
+    names = [t["name"] for t in v["tests"]]
+    assert set(names) == {"rebal_flow_ls", "blend_flow_long", "pead_batch13", "crisis_off"} and names[0] == "blend_flow_long"
+    top = v["tests"][0]
+    assert top["verdict"] == "fails" and top["spy_sharpe"] == 0.55 and top["rating"]["meets"]["sharpe"] is False
+    assert top["rating"]["grade"] in ("A", "B") and top["rank"] == 1 and "_csv" not in top
+    assert v["summary"]["tests"] == 4 and v["summary"]["passed_registered"] == 1 and v["summary"]["meet_goals"] == 0
+    pead = next(t for t in v["tests"] if t["name"] == "pead_batch13")
+    assert pead["rating"]["grade"] == "F" and pead["odds"]["p_goal"] < 0.01
+    crisis = next(t for t in v["tests"] if t["name"] == "crisis_off")
+    assert "the t statistic" in crisis["rating"]["missing"] and crisis["odds"] is None
+
+
+def test_goals_change_the_view_not_the_verdict(tmp_path):
+    d = _data(tmp_path)
+    easy = LB.view(d, goal=1.0, dd_limit=-0.25, beat_spy=True)
+    top = next(t for t in easy["tests"] if t["name"] == "blend_flow_long")
+    assert top["rating"]["meets_all"] is True and top["verdict"] == "fails" and easy["summary"]["meet_goals"] == 1
+    assert easy["goals"] == {"sharpe": 1.0, "max_dd": -0.25, "beat_spy": True}
+
+
+def test_explain_and_holdout(tmp_path):
+    d = _data(tmp_path)
+    (d / "research" / "books" / "holdout_v6.json").write_text(json.dumps({"verdict": "does not hold up", "holdout": {"sharpe": -0.132, "from": "2025-07-01", "to": "2026-11-30"},
+                                                                         "spy_holdout": {"sharpe": 0.728}, "parts": {"rebal_flow_ls": {"sharpe": 0.17}}}))
+    v = LB.view(d, detail="flow_batch5:books/rebal_flow_ls")
+    why = " ".join(v["detail"]["why"])
+    assert "0.60" in why and "did not pass" in why and "Final exam" in why and "0.17" in why and v["detail"]["fan"] is None
+    assert len(v["tests"]) == 4                                      # the holdout file is not listed as a test
+    mix = " ".join(LB.view(d, detail="flow_batch5:blends/blend_flow_long")["detail"]["why"])
+    assert "its part rebal_flow_ls was inside the one final-exam look" in mix and "3.56" in mix     # today's ledger bar, not its own
+    other = " ".join(LB.view(d, detail="pead_batch13:book")["detail"]["why"])
+    assert "edge faded" in other and "has not been tested on the sealed" in other
+
+
+def test_queue_waits_for_a_yes(tmp_path):
+    with pytest.raises(ValueError):
+        LB.add_request(tmp_path, "short", "T")
+    r = LB.add_request(tmp_path, "Buy the three strongest sectors each month and hold SPY otherwise.", "Toluwani", {"sharpe": 1.2})
+    assert r["status"] == "waiting for approval" and LB.queue(tmp_path)[0]["id"] == r["id"]
+    done = LB.decide(tmp_path, r["id"], "approved", "Toluwani")
+    assert done["status"] == "approved" and "has not run" in done["note"] and LB.queue(tmp_path)[0]["status"] == "approved"
+    with pytest.raises(ValueError):
+        LB.decide(tmp_path, r["id"], "denied")
+    with pytest.raises(KeyError):
+        LB.decide(tmp_path, "nope", "denied")
