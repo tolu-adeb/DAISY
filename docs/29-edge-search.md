@@ -1296,3 +1296,20 @@ Concentration check (Dec 4, laptop, Yahoo, market data only): SPY beat the equal
 +6.5 points in 2023, 2024, 2025 (+34.8 points 2023-01-01 to 2026-12-04; SPY Sharpe 0.95 vs RSP 0.68 over 2023-now, vs
 0.49 vs 0.57 in 2003-2014). 2026 so far reversed (RSP +16.7% vs SPY +8.4%). The recent SPY bar is unusually high and
 narrow (mega-cap, AI-linked), so books without full mega-cap exposure look like they fade against it.
+
+## Batch 17: data-discovery scan (registered Dec 4 2026, not yet run; laptop)
+
+Toluwani (9:40 AM ET): look for our own patterns in the data, not only published strategies; do well in the current
+AI-led market without fitting to it, and hold up in crises. scripts/laptop_batch17.py scans 1,551 simple flow-like rules
+on 22 ETFs (calendar: one turn-of-month session, weekday or pre-holiday; lead-lag: sign of ETF A's 1- or 5-day return,
+^VIX included as a signal, sets the position in ETF B; flow: month-end long the month-to-date loser of every ETF pair,
+short the winner, last 3 sessions), costs and borrow charged, all on data to 2023-12-31. Three stages: discover on data
+to 2012 (direction set there; Benjamini-Hochberg false-discovery rate 10% over the whole scan); confirm on 2013-2023
+(rule and direction frozen; positive Sharpe, one-sided t at the Bonferroni bar over the survivors); qualify on the whole
+search window (new protocol bars, regime test, SPY-Sharpe floor, Monte Carlo gate). Ledger: every discovery survivor
+counts as one trial, plus 2 for the survivors' mix (count fixed by the rule, set at run time); the scan itself is a
+family controlled by its own false-discovery rate. Each result also reports the equal-weight S&P 500 (RSP) over the same
+days. Synthetic check before registering: on random data the scan found nothing; a planted 0.4% month-end effect in one
+ETF was found and confirmed. Intraday seasonality is not in data on this route.
+
+Batch 17 fingerprint: `f6b7ebde28f216d2`
