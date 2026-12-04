@@ -215,6 +215,7 @@ def blend(books: pd.DataFrame, rf: pd.Series, b: dict) -> pd.DataFrame:
     for i in np.flatnonzero(pe):
         x = ex.iloc[max(0, i - win + 1):i + 1]
         x = x.loc[:, x.notna().sum() >= win * 0.95].dropna()
+        x = x.loc[:, x.std() > 0]  # a book flat for the whole window (e.g. no auctions) is left out, not allowed to zero the mix (fix Dec 4, batch 15)
         if x.shape[1] < b["min_books"] or len(x) < win * 0.9:
             continue
         v = x.std() * math.sqrt(252)

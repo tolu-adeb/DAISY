@@ -1111,3 +1111,40 @@ parts, so paper only and never exam credit). A mix is kept from at least three l
 bar 3.58. Tiers: pass 1.2 / kept 1.0 / close to goal 0.8 (t 2).
 
 Batch 14 fingerprint: `046b71de8a30efe9`
+
+### Batch 14 result (run Dec 4 on the laptop, fingerprint 046b71de8a30efe9)
+
+Trials 144, ledger bar 3.58. **Nothing passes; every mix is tier "below".** Annual return vs SPY over the same days:
+
+| mix | Sharpe | t | return/yr | SPY/yr | worst drop | gross |
+|---|---|---|---|---|---|---|
+| mix_new_all_v10 | 0.714 | 3.93 | 7.3% | 10.8% | -17.8% | 1.81 |
+| mix_new_all_v15 | 0.650 | 3.58 | 9.0% | 10.8% | -29.2% | 2.71 |
+| mix_new_lowcorr_v10 | 0.610 | 2.99 | 4.2% | 8.8% | -8.1% | 1.78 |
+| mix_new_lowcorr_v15 | 0.505 | 2.47 | 4.7% | 8.8% | -12.7% | 2.67 |
+| mix_new_eqw_v10 | 0.767 | 4.23 | 10.2% | 10.8% | -18.4% | 1.36 |
+| mix_new_eqw_v15 | 0.724 | 3.99 | **13.1%** | 10.8% | -30.0% | 2.03 |
+| mix_kept_plus_v10 (paper only) | 0.770 | 4.30 | 8.2% | 10.7% | -20.7% | 1.77 |
+| mix_kept_plus_v15 (paper only) | 0.711 | 3.96 | 10.2% | 10.7% | -33.3% | 2.65 |
+
+Only mix_new_eqw_v15 beats SPY's return, at SPY-like risk but with a -30% drop. Book corr with SPY: vol_managed 0.91,
+fomc_cycle 0.76, vix_term 0.71, vix_carry 0.61, dual_mom 0.52; tlt_month_end -0.13, the rest under 0.2.
+
+**Bug found in the run (Dec 4):** batch 3's blend rule sent the WHOLE mix to T-bills at any month end where one book was
+flat for its full trailing year (std 0 -> 1/0 -> NaN weights -> every weight 0). auction_cycle_tlt is flat 2003-2006 (no
+30-year auctions 2002-2005), dual_mom_spy_ief twice in 2023: 31-33 month ends in cash per inverse-vol mix (the 2004 and
+2005 rows equal the T-bill rate). Affected: blend_v9, blend_v10, blend_v11_*, blend_v12_* and batch 14's inverse-vol
+mixes. Not affected: equal-weight mixes, and blends with no flat book (batch 3-7 blends; checked for blend_flow_long in
+batch 15). Fixed in etf_books_batch.blend and laptop_batch14.mix: a book flat for the whole window is left out at that
+month end. The numbers above and in batches 9-12 stand as recorded (they are what ran); the corrected numbers come only
+from batch 15, as new trials.
+
+## Batch 15: corrected rerun of the inverse-volatility mixes (registered Dec 4 2026, not yet run; laptop)
+
+scripts/laptop_batch15.py. Same books and rules as batch 10's blend_v10 and batch 14's inverse-vol mixes, with the fix
+above. Seven trials: blend_v10, mix_new_all v10/v15, mix_new_lowcorr v10/v15, mix_kept_plus v10/v15 (paper only).
+blend_v9/v11/v12 are not rerun (each was below 0.8, or blend_v10 plus correlated books). Also reports, as a check, how
+many month ends the old rule sent each mix to cash, and for blend_flow_long's parts (zero means its numbers stand).
+Trials 144 -> 151, ledger bar 3.59. Tiers as batch 14. blend_v10's close-to-goal tag (0.812) is reviewed on this result.
+
+Batch 15 fingerprint: `7e1b09a3811e910a`
