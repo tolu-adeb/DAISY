@@ -82,3 +82,9 @@ fixes, both after Sunday.
    a target of zero is an exit, a trim is a HOLD, and short sides are never pitched. Test: `tests/test_rebalance_rating.py`.
 
 These fixes are on `next` and the test site only. Live gets them after Sunday (Phase 7).
+
+**Approved Dec 4 2026, 12:15 AM ET (Toluwani): F4, crisis mode off, is applied on the `next` branch and the test site.**
+`configs/stocks.yaml` sets `stress.enabled: false`. Before and after, out of sample: walk-forward Sharpe 0.286 to
+0.409 on 10 years and 0.328 to 0.425 on 20 years (2008 inside the full run), worst drop smaller both times (docs/29,
+rules batches 1 and 2). The live site keeps crisis mode on until after the presentation and a separate yes. To switch
+back: set `stress.enabled: true`.

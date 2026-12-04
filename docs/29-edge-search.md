@@ -655,3 +655,5 @@ to 2025.
   walk-forward test years, which start in 2011; positive years are 10 of 15 for both.
 - No rule has changed. This goes to Toluwani for a yes or no. **Against the 1.2 goal:** a repair worth about 0.1
   of Sharpe on the desk, not an edge.
+- **Decision (Toluwani, Dec 4 2026, 12:15 AM ET): yes, off on the test desk.** Applied on `next` in
+  `configs/stocks.yaml`; the live site is unchanged.
