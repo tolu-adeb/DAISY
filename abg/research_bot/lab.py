@@ -107,7 +107,8 @@ def holdout_note(data_dir: Path, name: str) -> dict | None:
     h = _load(Path(data_dir) / "research" / "books" / "holdout_v6.json")
     if not h:
         return {"ran": False}
-    part = h.get("holdout") if name == "blend_v6" else ((h.get("parts") or {}).get(name) or (h.get("books") or {}).get(name))
+    part = h.get("holdout") if name == "blend_v6" else next(
+        (h[k][name] for k in ("parts_sharpe_holdout", "parts", "books") if isinstance(h.get(k), dict) and name in h[k]), None)
     return {"ran": True, "sharpe": _num((part or {}).get("sharpe")) if isinstance(part, dict) else _num(part),
             "spy_sharpe": _num((h.get("spy_holdout") or {}).get("sharpe")), "mix_verdict": h.get("verdict"),
             "from": (h.get("holdout") or {}).get("from"), "to": (h.get("holdout") or {}).get("to")}
@@ -315,10 +316,11 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
             "summary": {"tests": n, "ledger_trials": ledger, "passed_registered": sum(1 for t in rows if t["verdict"] == "passes"),
                         "meet_goals": sum(1 for t in rows if t["rating"]["meets_all"]),
                         "close": sum(1 for t in rows if (t["sharpe"] or 0) >= 0.8 and not t["rating"]["meets_all"]),
-                        "best": ({"name": rows[0]["name"], "sharpe": rows[0]["sharpe"], "grade": rows[0]["rating"]["grade"]} if rows else None)},
+                        "best": next(({"name": t["name"], "sharpe": t["sharpe"], "grade": t["rating"]["grade"]} for t in rows
+                                      if not t["rating"]["capped_by_holdout"]), None)},      # never a test its final exam marked down
             "notes": ["Goals on this page change the rating, the order and the colours only. Each test's registered verdict is shown as its own script stored it.",
                       "The rating is a reading aid and has not been tested as a predictor of anything.",
                       "The odds use one book's own back-test and ignore how many ideas were tried, so they read too high for the best ones.",
-                      (f"Coverage: {n} results are listed, against at least {ledger} trials counted in the ledger. " if ledger else f"Coverage: {n} results are listed. ")
+                      (f"Coverage: {n} results are listed, against at least {ledger} trials counted in the ledger as of the newest result file on this server (docs/29 has the current count). " if ledger else f"Coverage: {n} results are listed. ")
                       + "Missing here: tests run on the laptop (until their result files are copied to this server), the day-desk batches (on the Day desk tab) "
                         "and any test whose file stores no Sharpe. docs/29 is the full record."]}

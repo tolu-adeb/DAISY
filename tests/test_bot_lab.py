@@ -47,14 +47,14 @@ def test_goals_change_the_view_not_the_verdict(tmp_path):
 def test_explain_and_holdout(tmp_path):
     d = _data(tmp_path)
     (d / "research" / "books" / "holdout_v6.json").write_text(json.dumps({"verdict": "does not hold up", "holdout": {"sharpe": -0.132, "from": "2025-07-01", "to": "2026-11-30"},
-                                                                         "spy_holdout": {"sharpe": 0.728}, "parts": {"rebal_flow_ls": {"sharpe": 0.17}}}))
+                                                                         "spy_holdout": {"sharpe": 0.728}, "parts_sharpe_holdout": {"rebal_flow_ls": 0.17, "tlt_month_end": -0.463}}))
     v = LB.view(d, detail="flow_batch5:books/rebal_flow_ls")
     why = " ".join(v["detail"]["why"])
     assert "0.60" in why and "did not pass" in why and "Final exam" in why and "0.17" in why and v["detail"]["fan"] is None
     assert len(v["tests"]) == 4                                      # the holdout file is not listed as a test
     vm = LB.view(d, goal=1.0, dd_limit=-0.25, detail="flow_batch5:blends/blend_flow_long")
     tm = next(t for t in vm["tests"] if t["name"] == "blend_flow_long")
-    assert tm["rating"]["grade"] == "D" and tm["rating"]["weak_parts"] == ["rebal_flow_ls"] and tm["holdout"] == "parts spent"
+    assert tm["rating"]["grade"] == "D" and tm["rating"]["weak_parts"] == ["tlt_month_end", "rebal_flow_ls"] and vm["summary"]["best"]["name"] != "blend_flow_long" and tm["holdout"] == "parts spent"
     mix = " ".join(vm["detail"]["why"])
     assert "its part rebal_flow_ls was inside the one final-exam look" in mix and "3.56" in mix     # today's ledger bar, not its own
     other = " ".join(LB.view(d, detail="pead_batch13:book")["detail"]["why"])
