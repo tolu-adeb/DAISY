@@ -20,6 +20,10 @@ the holdout's result stays sealed. Every run rebuilds the record from Alpaca bar
   cd ~/abg-next && .venv/bin/python scripts/paper_track.py            # all books (first run downloads the stock pool)
   cd ~/abg-next && .venv/bin/python scripts/paper_track.py --light    # the three ETF books only
 
+If the stock bars cannot be fetched, the three ETF books still write and the three stock-pool records read
+"data fetch failed" (failed batches are counted by HTTP status). blend_v6 and its two stock books did not hold up on
+the holdout (Dec 4 2026); they stay on the paper track, labelled so, with no money and no desk change.
+
 Writes <data>/research/paper/<book>.json for each book (tlt_month_end, rebal_flow_ls, blend_flow_long, and without
 --light resid_rev_weekly_x, resid_mom_monthly_x, blend_v6)
 and <data>/research/paper/<book>.csv (daily returns from TRACK_FROM). Research, not advice.
@@ -93,25 +97,87 @@ def books(close: pd.DataFrame, rf_daily: pd.Series) -> pd.DataFrame:
     return bk, bl, W
 
 
-def stock_bars(s, cache: Path, today: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """All US common stocks (the wide pool's filter), from SIZE_FROM, cached and topped up on each run."""
-    import stock_ls_batch6 as S6
+HOLDOUT_NOTE = "did not hold up on the holdout (Dec 4 2026): Sharpe -0.13 vs SPY 0.73, 2025-07 to 2026-11; paper only"
+RETRY_WAIT = [5, 15, 30, 60, 120]
+
+
+def fetch_pool(s, start: str, end: str) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Daily bars for all US common stocks (the wide pool's filter) from start to end (a finished session).
+    Retries with backoff on 429 and 5xx; counts failed batches by HTTP status (never prints headers)."""
+    import time
+    import httpx
+    from composite_wide_test import add_bars, common_stock
+    ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
+    close, volume, rep, failed = {}, {}, {"calls": 0}, {}
+    with httpx.Client(timeout=120.0, follow_redirects=True) as cl:
+        syms = set()
+        for status in ("active", "inactive"):
+            r = cl.get("https://paper-api.alpaca.markets/v2/assets", params={"status": status, "asset_class": "us_equity"}, headers=ah)
+            if r.status_code != 200:
+                raise RuntimeError(f"alpaca assets HTTP {r.status_code}")
+            syms |= {a["symbol"] for a in r.json() if common_stock(a)}
+        syms = sorted(syms)
+        rep["symbols_asked"] = len(syms)
+        t0 = time.time()
+        for i in range(0, len(syms), 100):
+            token, tries = None, 0
+            while True:
+                time.sleep(0.35)
+                p = {"symbols": ",".join(syms[i:i + 100]), "timeframe": "1Day", "start": start, "end": end + "T23:59:59Z",
+                     "adjustment": "all", "feed": "sip", "limit": 10000, **({"page_token": token} if token else {})}
+                try:
+                    r = cl.get("https://data.alpaca.markets/v2/stocks/bars", params=p, headers=ah)
+                    code = r.status_code
+                except httpx.HTTPError as e:
+                    code = type(e).__name__
+                rep["calls"] += 1
+                if (code == 429 or isinstance(code, str) or (isinstance(code, int) and code >= 500)) and tries < len(RETRY_WAIT):
+                    time.sleep(RETRY_WAIT[tries])
+                    tries += 1
+                    continue
+                if code != 200:
+                    failed[str(code)] = failed.get(str(code), 0) + 1
+                    if sum(failed.values()) == 1:                    # the API's error message, never the request headers
+                        body = r.text[:200] if isinstance(code, int) else ""
+                        print(json.dumps({"first_failed_batch_http": code, "message": body}), flush=True)
+                    break
+                j = r.json()
+                add_bars(j, close, volume)
+                token, tries = j.get("next_page_token"), 0
+                if not token:
+                    break
+            if (i // 100 + 1) % 10 == 0:
+                print(json.dumps({"pool_symbols": min(i + 100, len(syms)), "of": len(syms), "calls": rep["calls"],
+                                  "failed_batches_by_http": failed, "seconds": round(time.time() - t0)}), flush=True)
+    C, V = pd.DataFrame(close).sort_index(), pd.DataFrame(volume).sort_index()
+    if len(C):
+        C.index, V.index = pd.to_datetime(C.index), pd.to_datetime(V.index)
+    rep.update({"failed_batches_by_http": failed, "symbols_with_bars": int(C.shape[1])})
+    return C, V.reindex_like(C), rep
+
+
+def stock_bars(s, cache: Path, last_session: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """The pool from SIZE_FROM, cached and topped up on each run up to the last finished session (asking for today's
+    bars on SIP is refused on the free data plan). A failed top-up keeps the cache; no cache and no bars raises."""
     cf, vf = cache / "stock_close.pkl", cache / "stock_volume.pkl"
     if cf.exists():
         C, V = pd.read_pickle(cf), pd.read_pickle(vf)
         start = (C.index[-1] - pd.Timedelta(days=7)).date().isoformat()
     else:
         C, V, start = None, None, SIZE_FROM
-    Cn, Vn, _ = S6.fetch_extra(s, {"extra_bars": [start, today.date().isoformat()]})
-    if C is not None:
-        C = pd.concat([C[C.index < Cn.index[0]], Cn]).sort_index() if len(Cn) else C
-        V = pd.concat([V[V.index < Vn.index[0]], Vn]).sort_index() if len(Vn) else V
-    else:
+    Cn, Vn, rep = fetch_pool(s, start, last_session.date().isoformat())
+    if C is not None and len(Cn):
+        C = pd.concat([C[C.index < Cn.index[0]], Cn]).sort_index()
+        V = pd.concat([V[V.index < Vn.index[0]], Vn]).sort_index()
+    elif C is None:
         C, V = Cn, Vn
+    if C is None or len(C) == 0 or C.shape[1] == 0:
+        raise RuntimeError(f"no stock bars: {json.dumps(rep)}")
+    rep["stale_cache"] = bool(len(Cn) == 0)
     V = V.reindex_like(C)
     C.to_pickle(cf)
     V.to_pickle(vf)
-    return C, V
+    return C, V, rep
 
 
 def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, rf_daily: pd.Series) -> pd.DataFrame:
@@ -205,28 +271,44 @@ def main() -> None:
     rf = (tbill(data / "research" / "dtb3.csv").reindex(close.index).ffill().fillna(0.0) / 252)
     bk, bl, W = books(close[["SPY", "TLT"]], rf)
     names = ["tlt_month_end", "rebal_flow_ls", "blend_flow_long"]
-    bl6 = None
+    bl6, stock_error, pool_rep = None, None, {}
+    v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
         cache = data / "research" / "paper"
         cache.mkdir(parents=True, exist_ok=True)
-        C, V = stock_bars(s, cache, today)
-        extra, bl6 = v6_books(bk, px, C, V, rf)
-        bk = bk.join(extra)
         names += ["resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6"]
+        try:
+            last_done = px.index[px.index < today][-1] if (px.index < today).any() else px.index[-1]
+            C, V, pool_rep = stock_bars(s, cache, last_done)
+            print(json.dumps({"pool": pool_rep}), flush=True)
+            extra, bl6 = v6_books(bk, px, C, V, rf)
+            bk = bk.join(extra)
+        except Exception as e:                                   # the ETF books still write
+            stock_error = f"{type(e).__name__}: {str(e)[:300]}"
+            print(json.dumps({"stock_books": "data fetch failed", "error": stock_error}), flush=True)
     track = bk[bk.index >= pd.Timestamp(TRACK_FROM)]
     folder = data / "research" / "paper"
     folder.mkdir(parents=True, exist_ok=True)
     win = windows(close, W, today)
     summary = {}
     for name in names:
+        if name in v6_names and stock_error:
+            rec = {"book": name, "paper_only": True, "track_from": TRACK_FROM, "as_of": str(today.date()),
+                   "status": "data fetch failed", "error": stock_error, "holdout": HOLDOUT_NOTE}
+            (folder / f"{name}.json").write_text(json.dumps(rec, indent=1, default=str))
+            summary[name] = {"status": "data fetch failed"}
+            continue
         rec = {"book": name, "paper_only": True, "track_from": TRACK_FROM, "as_of": str(today.date()),
                "last_bar": str(px.index[-1].date()) if len(px) else None, **score(track[name], rf, name),
                "windows": win if name in ("tlt_month_end", "rebal_flow_ls") else None}
         if name == "blend_flow_long":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls"]
             rec["gross_now"] = round(float(bl["gross"].iloc[-1]), 3) if len(bl) else None
-        if name in ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6"):
+        if name in v6_names:
             rec["backtest_note"] = V6_NOTE
+            rec["holdout"] = HOLDOUT_NOTE
+            if pool_rep.get("stale_cache"):
+                rec["data_note"] = "stock bar top-up failed this run; the record stops at the cached bars"
         if name == "blend_v6":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x"]
             rec["gross_now"] = round(float(bl6["gross"].iloc[-1]), 3) if bl6 is not None and len(bl6) else None
