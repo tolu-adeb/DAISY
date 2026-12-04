@@ -473,6 +473,40 @@ Toluwani asked whether study notes on one trader's risk method ("Learning from J
 
 Risk rules batch fingerprint: `723bfb29507665b6`
 
+### Risk rules batch: result (run Dec 4 2026, 4,258 s, 528 names, 7,403 baseline trades)
+
+Nothing passes. Every variant fails "both halves": none beats the baseline before 2021, so no rule changes.
+The 8-K calendar was in place, so skip_earnings ran and all five count. **Trials counted: 84.** Holdout not read.
+Baseline here is the desk with crisis mode still on (the batch ran before crisis_off was applied on `next`).
+
+| Row | WF Sharpe | Gain | WF worst DD | Before 2021 | From 2021 | Checks | Verdict |
+|---|---|---|---|---|---|---|---|
+| baseline | 0.355 | | -15.5% | 0.320 | 0.417 | | |
+| dead_time | 0.419 | +0.064 | -14.2% | 0.296 | 0.425 | 2 of 3 | fails |
+| tranche_exit | 0.331 | -0.024 | -15.2% | 0.323 | 0.406 | 1 of 3 | fails |
+| scale_in | 0.416 | +0.061 | -12.1% | 0.303 | 0.442 | 2 of 3 | fails |
+| run_lock | 0.360 | +0.005 | -15.8% | 0.325 | 0.411 | 1 of 3 | fails |
+| skip_earnings | 0.323 | -0.032 | -14.3% | 0.264 | 0.415 | 1 of 3 | fails |
+
+Standard Sharpe table (net of costs, over T-bills; 2026 sealed, 2025 = Jan-Jun only):
+
+| Row | 2026 | 2025* | 5 years | 10 years |
+|---|---|---|---|---|
+| SPY | sealed | 0.43 | 0.80 | 0.68 |
+| baseline | sealed | 0.03 | 0.31 | 0.15 |
+| dead_time | sealed | 0.05 | 0.31 | 0.14 |
+| tranche_exit | sealed | 0.04 | 0.30 | 0.14 |
+| scale_in | sealed | 0.06 | 0.32 | 0.14 |
+| run_lock | sealed | 0.03 | 0.31 | 0.14 |
+| skip_earnings | sealed | 0.08 | 0.30 | 0.12 |
+
+- **Read:** dead_time and scale_in improve 2021-2024 (walk-forward +0.06, shallower drawdown) but lose before 2021,
+  so they look like a recent-years effect, not an edge. Selling half at 1R, locking gains and skipping earnings do
+  nothing or hurt. Every row moves the 5 and 10 year Sharpe by 0.01-0.03.
+- **Against the 1.2 goal:** no help. Trade management on the swing books cannot move the whole terminal; the gap is
+  in what is held, not how trades are managed. The risk notes stay on the cards as an untested checklist only.
+- Not re-run on the crisis-off desk: a rerun would be new trials, and none of the gains was large enough to justify it.
+
 ### Batch 2 result (run Dec 3 2026, finished about 7 PM ET, at ececd70): nothing passes; the ORB line stops
 
 | Variant | Trades | Mean R | t | Mean R before fills and costs | Fill rate | Bars |
