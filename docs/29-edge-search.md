@@ -1554,3 +1554,23 @@ and the two 60-session books. Window 2016-07 to 2025-06-30 (holdout not read). v
 cost stress, ledger row via run_guard. Trials 192 -> 197.
 
 Batch 22 fingerprint: `4943dd5a4d5ccda8`
+
+### Batch 22 result (server, Dec 4 at 41bf2f7, fingerprint 4943dd5a4d5ccda8, provenance 0d78f61d584740ad)
+
+Trials 197, bar 3.658. Events mapped to the clean pool: late filers 3,323 (1,013 tradable), activist 13D 4,922 (2,343
+tradable). **Nothing passes the significance bar; one lead.**
+
+| book | 2020-on (SPY 0.61) | full 2016-07 on | max drop | alpha t vs SPY | DSR | tier |
+|---|---|---|---|---|---|---|
+| late_filer_short (60d) | 0.803 +/-0.49 | 0.649 | -22% | 2.42 | 0.55 | below (recent t < 2) |
+| late_filer20_short | 0.987 +/-0.52 | 0.700 | -14% | 2.35 | 0.61 | close to goal |
+| activist_long (60d) | -0.443 | -0.378 | -63% | -1.34 | 0.00 | below |
+| activist20_long | -0.839 | -0.664 | -51% | -2.13 | 0.00 | below |
+| blend_v22 | 1.072 +/-0.54 | 1.129 | -7.7% | 2.73 | 0.939 | kept (not a pass) |
+
+Late filers: shorting companies that announce a late 10-K/10-Q earns about 6-9% a year over SPY with beta near zero,
+covid drop -5%, 2022 -5 to -10%, and survives 3x costs (Sharpe halves only at 6-9x). It is the first fresh-data book with
+an alpha t above 2.3, though under the 3.66 bar. Activist 13D targets lost heavily on the clean pool (the published
+effect does not show here); flipping that sign afterwards would be fitting to this result, so it is not done.
+blend_v22 (SPY + two bond-flow books + the two 60-day event books): Sharpe 1.13 since 2017, 1.07 since 2020, worst
+drop -7.7%, 13.1% a year vs SPY 14.4%; alpha t 2.73 and DSR 0.939 miss v3.2's bars. Ledger row committed (197).
