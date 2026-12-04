@@ -1263,3 +1263,14 @@ mixes fell to 0.25-0.92 and none beat SPY's 2024-now return (17.7%/yr). blend_fl
 gate resamples the training history, so it cannot catch a premium that fades (VIX carry); the regime test and the
 exam must do that. Report only: nothing here changes a tier, and 2024-now numbers are not used to pick anything.
 Chart: research/sharpe-search/recheck-training-vs-2024.png.
+
+### Regime test on existing strategies (Dec 4, laptop, report only)
+
+Robust (positive in at least 75% of the 14 windows, at least 60% of stress windows, |down beta| <= 0.3): only
+**rebal_flow_ls** (12 of 14 windows positive, all 7 stress windows, +21.5% in 2008 and +17.4% in covid; down beta -0.19)
+and **bond_me_ief_lqd** (12 of 14, 5 of 7 stress, never below -0.4% in a window; down beta 0.06, small gains). Both are
+forced-flow books (pension/balanced-fund rebalancing; month-end bond index extension). Not robust: vix_carry_short and
+blend_v10 lose in every stress window; blend_flow_long gains in 1 of 6 stress windows (down beta 0.32); fomc_drift 4 of 7;
+auction_cycle_tlt 5 of 7 stress but 64% overall. Lead for new ideas: more forced, non-discretionary flows (index
+rebalancing, month/quarter-end flows, fund rebalancing), not risk premia that pay in calm years.
+Chart: research/sharpe-search/regimes-existing.png.
