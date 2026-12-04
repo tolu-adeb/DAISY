@@ -1,0 +1,301 @@
+"""The Lab page (docs/28, "The Lab"): every registered test the server has a result file for, read as it was stored,
+with a rating, a plain-words explanation, rough odds against goals the reader sets, and a queue of test ideas that
+wait for an admin's yes. Nothing here runs a test or changes a pass bar:
+
+  * the registered verdict of each test is shown exactly as its own script stored it;
+  * the goals on the page (Sharpe, worst drop, beat SPY) only change the rating, the ranking and the colours;
+  * a queued idea is a note. It runs only after it is approved, registered in docs/29 with a fingerprint and
+    counted in the trial ledger, like every other test.
+
+Every number is computed here in Python. Missing parts read None ("not in data" on the page).
+Research, not a signal. Research, not advice.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from statistics import NormalDist
+
+from .desks import GOAL_SHARPE, KEEP_FLOOR, _load, _num, fan, growth_curve
+
+DD_LIMIT = -0.20                      # the default worst-drop goal on the page (a view setting, not a pass bar)
+HOLDOUT_PARTS = ("blend_v6", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x")
+MIX_PARTS = {"blend_flow_long": ("tlt_month_end", "rebal_flow_ls")}      # mixes whose parts were inside the one holdout look
+GRADES = ((85, "A"), (70, "B"), (55, "C"), (40, "D"), (0, "F"))
+STAT_KEYS = ("full", "wf", "stats")
+MAX_IDEA = 600
+
+
+def _stats(v: dict) -> dict | None:
+    """The dict that holds a test's own numbers: the entry itself, or its "full" / "wf" / "stats" part."""
+    if _num(v.get("sharpe")) is not None:
+        return v
+    for k in STAT_KEYS:
+        if isinstance(v.get(k), dict) and _num(v[k].get("sharpe")) is not None:
+            return v[k]
+    return None
+
+
+def _entries(node, path=()):
+    """Every dict under ``node`` that looks like one test result: it has a verdict and a Sharpe of its own."""
+    if not isinstance(node, dict):
+        return
+    if isinstance(node.get("verdict"), str) and _stats(node) is not None:
+        yield path, node
+        return
+    for k, v in node.items():
+        if isinstance(v, dict):
+            yield from _entries(v, path + (str(k),))
+
+
+def _years(st: dict) -> float | None:
+    y = _num(st.get("years"), 2)
+    if y:
+        return y
+    try:
+        a, b = datetime.fromisoformat(str(st["from"])[:10]), datetime.fromisoformat(str(st.get("to") or "2025-06-30")[:10])
+        return round((b - a).days / 365.25, 2)
+    except (KeyError, ValueError):
+        return None
+
+
+def tests(data_dir: Path) -> list[dict]:
+    """One row per stored test result, newest file first. Read only."""
+    books = Path(data_dir) / "research" / "books"
+    out = []
+    files = sorted(books.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if books.exists() else []
+    for f in files:
+        d = _load(f)
+        if not isinstance(d, dict) or f.stem.startswith("holdout"):
+            continue
+        spy_top = d.get("spy") if isinstance(d.get("spy"), dict) else None
+        for path, v in _entries(d):
+            st = _stats(v)
+            name = path[-1] if path and path[-1] not in ("book", "result") else f.stem
+            halves = st.get("halves_sharpe") if isinstance(st.get("halves_sharpe"), list) else v.get("halves_sharpe")
+            halves = [_num(x) for x in halves] if isinstance(halves, list) and len(halves) == 2 else None
+            spy = v.get("spy_same_window", st.get("spy_same_window"))
+            if spy is None and spy_top is not None:
+                spy = spy_top
+            checks = v.get("checks") if isinstance(v.get("checks"), dict) else None
+            csv = next((c for c in sorted(books.glob(f"*{name}*.csv"))), None) if re.fullmatch(r"[\w.-]+", name) else None
+            out.append({"id": f"{f.stem}:{'/'.join(path) or 'book'}", "file": f.stem, "name": name, "batch": d.get("batch") or f.stem,
+                        "fingerprint": d.get("fingerprint"), "ran": datetime.fromtimestamp(f.stat().st_mtime, timezone.utc).date().isoformat(),
+                        "sharpe": _num(st.get("sharpe")), "cagr": _num(st.get("cagr"), 4), "max_dd": _num(st.get("max_dd"), 4),
+                        "t": _num(st.get("t"), 2), "t_bar": _num(d.get("ledger_t_bar"), 2), "years": _years(st), "from": st.get("from"),
+                        "halves": halves, "spy_sharpe": _num(spy), "verdict": v.get("verdict"),
+                        "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
+                        "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv})
+    return out
+
+
+def holdout_note(data_dir: Path, name: str) -> dict | None:
+    """What the one holdout look said about this book (blend_v6 and its parts only), as its script stored it."""
+    if name not in HOLDOUT_PARTS:
+        return None
+    h = _load(Path(data_dir) / "research" / "books" / "holdout_v6.json")
+    if not h:
+        return {"ran": False}
+    part = h.get("holdout") if name == "blend_v6" else ((h.get("parts") or {}).get(name) or (h.get("books") or {}).get(name))
+    return {"ran": True, "sharpe": _num((part or {}).get("sharpe")) if isinstance(part, dict) else _num(part),
+            "spy_sharpe": _num((h.get("spy_holdout") or {}).get("sharpe")), "mix_verdict": h.get("verdict"),
+            "from": (h.get("holdout") or {}).get("from"), "to": (h.get("holdout") or {}).get("to")}
+
+
+def rate(t: dict, goal: float, dd_limit: float, beat_spy: bool) -> dict:
+    """A 0-100 score and a letter for one test against the reader's goals. A reading aid, not a pass bar:
+
+      40  Sharpe as a share of the goal
+      20  steadiness: the weaker half of its history as a share of the whole
+      15  significance: its t as a share of the trial ledger's bar today (the highest bar any stored test carries;
+          2.0 when no file stores one)
+      15  worst drop against the limit
+      10  beat SPY's Sharpe over the same years
+
+    A part that is not in data scores 0 and is listed. A book whose one holdout look failed is capped at D."""
+    s, parts, missing = t["sharpe"], [], []
+
+    def clip(x):
+        return max(0.0, min(1.0, x))
+    parts.append(("Sharpe against the goal", 40, 40 * clip(s / goal) if goal > 0 else 0.0))
+    if t["halves"] and None not in t["halves"]:
+        parts.append(("Steady across both halves", 20, 20 * clip(min(t["halves"]) / s) if s > 0 else 0.0))
+    else:
+        parts.append(("Steady across both halves", 20, 0.0)); missing.append("the two halves")
+    if t["t"] is not None:
+        parts.append(("Unlikely to be luck", 15, 15 * clip(t["t"] / (t["t_bar"] or 2.0))))
+    else:
+        parts.append(("Unlikely to be luck", 15, 0.0)); missing.append("the t statistic")
+    if t["max_dd"] is not None:
+        parts.append(("Worst drop inside the limit", 15, 15.0 if t["max_dd"] >= dd_limit else 15 * clip(dd_limit / t["max_dd"])))
+    else:
+        parts.append(("Worst drop inside the limit", 15, 0.0)); missing.append("the worst drop")
+    if t["spy_sharpe"] is not None:
+        parts.append(("Beat SPY over the same years", 10, 10.0 if s > t["spy_sharpe"] else 0.0))
+    else:
+        parts.append(("Beat SPY over the same years", 10, 0.0)); missing.append("SPY over the same years")
+    score = round(sum(p[2] for p in parts), 1)
+    grade = next(g for cut, g in GRADES if score >= cut)
+    capped = False
+    ho = t.get("holdout_result")
+    if ho and ho.get("ran") and ho.get("sharpe") is not None and ho["sharpe"] < KEEP_FLOOR / 2 and grade in ("A", "B", "C"):
+        grade, capped = "D", True
+    meets = {"sharpe": s >= goal, "max_dd": None if t["max_dd"] is None else t["max_dd"] >= dd_limit,
+             "beat_spy": None if t["spy_sharpe"] is None else s > t["spy_sharpe"]}
+    need = [meets["sharpe"], meets["max_dd"]] + ([meets["beat_spy"]] if beat_spy else [])
+    return {"score": score, "grade": grade, "capped_by_holdout": capped, "missing": missing,
+            "parts": [{"what": w, "of": o, "points": round(p, 1)} for w, o, p in parts],
+            "meets": meets, "meets_all": all(x is True for x in need)}
+
+
+def odds(t: dict, goal: float) -> dict | None:
+    """Rough chance that the book's true Sharpe is at least the goal, from its own back-test alone: a normal curve
+    around the measured Sharpe with standard error sqrt((1 + S^2 / 2) / years). It ignores that many ideas were
+    tried, so it reads too high for the best of them; the page says so."""
+    if t["sharpe"] is None or not t["years"] or t["years"] <= 0:
+        return None
+    se = math.sqrt((1 + t["sharpe"] ** 2 / 2) / t["years"])
+    return {"std_error": round(se, 3), "range_95": [round(t["sharpe"] - 1.96 * se, 2), round(t["sharpe"] + 1.96 * se, 2)],
+            "p_goal": round(1 - NormalDist(t["sharpe"], se).cdf(goal), 3), "p_positive": round(1 - NormalDist(t["sharpe"], se).cdf(0), 3)}
+
+
+CHECK_WORDS = {"sharpe": "its Sharpe bar", "halves": "holding up in both halves of its history", "max_dd": "its worst-drop limit",
+               "t": "the luck test (t against the trial ledger's bar)", "full_drawdown": "its full-history worst-drop limit",
+               "beats_spy": "beating SPY", "beats_pool": "beating its own stock pool", "wf": "the walk-forward test"}
+
+
+def explain(t: dict, goal: float) -> list[str]:
+    """Why it worked or did not, in plain sentences built only from the stored numbers."""
+    s, out = t["sharpe"], []
+    span = f"over {t['years']:.1f} years" if t["years"] else "over its test window"
+    vs = (f", against {t['spy_sharpe']:.2f} for SPY over the same years" if t["spy_sharpe"] is not None else "")
+    out.append(f"It earned a Sharpe of {s:.2f} {span}{vs}. The goal is {goal:.1f}.")
+    if t["checks"]:
+        bad = [CHECK_WORDS.get(k, k.replace("_", " ")) for k, ok in t["checks"].items() if not ok]
+        good = [CHECK_WORDS.get(k, k.replace("_", " ")) for k, ok in t["checks"].items() if ok]
+        if bad:
+            out.append("It did not pass: " + "; ".join(bad) + "." + (" It did pass: " + "; ".join(good) + "." if good else ""))
+        else:
+            out.append("It passed every bar set before the run: " + "; ".join(good) + ".")
+    if t["halves"] and None not in t["halves"]:
+        a, b = t["halves"]
+        if b < a * 0.5 and a > 0.2:
+            out.append(f"The edge faded: Sharpe {a:.2f} in the first half and {b:.2f} in the second. An idea that many people now trade often looks like this.")
+        elif a > 0 and b > 0:
+            out.append(f"It held up in both halves ({a:.2f} then {b:.2f}), which is what a real edge should do.")
+        else:
+            out.append(f"It lost in one half ({a:.2f} then {b:.2f}), so the full-period number hides a long bad stretch.")
+    if t["t"] is not None:
+        bar = t["t_bar"] or 2.0
+        out.append(f"Its t is {t['t']:.2f} against a bar of {bar:.2f}" + (", so the result could easily be luck given how many ideas were tried." if t["t"] < bar
+                                                                       else ", so luck alone is an unlikely explanation."))
+    if t["max_dd"] is not None:
+        out.append(f"Its worst drop was {t['max_dd']:.1%}.")
+    ho = t.get("holdout_result")
+    if ho and ho.get("ran"):
+        out.append((f"Final exam on unseen data ({ho.get('from') or '2025-07-01'} to {ho.get('to') or '2026-11-30'}): Sharpe "
+                    f"{ho['sharpe']:.2f}" if ho.get("sharpe") is not None else "Final exam on unseen data: this part's number is not in data")
+                   + (f" against {ho['spy_sharpe']:.2f} for SPY" if ho.get("spy_sharpe") is not None else "")
+                   + f". The five-book mix it belongs to: {ho.get('mix_verdict') or 'not in data'}. That look is spent and is never used to pick or reweight.")
+    else:
+        out.append("It has not been tested on the sealed final-exam data. Only a test that passes every bar earns that one look.")
+    for part, r in (t.get("parts_holdout") or {}).items():
+        if r and r.get("ran") and r.get("sharpe") is not None:
+            out.append(f"A warning: its part {part} was inside the one final-exam look and earned a Sharpe of only {r['sharpe']:.2f} there. "
+                       f"That number is shown for honesty and is never used to pick or reweight.")
+    return out
+
+
+# --------------------------------------------------------------------------- the queue of ideas (waits for a yes)
+def _queue_file(data_dir: Path) -> Path:
+    return Path(data_dir) / "research_bot" / "lab_requests.jsonl"
+
+
+def queue(data_dir: Path) -> list[dict]:
+    f = _queue_file(data_dir)
+    if not f.exists():
+        return []
+    rows: dict[str, dict] = {}
+    for line in f.read_text().splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(r, dict) and r.get("id"):
+            rows[r["id"]] = {**rows.get(r["id"], {}), **r}                # later lines update a request's status
+    return sorted(rows.values(), key=lambda r: r.get("at") or "", reverse=True)
+
+
+def _append(data_dir: Path, row: dict) -> None:
+    f = _queue_file(data_dir)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with f.open("a") as fh:
+        fh.write(json.dumps(row) + "\n")
+
+
+def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None) -> dict:
+    idea, by = " ".join(str(idea or "").split())[:MAX_IDEA], " ".join(str(by or "").split())[:40]
+    if len(idea) < 12:
+        raise ValueError("Describe the idea in a sentence or two.")
+    row = {"id": uuid.uuid4().hex[:10], "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "by": by or "not given",
+           "idea": idea, "goals": goals or {}, "status": "waiting for approval",
+           "note": "Not run. If approved it is registered in docs/29 with a fingerprint and counted as a trial before it runs."}
+    _append(data_dir, row)
+    return row
+
+
+def decide(data_dir: Path, rid: str, decision: str, by: str = "") -> dict:
+    if decision not in ("approved", "denied"):
+        raise ValueError("decision must be approved or denied")
+    cur = next((r for r in queue(data_dir) if r["id"] == rid), None)
+    if cur is None:
+        raise KeyError(rid)
+    if cur["status"] != "waiting for approval":
+        raise ValueError(f"already {cur['status']}")
+    upd = {"id": rid, "status": decision, "decided_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "decided_by": " ".join(str(by or "").split())[:40] or "admin",
+           "note": ("Approved to be written up and registered. It still has not run." if decision == "approved" else "Denied. It will not run.")}
+    _append(data_dir, upd)
+    return {**cur, **upd}
+
+
+# --------------------------------------------------------------------------- the page
+def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, beat_spy: bool = True, detail: str | None = None) -> dict:
+    goal, dd_limit = max(0.1, min(5.0, float(goal))), max(-0.95, min(-0.01, float(dd_limit)))
+    rows = tests(data_dir)
+    ledger_bar = max((t["t_bar"] for t in rows if t["t_bar"]), default=None)     # the trial ledger's bar today applies to every test
+    for t in rows:
+        t["t_bar_own"], t["t_bar"] = t["t_bar"], ledger_bar or t["t_bar"]
+        t["holdout_result"] = holdout_note(data_dir, t["name"])
+        t["parts_holdout"] = {p_: holdout_note(data_dir, p_) for p_ in MIX_PARTS.get(t["name"], ())} or None
+        t["rating"] = rate(t, goal, dd_limit, beat_spy)
+        t["odds"] = odds(t, goal)
+        t["gap_to_goal"] = _num(t["sharpe"] - goal)
+        t["has_series"] = t["_csv"] is not None
+    rows.sort(key=lambda t: (-t["rating"]["score"], -(t["sharpe"] or -9)))
+    for i, t in enumerate(rows, 1):
+        t["rank"] = i
+    one = None
+    if detail:
+        t = next((x for x in rows if x["id"] == detail), None)
+        if t is not None:
+            one = {"id": t["id"], "why": explain(t, goal), "curve": growth_curve(t["_csv"]) if t["_csv"] else None,
+                   "fan": fan(t["_csv"]) if t["_csv"] else None}
+    for t in rows:
+        t.pop("_csv")
+    n = len(rows)
+    return {"label": "Research, not a signal. Research, not advice.", "goals": {"sharpe": goal, "max_dd": dd_limit, "beat_spy": bool(beat_spy)},
+            "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
+            "tests": rows, "detail": one, "queue": queue(data_dir),
+            "summary": {"tests": n, "passed_registered": sum(1 for t in rows if t["verdict"] == "passes"),
+                        "meet_goals": sum(1 for t in rows if t["rating"]["meets_all"]),
+                        "close": sum(1 for t in rows if (t["sharpe"] or 0) >= 0.8 and not t["rating"]["meets_all"]),
+                        "best": ({"name": rows[0]["name"], "sharpe": rows[0]["sharpe"], "grade": rows[0]["rating"]["grade"]} if rows else None)},
+            "notes": ["Goals on this page change the rating, the order and the colours only. Each test's registered verdict is shown as its own script stored it.",
+                      "The rating is a reading aid and has not been tested as a predictor of anything.",
+                      "The odds use one book's own back-test and ignore how many ideas were tried, so they read too high for the best ones.",
+                      "The list holds the tests whose result files are on this server; tests run on the laptop appear once their files are copied over."]}

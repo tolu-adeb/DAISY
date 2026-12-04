@@ -53,6 +53,35 @@ async def strategies(request: Request):
             "last_run": json.loads(last.read_text()) if last.exists() else None}
 
 
+@router.get("/lab")
+async def lab(request: Request, sharpe: float = 1.2, max_dd: float = -0.20, beat_spy: bool = True, detail: str | None = None):
+    """The Lab page: every stored test with a rating against the reader's goals. Read-only; the goals change the view only."""
+    from . import lab as LB
+    return LB.view(Path(request.app.state.settings.data_dir).expanduser(), sharpe, max_dd, beat_spy, detail)
+
+
+@router.post("/lab/request")
+async def lab_request(request: Request, body: dict = Body(...)):
+    """Queue a test idea. It does not run: it waits for an admin's yes, then for registration in docs/29."""
+    from . import lab as LB
+    try:
+        return LB.add_request(Path(request.app.state.settings.data_dir).expanduser(), body.get("idea"), body.get("by"),
+                              body.get("goals") if isinstance(body.get("goals"), dict) else None)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/lab/decide")
+async def lab_decide(request: Request, body: dict = Body(...)):
+    from . import lab as LB
+    try:
+        return LB.decide(Path(request.app.state.settings.data_dir).expanduser(), str(body.get("id") or ""), str(body.get("decision") or ""), body.get("by") or "")
+    except KeyError:
+        raise HTTPException(404, "no such request")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.get("/desks")
 async def desks(request: Request):
     """The Bots section's Day desk and Swing desk views: read-only, from the tracker and the result files."""

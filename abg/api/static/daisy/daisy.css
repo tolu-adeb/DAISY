@@ -311,3 +311,13 @@ html[data-present] .nav, html[data-present] footer { display: none; }
 button.desk-key { background: none; border: 0; font: inherit; cursor: pointer; padding-top: 2px; padding-bottom: 2px; }
 button.desk-key.desk-off { opacity: .4; text-decoration: line-through; }
 button.desk-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Lab page */
+.lab-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 28px; align-items: end; margin-bottom: 10px; }
+.lab-goals input[type=range] { width: 100%; }
+.lab-grade { display: inline-grid; place-items: center; min-width: 30px; height: 30px; border-radius: 8px; font: 650 .95rem/1 var(--sans); border: var(--hair) solid var(--stroke-strong); }
+.lab-A, .lab-B { border-color: var(--up); color: var(--up); } .lab-C { border-color: var(--warn); color: var(--warn); } .lab-D, .lab-F { border-color: var(--down); color: var(--down); }
+button.lab-pick { background: none; border: 0; padding: 0; font: inherit; font-weight: 650; color: var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+button.lab-pick.on { color: var(--accent); }
+.lab-parts { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.lab-parts li { display: grid; grid-template-columns: minmax(150px, 1.4fr) 1fr auto; gap: 12px; align-items: center; font-size: .9rem; }
+.lab-meter { display: block; height: 8px; border-radius: 4px; background: var(--stroke); overflow: hidden; } .lab-meter i { display: block; height: 100%; background: var(--accent-fill); }

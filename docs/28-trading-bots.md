@@ -225,3 +225,22 @@ back-test numbers as stored by its batch, the forward paper record from `scripts
 window, a growth curve and a one-year Monte Carlo fan (2,000 paths drawn in 21-session blocks from the book's own
 stored back-test days, fixed seed, so the same data always draws the same fan). The section says in words that the
 books failed their own pass bars and are not tested on the holdout. Paper only: nothing here places an order.
+
+
+## The Lab (`#/lab`, added Dec 4 2026, test site)
+One page for every strategy test whose result file is on the server (`abg/research_bot/lab.py`, route
+`/api/research-bot/lab`). It is read-only towards the tests: each registered verdict is shown as its own script stored it.
+
+- **Your goals.** Sliders for the Sharpe goal and the worst drop allowed, and a "must beat SPY" switch. They change the
+  rating, the order and the colours only. They never change a pass bar or a verdict.
+- **Rating, A to F** (0 to 100): 40 Sharpe against the goal, 20 steadiness across the two halves, 15 t against today's
+  trial-ledger bar, 15 worst drop against the limit, 10 beating SPY over the same years. A part that is not in data
+  scores 0 and is listed. A failed final exam caps the grade at D. The rating is a reading aid and is **untested** as a
+  predictor.
+- **Why it worked or did not.** Sentences built only from the stored numbers and checks, plus the holdout result where one
+  exists (shown for honesty, never used to pick or reweight).
+- **Projection.** A standard error on the Sharpe, rough odds of the goal (they ignore the number of trials, and say so),
+  and the Monte Carlo fan and growth line where the test stored a daily series.
+- **Try an idea.** A text box that adds a line to `<data>/research_bot/lab_requests.jsonl` with status "waiting for
+  approval". An admin approves or denies it. Approval does not run anything: the idea is then written as a rule with
+  pass bars, registered in docs/29 with a fingerprint and counted as a trial, and only then run.

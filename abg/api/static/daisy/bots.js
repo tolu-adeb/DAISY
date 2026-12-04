@@ -28,7 +28,8 @@ const rail = (g) => `<ol class="bot-rail">${g.map((x) => `<li class="${x.pass ? 
 
 const sh = (x) => (x == null ? "not in data" : num(x, 2));
 const TABS = [["", "All strategies"], ["day", "Day desk"], ["swing", "Swing desk"]];
-const tabs = (cur) => `<p class="bot-tabs" role="tablist">${TABS.map(([k, n]) => `<a class="pill${k === cur ? " on" : ""}" role="tab" aria-selected="${k === cur}" href="#/bots${k ? "/" + k : ""}">${n}</a>`).join(" ")}</p>`;
+const tabs = (cur) => `<p class="bot-tabs" role="tablist">${TABS.map(([k, n]) => `<a class="pill${k === cur ? " on" : ""}" role="tab" aria-selected="${k === cur}" href="#/bots${k ? "/" + k : ""}">${n}</a>`).join(" ")} <a class="pill${cur === "lab" ? " on" : ""}" role="tab" aria-selected="${cur === "lab"}" href="#/lab">Lab</a></p>`;
+export { tabs as botTabs };
 
 function bookTable(books, goal) {
   const rows = [];
@@ -59,7 +60,7 @@ function sharpeBars(books, goal) {
 }
 // hover data for a chart: wire() below reads it, draws a guide line and writes the values under the cursor
 const hov = (series, unit) => ` data-hover="${esc(JSON.stringify({ unit, s: series }))}"`;
-function growthLines(books) {
+export function growthLines(books) {
   const lines = books.flatMap((b) => Object.entries(b.curves || {}).map(([arm, pts]) => ({ name: `${b.name}: ${arm}`, pts })));
   if (!lines.length) return "";
   const W = 640, H = 220, all = lines.flatMap((l) => l.pts.map((p) => p[1])), lo = Math.min(1, ...all), hi = Math.max(1, ...all);
@@ -103,7 +104,7 @@ function labBars(lab) {
 }
 
 const pc = (x, d = 1) => (x == null ? "not in data" : `${(x * 100).toFixed(d)}%`);
-function fanChart(b, months) {
+export function fanChart(b, months) {
   const f = b.fan;
   if (!f) return `<p class="muted small">The Monte Carlo fan needs this book's stored back-test days: not in data.</p>`;
   const n = Math.min(f.months, months || f.months), cut = (a) => a.slice(0, n + 1), q = { p5: cut(f.p5), p25: cut(f.p25), p50: cut(f.p50), p75: cut(f.p75), p95: cut(f.p95) };
@@ -130,7 +131,7 @@ function keptCharts() {
     <p class="bot-tabs">${[[3, "3 months"], [6, "6 months"], [12, "1 year"]].map(([m, t]) => pill("months", m, m === keptPick.months, t)).join("")}</p>
     ${fanChart(b, keptPick.months)}${b.curve ? growthLines([{ name: b.name, curves: { "back-test": b.curve } }]) : ""}`;
 }
-function wire(box) {
+export function wire(box) {
   box.addEventListener("click", (e) => {
     const k = e.target.closest("[data-kept],[data-months]"), key = e.target.closest(".desk-key");
     if (k) {
