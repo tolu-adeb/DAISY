@@ -4,7 +4,7 @@ in back-test after costs; paper only, labelled untested, no money, no desk chang
 Tiers (docs/29): goal 1.2 (pass bars + holdout), kept 1.0, close to goal 0.8 (watch and learn; t at least 2).
 Watched here, each frozen exactly as its batch tested it, scored only from TRACK_FROM:
   blend_v10        batch 10: vol_managed_spy + auction_cycle_tlt + fomc_drift_spy + fomc_cycle_spy + vix_term_spy,
-                   batch 3's blend rule (back-test 0.812, 1994-2025)
+                   batch 3's blend rule (back-test 0.858 after batch 15's flat-book fix; 0.812 before)
   bond_me_ief_lqd  batch 5: IEF and LQD half each over the last five sessions of each month (back-test 0.828, t 2.55;
                    a sibling of tlt_month_end, which did not hold up on the holdout)
 Bars before TRACK_FROM are read only to size the blend and set signals; none of those days is scored.
@@ -31,7 +31,7 @@ import laptop_batch9 as B9  # noqa: E402
 import laptop_batch10 as B10  # noqa: E402
 
 TRACK_FROM = "2026-12-01"
-BACKTEST = {"blend_v10": 0.812, "bond_me_ief_lqd": 0.828}
+BACKTEST = {"blend_v10": 0.858, "bond_me_ief_lqd": 0.828}   # blend_v10: batch 15 corrected rerun (was 0.812)
 LABEL = "close to goal (Sharpe 0.8 or more in back-test, under the 1.0 kept floor and the 1.2 goal); paper only, untested forward"
 
 

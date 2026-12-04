@@ -1148,3 +1148,23 @@ many month ends the old rule sent each mix to cash, and for blend_flow_long's pa
 Trials 144 -> 151, ledger bar 3.59. Tiers as batch 14. blend_v10's close-to-goal tag (0.812) is reviewed on this result.
 
 Batch 15 fingerprint: `7e1b09a3811e910a`
+
+### Batch 15 result (run Dec 4 on the laptop, fingerprint 7e1b09a3811e910a)
+
+Trials 151, ledger bar 3.59. **Nothing passes.** The fix only changes 2003-2006 and 2023; no warnings left. Month ends the
+old rule put in cash: blend_flow_long's parts 0 (its registered numbers stand), blend_v10 32, other inverse-vol mixes
+32-34 (auction_cycle_tlt 31, dual_mom_spy_ief 2, fomc_drift_spy 1). Sharpe old -> new, return/yr vs SPY:
+
+| result | Sharpe | t | halves | return/yr | SPY/yr | worst drop | tier |
+|---|---|---|---|---|---|---|---|
+| blend_v10 | 0.812 -> **0.858** | 4.79 | 0.77 / 0.95 | 10.2% | 10.7% | -19.7% | close to goal |
+| mix_new_all_v10 | 0.714 -> 0.739 | 4.07 | 0.66 / 0.83 | 7.6% | 10.8% | -17.8% | below |
+| mix_new_all_v15 | 0.650 -> 0.670 | 3.69 | 0.60 / 0.76 | 9.3% | 10.8% | -29.2% | below |
+| mix_new_lowcorr_v10 | 0.610 -> 0.604 | 2.96 | 0.68 / 0.52 | 4.3% | 8.8% | -8.1% | below |
+| mix_new_lowcorr_v15 | 0.505 -> 0.490 | 2.40 | 0.57 / 0.40 | 4.7% | 8.8% | -12.7% | below |
+| mix_kept_plus_v10 (paper) | 0.770 -> 0.796 | 4.44 | 0.61 / 1.04 | 8.5% | 10.7% | -20.7% | below |
+| mix_kept_plus_v15 (paper) | 0.711 -> 0.732 | 4.09 | 0.56 / 0.96 | 10.6% | 10.7% | -33.3% | below |
+
+blend_v10 stays on the close-to-goal watchlist at 0.858 (laptop_paper.py and laptop_montecarlo.py now use the batch 15
+series). The fix is worth about +0.02 to +0.05 Sharpe; the free daily ETF books still plateau near 0.85, 0.34 short of
+1.2. Only batch 14's mix_new_eqw_v15 has beaten SPY's return (13.1% vs 10.8%, Sharpe 0.72, worst drop -30%).

@@ -11,7 +11,7 @@ are the checks for that. Not a test: no trial counted.
 
 Strategies (rebuilt on Yahoo bars with each batch's frozen rule):
   blend_flow_long  kept (batch 5): SPY + tlt_month_end + rebal_flow_ls, batch 3's blend rule
-  blend_v10        close to goal (batch 10, 0.812)
+  blend_v10        close to goal (batch 15 corrected rerun, 0.858)
   bond_me_ief_lqd  close to goal (batch 5, 0.828 on Alpaca bars)
   SPY              reference
 
@@ -54,7 +54,7 @@ def series() -> tuple[dict[str, pd.Series], pd.Series]:
     b = B5["books"]["bond_me_ief_lqd"]
     Wb = pd.DataFrame({c: np.where(e_pos < b["hold_last"], b["assets"][c], 0.0) for c in b["assets"]}, index=close.index)
     bond = held_book(ret[list(b["assets"])], Wb, rf, B5["bps"], B5["borrow_pa"])
-    v10 = pd.read_csv(LD.DATA / "books" / "batch10_blend_v10.csv", index_col=0, parse_dates=True)["ret"]
+    v10 = pd.read_csv(LD.DATA / "books" / "batch15_blend_v10.csv", index_col=0, parse_dates=True)["ret"]
     out = {"blend_flow_long": bfl, "blend_v10": v10, "bond_me_ief_lqd": bond, "SPY": ret["SPY"]}
     return {k: v[v.index < CUT].dropna() for k, v in out.items()}, rf
 
