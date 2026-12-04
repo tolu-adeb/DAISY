@@ -1227,3 +1227,28 @@ after seeing 2024-2025, and SPY / tlt_month_end / rebal_flow_ls spent the old ho
 keeper or a paper book, and its 2024-now numbers are never used to pick, drop or reweight. The 25 mixes shown in full are
 ranked on search-window data only. Not added to the trial ledger, because nothing here can be selected; any mix
 someone wants to pursue must be registered as a new batch first and can't use the 2024 exam.
+
+## Regime-robustness test (Toluwani, Dec 4 2026 9:19 AM ET)
+
+"Non-correlative markers ... that will keep things going no matter what": a strategy should make money in every kind of
+market, not just on average. scripts/laptop_regimes.py fixes 14 windows before any result is seen (7 stress: dotcom bust,
+2008, 2011 euro, 2015-16 China/oil, late 2018, covid 2020, rates 2022; 7 calm/up: 2003-07, 2009-11, 2012-14, 2016-17,
+2019, 2020-21, 2022-23), all inside the search window. Robust = positive excess return in at least 75% of windows and 60%
+of the stress windows, and |beta to SPY in down months| <= 0.3. From batch 16 on it is part of the candidate rule. Run
+alone, it scores the strategies we already have (report only, to learn what the robust ones share).
+
+## Batch 16: low-correlation books, overfit checks, context layer (registered Dec 4 2026, not yet run; laptop)
+
+First batch under the new protocol. scripts/laptop_batch16.py. Five economically motivated books with fixed textbook
+rules and no tuning: ff_prof_inv (profitability + investment factors, half each, less 2%/yr), ff_umd (momentum factor,
+less 3%/yr), ff_hml (value, less 2%/yr): these three are PAPER FACTORS from French's library and would need a stock
+long-short book to own; gold_tsmom (GLD when its 12-1 month return beats T-bills); curve_term (IEF when the 10y-2y slope is
+above its 5-year median). Overfit checks: parameter neighbourhood (gold 6/9 months, curve 3/7 years; the median must clear
+the candidate Sharpe), deflated Sharpe with the full trial count, the regime test above, and the Monte Carlo gate. Mixes:
+mix16_all (inverse vol) and mix16_ctx (a small context layer: per-book ridge regression on 4 inputs, VIX vs its 1-year
+median, SPY vs its 200-day average, 3-month T-bill change and 10y-2y slope; expanding window, finished months only; it
+tilts each book's weight between 0.5x and 1.5x), each at 10% and 15% risk. Search to 2023-12-31 (later data cut before
+anything is built), 2020-23 double weight. Trials 151 -> 164, ledger bar 3.61. Exam 2024-now only for a full pass, pass
+mark written here first.
+
+Batch 16 fingerprint: `7c27c9bd9235e2dd`

@@ -86,6 +86,41 @@ def tbill(refresh: bool = False) -> pd.Series:
     return pd.Series(s.to_numpy() / 100, index=pd.to_datetime(df["date"])).ffill().dropna()
 
 
+def fred(series: str, refresh: bool = False) -> pd.Series:
+    """Any FRED daily series in its own units (e.g. DGS10 in percent), via curl, cached as <DATA>/fred/<id>.csv."""
+    f = DATA / "fred" / f"{series}.csv"
+    if refresh or not f.exists() or f.stat().st_size < 1000:
+        out = subprocess.run(["curl", "-sSL", "--max-time", "60", "-A", UA["User-Agent"],
+                              f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"], capture_output=True, check=True)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(out.stdout)
+    df = pd.read_csv(io.StringIO(f.read_text()))
+    df.columns = ["date", "v"]
+    return pd.Series(pd.to_numeric(df["v"], errors="coerce").to_numpy(), index=pd.to_datetime(df["date"])).dropna()
+
+
+FRENCH = {"ff5": "F-F_Research_Data_5_Factors_2x3_daily_CSV", "mom": "F-F_Momentum_Factor_daily_CSV"}
+
+
+def french(name: str, refresh: bool = False) -> pd.DataFrame:
+    """Ken French daily factor file (ff5: Mkt-RF SMB HML RMW CMA RF; mom: Mom) as fractions a day, cached as CSV."""
+    import zipfile
+    f = DATA / "french" / f"{name}.csv"
+    if refresh or not f.exists():
+        raw = _get(f"https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/{FRENCH[name]}.zip")
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        text = z.read(z.namelist()[0]).decode("latin-1").splitlines()
+        head = next(i for i, ln in enumerate(text) if ln.strip() and ln.split(",")[0].strip() == "" and "," in ln
+                    and any(c.isalpha() for c in ln))
+        cols = [c.strip() for c in text[head].split(",")[1:]]
+        rows = [ln.split(",") for ln in text[head + 1:] if ln[:8].strip().isdigit() and len(ln.split(",")[0].strip()) == 8]
+        df = pd.DataFrame([[float(x) / 100 for x in r[1:1 + len(cols)]] for r in rows], columns=cols,
+                          index=pd.to_datetime([r[0].strip() for r in rows], format="%Y%m%d"))
+        f.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(f)
+    return pd.read_csv(f, index_col=0, parse_dates=True)
+
+
 if __name__ == "__main__":
     for s in sys.argv[1:]:
         d = yahoo(s, refresh=True)
