@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from statistics import NormalDist
 
-from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, PF_NOTE, WATCH_NAMES, _load, _num, fan, growth_curve, profit_factor
+from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, PF_NOTE, PF_RULE, PF_RULE_WORDS, WATCH_NAMES, _load, _num, fan, growth_curve, pf_goal, profit_factor
 
 DD_LIMIT = -0.20                      # the default worst-drop goal on the page (a view setting, not a pass bar)
 HOLDOUT_PARTS = ("blend_v6", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x")
@@ -419,6 +419,10 @@ def approve_paper(data_dir: Path, test_id: str, by: str = "") -> dict:
     return row
 
 
+PF_PART_WORDS = {"monthly_at_least_2": "monthly profit factor under 2.0", "above_spy_profit_factor": "profit factor not above SPY's",
+                 "return_above_spy": "return a year not above SPY's", "drop_within_20": "worst drop deeper than 20%"}
+
+
 def _why_not(t: dict, goal: float) -> str:
     """One plain line on why this is not a pass (or that it is), from the stored numbers only."""
     r, head = t["rating"], t["headline"]
@@ -428,6 +432,10 @@ def _why_not(t: dict, goal: float) -> str:
     if t["verdict"] == "passes" and t.get("hindsight"):
         return ("Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. "
                 "Unverified; paper trading is its exam.")
+    if t["verdict"] == "passes" and head is not None and head >= goal and not t["pf_goal"]["meets"]:
+        g = t["pf_goal"]
+        return ("Passed the bars set before it ran, but not the profit factor goal: "
+                + "; ".join([PF_PART_WORDS[k] for k in g["fails"]] + [PF_PART_WORDS[k] + " is not in data" for k in g["not_in_data"]]) + ".")
     if t["verdict"] == "passes":
         return ("Passed every bar set before it ran." if head is not None and head >= goal
                 else f"Passed its own bars, but its Sharpe of {head:.2f} is under the {goal:.1f} goal." if head is not None else "Passed its own bars.")
@@ -449,7 +457,8 @@ def _card(data_dir: Path, t: dict, goal: float, approved: dict) -> dict:
     ok = t["verdict"] in ("passes", "candidate, not a pass") and not r["capped_by_holdout"]
     group = ("close" if ok and head is not None and head >= KEEP_FLOOR else
              "kept" if rec is not None or bid in approved or t["verdict"] == "passes" else "closed")
-    badge = ("pass" if t["verdict"] == "passes" and not t.get("hindsight") and not r["capped_by_holdout"] and head is not None and head >= goal else
+    badge = ("pass" if t["verdict"] == "passes" and not t.get("hindsight") and not r["capped_by_holdout"] and head is not None and head >= goal
+             and t["pf_goal"]["meets"] else
              "closed" if group == "closed" else "candidate")
     ap = approved.get(bid)
     return {"paper_id": bid, "plain_name": PLAIN.get(bid, t["name"].replace("_", " ")), "group": group, "badge": badge,
@@ -474,6 +483,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         t["gap_to_goal"] = _num(t["sharpe"] - goal)
         t["has_series"] = t["_csv"] is not None
         t["pf"] = profit_factor(t["_csv"])
+        t["pf_goal"] = pf_goal(t["pf"], t["cagr"], t["spy_cagr"], t["max_dd"])
     rows.sort(key=lambda t: ("ABCDF".index(t["rating"]["grade"]), -t["rating"]["score"], -(t["sharpe"] or -9)))
     ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)
     approved = paper_approvals(data_dir)
@@ -498,14 +508,16 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     n = len(rows)
     # regrade by profit factor (display only): every result with a stored series, ranked by its daily profit factor since 2020
     # (whole history when the series starts later or the recent part is too short), beside its rank by Sharpe
-    def _pf(t):
-        return (t["pf"] or {}).get("recent") if (t["pf"] or {}).get("recent") is not None else (t["pf"] or {}).get("full")
+    def _pf(t):                                           # the rule's measure: by month, since 2020 when the series reaches back
+        return t["pf_goal"]["monthly"]
+    both = [t for t in rows if t["pf_goal"]["meets"] and t["headline"] is not None and t["headline"] >= goal]
     by_sh = {t["id"]: i for i, t in enumerate(sorted((t for t in rows if _pf(t) is not None), key=lambda t: -(t["headline"] if t["headline"] is not None else -9)), 1)}
     by_pf = sorted((t for t in rows if _pf(t) is not None), key=lambda t: -_pf(t))
     for i, t in enumerate(by_pf, 1):
         t["pf_rank"], t["sharpe_rank"] = i, by_sh[t["id"]]
     vals = sorted(_pf(t) for t in by_pf)
-    regrade = {"note": PF_NOTE, "rule": "display only; the pass rule is unchanged", "with_series": len(by_pf), "without_series": n - len(by_pf),
+    regrade = {"note": PF_NOTE, "rule": PF_RULE, "rule_words": PF_RULE_WORDS, "basis": "by month",
+               "meets": [t["id"] for t in by_pf if t["pf_goal"]["meets"]], "meets_with_sharpe_goal": [t["id"] for t in both], "with_series": len(by_pf), "without_series": n - len(by_pf),
                "above_1": sum(1 for v in vals if v > 1.0), "median": vals[len(vals) // 2] if vals else None,
                "order": [t["id"] for t in by_pf],
                "biggest_moves": [{"id": t["id"], "name": t["card"]["plain_name"], "pf_rank": t["pf_rank"], "sharpe_rank": t["sharpe_rank"]}
@@ -514,9 +526,10 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
             "tests": rows, "detail": one, "pf_regrade": regrade, "queue": queue(data_dir), "groups": groups, "group_words": GROUP_WORDS,
             "paper_log": {"chain_ok": approved["chain_ok"], "accounts": len(approved["books"]), "start_equity": PAPER_START},
-            "plain": {"line": (f"{ledger if ledger else n} trials counted, {n} results listed. {at_goal} passed every bar at the {goal:.1f} goal. "
+            "plain": {"line": (f"{ledger if ledger else n} trials counted, {n} results listed. {at_goal} passed every bar at both goals (Sharpe {goal:.1f} and the profit factor goal). "
+                               f"{len(both)} reach both goal lines on the back-test but still need the evidence bar or carry a warning. "
                                f"{len(groups['close'])} are close candidates, {len(groups['kept'])} are kept or paper-tracking, {len(groups['closed'])} are closed."),
-                      "passed_at_goal": at_goal,
+                      "passed_at_goal": at_goal, "reach_both_goals": [t["card"]["plain_name"] for t in both], "pf_goal_words": PF_RULE_WORDS,
                       "best": None if lead is None else {"id": lead["id"], "name": lead["card"]["plain_name"], "sharpe": lead["headline"],
                                                            "basis": lead["rating"]["basis"], "spy": (lead.get("recent") or {}).get("spy_recent_sharpe") if (lead.get("recent") or {}).get("recent_wf_sharpe") is not None else lead["spy_sharpe"]},
                       "goal": goal},

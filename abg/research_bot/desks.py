@@ -91,6 +91,26 @@ PF_NOTE = ("Profit factor: the sum of a book's winning days divided by the sum o
            "Above 1.0 it made more than it lost. Shown beside Sharpe, never as a pass rule. A profit factor from daily returns sits close to 1 for any book.")
 
 
+# Profit factor goal (Toluwani's yes, Dec 5 2026, 11:46 AM ET, to the rule proposed in docs/29): monthly profit factor at least 2.0
+# and above SPY's on the same days, return a year above SPY's, worst drop no worse than 20%. The evidence bar, deflated Sharpe,
+# cost stress, regime rule and exam rules are unchanged.
+PF_RULE = {"monthly_min": 2.0, "beat_spy_pf": True, "beat_spy_return": True, "max_dd": -0.20}
+PF_RULE_WORDS = "monthly profit factor of at least 2.0 and above SPY's, return a year above SPY's, worst drop within 20%"
+
+
+def pf_goal(pf: dict | None, cagr, spy_cagr, max_dd) -> dict:
+    """The profit factor goal for one result, from stored numbers only. A missing number reads None and is never a pass."""
+    m = None if not pf else (pf.get("monthly_recent") if pf.get("monthly_recent") is not None else pf.get("monthly_full"))
+    spy = None if not pf else pf.get("spy_monthly")
+    parts = {"monthly_at_least_2": None if m is None else bool(m >= PF_RULE["monthly_min"]),
+             "above_spy_profit_factor": None if m is None or spy is None else bool(m > spy),
+             "return_above_spy": None if cagr is None or spy_cagr is None else bool(cagr > spy_cagr),
+             "drop_within_20": None if max_dd is None else bool(max_dd >= PF_RULE["max_dd"])}
+    miss = [k for k, v in parts.items() if v is None]
+    fail = [k for k, v in parts.items() if v is False]
+    return {"monthly": m, "spy_monthly": spy, "parts": parts, "not_in_data": miss, "fails": fail, "meets": not miss and not fail}
+
+
 def profit_factor(csv: Path | None) -> dict | None:
     """Daily profit factor from a book's stored daily returns: gains / losses, whole history and since 2020, plus the same by
     calendar month and the share of winning days. Display only (Toluwani, Dec 5 2026: "the main goal is profit factor"); it is

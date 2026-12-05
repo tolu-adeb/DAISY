@@ -152,7 +152,7 @@ def test_lab_never_counts_a_hindsight_pass_as_passed_at_goal(tmp_path):
     b = tmp_path / "research" / "books"
     b.mkdir(parents=True)
     sc = {"recent_wf_sharpe": 1.663, "recent_wf_se": 0.66, "spy_recent_sharpe": 0.61, "full_wf_sharpe": 1.694, "alpha_t": 4.26,
-          "recent_cagr": 0.1998, "full_max_dd": -0.152, "from": "2017-01-03",
+          "recent_cagr": 0.1998, "spy_recent_cagr": 0.1435, "full_max_dd": -0.152, "from": "2017-01-03",
           "checks": {"recent_t": True, "beats_spy_recent": True, "crash_safe": True, "full_sharpe": True, "full_t_at_bar": True},
           "tier_v32": "passes", "v32_significant": True}
     (b / "batch25.json").write_text(json.dumps({"batch": "batch25", "trials_after": 227, "ledger_t_bar": 3.69,
@@ -161,7 +161,15 @@ def test_lab_never_counts_a_hindsight_pass_as_passed_at_goal(tmp_path):
     rows = {t["name"]: t for t in v["tests"]}
     h, c = rows["mix_h"]["card"], rows["mix_clean"]["card"]
     assert h["badge"] == "candidate" and "hindsight" in h["why_not"] and h["group"] == "close"
-    assert c["badge"] == "pass" and v["plain"]["passed_at_goal"] == 1
+    assert c["badge"] == "candidate" and "profit factor goal" in c["why_not"] and v["plain"]["passed_at_goal"] == 0     # no stored series: not in data
+    import pandas as pd
+    idx = pd.bdate_range("2019-01-01", "2024-12-31")
+    pd.Series([-0.001 if d.month % 4 == 0 else 0.002 for d in idx], index=idx).rename("ret").to_csv(b / "batch25_mix_clean.csv", header=True)
+    (b / "profit_factor_report.json").write_text(json.dumps({"regrade": {"batch25_mix_clean": {"window_used": "recent", "recent": {"spy": {"pf_daily": 1.15, "pf_monthly": 1.8}}}}}))
+    v = LB.view(tmp_path)
+    c = {t["name"]: t for t in v["tests"]}["mix_clean"]
+    assert c["pf_goal"]["meets"] and c["card"]["badge"] == "pass" and v["plain"]["passed_at_goal"] == 1 and v["plain"]["reach_both_goals"] == [c["card"]["plain_name"]]
+    assert v["pf_regrade"]["meets_with_sharpe_goal"] == [c["id"]]
 
 
 def test_profit_factor_is_display_only_and_computed_from_the_stored_series(tmp_path):
@@ -171,9 +179,11 @@ def test_profit_factor_is_display_only_and_computed_from_the_stored_series(tmp_p
     b.mkdir(parents=True)
     idx = pd.bdate_range("2019-01-01", periods=600)
     r = pd.Series([0.02 if i % 2 == 0 else -0.01 for i in range(600)], index=idx)       # wins twice the size of losses, half the days
+    r[[d.month == 6 for d in idx]] = -0.001                                              # and some losing months
     r.rename("ret").to_csv(b / "batchx_mix_a.csv", header=True)
     pf = DK.profit_factor(b / "batchx_mix_a.csv")
-    assert pf["full"] == 2.0 and abs(pf["recent"] - 2.0) < 0.05 and pf["spy_daily"] is None and pf["win_days"] == 0.5 and pf["days"] == 600
+    assert 1.8 < pf["full"] < 2.0 and 1.8 < pf["recent"] < 2.05 and pf["spy_daily"] is None and 0.4 < pf["win_days"] <= 0.5 and pf["days"] == 600
+    assert pf["monthly_full"] is not None and pf["monthly_full"] > 2
     assert DK.profit_factor(b / "missing.csv") is None
     sc = {"recent_wf_sharpe": 0.9, "spy_recent_sharpe": 0.61, "full_wf_sharpe": 0.9, "alpha_t": 1.0, "recent_cagr": 0.1, "full_max_dd": -0.1,
           "from": "2019-01-01", "tier_v32": "below", "v32_significant": False,
@@ -181,11 +191,18 @@ def test_profit_factor_is_display_only_and_computed_from_the_stored_series(tmp_p
     (b / "batchx.json").write_text(json.dumps({"batch": "batchx", "trials_after": 5, "ledger_t_bar": 3.0, "results": {"mix_a": sc, "mix_b": {**sc, "recent_wf_sharpe": 1.5}}}))
     v = LB.view(tmp_path)
     rows = {t["name"]: t for t in v["tests"]}
-    assert abs(rows["mix_a"]["pf"]["recent"] - 2.0) < 0.05 and rows["mix_b"]["pf"] is None
+    assert 1.8 < rows["mix_a"]["pf"]["recent"] < 2.05 and rows["mix_b"]["pf"] is None
     assert rows["mix_a"]["verdict"] == "fails"                                             # a high profit factor never changes a verdict
     g = v["pf_regrade"]
     (b / "profit_factor_report.json").write_text(json.dumps({"regrade": {"batchx_mix_a": {"window_used": "recent", "full": {"spy": {"pf_daily": 1.1}},
                                                                                            "recent": {"spy": {"pf_daily": 1.12, "pf_monthly": 1.9}}}}}))
     v2 = {t["name"]: t for t in LB.view(tmp_path)["tests"]}
     assert set(v2) == {"mix_a", "mix_b"} and v2["mix_a"]["pf"]["spy_daily"] == 1.12 and v2["mix_a"]["pf"]["spy_monthly"] == 1.9     # the report is never a row
+    q = v2["mix_a"]["pf_goal"]       # return a year is under SPY's in this fixture, so the goal is not met however high the profit factor
+    assert q["meets"] is False and v2["mix_b"]["pf_goal"]["not_in_data"]
+    from abg.research_bot.desks import pf_goal
+    ok = pf_goal({"monthly_recent": 4.2, "spy_monthly": 1.8}, 0.199, 0.143, -0.152)
+    assert ok["meets"] and not pf_goal({"monthly_recent": 3.3, "spy_monthly": 1.8}, 0.05, 0.143, -0.04)["meets"]          # tiny-return book: no
+    assert pf_goal({"monthly_recent": 3.0, "spy_monthly": None}, 0.2, 0.1, -0.1)["not_in_data"] == ["above_spy_profit_factor"]
+    assert not pf_goal({"monthly_recent": 2.6, "spy_monthly": 1.8}, 0.18, 0.143, -0.33)["meets"]
     assert g["with_series"] == 1 and g["without_series"] == 1 and g["above_1"] == 1 and g["order"] == [rows["mix_a"]["id"]]

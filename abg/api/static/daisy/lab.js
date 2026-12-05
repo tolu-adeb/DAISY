@@ -23,7 +23,7 @@ function goalsBox() {
     <p class="muted small">Moving a goal re-rates and re-orders the tests below. It never changes a test's registered verdict or its pass bars.</p>`;
 }
 const TIP = {
-  pf: "Profit factor: the sum of the winning days divided by the sum of the losing days, after costs. Above 1.0 it made more than it lost. From daily returns it sits close to 1 for any book. Shown beside Sharpe; it is not a pass rule.",
+  pf: "Profit factor: what the winning months made divided by what the losing months lost, after costs. Above 1.0 it made more than it lost. The goal, beside Sharpe 1.2: at least 2.0 by month and above SPY's, a return a year above SPY's, and a worst drop within 20%.",
   sharpe: "Sharpe: return above cash for each unit of risk taken. SPY is about 0.5 to 0.7 over long periods. The goal here is 1.2 after costs.",
   wf: "Walk-forward: the rule is set using only earlier data, then scored on the years that follow, so the score is not fitted to the years it is scored on.",
   bar: "Evidence bar: how strong a result must be before luck is an unlikely explanation. It rises with every idea tried, because trying many ideas makes a lucky one likely.",
@@ -37,6 +37,7 @@ function plainBox(d) {
   const row = (label, v, note) => `<li><span>${label}</span><span class="lab-meter"><i style="width:${v == null ? 0 : Math.max(0, Math.round((v / top) * 100))}%"></i></span><span class="num">${v == null ? "not in data" : num(v, 2)}${note ? ` <span class="muted small">${esc(note)}</span>` : ""}</span></li>`;
   return `<p style="font-size:1.05rem"><b>${esc(p.line)}</b></p>`
     + (b ? `<ul class="lab-parts" style="max-width:720px">${row(`Best candidate: ${esc(b.name)}`, b.sharpe, b.basis)}${row(`The ${term("sharpe", "Sharpe")} goal`, p.goal, "")}${row("SPY, same period", b.spy, "")}</ul>
+      <p class="small"><b>Two goal lines:</b> ${term("sharpe", "Sharpe")} of ${num(p.goal, 1)}, and the ${term("pf", "profit factor")} goal (${esc(p.pf_goal_words || "")}).${p.reach_both_goals && p.reach_both_goals.length ? ` Reaching both on the back-test: ${p.reach_both_goals.map(esc).join(", ")}.` : ""}</p>
       <p class="muted small">The best candidate is not a pass: see its card for why. A back-test Sharpe is an estimate, not a promise.</p>` : "");
 }
 function summary(d) {
@@ -60,19 +61,22 @@ function paperLine(t) {
 const d0 = () => data;
 const line = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-top:var(--hair) solid var(--stroke)"><span class="muted">${k}</span><span class="num" style="text-align:right;white-space:nowrap">${v}</span></div>`;
 // profit factor from the stored daily returns (computed on the server): since 2020 first, whole history beside it
-const pfBest = (p) => (p ? (p.recent != null ? p.recent : p.full) : null);
-const pfCell = (p) => (pfBest(p) == null ? "not in data" : `<b>${num(pfBest(p), 2)}</b> <span class="muted">${p.recent != null ? "since 2020" : "full history"}${p.spy_daily != null ? `, SPY ${num(p.spy_daily, 2)}` : ""}</span>`);
+const pfDay = (p) => (p ? (p.recent != null ? p.recent : p.full) : null);
+const pfCell = (t) => { const g = t.pf_goal || {}; return g.monthly == null ? "not in data" : `<b>${num(g.monthly, 2)}</b> <span class="muted">SPY ${nd(g.spy_monthly, (x) => num(x, 2))}</span> ${g.meets ? `<span class="pill desk-ok">goal met</span>` : ""}`; };
+const PFW = { monthly_at_least_2: "under 2.0", above_spy_profit_factor: "not above SPY's", return_above_spy: "return under SPY's", drop_within_20: "drop deeper than 20%" };
+const goalCell = (g) => (g.meets ? `<span class="pill desk-ok">meets</span>` : esc([...g.fails.map((k) => PFW[k]), ...(g.not_in_data.length ? ["SPY comparison not in data"] : [])].join(", ")));
 function regrade(d) {
   const g = d.pf_regrade, by = Object.fromEntries(d.tests.map((t) => [t.id, t]));
   if (!g || !g.order.length) return empty("No stored daily series on this server, so profit factor is not in data.");
-  const row = (id) => { const t = by[id], p = t.pf, mv = t.sharpe_rank - t.pf_rank; return [`${t.pf_rank}`, `<b>${esc(t.card.plain_name)}</b><br><span class="small muted">${esc(t.batch)}</span>`, `<b>${num(pfBest(p), 2)}</b>`, nd(p.spy_daily, (x) => num(x, 2)), nd(p.monthly_recent != null ? p.monthly_recent : p.monthly_full, (x) => num(x, 2)), nd(p.win_days, (x) => pct(x, 0)),
-    nd(t.headline, (x) => num(x, 2)), nd(t.cagr, (x) => pct(x, 1)), `${t.sharpe_rank}${mv ? ` <span class="muted small">${mv > 0 ? "up" : "down"} ${Math.abs(mv)}</span>` : ""}`, esc(t.verdict)]; };
-  const head = ["Rank", "Strategy", "Profit factor, daily", "SPY, same days", "By month", "Winning days", "Sharpe", "Return a year", "Rank by Sharpe", "Verdict"];
-  const top = g.order.slice(0, 12).map(row), rest = g.order.slice(12).map(row);
-  return `<p><b>${g.with_series} results regraded by profit factor.</b> ${g.above_1} of them made more than they lost (above 1.0); the middle one scores ${nd(g.median, (x) => num(x, 2))}. ${g.without_series ? `${g.without_series} older results have no stored daily series and read "not in data".` : ""} This is a second way to read the same tests. The pass rule is unchanged.</p>`
-    + table("Strategies ranked by profit factor", head, top, { numeric: [0, 2, 3, 4, 5, 6, 7, 8] })
-    + (rest.length ? `<details><summary><b>The other ${rest.length}</b></summary>${table("The rest, ranked by profit factor", head, rest, { numeric: [0, 2, 3, 4, 5, 6, 7, 8] })}</details>` : "")
-    + `<p class="small muted">${esc(g.note)} "By month" is the same sum over calendar months. "Up" or "down" is how far the rank moves against the rank by Sharpe.</p>`;
+  const row = (id) => { const t = by[id], p = t.pf, q = t.pf_goal, mv = t.sharpe_rank - t.pf_rank; return [`${t.pf_rank}`, `<b>${esc(t.card.plain_name)}</b><br><span class="small muted">${esc(t.batch)}</span>`, `<b>${num(q.monthly, 2)}</b>`, nd(q.spy_monthly, (x) => num(x, 2)), nd(pfDay(p), (x) => num(x, 2)),
+    nd(t.headline, (x) => num(x, 2)), `${nd(t.cagr, (x) => pct(x, 1))} <span class="muted small">SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}</span>`, nd(t.max_dd, (x) => pct(x, 1)), goalCell(q), `${t.sharpe_rank}${mv ? ` <span class="muted small">${mv > 0 ? "up" : "down"} ${Math.abs(mv)}</span>` : ""}`, esc(t.verdict)]; };
+  const head = ["Rank", "Strategy", "Profit factor, by month", "SPY, same days", "By day", "Sharpe", "Return a year", "Worst drop", "Profit factor goal", "Rank by Sharpe", "Verdict"];
+  const opt = { numeric: [0, 2, 3, 4, 5, 6, 7, 9] };
+  const top = g.order.slice(0, 12).map(row), rest = g.order.slice(12).map(row), both = g.meets_with_sharpe_goal.map((id) => esc(by[id].card.plain_name));
+  return `<p><b>The profit factor goal, beside Sharpe ${num(d.goals.sharpe, 1)}:</b> ${esc(g.rule_words)}. ${g.meets.length} of ${g.with_series} results with a stored series meet it, and ${both.length} of those also reach Sharpe ${num(d.goals.sharpe, 1)}${both.length ? `: ${both.join(", ")}` : ""}. Reaching both goal lines is not a pass: the evidence bar, the cost and regime checks and paper trading still apply.</p>`
+    + table("Strategies ranked by profit factor", head, top, opt)
+    + (rest.length ? `<details><summary><b>The other ${rest.length}</b></summary>${table("The rest, ranked by profit factor", head, rest, opt)}</details>` : "")
+    + `<p class="small muted">${esc(g.note)} "By month" is the same sum over calendar months, since 2020 where the series reaches back. ${g.without_series ? `${g.without_series} older results have no stored series and read "not in data". ` : ""}A book can rank high here with a tiny return, which is why the goal also asks for a return above SPY's. "Up" or "down" is how far the rank moves against the rank by Sharpe.</p>`;
 }
 function card(t) {
   const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
@@ -83,7 +87,7 @@ function card(t) {
     <div class="small">
       ${line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${nd(t.headline, (x) => num(x, 2))}</b> <span class="muted">SPY ${nd(spyS, (x) => num(x, 2))}</span>`)}
       ${line("Return a year", `${nd(t.cagr, (x) => pct(x, 1))} <span class="muted">SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}</span>`)}
-      ${line(term("pf", "Profit factor"), pfCell(t.pf))}
+      ${line(`${term("pf", "Profit factor")} (by month)`, pfCell(t))}
       ${line(term("dd", "Worst drop"), nd(t.max_dd, (x) => pct(x, 1)))}
       ${line(term("bar", "Evidence bar"), `${nd(t.t, (x) => num(x, 2))} <span class="muted">needs ${nd(t.t_bar, (x) => num(x, 2))}</span>`)}
     </div>
