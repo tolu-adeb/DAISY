@@ -7,7 +7,7 @@
   `pre-portfolio-fix-2026-12-05`. Backups `~/abg-data.bak-1205`, `~/abg-env.bak-1205`.
 - Rollback: `sudo systemctl stop abg && git -C ~/abg reset --hard pre-portfolio-fix-2026-12-05 && sudo systemctl start abg`.
 - GitHub `main` is at `c0a246a`, behind live: the push to `main` is refused from the build session. Toluwani pushes it.
-- Live keeps crisis mode on, signal and bot Discord posts off, no broker settings. It has the Alpaca market-data key (prices only).
+- Live has no broker settings. It has the Alpaca market-data key (prices only). Settings changed Dec 5 evening: see below.
 - Live reads `research/books` and `research/paper` through symlinks into `~/abg-next-data`. Check any refresh script keeps them.
 - Test site (`~/abg-next`, port 8001) follows `next`; crisis mode off there; its Dec 4 bars are part-day for 525 names.
 - The presentation was given from live on Dec 5, 2 to 5 PM ET.
@@ -43,11 +43,16 @@
   API numbers were checked). Discord posts arriving in the test channel after the nightly run. The under-test value on live
   (first number after Monday's 22:40 ET run). The EDGAR paper check has not been rerun since it was stopped on Dec 5 morning.
 
-## Waiting for Toluwani's yes
-- Crisis mode off on live (rule change; `crisis_off` passed its bars). Pitch verdict and conviction still read the old fair value.
-- Signal and bot posts in the fund's channel. Alpaca paper send from Monday (`--send` and `ABG_PAPER_SEND=yes`). Never
-  `ABG_BROKER` or `ABG_ALPACA_LIVE`.
-- Dashboard size budget (about 205 KB against 200 KB). `ABG_LOG_LEVEL=INFO` on live.
+## Decided Dec 5 evening (Toluwani's "yes to all", 6:46 PM ET)
+- On live since 6:48 PM ET: crisis mode off, signal and bot posts on (no separate signals channel is set, so they go to
+  the desk's own channel), `ABG_LOG_LEVEL=INFO`. Undo: `cp -p ~/abg-env.bak-1205-evening ~/abg/.env && sudo systemctl restart abg`.
+- Dashboard size budget raised to 220 KB.
+- Valuation reading: conviction and the pitch verdict read the probability-weighted bear/base/bull upside, only when the
+  valuation is reliable (`pitch.valuation_source: scenarios`; `fair_value` restores the old reading). Built on `next`
+  (a254177); NOT on live until he has seen `scripts/fair_value_compare.py` (report only) and says go. No performance
+  back-test exists for it: point-in-time fundamentals are not in data.
+- Alpaca paper send from Monday, only after the dry plan matches the internal accounts (`--send` and
+  `ABG_PAPER_SEND=yes`). Never `ABG_BROKER` or `ABG_ALPACA_LIVE`.
 
 ## Next steps
 1. Toluwani fast-forwards GitHub `main` to the commit live runs. Rerun the EDGAR paper check on the test site.
