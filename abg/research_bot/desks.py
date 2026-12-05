@@ -161,7 +161,8 @@ WATCH_NAMES = {"blend_v6_clean": "Five-part mix, real companies", "resid_rev_wee
                "resid_mom_monthly_x_clean": "Stock momentum, real companies", "resid_rev_weekly_x": "Stock reversal", "resid_mom_monthly_x": "Stock momentum",
                "bond_me_ief_lqd": "Bond month-end (IEF + LQD)", "late_filer20_short": "Short late filers (20 days)", "blend_v23": "Kept mix + late-filer short",
                "unreg_sale20_short": "Short private share sales (20 days)", "dilution20_short": "Short share dilution (20 days)",
-               "blend_v24": "Kept mix + late-filer and dilution shorts"}
+               "blend_v24": "Kept mix + late-filer and dilution shorts",
+               "blend_v25a": "Kept mix + late-filer and share-sale shorts (hindsight, unverified)"}
 
 
 def kept_books(data_dir: Path) -> list[dict]:
