@@ -474,7 +474,7 @@ def main(argv=None) -> None:
     print("WINDOWS " + json.dumps(res["windows"], default=str))
     print("REGIMES " + json.dumps({k: {x: v.get(x) for x in ("pos_share", "stress_pos_share", "down_beta", "worst_window", "worst_excess", "robust")}
                                    for k, v in res["regimes"].items()}, default=str))
-    print("CURVE " + json.dumps(curve))
+    print("CURVE_YEAR_END " + json.dumps({k: {d: v for d, v in c.items() if d[5:7] == "12" or d == max(c)} for k, c in curve.items()}))
     print(json.dumps({"ledger_row": row}))
 
 
