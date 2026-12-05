@@ -1854,7 +1854,10 @@ pass rule, not swapped for the Sharpe bar. From now (batch 28 on, and the shared
 score(), keys pf_monthly_recent, spy_pf_monthly_recent, pf_daily_recent, checks.pf_rule), tier "passes" needs, beside
 everything in v3.2 (recent walk-forward Sharpe >= 1.2 with t >= 2 and above SPY's, no crash worse than -20%, full
 Sharpe >= 0.4, alpha t vs SPY at the ledger bar, deflated Sharpe >= 0.95, every-regime rule, cost stress reported):
-**profit factor on calendar-month returns since 2020 >= 2.0 and above SPY's monthly profit factor on the same days.**
+**profit factor on calendar-month returns since 2020 >= 2.0 and above SPY's monthly profit factor on the same days,
+with return a year since 2020 above SPY's and the worst drop since 2020 no worse than -20%** (the four parts of the
+rule tested in the grid above; Toluwani's card answer in the build thread, 11:47 AM ET: "Beside Sharpe 1.2 (as
+proposed)", so it is added, not a replacement).
 Profit factor (monthly and daily, the strategy's and SPY's) is a headline beside Sharpe and return a year on every
 result, card and batch table. Kept / close-to-goal tiers are unchanged. If Toluwani meant profit factor to REPLACE the
 Sharpe 1.2 bar, the switch is one line (drop `rs >= t["goal"]`); on every stored result it changes nothing, because the

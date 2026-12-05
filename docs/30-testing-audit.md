@@ -217,7 +217,8 @@ tests/test_run_guard_cost_stress.py.
 ## Addendum: protocol v3.3 (Toluwani's yes, Dec 5 2026, 11:46 AM ET)
 
 Profit factor (gross gains / gross losses) joins the pass rule as an added condition: on calendar-month returns since
-2020 it must be >= 2.0 and above SPY's on the same days. Sharpe, the alpha-t bar, deflated Sharpe, cost stress and the
+2020 it must be >= 2.0 and above SPY's on the same days, with return a year above SPY's and the 2020-on worst drop
+no worse than -20% (his card answer: beside Sharpe 1.2, not instead of it). Sharpe, the alpha-t bar, deflated Sharpe, cost stress and the
 regime rule are unchanged. Reason and before/after in docs/29 ("Profit factor beside Sharpe"): profit factor and Sharpe
 rank the 46 stored series the same at the top (rank correlation 0.91 monthly), a daily profit-factor bar would carry
 no new information, and profit factor alone would promote two low-return books; no stored result changes tier.

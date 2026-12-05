@@ -99,9 +99,10 @@ def sharpe_se(x: pd.Series) -> tuple[float | None, float | None, float | None]:
 
 
 # Protocol v3.3 (Toluwani's yes, Dec 5 2026 11:46 AM ET, docs/29): profit factor on calendar-month returns since
-# recent_from must be >= 2.0 and above SPY's on the same days for the "passes" tier. Added beside the Sharpe bar, not in
-# its place. Kept out of SPEC so batch 19's own fingerprint is unchanged.
-PF_RULE = {"unit": "monthly", "min": 2.0, "beat_spy": True, "since": "recent_from"}
+# recent_from must be >= 2.0 and above SPY's on the same days, with return a year above SPY's and the 2020-on worst
+# drop no worse than -20%, for the "passes" tier. Added beside the Sharpe bar (his card answer, 11:47 AM ET), not in its
+# place. Kept out of SPEC so batch 19's own fingerprint is unchanged.
+PF_RULE = {"unit": "monthly", "min": 2.0, "beat_spy_pf": True, "beat_spy_return": True, "recent_max_dd_min": -0.20, "since": "recent_from"}
 
 
 def profit_factor(r: pd.Series) -> float | None:
@@ -147,7 +148,11 @@ def score(r: pd.Series, rf: pd.Series, spy: pd.Series, rsp: pd.Series | None, ba
     pfm, spfm = profit_factor(monthly_returns(r[rec])), profit_factor(monthly_returns(spy_r[rec]))
     out.update({"pf_monthly_recent": pfm, "spy_pf_monthly_recent": spfm, "pf_daily_recent": profit_factor(r[rec]), "spy_pf_daily_recent": profit_factor(spy_r[rec]),
                 "pf_monthly_full": profit_factor(monthly_returns(r)), "pf_daily_full": profit_factor(r), "pf_rule": PF_RULE})
-    pf_ok = bool(pfm is not None and spfm is not None and pfm >= PF_RULE["min"] and pfm > spfm)
+    eq_rec = (1 + r[rec]).cumprod()
+    out["recent_max_dd"] = round(float((eq_rec / eq_rec.cummax() - 1).min()), 4) if rec.sum() > 20 else None
+    pf_ok = bool(pfm is not None and spfm is not None and pfm >= PF_RULE["min"] and pfm > spfm
+                 and out["recent_cagr"] is not None and out["spy_recent_cagr"] is not None and out["recent_cagr"] > out["spy_recent_cagr"]
+                 and out["recent_max_dd"] is not None and out["recent_max_dd"] >= PF_RULE["recent_max_dd_min"])
     out["checks"] = {"recent_t": bool(rt is not None and rt >= t["recent_t"]), "beats_spy_recent": bool(rs is not None and ss is not None and rs > ss),
                      "crash_safe": safe, "full_sharpe": full_ok, "full_t_at_bar": bool(ft is not None and ft >= bar), "pf_rule": pf_ok}
     out["tier"] = ("passes" if base and full_ok and rs >= t["goal"] and out["checks"]["full_t_at_bar"] and pf_ok else
