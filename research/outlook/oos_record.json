@@ -1,0 +1,11 @@
+{"note": "Our own back-test vs out-of-sample record. insample = Sharpe the search saw; oos = Sharpe on data it never saw; years = length of the out-of-sample window. use=true rows feed the retention estimate (parts of blend_v6 in its holdout are shown but not counted, to avoid counting the same months twice). Add a row whenever a holdout, fresh-segment or forward paper result lands.",
+ "prior": {"mean": 0.5, "sd": 0.2, "source": "McLean-Pontiff 2016; Jensen-Kelly-Pedersen 2023: about half of a back-tested edge survives"},
+ "rows": [
+  {"name": "blend_v6", "kind": "holdout 2025-07 to 2026-11", "insample": 1.293, "oos": -0.13, "years": 1.4, "use": true, "source": "docs/29, holdout result for blend_v6"},
+  {"name": "resid_rev_weekly_x", "kind": "fresh segment 2017-03 to 2019-07", "insample": 0.446, "oos": 0.06, "years": 2.4, "use": true, "source": "docs/29, batch 6 table"},
+  {"name": "resid_mom_monthly_x", "kind": "fresh segment 2017-03 to 2019-07", "insample": 0.469, "oos": 0.77, "years": 2.4, "use": true, "source": "docs/29, batch 6 table"},
+  {"name": "tlt_month_end", "kind": "holdout (part of blend_v6)", "insample": 0.64, "oos": -0.46, "years": 1.4, "use": false, "source": "docs/29, blend_v6 holdout parts"},
+  {"name": "rebal_flow_ls", "kind": "holdout (part of blend_v6)", "insample": 0.599, "oos": 0.17, "years": 1.4, "use": false, "source": "docs/29, blend_v6 holdout parts"},
+  {"name": "resid_rev_weekly_x", "kind": "holdout (part of blend_v6)", "insample": 0.446, "oos": -0.93, "years": 1.4, "use": false, "source": "docs/29, blend_v6 holdout parts"},
+  {"name": "resid_mom_monthly_x", "kind": "holdout (part of blend_v6)", "insample": 0.469, "oos": 0.64, "years": 1.4, "use": false, "source": "docs/29, blend_v6 holdout parts"}
+ ]}

@@ -4,16 +4,18 @@ f2 = lambda x: "not in data" if x is None else f"{x:.2f}"
 sc = D["scen"]
 rows = "".join(f"""<tr><td>{s['name']}<div class="bar" style="width:{s['prob']*100:.0f}%"></div></td><td class="n">{pc(s['prob'])}</td><td class="n">{s['p50']:.2f}</td><td class="n">{s['ret']*100:.1f}%</td><td class="n">{s['ret16']*100:.1f}%</td><td class="n">{s['dd50']*100:.0f}%<br><span class="note">bad case {s['dd10']*100:.0f}%</span></td></tr>""" for s in sc if s['prob'] > 0)
 rows += f"""<tr><td><b>SPY (benchmark)</b></td><td class="n">n/a</td><td class="n">0.50</td><td class="n" colspan="2" style="text-align:center">{(0.035+0.08)*100:.1f}%</td><td class="n">{D['spy_dd'][0]*100:.0f}%<br><span class="note">bad case {D['spy_dd'][1]*100:.0f}%; real 2008 about -55%</span></td></tr>"""
+oosrows = "".join(f"<tr style='{'' if o['use'] else 'color:var(--mute)'}'><td>{o['name']}</td><td>{o['kind']}</td><td class='n'>{o['insample']:.2f}</td><td class='n'>{o['oos']:.2f}</td></tr>" for o in D["oos"])
+nuse = sum(1 for o in D["oos"] if o["use"])
 verdict = ("passes the bar" if D["passes"] else (f"clears the bar on paper (alpha t {f2(D['at'])} vs {D['bar']:.2f}) but was assembled after seeing results, so it counts as hindsight, not a clean pass" if D.get("hind") else f"does not pass the bar (alpha t {f2(D['at'])} vs {D['bar']:.2f} needed)"))
 upd = "New results came in since the previous update." if D["changed"] else "No new batch results since the last change; numbers unchanged."
 med = D["median"]
 title = (f"Most likely live Sharpe about {med:.1f}: better than SPY, short of 1.2" if med < 1.2 else f"Most likely live Sharpe about {med:.1f}: at or above the 1.2 goal")
 body = f"""
 <section class="band"><div class="wrap">
-<div class="stamp">Estimate, not a forecast · updated {D['checked']}</div>
+<div class="stamp">Estimate calibrated on our own data, not a promise · updated {D['checked']}</div>
 <div class="top">
 <div><h1>{title}</h1>
-<p class="lede">Best candidate now: <b>{D['name']}</b>, back-tested 2020-on Sharpe {D['S']:.2f} (give or take {D['SE']:.2f}), {D['cagr']*100:.1f}% a year. It {verdict} at {D['trials']} trials. Back-tests shrink live, so this page estimates what it is likely to earn with real money.</p>
+<p class="lede">Best candidate now: <b>{D['name']}</b>, back-tested 2020-on Sharpe {D['S']:.2f} (give or take {D['SE']:.2f}), {D['cagr']*100:.1f}% a year. It {verdict} at {D['trials']} trials. Back-tests shrink on unseen data, so this page estimates what it is likely to earn with real money, using our own out-of-sample record.</p>
 <p class="note">{upd} Latest batch in the ledger: {D['last_batch']} ({D['last_note']}). Refreshes every hour and after each batch. Candidate numbers from: {D['src']}.</p></div>
 <div class="kpis">
 <div class="kpi"><b>{med:.2f}</b><span>median estimated live Sharpe (SPY about 0.5)</span></div>
@@ -22,21 +24,20 @@ body = f"""
 <div class="kpi"><b>{pc(D['pspy'])}</b><span>chance it does no better than SPY's Sharpe</span></div>
 </div></div>
 <div class="panel"><h2>Where the live Sharpe is likely to land</h2>
-<p class="note">200,000 simulated outcomes. With chance {pc(D['p_noedge'])} the edge is noise and the book earns about a market Sharpe (0.45). Otherwise it keeps {D['h'][0]*100:.0f}% to {D['h'][1]*100:.0f}% of its back-test, plus measurement noise.</p>
+<p class="note">200,000 simulated outcomes. Each keeps a share of the back-tested Sharpe drawn from what our own out-of-sample record and the published studies say together (about {D['r_mu']*100:.0f}%, give or take {D['r_sd']*100:.0f} points), plus measurement noise.</p>
 <div class="fig tall" id="hist"></div></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap two">
 <div class="panel" style="margin-top:0"><h2>How the estimate has moved</h2><p class="note">Median live Sharpe and chance of 1.2, one point per change in results (date · trials on the ledger). The first point is the Dec 3 estimate from planned books, before any blend existed.</p><div class="fig" id="trend"></div></div>
-<div class="panel" style="margin-top:0"><h2>The assumptions</h2><ul>
-<li>Chance the edge is noise: {pc(D['p_noedge'])}. Set from the deflated Sharpe ({f2(D['dsr'])}) but never below 15% for a book that misses the bar or is hindsight; blend_v6_clean scored 1.34 and failed its holdout at -0.13.</li>
-<li>Share of back-test kept live: {D['h'][0]*100:.0f}% to {D['h'][1]*100:.0f}% (McLean-Pontiff: about half survives).</li>
-<li>Book volatility {D['vol']*100:.1f}%, implied by its return and Sharpe. Risk-free 3.5%.</li>
-<li>Bar: Bonferroni t {D['bar']:.2f} at {D['trials']} trials. Source numbers: docs/ledger.csv and the progress dashboard's results.</li></ul></div>
+<div class="panel" style="margin-top:0"><h2>What our own record says</h2>
+<p class="note">Every time one of our books met data it had never seen, its back-tested Sharpe against what it actually did.</p>
+<div class="scroll"><table><thead><tr><th>Book</th><th>Unseen data</th><th class="n">Back-test</th><th class="n">Unseen</th></tr></thead><tbody>{oosrows}</tbody></table></div>
+<p class="note" style="margin-top:8px">Counted rows say we kept about <b>{D['r_hat']*100:.0f}%</b> of back-tested Sharpe (give or take {D['r_se']*100:.0f} points: only {nuse} short windows). Published studies say about {D['prior'][0]*100:.0f}%. Combined: <b>{D['r_mu']*100:.0f}%</b>. Greyed rows are blend_v6's parts in the same months, shown but not counted twice. Each new holdout, fresh-data test or month of forward paper adds a row and moves this.</p></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-<h2>Four outcomes for the best candidate</h2>
+<h2>Four outcomes for the best candidate</h2><p class="note">Book volatility {D['vol']*100:.1f}%, implied by its return and Sharpe; risk-free 3.5%. Bar: Bonferroni t {D['bar']:.2f} at {D['trials']} trials.</p>
 <div class="scroll"><table>
 <thead><tr><th>Outcome</th><th class="n">Chance</th><th class="n">Median Sharpe</th><th class="n">Return at book vol</th><th class="n">Return at 16% vol</th><th class="n">Typical 10-yr max drawdown</th></tr></thead>
 <tbody>{rows}</tbody></table></div>
@@ -60,7 +61,7 @@ body = f"""
 <p class="note">Illustrative, not the fund's size. Ends ahead of SPY in {pc(D['fan']['p_beat'])} of paths; down after 12 months in {pc(D['fan']['p_loss12'])} of paths versus {pc(D['fan']['p_loss12_spy'])} for SPY.</p>
 <div class="legend"><span><i style="background:var(--brick)"></i>Best candidate (book vol)</span><span><i style="background:var(--blue)"></i>SPY</span></div>
 <div class="fig tall" id="fan"></div></div>
-<p class="note">Method: Python Monte Carlo (seed 20261203), research/outlook/update.py. Inputs fingerprint {D['fp']}. Nothing here is a new back-test; every number is an assumption-driven estimate.</p>
+<p class="note">Method: Python Monte Carlo (seed 20261203), research/outlook/update.py. Inputs fingerprint {D['fp']}. Nothing here is a new back-test; every number is a model estimate calibrated on our out-of-sample record, not a promise.</p>
 </div></section>
 """
 js = open(os.path.join(HERE, "charts.js")).read()

@@ -40,15 +40,21 @@ best = {"spy_recent_sharpe": spy_in}
 passes = bool(at and dsr and at >= bar and dsr >= 0.95) and not hind
 spyS = best.get("spy_recent_sharpe") or 0.61
 rf = 0.035; vol = max(0.06, (cagr - rf) / S)
-# ---- assumptions (stated on the page)
-p_noedge = max(0.10 if passes else 0.15, 1 - (dsr or 0.5))
-h_lo, h_hi = (0.5, 0.8) if passes else (0.35, 0.65)
+# ---- retention of back-tested Sharpe, calibrated on our own out-of-sample record (oos_record.json)
+OOS = json.load(open(os.path.join(HERE, "oos_record.json")))
+use = [r for r in OOS["rows"] if r["use"]]
+x = np.array([r["insample"] for r in use]); y = np.array([r["oos"] for r in use]); wt = np.array([r["years"] for r in use])
+# OOS Sharpe ~ r * insample + noise with SE 1/sqrt(years): weighted least squares, then combine with the published prior
+r_hat = float((wt * x * y).sum() / (wt * x * x).sum()); r_se = float(1 / np.sqrt((wt * x * x).sum()))
+pm, ps = OOS["prior"]["mean"], OOS["prior"]["sd"]
+prec = 1 / ps**2 + 1 / r_se**2
+r_mu = (pm / ps**2 + r_hat / r_se**2) / prec; r_sd = float(np.sqrt(1 / prec))
 rng = np.random.default_rng(20261203); N = 200_000
-edge = rng.random(N) >= p_noedge
-live = np.where(edge, S * rng.uniform(h_lo, h_hi, N) + rng.normal(0, SE * 0.5, N), rng.normal(0.45, 0.10, N))
+retain = rng.normal(r_mu, r_sd, N)
+live = S * retain + rng.normal(0, SE * 0.5, N)
 q = lambda a, p: float(np.percentile(a, p))
-bins = [("Edge was noise; forward test fails", ~edge), ("Edge holds at a heavy haircut (under 0.8)", edge & (live < 0.8)),
-        ("Edge holds well (0.8 to 1.2)", edge & (live >= 0.8) & (live < 1.2)), ("Goal reached (1.2 or more)", edge & (live >= 1.2))]
+bins = [("Mostly lost live (under 0.5)", live < 0.5), ("Modest edge (0.5 to 0.8)", (live >= 0.5) & (live < 0.8)),
+        ("Holds well (0.8 to 1.2)", (live >= 0.8) & (live < 1.2)), ("Goal reached (1.2 or more)", live >= 1.2)]
 def dd_sim(sh, v, years=10, n=20000):
     z = rng.standard_t(5, (n, years * 12)) / np.sqrt(5 / 3)
     r = np.clip(rf / 12 + sh * v / 12 + v / np.sqrt(12) * z, -0.6, None)
@@ -77,7 +83,7 @@ z = rng.standard_t(5, (n, M)) / np.sqrt(5 / 3); w = 100000 * np.cumprod(1 + rf /
 zs = rng.standard_t(5, (n, M)) / np.sqrt(5 / 3); ws = 100000 * np.cumprod(1 + rf / 12 + 0.5 * 0.16 / 12 + 0.16 / np.sqrt(12) * zs, 1)
 pq = lambda W: {k: np.percentile(W, v, 0).round(0).tolist() for k, v in [("p10", 10), ("p25", 25), ("p50", 50), ("p75", 75), ("p90", 90)]}
 D = dict(hind=hind, name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, passes=passes, trials=trials, spyS=spyS, vol=vol,
-         p_noedge=p_noedge, h=[h_lo, h_hi], median=float(np.median(live)), p12=float((live >= 1.2).mean()),
+         r_hat=r_hat, r_se=r_se, r_mu=float(r_mu), r_sd=r_sd, prior=[pm, ps], oos=OOS["rows"], median=float(np.median(live)), p12=float((live >= 1.2).mean()),
          p08=float((live >= 0.8).mean()), pspy=float((live <= spyS).mean()), scen=scen, spy_dd=spy_dd,
          hist=dict(counts=(h / N).tolist(), edges=e.round(2).tolist()), proof=dict(years=yrs, data=proof),
          yt={str(s): 4 * (1 + s * s / 2) / (s * s) for s in [0.6, 0.8, 1.0, 1.2]},
@@ -85,7 +91,7 @@ D = dict(hind=hind, name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, p
                   p_loss12_spy=float((ws[:, 11] < 1e5).mean())),
          last_batch=last["name"], last_note=last.get("note", ""), last_ran=last.get("ran_at", ""))
 # ---- history (append only when inputs change)
-fp = hashlib.sha256(json.dumps([trials, last["name"], name, S, SE, at, dsr, hind]).encode()).hexdigest()[:12]
+fp = hashlib.sha256(json.dumps([trials, last["name"], name, S, SE, at, dsr, hind, OOS["rows"]]).encode()).hexdigest()[:12]
 hp = os.path.join(HERE, "history.json")
 hist = PREV["history"] if PREV and PREV.get("history") else (json.load(open(hp)) if os.path.exists(hp) else [])
 now = dt.datetime.now(dt.timezone.utc)
