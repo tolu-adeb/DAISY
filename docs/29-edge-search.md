@@ -1865,6 +1865,14 @@ four mixes that clear PF 2.0 and beat SPY also clear Sharpe 1.2 and the reverse 
 passed, on alpha t). Before/after on the ledger: no result changes tier under v3.3; blend_v25a stays "passes
 (hindsight)" (PF monthly 4.20 vs SPY 1.80).
 
+### Stretch mark: Sharpe 2.0 (Toluwani, Dec 5 2026 6:50 PM ET)
+
+"Things can have a higher Sharpe than 2.0 ... that would also be a good goal but keep all current goals." No rule
+change: every goal above stays. The scorer now reports stretch_2_0 (recent walk-forward Sharpe >= 2.0) and near_stretch
+(>= 1.8) for every result; anything near_stretch is flagged to him at once. The way there is the same as the way to
+1.2: more independent fresh-data legs in one mix (blend_v25a sits at 1.66 +/- 0.66; single books from public data do
+not reach 2.0 after costs).
+
 ## Batch 28: SEC bad-news items and distress clusters (registered Dec 5 2026, protocol v3.3, server runner)
 
 Fresh SEC events joined to the clean pool (scripts/sec_negative_batch28.py), rules fixed here before any return is

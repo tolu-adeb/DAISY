@@ -155,6 +155,9 @@ def score(r: pd.Series, rf: pd.Series, spy: pd.Series, rsp: pd.Series | None, ba
                  and out["recent_max_dd"] is not None and out["recent_max_dd"] >= PF_RULE["recent_max_dd_min"])
     out["checks"] = {"recent_t": bool(rt is not None and rt >= t["recent_t"]), "beats_spy_recent": bool(rs is not None and ss is not None and rs > ss),
                      "crash_safe": safe, "full_sharpe": full_ok, "full_t_at_bar": bool(ft is not None and ft >= bar), "pf_rule": pf_ok}
+    # stretch mark (Toluwani, Dec 5 2026 6:50 PM ET): Sharpe 2.0 beside every current goal; flag >= 1.8 at once
+    out["stretch_2_0"] = bool(rs is not None and rs >= 2.0)
+    out["near_stretch"] = bool(rs is not None and rs >= 1.8)
     out["tier"] = ("passes" if base and full_ok and rs >= t["goal"] and out["checks"]["full_t_at_bar"] and pf_ok else
                    "kept" if base and full_ok and rs >= t["kept"] else
                    "close to goal" if base and full_ok and rs >= t["close"] else "below")

@@ -216,7 +216,7 @@ def main(argv=None) -> None:
     print("INFO " + json.dumps(info))
     keys = ("from", "recent_wf_sharpe", "recent_wf_se", "spy_recent_sharpe", "recent_cagr", "spy_recent_cagr", "pf_monthly_recent", "spy_pf_monthly_recent",
             "pf_daily_recent", "recent_max_dd", "full_wf_sharpe", "full_max_dd", "crash_dd", "alpha_pa", "beta", "alpha_t", "sharpe_diff_t", "dsr",
-            "checks", "v32_significant", "tier_v33", "cost_text")
+            "checks", "v32_significant", "tier_v33", "near_stretch", "cost_text")
     for k, v in res["results"].items():
         print(json.dumps({"name": k, **{x: v.get(x) for x in keys}}, default=str))
     print("REGIMES " + json.dumps({k: {x: v.get(x) for x in ("pos_share", "stress_pos_share", "down_beta", "worst_window", "worst_excess", "robust")}
