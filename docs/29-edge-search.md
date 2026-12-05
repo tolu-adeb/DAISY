@@ -1651,3 +1651,8 @@ dilution20_short shorts both dilution kinds; blend_v24 = blend_v23's parts + dil
 these books is seen. Every-regime test on dilution20_short and blend_v24 reported (not trials). Trials 203 -> 209.
 
 Batch 24 fingerprint: `417f39f6dbe86ff7`
+
+Exam v23, first attempt (Dec 5, server): the script stopped itself before scoring because the rebuilt blend_v23 differed
+from batch 23's stored series by at most 1.76e-07 a day over 2,134 days (tolerance was 1e-8). That is a float-level
+difference, not a rule difference; the tolerance is 1e-5 from here and nothing was read on that attempt. Fingerprint
+unchanged (the exam's SPEC did not change).

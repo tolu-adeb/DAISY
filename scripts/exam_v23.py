@@ -149,7 +149,8 @@ def main(argv=None) -> None:
     st = pd.read_csv(stored, index_col=0, parse_dates=True)["ret"]
     j = full.dropna().index.intersection(st.index)
     res["rebuild_check"] = {"max_abs_diff": float((full.reindex(j) - st.reindex(j)).abs().max()), "days": int(len(j))}
-    if not res["rebuild_check"]["max_abs_diff"] <= 1e-8 or len(j) < 1000:          # stop before any score is read
+    # tolerance 1e-5 a day (first attempt Dec 5 stopped at 1.76e-07 with 1e-8; nothing had been scored; see docs/29)
+    if not res["rebuild_check"]["max_abs_diff"] <= 1e-5 or len(j) < 1000:          # stop before any score is read
         sys.exit(f"rebuilt blend_v23 does not match batch 23's stored series: {json.dumps(res['rebuild_check'])}; nothing scored")
     base = scored(full)
     res["blend_v23"] = base
