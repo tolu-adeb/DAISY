@@ -1,1 +1,12 @@
-[]
+[
+ {
+  "name": "batch25",
+  "script": "scripts/sec_filing_lag_batch25.py",
+  "fingerprint": "feb8c573c800bf4f",
+  "ledger_before": 223,
+  "steps": [
+   "fetch",
+   "run"
+  ]
+ }
+]

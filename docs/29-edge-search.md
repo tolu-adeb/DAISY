@@ -1719,9 +1719,12 @@ unreg_sale20_short in place of batch 24's dilution union: that leg was chosen af
 trial labelled hindsight. blend_v25 = blend_v25a's parts + slip20_short + early20_long, fixed before the lag books are
 seen. Every-regime test on all four reported (not trials). Trials 209 -> 213 as first registered; re-registered Dec 5
 10:55 AM ET with only the ledger position changed (216 -> 220), because batch 26 runs first (Toluwani wanted to see it
-before the presentation). Nothing had been run or read. Old fingerprint dd7708ca801e48fb is retired.
+before the presentation), and again Dec 5 11:12 AM ET (223 -> 227, bar 3.695) because the intraday batch 27 also runs
+first (his ask at 11:08 AM ET). Nothing had been run or read at either change; only the ledger numbers in the SPEC
+moved. Old fingerprints dd7708ca801e48fb and 2eb38bf8a8ac032e are retired. Runs on the test-site batch runner
+(docs/batch_queue.json), which refuses it unless the ledger reads 223.
 
-Batch 25 fingerprint: `2eb38bf8a8ac032e`
+Batch 25 fingerprint: `feb8c573c800bf4f`
 
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 

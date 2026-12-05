@@ -13,7 +13,7 @@ Two things, rules fixed before any return is read, all counted:
                showed the union's weaker half, so it is counted as a trial and labelled as hindsight in docs/29.
   blend_v25    = blend_v25a's parts + slip20_short + early20_long, fixed now, before the lag books are seen.
 Report only (not trials): every-regime test on the two lag books and the two blends. Window, pool, timing, filters and
-scoring are batch 22's (data before 2025-07-01). Trials 4 (216 -> 220; runs after batch 26, order swapped Dec 5 so batch 26 could run before the presentation). Ledger row through run_guard.
+scoring are batch 22's (data before 2025-07-01). Trials 4 (223 -> 227; runs after batches 26 and 27, order changed twice on Dec 5 at Toluwani's ask). Ledger row through run_guard.
 
   cd ~/abg-next && .venv/bin/python scripts/sec_filing_lag_batch25.py fetch      # data step: 10-K / 10-Q rows from form.idx
   cd ~/abg-next && .venv/bin/python scripts/sec_filing_lag_batch25.py fingerprint | run
@@ -53,7 +53,7 @@ SPEC = {
                "blend_v25": ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "slip20_short", "early20_long"]},
     "hindsight": {"blend_v25a": "unreg_sale20_short chosen after batch 24's result"},
     "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219,
-    "ledger": {"before": 216, "this_batch": 4, "alpha": 0.05},
+    "ledger": {"before": 223, "this_batch": 4, "alpha": 0.05},
 }
 
 
