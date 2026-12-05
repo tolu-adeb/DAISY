@@ -22,9 +22,9 @@ def _repo(tmp_path):
     return tmp_path
 
 
-def test_seeded_ledger_adds_up_to_178():
+def test_ledger_never_drops_below_its_seed_of_178():
     rows = RG.read_ledger()
-    assert RG.trials() == 178
+    assert RG.trials() >= 178                     # seeded at 178 on Dec 4; every batch only adds
     assert len({r["spec_fingerprint"] for r in rows if r["spec_fingerprint"]}) == len([r for r in rows if r["spec_fingerprint"]])
 
 
