@@ -332,13 +332,13 @@ def decide(data_dir: Path, rid: str, decision: str, by: str = "") -> dict:
 # --------------------------------------------------------------------------- cards: plain names, groups, why not a pass
 PLAIN = {**WATCH_NAMES, **{k[0]: k[1] for k in KEPT}, "blend_v22": "Kept mix + late-filer short (first version)",
          "ief_month_end": "Medium-term Treasuries at month end", "crisis_off": "Desk rules with crisis mode off"}
-PAPER_ALIAS = {("batch21", "blend"): "blend_v6_clean"}       # a result stored under a short key that the paper tracker follows by another id
+PAPER_ALIAS = {"batch21:tests/stock6/own_verdict/blend": "blend_v6_clean"}       # a result stored under a short key that the paper tracker follows by another id
 GROUP_WORDS = {"close": "Close to the goal", "kept": "Kept and paper-tracking", "closed": "Tried and closed"}
 PAPER_START = 100_000.0
 
 
 def _paper_id(t: dict) -> str:
-    return PAPER_ALIAS.get((t["file"], t["name"]), t["name"])
+    return PAPER_ALIAS.get(t["id"], t["name"])
 
 
 def paper_record(data_dir: Path, bid: str) -> dict | None:
