@@ -1707,3 +1707,16 @@ scripts/paper_track.py now follows unreg_sale20_short, dilution20_short and blen
 alone names no items). Holdings files and decision-log lines for all three; the mix's stock legs are the two event
 books' shorts scaled by their mix weights, with the SPY hedge folded into the SPY line. Untested on live data until the
 22:40 run of Dec 5.
+
+## Batch 25: filing lag and the share-sale mix (registered Dec 5 2026, protocol v3.2, server)
+
+Fresh signal from data we already read (scripts/sec_filing_lag_batch25.py): a company's own 10-K / 10-Q timing. A
+filing at least 7 calendar days later than the same form a year earlier (nearest within 45 days; amendments excluded) =
+slipped filer, shorted 20 sessions (slip20_short); at least 7 days earlier = early filer, held long 20 sessions
+(early20_long). Chambers and Penman (1984) and the late-filer literature; 7 days and 20 sessions fixed, not searched.
+Batch 22's sizing and costs (shorts capped 50%, longs 100%, SPY hedge). blend_v25a = batch 23's parts with
+unreg_sale20_short in place of batch 24's dilution union: that leg was chosen after seeing batch 24, so it is a counted
+trial labelled hindsight. blend_v25 = blend_v25a's parts + slip20_short + early20_long, fixed before the lag books are
+seen. Every-regime test on all four reported (not trials). Trials 209 -> 213.
+
+Batch 25 fingerprint: `dd7708ca801e48fb`
