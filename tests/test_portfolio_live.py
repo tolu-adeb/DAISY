@@ -356,6 +356,17 @@ async def test_snapshot_totals(settings, store):
     assert snap["totals"]["unrealized_pnl"] == pytest.approx(h["market_value"] - 100)
 
 
+async def test_snapshot_reprices_a_holding_the_monitor_sweep_could_not_price(settings, store):
+    store.add_transaction("main", "ZZETF", "BUY", 2, 50)          # a made-up fund symbol
+    store.add_transaction("main", "AAPL", "BUY", 1, 50)
+    async with AnalysisEngine(settings) as eng:
+        swept = {"ZZETF": {"symbol": "ZZETF", "error": "timed out"}, "AAPL": {"symbol": "AAPL", "price": 60.0, "prev_close": 59.0}}
+        snap = await snapshot(eng, store, "main", quotes=swept, with_risk=False)
+    rows = {h["symbol"]: h for h in snap["holdings"]}
+    assert rows["ZZETF"]["price"] and rows["ZZETF"]["market_value"] and rows["ZZETF"]["quote_error"] is None
+    assert rows["AAPL"]["price"] == 60.0                             # a priced symbol keeps the sweep's quote
+
+
 # ---------------------------------------------------------------- API
 def test_portfolio_api_and_sse(monkeypatch, tmp_path):
     for k, v in {"ABG_ALLOW_SYNTHETIC": "true", "ABG_PROVIDER_ORDER": "synthetic", "ABG_CACHE_DIR": str(tmp_path / "c"),

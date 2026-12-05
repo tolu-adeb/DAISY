@@ -39,7 +39,9 @@ async def snapshot(engine: "AnalysisEngine", store: PortfolioStore, portfolio: s
     if quotes is None:
         quotes = await fetch_quotes(engine, syms)
     else:
-        missing = [s for s in syms if s not in quotes]
+        # a symbol the monitor's last sweep could not price (a provider hiccup) is asked for again here, so one failed
+        # sweep never leaves a holding without a price until the next sweep (30 minutes when the market is closed)
+        missing = [s for s in syms if not (quotes.get(s) or {}).get("price")]
         if missing:
             quotes = {**quotes, **await fetch_quotes(engine, missing)}
     analysis = analysis or {}
