@@ -2014,3 +2014,27 @@ is far below blend_v24 (1.49): the day books dilute the kept mix. Reading: on ET
 smaller than their costs; only a much cheaper instrument (index futures, about 0.4 bps a side on ES) could keep the
 noise-band edge, which is the family Cervo's MOMENTUM model already trades on NQ. No rule change and no rerun at a
 lower cost: that would be a new registered trial. Chart docs/samples/batch27-results.png.
+
+## Batch 29: cheaper day books (registered Dec 5 2026, protocol v3.3, server runner)
+
+Toluwani asked (Dec 5, 6:36 PM ET) to continue the search and testing for day strategies. Batch 27 showed the
+noise-band rule keeps its published edge before costs (about 1.2 Sharpe) and loses all of it to 1.5-2 bps a side on
+the plain index ETFs. This batch attacks the cost two ways, rules fixed here before any return is read
+(scripts/intraday_batch29.py; bars, timing, window and data cut are batch 27's).
+- Cheaper exposure: the signal is read on SPY and QQQ and traded through the 3x index ETFs, long UPRO / TQQQ for a
+  long and long SPXU / SQQQ for a short (no borrow). One spread buys three units of index exposure; positions are
+  flat by the close, so there is no overnight leveraged-ETF decay; returns come from the 3x ETFs' own 5-minute bars.
+- Fewer trades: a slow version with the band at 1.5x the average move (noted in the paper) and one entry a day.
+Books: noise_lev_long and noise_lev_both (batch 27's rules, weight min(1, (2% / 14-day vol) / 3) in the 3x ETF);
+noise_lev_slow_long (slow, 3x ETFs); noise_slow_long (slow, plain SPY/QQQ, weight min(4, 2% / vol));
+lasthalf_lev_highvol (last half hour signed by the day so far, 3x ETFs at weight 1, only when 14-day vol is above
+its 252-day median; partly hindsight, batch 27's regime table showed it positive in stress windows only);
+blend_v29 = blend_v25a's parts + noise_lev_long, picked now. IWM is left out (its 3x ETF is too wide).
+Costs per side 1x: SPY 1.5, QQQ 1.5, TQQQ 2.0, UPRO 2.5, SQQQ 3.0, SPXU 3.0 bps of the traded ETF; 2x and 3x reported.
+Scoring v3.3: the Sharpe 1.2 rule and the profit-factor rule (monthly PF >= 2.0, above SPY's PF and return, worst
+drop since 2020 >= -20%), profit factor printed beside Sharpe. Report only: Sharpe before costs, round trips a year,
+years, regimes. Every book is a variant of a family batch 27 already looked at: each is a counted trial and a pass
+would be labelled "hindsight variant" and go to forward paper, not to a claim. Runs after batch 28 (refuses unless
+the ledger reads 233). Trials 233 -> 239, bar 3.708.
+
+Batch 29 fingerprint: `58ef1a8473e453a6`

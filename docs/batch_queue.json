@@ -26,5 +26,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch29",
+  "script": "scripts/intraday_batch29.py",
+  "fingerprint": "58ef1a8473e453a6",
+  "ledger_before": 233,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
