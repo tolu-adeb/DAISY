@@ -146,3 +146,19 @@ def test_lab_cards_group_plainly_and_paper_approval_is_append_only(tmp_path):
     f = tmp_path / "research_bot" / "lab_paper.jsonl"
     f.write_text(f.read_text().replace('"under test"', '"kept"'))
     assert LB.paper_approvals(tmp_path)["chain_ok"] is False
+
+
+def test_lab_never_counts_a_hindsight_pass_as_passed_at_goal(tmp_path):
+    b = tmp_path / "research" / "books"
+    b.mkdir(parents=True)
+    sc = {"recent_wf_sharpe": 1.663, "recent_wf_se": 0.66, "spy_recent_sharpe": 0.61, "full_wf_sharpe": 1.694, "alpha_t": 4.26,
+          "recent_cagr": 0.1998, "full_max_dd": -0.152, "from": "2017-01-03",
+          "checks": {"recent_t": True, "beats_spy_recent": True, "crash_safe": True, "full_sharpe": True, "full_t_at_bar": True},
+          "tier_v32": "passes", "v32_significant": True}
+    (b / "batch25.json").write_text(json.dumps({"batch": "batch25", "trials_after": 227, "ledger_t_bar": 3.69,
+                                                "results": {"mix_h": {**sc, "hindsight": "a part chosen after its result"}, "mix_clean": sc}}))
+    v = LB.view(tmp_path)
+    rows = {t["name"]: t for t in v["tests"]}
+    h, c = rows["mix_h"]["card"], rows["mix_clean"]["card"]
+    assert h["badge"] == "candidate" and "hindsight" in h["why_not"] and h["group"] == "close"
+    assert c["badge"] == "pass" and v["plain"]["passed_at_goal"] == 1

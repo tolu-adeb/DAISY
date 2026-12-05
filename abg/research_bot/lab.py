@@ -132,6 +132,7 @@ def tests(data_dir: Path) -> list[dict]:
                         "verdict": _verdict(v, checks),
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
+                        "hindsight": v.get("hindsight") if isinstance(v.get("hindsight"), str) else None,
                         "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
                         "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "tier": next((v[k] for k in ("tier_v32", "tier") if isinstance(v.get(k), str)), None), "twin_caveat": twin_caveat(data_dir, name),
                         "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv})
@@ -424,6 +425,9 @@ def _why_not(t: dict, goal: float) -> str:
     if r["capped_by_holdout"]:
         return ("Its part" + ("s " if len(r["weak_parts"]) > 1 else " ") + ", ".join(r["weak_parts"]) + " did badly on unseen data." if r["weak_parts"]
                 else "It failed its one final exam on unseen data.")
+    if t["verdict"] == "passes" and t.get("hindsight"):
+        return ("Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. "
+                "Unverified; paper trading is its exam.")
     if t["verdict"] == "passes":
         return ("Passed every bar set before it ran." if head is not None and head >= goal
                 else f"Passed its own bars, but its Sharpe of {head:.2f} is under the {goal:.1f} goal." if head is not None else "Passed its own bars.")
@@ -445,7 +449,7 @@ def _card(data_dir: Path, t: dict, goal: float, approved: dict) -> dict:
     ok = t["verdict"] in ("passes", "candidate, not a pass") and not r["capped_by_holdout"]
     group = ("close" if ok and head is not None and head >= KEEP_FLOOR else
              "kept" if rec is not None or bid in approved or t["verdict"] == "passes" else "closed")
-    badge = ("pass" if t["verdict"] == "passes" and not r["capped_by_holdout"] and head is not None and head >= goal else
+    badge = ("pass" if t["verdict"] == "passes" and not t.get("hindsight") and not r["capped_by_holdout"] and head is not None and head >= goal else
              "closed" if group == "closed" else "candidate")
     ap = approved.get(bid)
     return {"paper_id": bid, "plain_name": PLAIN.get(bid, t["name"].replace("_", " ")), "group": group, "badge": badge,
