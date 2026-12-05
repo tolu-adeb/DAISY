@@ -1,7 +1,9 @@
 """Pitch memo: the data pack (every number with its source), a verdict, the markdown memo and the Discord embed.
 
 The verdict is rules, not a model:
-    LONG   fair value >= 15% above the price AND the screen ranks it in the top third
+    LONG   the probability-weighted bear/base/bull value is >= 15% above the price AND the screen ranks it in the
+           top third.  An unreliable valuation counts as "not in data", never as cheap (Dec 5 2026; before that the
+           blended fair value decided, reliable or not).
     WATCH  one of the two holds
     PASS   neither
 The optional Claude write-up (ABG_PITCH_AI_MEMO=true + an API key) only sees the data pack and must use its numbers.
@@ -54,7 +56,7 @@ def risks(pack: dict) -> list[str]:
 
 
 def build_pack(sym: str, price: float, fund: dict, screen_row: dict, n_screened: int, val: dict, news: list[dict],
-               sources: dict, spy: float | None) -> dict:
+               sources: dict, spy: float | None, source: str = "scenarios") -> dict:
     pack = {
         "symbol": sym, "name": fund.get("name") or sym, "sector": fund.get("sector") or fund.get("industry"),
         "made_at": datetime.now(NY).isoformat(timespec="seconds"), "price": price, "spy": spy,
@@ -65,7 +67,12 @@ def build_pack(sym: str, price: float, fund: dict, screen_row: dict, n_screened:
         "valuation": val, "news": news[:6], "sources": sources,
     }
     pack["fundamentals"]["target_mean_price"] = (fund.get("extra") or {}).get("target_mean_price")
-    pack["verdict"] = verdict(val.get("upside"), screen_row.get("rank"), n_screened)
+    from abg.pitch.valuation import scenario_upside
+    up = val.get("upside") if source == "fair_value" else scenario_upside(val, price)
+    pack["verdict"] = verdict(up, screen_row.get("rank"), n_screened)
+    pack["verdict_basis"] = {"source": source, "upside": None if up is None else round(up, 4),
+                             "reliable": bool(val.get("reliable", True)),
+                             "note": None if up is not None else "valuation not in data for the verdict"}
     pack["risks"] = risks(pack)
     # one rating vocabulary across both desks (docs/21.6): LONG -> BUY, WATCH -> WATCH, PASS -> AVOID
     from abg.stocks.pitch_plan import ACTION_LINE, VERDICT_TO_RATING

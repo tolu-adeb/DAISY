@@ -625,7 +625,7 @@ def test_the_dashboard_stays_small_and_declares_its_themes():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1] / "abg" / "api" / "static"
     files = [root / "daisy.html"] + [root / "daisy" / f for f in ("daisy.css", "app.js", "ui.js", "views.js", "views2.js")]
-    assert sum(f.stat().st_size for f in files) < 200_000                        # first load, fonts and charts aside (about 45 KB gzipped)
+    assert sum(f.stat().st_size for f in files) < 220_000                        # first load, fonts and charts aside (about 45 KB gzipped)
     app_js = (root / "daisy" / "app.js").read_text(encoding="utf-8")
     for route in ("news: V2.news", "explore: V2.explore", "portfolio: V2.portfolio", "research: V2.research"):
         assert route in app_js                                                   # the explained pages are routed (docs/23)

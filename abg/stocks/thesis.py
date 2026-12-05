@@ -193,9 +193,16 @@ def _risks(c, state, cfg: dict, val: dict | None, pack_fund: dict | None) -> lis
         out.append(f"{len(on)} early-warning flag(s) are already on ({', '.join(on[:4])}"
                    f"{', …' if len(on) > 4 else ''}) — stress score {state.stress:.2f}, crisis starts "
                    f"at {(cfg.get('stress') or {}).get('enter', 0.5):g}.")
-    if val and val.get("upside") is not None and val["upside"] < 0 and val.get("reliable", True):
-        out.append(f"Valuation disagrees with the rule: the blended fair value is "
-                   f"{_pct(val['upside'])} against the current price. The rule is what was tested, so "
+    pcv = P.pitch_cfg(cfg)
+    if (pcv.get("valuation_source") or "scenarios") == "fair_value":
+        v_up, v_name = (val or {}).get("upside") if (val or {}).get("reliable", True) else None, "blended fair value"
+    else:
+        from abg.pitch.valuation import scenario_upside
+        v_up = scenario_upside(val, c.price, pcv.get("scenario_weights"))
+        v_name = "probability-weighted 12-month value (bear, base and bull cases)"
+    if v_up is not None and v_up < 0:
+        out.append(f"Valuation disagrees with the rule: the {v_name} is "
+                   f"{_pct(v_up)} against the current price. The rule is what was tested, so "
                    f"the trade stands, but this is a reason to keep it small.")
     if pack_fund is None and c.book in ("trend_pullback", "mean_reversion", "xs_momentum"):
         out.append("No fundamentals were available for this name, so there is no valuation cross-check "
@@ -321,11 +328,13 @@ def _plan(c, state, cfg: dict, pc: dict, fund: dict | None, val: dict | None, as
                             date.fromisoformat(earnings) <= as_of + timedelta(days=int(hold_days * 7 / 5) + 1))
     entry = P.entry_plan(c, as_of, earnings if earnings_in_hold or (earnings and c.is_entry) else None, pc)
     buyish = rating in ("BUY", "ADD")
-    pw_up = inv.get("prob_upside")
+    new_src = (pc.get("valuation_source") or "scenarios") != "fair_value"
+    val_up = P.judged_upside(inv, pc)
+    pw_up = val_up if new_src else inv.get("prob_upside")
     horizons_disagree = bool(buyish and pw_up is not None and pw_up < 0) or \
         bool(rating in ("SELL", "TRIM") and pw_up is not None and pw_up >= pc["valuation_agree_upside"])
     conv = P.conviction(gates=c.gates or {}, ml_prob=c.ml_prob, ml_threshold=ctx.get("ml_threshold"),
-                        upside=inv.get("upside") if buyish else None, regime=state.regime,
+                        upside=val_up if buyish else None, regime=state.regime,
                         flags_on=sum(1 for v in (state.flags or {}).values() if v),
                         earnings_in_hold=earnings_in_hold, has_fundamentals=bool(fund),
                         horizons_disagree=horizons_disagree,

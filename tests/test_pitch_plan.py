@@ -356,3 +356,30 @@ def test_discord_post_attaches_charts_as_multipart(tmp_path):
     assert sent["payload"]["attachments"][0]["filename"] == "x-price.png"
     assert list(sent["files"]) == ["files[0]"]
     d.store.close()
+
+
+# --------------------------------------------------------------------------- what "the valuation" means (Dec 5 2026)
+def test_conviction_reads_the_scenario_upside_and_only_when_reliable():
+    inv = {"upside": 0.40, "prob_upside": 0.05, "reliable": True}
+    assert P.judged_upside(inv, PC) == 0.05                       # the scenarios, not the blended fair value
+    assert P.judged_upside({**inv, "reliable": False}, PC) is None  # unreliable = not in data, no points
+    assert P.judged_upside({"upside": 0.40, "prob_upside": None}, PC) is None
+    old = {**PC, "valuation_source": "fair_value"}
+    assert P.judged_upside({**inv, "reliable": False}, old) == 0.40  # the old reading is still there to compare
+    parts = lambda up: [n for n, _ in [(b["input"], 0) for b in _conv(upside=up)["breakdown"]] if n.startswith("valuation")]
+    assert parts(None) == [] and parts(0.30)[0].startswith("valuation agrees")
+
+
+def test_pitch_verdict_never_calls_an_unreliable_valuation_cheap():
+    from abg.pitch import memo as M
+    from abg.pitch.valuation import scenario_upside
+    sc = {k: {"value": v, "growth": 0.1, "rate": 0.1} for k, v in (("bear", 90.0), ("base", 130.0), ("bull", 170.0))}
+    val = {"upside": 0.9, "fair_value": 190.0, "reliable": True, "scenarios": sc, "inputs": {"growth": 0.1}}
+    row = {"rank": 2, "composite": 1.5, "z": {}}
+    assert scenario_upside(val, 100.0) == pytest.approx(0.30)     # 25% bear + 50% base + 25% bull = 130
+    assert M.build_pack("ZZCO", 100.0, {}, row, 100, val, [], {}, None)["verdict"] == "LONG"
+    shaky = {**val, "reliable": False}
+    p = M.build_pack("ZZCO", 100.0, {}, row, 100, shaky, [], {}, None)
+    assert p["verdict"] == "WATCH" and p["verdict_basis"]["note"]  # strong screen only; valuation not in data
+    assert M.build_pack("ZZCO", 100.0, {}, row, 100, shaky, [], {}, None, source="fair_value")["verdict"] == "LONG"
+    assert scenario_upside({**val, "scenarios": {"base": sc["base"]}}, 100.0) is None

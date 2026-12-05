@@ -93,6 +93,22 @@ def caveats(eps: float | None, forward_eps: float | None, eps_growth_pct: float 
     return out
 
 
+SCENARIO_WEIGHTS = {"bear": 0.25, "base": 0.50, "bull": 0.25}
+
+
+def scenario_upside(val: dict | None, price: float | None, weights: dict | None = None) -> float | None:
+    """Upside to the probability-weighted bear / base / bull value, or None ("not in data") when the valuation is
+    flagged unreliable or a case is missing.  This is what the verdict and conviction read (Dec 5 2026); the blended
+    fair value stays on the page as a figure but no longer decides anything."""
+    if not val or not price or not val.get("reliable", True):
+        return None
+    w, sc = weights or SCENARIO_WEIGHTS, val.get("scenarios") or {}
+    vals = {k: (sc.get(k) or {}).get("value") for k in ("bear", "base", "bull")}
+    if any(v is None for v in vals.values()):
+        return None
+    return sum(w[k] * vals[k] for k in vals) / sum(w[k] for k in vals) / price - 1
+
+
 def comps(target: dict, peers: list[dict]) -> dict:
     """Peer multiples: median P/E and forward P/E of peers (positive multiples only, capped at 150) applied to the
     target's trailing and forward EPS."""
