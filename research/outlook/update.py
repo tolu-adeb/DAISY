@@ -28,13 +28,16 @@ if os.path.exists(DASH + "recent_wf.json"):
     cagr = best.get("recent_cagr") or 0.035 + S * 0.10
     at, dsr = s2.get("alpha_t_vs_spy"), s2.get("deflated_sharpe")
     spy_in = best.get("spy_recent_sharpe")
+    hind = "hindsight" in (s2.get("tier") or "").lower()
 elif PREV:
     src = "previous page"
     name, S, SE, cagr, at, dsr, spy_in = (PREV[k] for k in ("name", "S", "SE", "cagr", "at", "dsr", "spyS"))
+    hind = PREV.get("hind", False)
 else:
     sys.exit("no inputs: dashboard data not mounted and no previous page given")
 best = {"spy_recent_sharpe": spy_in}
-passes = bool(at and dsr and at >= bar and dsr >= 0.95)
+# a mix assembled after seeing results (hindsight) is not counted as a clean pass (Lab rule, 9680fe1)
+passes = bool(at and dsr and at >= bar and dsr >= 0.95) and not hind
 spyS = best.get("spy_recent_sharpe") or 0.61
 rf = 0.035; vol = max(0.06, (cagr - rf) / S)
 # ---- assumptions (stated on the page)
@@ -73,7 +76,7 @@ M, n = 36, 20000; sh = live[rng.integers(0, N, n)]
 z = rng.standard_t(5, (n, M)) / np.sqrt(5 / 3); w = 100000 * np.cumprod(1 + rf / 12 + sh[:, None] * vol / 12 + vol / np.sqrt(12) * z, 1)
 zs = rng.standard_t(5, (n, M)) / np.sqrt(5 / 3); ws = 100000 * np.cumprod(1 + rf / 12 + 0.5 * 0.16 / 12 + 0.16 / np.sqrt(12) * zs, 1)
 pq = lambda W: {k: np.percentile(W, v, 0).round(0).tolist() for k, v in [("p10", 10), ("p25", 25), ("p50", 50), ("p75", 75), ("p90", 90)]}
-D = dict(name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, passes=passes, trials=trials, spyS=spyS, vol=vol,
+D = dict(hind=hind, name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, passes=passes, trials=trials, spyS=spyS, vol=vol,
          p_noedge=p_noedge, h=[h_lo, h_hi], median=float(np.median(live)), p12=float((live >= 1.2).mean()),
          p08=float((live >= 0.8).mean()), pspy=float((live <= spyS).mean()), scen=scen, spy_dd=spy_dd,
          hist=dict(counts=(h / N).tolist(), edges=e.round(2).tolist()), proof=dict(years=yrs, data=proof),
@@ -82,7 +85,7 @@ D = dict(name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, passes=passe
                   p_loss12_spy=float((ws[:, 11] < 1e5).mean())),
          last_batch=last["name"], last_note=last.get("note", ""), last_ran=last.get("ran_at", ""))
 # ---- history (append only when inputs change)
-fp = hashlib.sha256(json.dumps([trials, last["name"], name, S, SE, at, dsr]).encode()).hexdigest()[:12]
+fp = hashlib.sha256(json.dumps([trials, last["name"], name, S, SE, at, dsr, hind]).encode()).hexdigest()[:12]
 hp = os.path.join(HERE, "history.json")
 hist = PREV["history"] if PREV and PREV.get("history") else (json.load(open(hp)) if os.path.exists(hp) else [])
 now = dt.datetime.now(dt.timezone.utc)

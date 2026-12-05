@@ -4,7 +4,7 @@ f2 = lambda x: "not in data" if x is None else f"{x:.2f}"
 sc = D["scen"]
 rows = "".join(f"""<tr><td>{s['name']}<div class="bar" style="width:{s['prob']*100:.0f}%"></div></td><td class="n">{pc(s['prob'])}</td><td class="n">{s['p50']:.2f}</td><td class="n">{s['ret']*100:.1f}%</td><td class="n">{s['ret16']*100:.1f}%</td><td class="n">{s['dd50']*100:.0f}%<br><span class="note">bad case {s['dd10']*100:.0f}%</span></td></tr>""" for s in sc if s['prob'] > 0)
 rows += f"""<tr><td><b>SPY (benchmark)</b></td><td class="n">n/a</td><td class="n">0.50</td><td class="n" colspan="2" style="text-align:center">{(0.035+0.08)*100:.1f}%</td><td class="n">{D['spy_dd'][0]*100:.0f}%<br><span class="note">bad case {D['spy_dd'][1]*100:.0f}%; real 2008 about -55%</span></td></tr>"""
-verdict = "passes the bar" if D["passes"] else f"does not pass the bar (alpha t {f2(D['at'])} vs {D['bar']:.2f} needed)"
+verdict = ("passes the bar" if D["passes"] else (f"clears the bar on paper (alpha t {f2(D['at'])} vs {D['bar']:.2f}) but was assembled after seeing results, so it counts as hindsight, not a clean pass" if D.get("hind") else f"does not pass the bar (alpha t {f2(D['at'])} vs {D['bar']:.2f} needed)"))
 upd = "New results came in since the previous update." if D["changed"] else "No new batch results since the last change; numbers unchanged."
 med = D["median"]
 title = (f"Most likely live Sharpe about {med:.1f}: better than SPY, short of 1.2" if med < 1.2 else f"Most likely live Sharpe about {med:.1f}: at or above the 1.2 goal")
@@ -29,7 +29,7 @@ body = f"""
 <section class="band" style="padding-top:0"><div class="wrap two">
 <div class="panel" style="margin-top:0"><h2>How the estimate has moved</h2><p class="note">Median live Sharpe and chance of 1.2, one point per change in results (date · trials on the ledger). The first point is the Dec 3 estimate from planned books, before any blend existed.</p><div class="fig" id="trend"></div></div>
 <div class="panel" style="margin-top:0"><h2>The assumptions</h2><ul>
-<li>Chance the edge is noise: {pc(D['p_noedge'])}. Set from the deflated Sharpe ({f2(D['dsr'])}) but never below 15% for a book that misses the bar; blend_v6_clean scored 1.34 and failed its holdout at -0.13.</li>
+<li>Chance the edge is noise: {pc(D['p_noedge'])}. Set from the deflated Sharpe ({f2(D['dsr'])}) but never below 15% for a book that misses the bar or is hindsight; blend_v6_clean scored 1.34 and failed its holdout at -0.13.</li>
 <li>Share of back-test kept live: {D['h'][0]*100:.0f}% to {D['h'][1]*100:.0f}% (McLean-Pontiff: about half survives).</li>
 <li>Book volatility {D['vol']*100:.1f}%, implied by its return and Sharpe. Risk-free 3.5%.</li>
 <li>Bar: Bonferroni t {D['bar']:.2f} at {D['trials']} trials. Source numbers: docs/ledger.csv and the progress dashboard's results.</li></ul></div>
