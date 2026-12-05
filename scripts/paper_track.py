@@ -293,7 +293,78 @@ def late_filer_book(s, C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, r
     C = C[C.index <= last]
     out, _ = B22.event_book(ev[["symbol", "date", "form"]], C, V.reindex_like(C), spy_close.reindex(C.index).ffill(), rf_daily,
                             B22.SPEC["books"]["late_filer20_short"], B22.SPEC["bps"], B22.SPEC["borrow_pa"]["late_filer"])
-    return out
+    return out, ev[["symbol", "date", "form"]]
+
+
+def late_filer_targets(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, offset: int) -> pd.Series:
+    """Stock weights (negative = short) of late_filer20_short held in the session ``offset`` sessions after C's last
+    bar (1 = the next session, 2 = the one after), by batch 22's rule: an event enters on the close of the first
+    session after its filing date (k) and is held sessions k+1 to k+hold, 2% each, short gross capped at 50%. A filing
+    dated on the last bar has k = the next session, whose price filter is not known yet: the last bar's is used."""
+    import sec_events_batch22 as B22
+    b, f = B22.SPEC["books"]["late_filer20_short"], B22.SPEC["filters"]
+    idx = C.index
+    n = len(idx)
+    dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
+    w = {}
+    for sym, d in zip(ev["symbol"], ev["date"]):
+        if sym not in C.columns:
+            continue
+        k = idx.searchsorted(d, side="right")
+        kk = min(k, n - 1)
+        px, liq = C[sym].iloc[kk], dv[sym].iloc[kk]
+        if not (px >= f["min_price"]) or not (liq >= f["min_dollar_volume"]) or pd.isna(C[sym].iloc[-1]):
+            continue
+        s_i = n - 1 + offset                                  # index of the session the weight is held in
+        if k + 1 <= s_i < k + 1 + b["hold"]:
+            w[sym] = w.get(sym, 0.0) + b["per_event"]
+    out = pd.Series(w, dtype=float)
+    tot = float(out.sum())
+    if tot > b["cap"]:
+        out = out * b["cap"] / tot
+    return -out                                                # side -1
+
+
+def holdings_v23(P: pd.DataFrame, ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, close: pd.DataFrame, W: pd.DataFrame,
+                 rf_daily: pd.Series) -> tuple[dict, dict]:
+    """Instrument weights of late_filer20_short and blend_v23 for the next session (live marks) and the one after
+    (decision log), in the shape of holdings(). The late-filer book is SPY-hedged: SPY weight = +short gross."""
+    import paper_orders as PO
+    P = P.loc[:P.dropna(how="any").index[-1]]
+    d = P.index[-1]
+    nxt = close.index[close.index > d]
+    if len(nxt) < 2:
+        return {}, {}
+    s1, s2 = nxt[0], nxt[1]
+    Cd = C[C.index <= d]
+    legs = {1: late_filer_targets(ev, Cd, V.reindex_like(Cd), 1), 2: late_filer_targets(ev, Cd, V.reindex_like(Cd), 2)}
+    _, e_pos = month_pos(close.index)
+    tlt_on = pd.Series((e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float), index=close.index)
+    _, _, carry, _ = PO.mix_weights(P, rf_daily.reindex(P.index).fillna(0.0), B3["blend"])
+    book2 = carry
+    if e_pos[close.index.get_loc(d)] == 0:
+        ex = P.sub(rf_daily.reindex(P.index).fillna(0.0), axis=0)
+        row = PO.mix_target(ex, len(P) - 1, B3["blend"], list(P.columns))
+        if row is not None:
+            book2 = pd.Series(row, index=P.columns)
+
+    def lf(leg: pd.Series) -> dict:
+        w = {sym: float(x) for sym, x in leg.items()}
+        w["SPY"] = w.get("SPY", 0.0) + float(-leg.sum())      # the hedge
+        return {k: round(v, 6) for k, v in w.items() if abs(v) > 1e-9}
+
+    def mix(bw: pd.Series, s: pd.Timestamp, leg: pd.Series) -> dict:
+        w = {"SPY": float(bw["SPY"] + bw["rebal_flow_ls"] * W.at[s, "SPY"] + bw["late_filer20_short"] * float(-leg.sum())),
+             "TLT": float(bw["tlt_month_end"] * tlt_on[s] + bw["rebal_flow_ls"] * W.at[s, "TLT"])}
+        for sym, x in leg.items():
+            w[sym] = w.get(sym, 0.0) + float(bw["late_filer20_short"] * x)
+        return {k: round(v, 6) for k, v in w.items() if abs(v) > 1e-9}
+
+    out1 = {"late_filer20_short": lf(legs[1]), "blend_v23": mix(carry, s1, legs[1])}
+    out2 = {"late_filer20_short": lf(legs[2]), "blend_v23": mix(book2, s2, legs[2])}
+    meta = {"as_of": str(d.date()), "for_session": str(s1.date()), "next_for_session": str(s2.date())}
+    return {k: {**meta, "weights": v} for k, v in out1.items()}, {"decided_on_close": str(d.date()), "trade_close": str(s1.date()),
+                                                                     "for_session": str(s2.date()), "weights": out2}
 
 
 def holdings(keep: dict, close: pd.DataFrame, W: pd.DataFrame, rf_daily: pd.Series, suffix: str) -> tuple[dict, dict]:
@@ -461,7 +532,8 @@ def main() -> None:
             extra_c, bl6c = v6_books(bk[["SPY", "tlt_month_end", "rebal_flow_ls"]], px, C[[c for c in C.columns if c not in excl]], V, rf, keep_new)
             bk = bk.join(extra_c.add_suffix("_clean"))
             try:                                                   # batch 22's late-filer short, rules frozen
-                lf = late_filer_book(s, C[[c for c in C.columns if c not in excl]], V, px["SPY"], rf, bk.index[-1])
+                Cc = C[[c for c in C.columns if c not in excl]]
+                lf, lf_ev = late_filer_book(s, Cc, V, px["SPY"], rf, bk.index[-1])
                 bk = bk.join(lf.rename("late_filer20_short"))
                 names.append("late_filer20_short")
                 P23 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short"]]          # batch 23's mix, rules frozen
@@ -476,6 +548,9 @@ def main() -> None:
                 logged = 0
                 for keep, suf in ((keep_new, "_clean"), (keep_old, "")):
                     h1, h2 = holdings(keep, close, W, rf, suf)
+                    logged += write_holdings(hf, h1, h2, close)
+                if bl23 is not None:
+                    h1, h2 = holdings_v23(P23, lf_ev, Cc, V, close, W, rf)
                     logged += write_holdings(hf, h1, h2, close)
                 print(json.dumps({"holdings": "written", "decision_log_lines": logged}), flush=True)
             except Exception as e:

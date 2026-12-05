@@ -1637,6 +1637,8 @@ Exam v23 fingerprint: `e22ee9eed2bc1a09`
 scripts/paper_track.py adds blend_v23 (batch 3 blend of SPY, tlt_month_end, rebal_flow_ls, late_filer20_short, rules
 frozen) from 2026-12-01, tier kept (watch). The late-filer book now reads EDGAR's index from SIZE_FROM (2024-06) so the
 blend's 252-day risk window has the book's history; that history only sizes weights and is never scored or printed.
+Holdings for live marks and the decision log (Dec 5): holdings_late_filer20_short.json and holdings_blend_v23.json, from the
+same event rule (a filing dated on the last bar uses that bar's price filter, since the next session's is not known yet).
 Holdings for live marks are not written for the late-filer book or blend_v23 yet (daily close record only).
 
 ## Batch 24: SEC dilution and management-change events (registered Dec 5 2026, protocol v3.2, server)
