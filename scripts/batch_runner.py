@@ -14,7 +14,7 @@ It never places an order, never reads or writes the live site's folder, never op
 call the steps ``fetch`` and ``run`` of a script under ``scripts/``), and never changes a rule.
 
 Queue entry: {"name": "batch25", "script": "scripts/sec_filing_lag_batch25.py", "fingerprint": "2eb3...", "ledger_before": 216,
-              "steps": ["fetch", "run"]}
+              "steps": ["fetch", "run"], "not_before": "2026-12-05T17:05"}   (not_before is optional, New York time)
 
     python scripts/batch_runner.py tick | status | pause "<why>" | resume
 """
@@ -79,14 +79,15 @@ def paused(rd: Path, now: dt.datetime) -> str | None:
         p = json.loads(f.read_text())
     except ValueError:
         return "paused"
-    until = p.get("until")
-    if until:
-        try:
-            if now >= dt.datetime.fromisoformat(until):
-                f.unlink()
-                return None
-        except ValueError:
-            pass
+    until, start = p.get("until"), p.get("from")
+    try:
+        if until and now >= dt.datetime.fromisoformat(until):
+            f.unlink()
+            return None
+        if start and now < dt.datetime.fromisoformat(start):
+            return None                                  # a pause set ahead of time has not begun
+    except ValueError:
+        pass
     return f"paused: {p.get('why') or 'no reason given'}" + (f" (until {until})" if until else "")
 
 
@@ -101,6 +102,11 @@ def valid_entry(e) -> str | None:
         return "fingerprint must be 16 hex characters"
     if not isinstance(e.get("ledger_before"), int):
         return "ledger_before must be a whole number"
+    if e.get("not_before") is not None:
+        try:
+            dt.datetime.fromisoformat(str(e["not_before"]))
+        except ValueError:
+            return "not_before must be a date and time like 2026-12-05T17:05"
     steps = e.get("steps", ["run"])
     if not isinstance(steps, list) or not steps or any(s not in STEPS for s in steps):
         return "steps may only be fetch and run"
@@ -193,6 +199,9 @@ def _tick(rd: Path, now: dt.datetime) -> dict:
         prev = json.loads(f.read_text()) if f.exists() else {}
         if prev.get("status") in ("done", "failed") and prev.get("fingerprint") == e["fingerprint"]:
             continue                                   # finished (or failed: a failed batch waits for a new registration)
+        nb = e.get("not_before")
+        if nb and now < dt.datetime.fromisoformat(nb).replace(tzinfo=NY):
+            return {"did": "nothing", "why": f"{e['name']} is set not to start before {nb} New York time"}
         have = ledger_trials()
         if have != e["ledger_before"]:
             return {"did": "nothing", "why": f"{e['name']} expects the ledger at {e['ledger_before']}, it reads {have}: "
@@ -237,19 +246,18 @@ def main(argv: list[str]) -> None:
             b["log_tail"] = b.get("log_tail", "")[-600:]
         print(json.dumps(s, indent=1))
     elif cmd == "pause":
-        until = None
-        if len(argv) > 2:
-            until = dt.datetime.fromisoformat(argv[2]).replace(tzinfo=NY).isoformat(timespec="minutes")
-        (runner_dir(data_dir()) / "PAUSE").write_text(json.dumps({"why": argv[1] if len(argv) > 1 else "paused by hand", "until": until,
+        ny = lambda x: dt.datetime.fromisoformat(x).replace(tzinfo=NY).isoformat(timespec="minutes")     # noqa: E731
+        until, start = (ny(argv[2]) if len(argv) > 2 else None), (ny(argv[3]) if len(argv) > 3 else None)
+        (runner_dir(data_dir()) / "PAUSE").write_text(json.dumps({"why": argv[1] if len(argv) > 1 else "paused by hand", "until": until, "from": start,
                                                                     "at": dt.datetime.now(NY).isoformat(timespec="seconds")}))
-        print("paused" + (f" until {until}" if until else ""))
+        print("paused" + (f" from {start}" if start else "") + (f" until {until}" if until else ""))
     elif cmd == "resume":
         f = runner_dir(data_dir()) / "PAUSE"
         if f.exists():
             f.unlink()
         print("resumed")
     else:
-        sys.exit('usage: python scripts/batch_runner.py tick | status | pause "<why>" [YYYY-MM-DDTHH:MM] | resume')
+        sys.exit('usage: python scripts/batch_runner.py tick | status | pause "<why>" [until YYYY-MM-DDTHH:MM] [from YYYY-MM-DDTHH:MM] | resume')
 
 
 if __name__ == "__main__":

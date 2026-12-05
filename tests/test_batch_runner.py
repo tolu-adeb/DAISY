@@ -24,6 +24,8 @@ def test_quiet_hours_and_pause(tmp_path):
     (tmp_path / "PAUSE").write_text(json.dumps({"why": "presentation", "until": fri(17, 0).isoformat()}))
     assert "presentation" in BR.paused(tmp_path, fri(14, 0))
     assert BR.paused(tmp_path, fri(17, 1)) is None and not (tmp_path / "PAUSE").exists()
+    (tmp_path / "PAUSE").write_text(json.dumps({"why": "later", "from": fri(14, 0).isoformat(), "until": fri(17, 0).isoformat()}))
+    assert BR.paused(tmp_path, fri(11, 0)) is None and "later" in BR.paused(tmp_path, fri(14, 0)) and (tmp_path / "PAUSE").exists()
 
 
 def test_queue_entries_may_only_fetch_and_run_registered_scripts():
@@ -31,7 +33,7 @@ def test_queue_entries_may_only_fetch_and_run_registered_scripts():
     assert BR.valid_entry(ok) is None
     assert BR.valid_entry({**ok, "steps": ["holdout"]}) and BR.valid_entry({**ok, "script": "../x.py"}) and BR.valid_entry({**ok, "script": "scripts/nope.py"})
     assert BR.valid_entry({**ok, "fingerprint": "short"}) and BR.valid_entry({**ok, "ledger_before": "216"}) and BR.valid_entry({**ok, "name": "a b; rm"})
-    assert BR.valid_entry("x")
+    assert BR.valid_entry("x") and BR.valid_entry({**ok, "not_before": "soon"}) and BR.valid_entry({**ok, "not_before": "2026-12-05T17:05"}) is None
 
 
 def test_tick_does_nothing_when_paused_or_off(tmp_path, monkeypatch):
