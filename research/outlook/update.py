@@ -92,7 +92,8 @@ D = dict(hind=hind, name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, p
          last_batch=last["name"], last_note=last.get("note", ""), last_ran=last.get("ran_at", ""))
 # ---- history (append only when inputs change)
 fp = hashlib.sha256(json.dumps([trials, last["name"], name, S, SE, at, dsr, hind, OOS["rows"]]).encode()).hexdigest()[:12]
-hp = os.path.join(HERE, "history.json")
+OUTDIR = os.path.dirname(os.path.abspath(out))
+hp = os.path.join(OUTDIR, "history.json")
 hist = PREV["history"] if PREV and PREV.get("history") else (json.load(open(hp)) if os.path.exists(hp) else [])
 now = dt.datetime.now(dt.timezone.utc)
 changed = not hist or hist[-1]["fp"] != fp
@@ -103,6 +104,6 @@ if changed:
 D["src"] = src; D["history"] = hist; D["changed"] = changed; D["fp"] = fp
 et = now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
 D["checked"] = et.strftime("%a %b %-d, %-I:%M %p ET"); D["since"] = hist[-1]["at"]
-json.dump(D, open(os.path.join(HERE, "data.json"), "w"))
+json.dump(D, open(os.path.join(OUTDIR, "data.json"), "w"))
 exec(open(os.path.join(HERE, "render.py")).read())
 print(("CHANGED " if changed else "NOCHANGE ") + fp, name, round(D["median"], 3), round(D["p12"], 4), trials)
