@@ -17,5 +17,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch28",
+  "script": "scripts/sec_negative_batch28.py",
+  "fingerprint": "73c3d474501a3587",
+  "ledger_before": 227,
+  "steps": [
+   "run"
+  ]
  }
 ]

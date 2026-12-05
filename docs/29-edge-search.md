@@ -1865,6 +1865,23 @@ four mixes that clear PF 2.0 and beat SPY also clear Sharpe 1.2 and the reverse 
 passed, on alpha t). Before/after on the ledger: no result changes tier under v3.3; blend_v25a stays "passes
 (hindsight)" (PF monthly 4.20 vs SPY 1.80).
 
+## Batch 28: SEC bad-news items and distress clusters (registered Dec 5 2026, protocol v3.3, server runner)
+
+Fresh SEC events joined to the clean pool (scripts/sec_negative_batch28.py), rules fixed here before any return is
+read. Three 8-K items no batch has touched, each a bad-news disclosure with a documented drift after it: 2.06 material
+impairments, 2.05 restructuring (exit or disposal costs), 3.03 modification of security-holder rights (reverse splits,
+poison pills, charter-level dividend cuts). Plus one join of filings with filings: a distress cluster, the second
+bad-news filing of a company within 60 days (bad news = items 3.02, 4.01, 4.02, 3.01, 2.04, 5.02, 2.05, 2.06 or an NT
+10-K/10-Q), shorted from the second filing. All 20-session shorts with batch 22's sizing and costs (2% an event, short
+gross capped 50%, SPY hedge, borrow 5%, 10 bps a side). Books: impair20_short, restruct20_short, rights20_short,
+cluster20_short, negative_union20_short (the three items together), blend_v28 = blend_v25a's parts + negative_union20_short
+(fixed now, before the books are seen; not hindsight, because the added leg is chosen before its result). Scoring v3.3:
+v3.2 gates plus the profit-factor condition, with monthly and daily profit factor reported beside Sharpe and return a
+year for every book; every-regime test on all six (report only). Data: the sec_8k store (items since 2015), batch 22's
+NT index, bars before 2025-07-01; no fetch. Trials 6 (227 -> 233), bar 3.701. Runs on the batch runner.
+
+Batch 28 fingerprint: `73c3d474501a3587`
+
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
 Toluwani asked (Dec 5) whether machine learning could help and to start testing it. One cross-sectional model ranks
