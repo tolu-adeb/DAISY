@@ -1882,6 +1882,32 @@ NT index, bars before 2025-07-01; no fetch. Trials 6 (227 -> 233), bar 3.701. Ru
 
 Batch 28 fingerprint: `73c3d474501a3587`
 
+### Batch 28 result (test copy, Dec 5 2026 5:20 PM ET by the batch runner; ledger 233, bar 3.701, provenance df2f0624ab11661f)
+
+Trials 227 -> 233. **Nothing passes. The three bad-news items and the distress cluster are dead; blend_v28 is kept
+(Sharpe 1.46, significant) but fails the new profit-factor condition on its drawdown guard.** First batch scored under
+v3.3 (profit factor beside Sharpe). Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80):
+
+| Book | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | 2020-on max dd | Alpha t (bar 3.701) | DSR | Regime robust | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|
+| impair20_short (8-K 2.06) | 0.21 +/- 0.43 | 3.0% | 3.15 / 1.40 | -5% | 0.07 | 0.02 | no | below (closed) |
+| restruct20_short (2.05) | 0.08 +/- 0.43 | 3.0% | 1.51 / 1.10 | -12% | 0.28 | 0.02 | no | below (closed) |
+| rights20_short (3.03) | 0.41 +/- 0.45 | 7.2% | 1.62 / 1.13 | -36% | 1.16 | 0.22 | no | below (closed) |
+| cluster20_short (2nd bad-news filing in 60d) | 0.09 +/- 0.43 | 3.1% | 1.31 / 1.06 | -33% | 0.67 | 0.05 | no | below (closed) |
+| negative_union20_short | 0.22 +/- 0.43 | 4.8% | 1.39 / 1.08 | -41% | 0.67 | 0.07 | no | below (closed) |
+| blend_v28 (v25a parts + union) | 1.46 +/- 0.61 | 18.5% | 3.71 / 1.35 | -23% | 3.74 | 0.991 | yes (86%, stress 3/3) | kept |
+
+Reading. The impairment, restructuring and rights-change items carry no tradable drift on this pool at 20 days: all
+three books earn T-bill-like returns (3%/yr) with tiny activity (impair20_short's PF of 3.15 on monthly returns is the
+profit-factor trap again: almost no exposure, so the few positive months dominate). The cluster idea (a second bad-news
+filing within 60 days) does not work either: the names are already down and the shorts lose through the 2020-21
+recovery (worst window for every book). blend_v28 clears the Sharpe bar, the alpha-t bar (3.74 vs 3.70) and DSR, but its
+2020-on worst drop is -23% against the -20% guard in the profit-factor condition, so it is kept, not passed; it is also
+worse than blend_v25a (1.66, -15%) on every count, because the union leg adds a -41% drawdown book at a sizeable
+inverse-vol weight. No reweighting (that would be a new trial). Bad-news 8-K item shorts are closed as a family; the
+SEC edges that work remain the two already kept (late filers, unregistered share sales). Chart
+/mnt/project-files/research/sharpe-search/batch28-bad-news.png.
+
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
 Toluwani asked (Dec 5) whether machine learning could help and to start testing it. One cross-sectional model ranks
