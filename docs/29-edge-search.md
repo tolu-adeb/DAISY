@@ -1770,6 +1770,24 @@ script stops before scoring if its rebuilt blend_v25a differs from batch 25's st
 
 Exam v25a fingerprint: `ca7739b3dbe3311f`
 
+### Exam of blend_v25a result (test copy, Dec 5 2026 by the batch runner, fingerprint ca7739b3dbe3311f, provenance 74985fcfedd8f7c7)
+
+Rebuild matched batch 25's stored series (max diff 6.5e-8 a day over 2,134 days). **Every step with data passes; the
+tier stays "passes (hindsight)"; forward paper is the final exam.**
+
+| Step | Result | Mark | Pass |
+|---|---|---|---|
+| Ticker halves | A: late-filer 0.72 (alpha t 1.45), share-sale 0.76 (2.27), mix 1.42 +/- 0.60 (alpha t 3.50); B: late-filer 0.66 (1.97), share-sale 1.09 (3.07), mix 1.42 +/- 0.61 (alpha t 3.73); both mixes above SPY 0.61 | books >= 0.35 and alpha t >= 1; mix >= 1.0 and > SPY | yes |
+| 3x costs | mix 1.69 -> 1.60 -> 1.51; alpha t 3.73 at 3x (bar 3.695); Sharpe halves at 10x costs, excess zero at 19x | >= 1.0, excess > 0 | yes |
+| DSR at 227 | 0.999 | >= 0.95 | yes |
+| Regimes | positive 86% of windows, 2 of 3 stress, down beta 0.17, worst 2018 selloff -0.3% | laptop_regimes rule | yes |
+| Equal weight | RSP not in data | > RSP | not in data |
+
+Caveats carried: the hindsight label from batch 25; half A's mix on its own is under the bar (alpha t 3.50); at 3x costs
+the alpha t clears the bar by 0.04. The Lab (display, build thread 9680fe1) shows a result that carries a hindsight
+label as "Candidate" with the warning and does not count it in "passed every bar at the goal"; the data keeps tier
+"passes". Series exam_v25a_*.csv under research/books.
+
 ## Profit factor beside Sharpe (report only, Dec 5 2026)
 
 Toluwani (Dec 5, 11:35 AM ET): could profit factor (gross gains / gross losses, "1x to 2x") replace Sharpe as the
@@ -1794,6 +1812,40 @@ proposal that follows the numbers will therefore be "PF added as a headline besi
 guard", not "PF instead of Sharpe", unless the before/after shows otherwise.
 
 Profit factor report fingerprint: `d27c27e112707989`
+
+### Profit factor regrade result (test copy, Dec 5 2026 11:40 AM ET, fingerprint d27c27e112707989)
+
+56 stored series regraded (46 strategy series plus exam halves), SPY and the saved ORB card (research/books/
+profit_factor_report.json, profit_factor_regrade.csv; chart /mnt/project-files/research/sharpe-search/
+profit-factor-regrade.png). blend_v6_clean has no stored series file (not in data). Since 2020 (to 2025-06; SPY monthly
+PF 1.80, daily 1.15, Sharpe 0.61, 14.3%/yr):
+
+| Series | PF monthly | PF daily | Sharpe | %/yr | Max dd |
+|---|---|---|---|---|---|
+| blend_v25a | 4.20 | 1.41 | 1.66 | 19.9% | -15% |
+| blend_v24 | 3.59 | 1.37 | 1.49 | 17.3% | -16% |
+| lev_decay_pair (etf3) | 3.56 | 1.39 | 0.10 | 3.0% | -4% |
+| blend_v23 | 3.52 | 1.37 | 1.40 | 17.2% | -10% |
+| blend_v26 | 3.44 | 1.35 | 1.48 | 18.3% | -20% |
+| bond_me_ief_lqd | 3.34 | 1.56 | 0.68 | 5.2% | -4% |
+| blend_v22 | 3.09 | 1.29 | 1.07 | 13.1% | -8% |
+| blend_v25 | 3.02 | 1.32 | 1.25 | 13.1% | -17% |
+| late_filer20_short | 2.69 | 1.32 | 0.99 | 11.5% | -14% |
+| unreg_sale20_short | 2.56 | 1.24 | 1.10 | 18.0% | -33% |
+| ORB card (per month, R) | 1.52 | not in data (no trade list stored) | | | |
+
+Findings. Spearman rank correlation of Sharpe with monthly PF 0.91 and with daily PF 0.88 across the 46 series: the
+two measures order the strategies the same way at the top. The only movers are two low-return books that profit factor
+flatters (lev_decay_pair, bond_me_ief_lqd: steady tiny gains); nothing good moves down. Rule grid on 2020-on numbers:
+"monthly PF >= 2.0, > SPY's monthly PF same days, return > SPY, max dd >= -20%" passes blend_v23, v24, v25a, v26 (same
+set at 2.5 and 3.0); the current Sharpe >= 1.2 screen passes those four plus blend_v25 (below SPY's return). A daily PF
+bar carries no new information (daily PF 1.1 ~ SPY, 1.4 ~ Sharpe 1.6 here).
+
+Proposal posted to Toluwani Dec 5 11:45 AM ET, awaiting his yes (no switch until then): profit factor becomes a
+headline beside Sharpe everywhere (done on the site, display only), and a pass CONDITION added to protocol v3.2, not a
+replacement: monthly profit factor >= 2.0 and above SPY's on the same days, beside the Sharpe 1.2 bar, the significance
+gate, the drawdown guard and the every-regime rule. Before/after on past results: no previously passed or kept mix
+changes tier; blend_v25 would lose "kept" only if the return-above-SPY test were also adopted.
 
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
