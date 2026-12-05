@@ -170,6 +170,11 @@ def test_lab_never_counts_a_hindsight_pass_as_passed_at_goal(tmp_path):
     c = {t["name"]: t for t in v["tests"]}["mix_clean"]
     assert c["pf_goal"]["meets"] and c["card"]["badge"] == "pass" and v["plain"]["passed_at_goal"] == 1 and v["plain"]["reach_both_goals"] == [c["card"]["plain_name"]]
     assert v["pf_regrade"]["meets_with_sharpe_goal"] == [c["id"]]
+    d = json.loads((b / "batch25.json").read_text())
+    d["results"]["mix_clean_same_days"] = sc
+    (b / "batch25.json").write_text(json.dumps(d))
+    pd.read_csv(b / "batch25_mix_clean.csv").to_csv(b / "batch25_mix_clean_same_days.csv", index=False)
+    assert LB.view(tmp_path)["plain"]["reach_both_goals"] == [c["card"]["plain_name"]]       # the comparison copy is not counted
 
 
 def test_profit_factor_is_display_only_and_computed_from_the_stored_series(tmp_path):

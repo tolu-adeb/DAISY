@@ -510,7 +510,8 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     # (whole history when the series starts later or the recent part is too short), beside its rank by Sharpe
     def _pf(t):                                           # the rule's measure: by month, since 2020 when the series reaches back
         return t["pf_goal"]["monthly"]
-    both = [t for t in rows if t["pf_goal"]["meets"] and t["headline"] is not None and t["headline"] >= goal]
+    # a "<book>_same_days" row is an earlier book re-scored over another batch's days for comparison: listed, never counted twice
+    both = [t for t in rows if t["pf_goal"]["meets"] and t["headline"] is not None and t["headline"] >= goal and not t["name"].endswith("_same_days")]
     by_sh = {t["id"]: i for i, t in enumerate(sorted((t for t in rows if _pf(t) is not None), key=lambda t: -(t["headline"] if t["headline"] is not None else -9)), 1)}
     by_pf = sorted((t for t in rows if _pf(t) is not None), key=lambda t: -_pf(t))
     for i, t in enumerate(by_pf, 1):
