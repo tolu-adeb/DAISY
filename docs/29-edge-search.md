@@ -1697,3 +1697,13 @@ the 3.674 bar and DSR 0.924 under 0.95, so not significant; worst drop -33% for 
 by the every-regime rule (6 of 7 windows, stress 2 of 3, down beta 0.16), covid -7.3%, 2022 -4.3%, but its alpha t 3.54
 is under the bar: tier kept. A mix with unreg_sale20_short in place of the union would be a choice made after seeing
 this result; if tried, it is a registered trial of its own (not done here). Ledger row committed (209).
+
+### blend_v24 and the share-sale short on the paper track (Dec 5 2026)
+
+scripts/paper_track.py now follows unreg_sale20_short, dilution20_short and blend_v24 (rules frozen from batch 24) from
+2026-12-01, tier kept (watch), beside blend_v23. Events on the paper pool: 424B5 and NT rows from one EDGAR index read
+(paper/sec_index/form_*_v2.csv, PAPER_FORMS); 8-K item 3.02 from batch 23's 8-K store for history plus a live top-up
+(data.sec.gov submissions for companies with an 8-K in the last 25 sessions, cached under paper/sec_8k_live; the index
+alone names no items). Holdings files and decision-log lines for all three; the mix's stock legs are the two event
+books' shorts scaled by their mix weights, with the SPY hedge folded into the SPY line. Untested on live data until the
+22:40 run of Dec 5.

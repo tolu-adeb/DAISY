@@ -38,6 +38,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+import time
 import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -59,9 +60,12 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "bond_me_ief_lqd": 0.83,                                   # batch 5, Alpaca bars (0.78 on Yahoo)
                 "late_filer20_short": 0.70,                                # batch 22, 2016-07 to 2025-06 (2020-on 0.99)
                 "blend_v23": 1.39,                                         # batch 23, 2017-01 to 2025-06 (2020-on 1.40)
+                "unreg_sale20_short": 1.10, "dilution20_short": 0.56, "blend_v24": 1.44,   # batch 24 (2020-on 1.10 / 0.74 / 1.49)
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V23_NOTE = ("batch 23: back-test 2017-01 to 2025-06 Sharpe 1.39 (2020-on 1.40, 17.3% a year vs SPY 14.4%), alpha t 3.37 under the "
             "3.67 bar; the late-filer part was picked after batch 22 showed it; 2025-07 on not read: this paper record is its exam")
+V24_NOTE = ("batch 24 (Dec 5 2026): back-test 2016-07/2017-01 to 2025-06; unreg_sale20_short 2020-on Sharpe 1.10 (18.1%/yr, worst drop -33%), "
+            "blend_v24 2020-on 1.49 (17.4%/yr vs SPY 14.4%, worst drop -16%); alpha t 3.38 / 3.54 under the 3.67 bar; 2025-07 on not read")
 V6_NOTE = "back-test value is batch 6's full search window (2018-03 to 2025-06), not 10 years"
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
 
@@ -119,6 +123,9 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "resid_mom_monthly_x_clean": {"tier": "part of a kept mix", "words": "Buys stocks beating their sector over the past year and shorts the laggards, real companies only."},
     "late_filer20_short": {"tier": "close to goal (watch)", "words": "Bets against companies that tell the SEC their yearly or quarterly report will be late, for 20 days, hedged with SPY."},
     "blend_v23": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades and the late-filer short, sized by recent risk; not a pass."},
+    "unreg_sale20_short": {"tier": "kept (watch)", "words": "Bets against companies for 20 days after they report selling new shares privately (8-K item 3.02), hedged with SPY."},
+    "dilution20_short": {"tier": "part of a kept mix", "words": "The share-sale short plus shelf takedowns (424B5), 20 days, hedged with SPY; the noisier of the two."},
+    "blend_v24": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the dilution short, sized by recent risk; best mix so far, not a pass."},
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
 }
 
@@ -253,56 +260,137 @@ def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFra
     return pd.DataFrame(out).reindex(bk.index).assign(blend_v6=bl["ret"].reindex(bk.index)), bl
 
 
-def late_filer_book(s, C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, rf_daily: pd.Series, last: pd.Timestamp) -> pd.Series:
-    """batch 22's late_filer20_short on the paper pool: NT 10-K / NT 10-Q filings from EDGAR's quarterly form index
-    from SIZE_FROM's quarter (the history sizes blend_v23's weights; only TRACK_FROM on is scored), mapped to tickers by
-    the SEC's current ticker list. Finished quarters are read from batch 22's index files or cached under paper/sec_index."""
+def edgar_headers(s) -> dict:
+    from abg.stocks.feeds import EDGAR_UA
+    return {"User-Agent": getattr(s, "stocks_edgar_user_agent", None) or EDGAR_UA, "Accept-Encoding": "gzip, deflate"}
+
+
+PAPER_FORMS = {"NT 10-K", "NT 10-Q", "424B5", "8-K"}      # one index read serves every event book (8-K rows name who filed)
+
+
+def edgar_index(s, data: Path, last: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
+    """EDGAR full-index rows for PAPER_FORMS from SIZE_FROM's quarter to ``last``'s, and the SEC's current CIK -> ticker
+    map. Finished quarters are cached under paper/sec_index (form_YYYYQq_v2.csv); the running quarter is read live."""
     import httpx
     import sec_events_batch22 as B22
-    from abg.config import Settings
-    from abg.stocks.feeds import EDGAR_UA
-    sh = {"User-Agent": getattr(s, "stocks_edgar_user_agent", None) or EDGAR_UA, "Accept-Encoding": "gzip, deflate"}
-    forms = set(B22.SPEC["events"]["late_filer"])
-    data = Path(Settings().data_dir).expanduser().resolve()
     cache = data / "research" / "paper" / "sec_index"
     cache.mkdir(parents=True, exist_ok=True)
     q = pd.Timestamp(last).to_period("Q")
     frames = []
     with httpx.Client(timeout=120.0, follow_redirects=True) as cl:
         for p in pd.period_range(pd.Timestamp(SIZE_FROM).to_period("Q"), q, freq="Q"):
-            name = f"form_{p.year}Q{p.quarter}.csv"
-            hit = next((f for f in (data / "research" / "sec_index" / name, cache / name) if f.exists()), None)
-            if hit is not None and p < q:
-                df = pd.read_csv(hit)
-                frames.append(df[df["form"].isin(forms)])
+            f = cache / f"form_{p.year}Q{p.quarter}_v2.csv"
+            if f.exists() and p < q:
+                frames.append(pd.read_csv(f))
                 continue
-            r = cl.get(f"https://www.sec.gov/Archives/edgar/full-index/{p.year}/QTR{p.quarter}/form.idx", headers=sh)
+            r = cl.get(f"https://www.sec.gov/Archives/edgar/full-index/{p.year}/QTR{p.quarter}/form.idx", headers=edgar_headers(s))
             if r.status_code == 200:
-                df = B22.parse_index(r.text, forms)
+                df = B22.parse_index(r.text, PAPER_FORMS)
                 frames.append(df)
                 if p < q:
-                    df.to_csv(cache / name, index=False)
-        tick = cl.get("https://www.sec.gov/files/company_tickers.json", headers=sh).json()
+                    df.to_csv(f, index=False)
+        tick = cl.get("https://www.sec.gov/files/company_tickers.json", headers=edgar_headers(s)).json()
     sym_of = {}
     for v in tick.values():
         sym_of.setdefault(int(v["cik_str"]), str(v["ticker"]).upper())
-    ev = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["form", "company", "cik", "date"])
-    ev["symbol"] = ev["cik"].map(sym_of)
-    ev["date"] = pd.to_datetime(ev["date"])
-    ev = ev[ev["symbol"].notna()].drop_duplicates(["symbol", "date"]).sort_values("date")
+    ix = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["form", "company", "cik", "date"])
+    ix["date"] = pd.to_datetime(ix["date"])
+    ix["symbol"] = ix["cik"].map(sym_of)
+    return ix, sym_of
+
+
+def late_filer_book(s, C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, rf_daily: pd.Series, last: pd.Timestamp,
+                    ix: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame]:
+    """batch 22's late_filer20_short on the paper pool: NT 10-K / NT 10-Q rows of the EDGAR index from SIZE_FROM's
+    quarter (the history sizes the mixes' weights; only TRACK_FROM on is scored)."""
+    import sec_events_batch22 as B22
+    forms = set(B22.SPEC["events"]["late_filer"])
+    ev = ix[ix["form"].isin(forms) & ix["symbol"].notna()].drop_duplicates(["symbol", "date"]).sort_values("date")
     C = C[C.index <= last]
     out, _ = B22.event_book(ev[["symbol", "date", "form"]], C, V.reindex_like(C), spy_close.reindex(C.index).ffill(), rf_daily,
                             B22.SPEC["books"]["late_filer20_short"], B22.SPEC["bps"], B22.SPEC["borrow_pa"]["late_filer"])
     return out, ev[["symbol", "date", "form"]]
 
 
-def late_filer_targets(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, offset: int) -> pd.Series:
+def items_8k_live(s, data: Path, ix: pd.DataFrame, last: pd.Timestamp, lookback_sessions: int = 25) -> list[dict]:
+    """8-K rows with their items for companies that filed an 8-K in the last ``lookback_sessions`` sessions, from
+    data.sec.gov submissions (the index itself names no items). Cached per CIK under paper/sec_8k_live, refreshed only
+    when a company has an 8-K newer than its cache. Returns rows {cik, date, form, items}."""
+    import httpx
+    import sec_distress_batch23 as B23
+    cache = data / "research" / "paper" / "sec_8k_live"
+    cache.mkdir(parents=True, exist_ok=True)
+    since = pd.Timestamp(last) - pd.tseries.offsets.BDay(lookback_sessions)
+    recent = ix[(ix["form"] == "8-K") & (ix["date"] >= since) & ix["symbol"].notna()]
+    newest = recent.groupby("cik")["date"].max()
+    rows, fetched, failed = [], 0, 0
+    with httpx.Client(timeout=60.0, follow_redirects=True) as cl:
+        for cik, d in newest.items():
+            f = cache / f"{int(cik)}.json"
+            have = json.loads(f.read_text()) if f.exists() else None
+            if have is None or pd.Timestamp(have.get("as_of", "1900-01-01")) < d:
+                try:
+                    time.sleep(0.12)
+                    j = cl.get(f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json", headers=edgar_headers(s)).json()
+                    have = {"as_of": str(d.date()), "rows": B23.rows_8k(j.get("filings", {}).get("recent", {}), str(since.date()))}
+                    f.write_text(json.dumps(have))
+                    fetched += 1
+                except Exception:
+                    failed += 1
+                    if have is None:
+                        continue
+            rows += [{"cik": int(cik), **r} for r in have["rows"]]
+    print(json.dumps({"sec_8k_live": {"companies": int(len(newest)), "fetched": fetched, "failed": failed, "rows": len(rows)}}), flush=True)
+    return rows
+
+
+def dilution_events(s, data: Path, ix: pd.DataFrame, sym_of: dict, last: pd.Timestamp) -> dict[str, pd.DataFrame]:
+    """batch 24's event tables on the paper pool: unregistered sales (8-K item 3.02: batch 23's 8-K store for history,
+    live top-up for recent filers) and shelf takedowns (424B5 rows of the index)."""
+    rows = []
+    store = data / "research" / "sec_8k" / "cik"
+    if store.exists():
+        for f in store.glob("*.json"):
+            for r in json.loads(f.read_text()):
+                if r["date"] >= SIZE_FROM:
+                    rows.append({"cik": int(f.stem), **r})
+    rows += items_8k_live(s, data, ix, last)
+    k = pd.DataFrame(rows, columns=["cik", "form", "date", "items"])
+    k["date"] = pd.to_datetime(k["date"])
+    k["symbol"] = k["cik"].map(sym_of)
+    k = k[k["symbol"].notna()]
+    has302 = k["items"].astype(str).str.split(",").apply(lambda xs: "3.02" in {x.strip() for x in xs})
+    unreg = k[has302][["symbol", "date", "form"]].drop_duplicates(["symbol", "date"]).sort_values("date")
+    take = ix[(ix["form"] == "424B5") & ix["symbol"].notna()][["symbol", "date", "form"]].drop_duplicates(["symbol", "date"]).sort_values("date")
+    return {"unregistered_sale": unreg, "shelf_takedown": take}
+
+
+def v24_books(bk: pd.DataFrame, ev: dict, C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, rf_daily: pd.Series,
+              last: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+    """batch 24's unreg_sale20_short, dilution20_short and blend_v24 (rules frozen) on the paper pool."""
+    import sec_dilution_batch24 as B24
+    import sec_events_batch22 as B22
+    C = C[C.index <= last]
+    spy = spy_close.reindex(C.index).ffill()
+    out, legs = {}, {}
+    for k in ("unreg_sale20_short", "dilution20_short"):
+        e = pd.concat([ev[x] for x in B24.SPEC["books"][k]], ignore_index=True).drop_duplicates(["symbol", "date"]).sort_values("date")
+        out[k], _ = B22.event_book(e, C, V.reindex_like(C), spy, rf_daily, B24.BOOK, B22.SPEC["bps"], B24.SPEC["borrow_pa"])
+        legs[k] = e
+    extra = pd.DataFrame(out).reindex(bk.index)
+    P = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short"]].join(extra[["dilution20_short"]])[B24.SPEC["blends"]["blend_v24"]]
+    P = P[P.notna().all(axis=1).cumsum() > 0]
+    bl = blend(P, rf_daily.reindex(P.index).fillna(0.0), B3["blend"])
+    return extra.assign(blend_v24=bl["ret"].reindex(bk.index)), bl, P, legs
+
+
+def late_filer_targets(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, offset: int, rule: dict | None = None) -> pd.Series:
     """Stock weights (negative = short) of late_filer20_short held in the session ``offset`` sessions after C's last
     bar (1 = the next session, 2 = the one after), by batch 22's rule: an event enters on the close of the first
     session after its filing date (k) and is held sessions k+1 to k+hold, 2% each, short gross capped at 50%. A filing
     dated on the last bar has k = the next session, whose price filter is not known yet: the last bar's is used."""
     import sec_events_batch22 as B22
-    b, f = B22.SPEC["books"]["late_filer20_short"], B22.SPEC["filters"]
+    b, f = rule or B22.SPEC["books"]["late_filer20_short"], B22.SPEC["filters"]
     idx = C.index
     n = len(idx)
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
@@ -325,10 +413,11 @@ def late_filer_targets(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, offse
     return -out                                                # side -1
 
 
-def holdings_v23(P: pd.DataFrame, ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, close: pd.DataFrame, W: pd.DataFrame,
-                 rf_daily: pd.Series) -> tuple[dict, dict]:
-    """Instrument weights of late_filer20_short and blend_v23 for the next session (live marks) and the one after
-    (decision log), in the shape of holdings(). The late-filer book is SPY-hedged: SPY weight = +short gross."""
+def holdings_events(P: pd.DataFrame, legs_ev: dict, mix_name: str, C: pd.DataFrame, V: pd.DataFrame, close: pd.DataFrame,
+                    W: pd.DataFrame, rf_daily: pd.Series, rules: dict | None = None) -> tuple[dict, dict]:
+    """Instrument weights of SPY-hedged event books (``legs_ev``: book -> its event table; each book's stock shorts
+    plus a SPY hedge of the same gross) and of the mix ``mix_name`` whose parts are P's columns, for the next session
+    (live marks) and the one after (decision log), in the shape of holdings()."""
     import paper_orders as PO
     P = P.loc[:P.dropna(how="any").index[-1]]
     d = P.index[-1]
@@ -337,7 +426,8 @@ def holdings_v23(P: pd.DataFrame, ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataF
         return {}, {}
     s1, s2 = nxt[0], nxt[1]
     Cd = C[C.index <= d]
-    legs = {1: late_filer_targets(ev, Cd, V.reindex_like(Cd), 1), 2: late_filer_targets(ev, Cd, V.reindex_like(Cd), 2)}
+    Vd = V.reindex_like(Cd)
+    legs = {k: {o: late_filer_targets(ev, Cd, Vd, o, (rules or {}).get(k)) for o in (1, 2)} for k, ev in legs_ev.items()}
     _, e_pos = month_pos(close.index)
     tlt_on = pd.Series((e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float), index=close.index)
     _, _, carry, _ = PO.mix_weights(P, rf_daily.reindex(P.index).fillna(0.0), B3["blend"])
@@ -353,65 +443,28 @@ def holdings_v23(P: pd.DataFrame, ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataF
         w["SPY"] = w.get("SPY", 0.0) + float(-leg.sum())      # the hedge
         return {k: round(v, 6) for k, v in w.items() if abs(v) > 1e-9}
 
-    def mix(bw: pd.Series, s: pd.Timestamp, leg: pd.Series) -> dict:
-        w = {"SPY": float(bw["SPY"] + bw["rebal_flow_ls"] * W.at[s, "SPY"] + bw["late_filer20_short"] * float(-leg.sum())),
-             "TLT": float(bw["tlt_month_end"] * tlt_on[s] + bw["rebal_flow_ls"] * W.at[s, "TLT"])}
-        for sym, x in leg.items():
-            w[sym] = w.get(sym, 0.0) + float(bw["late_filer20_short"] * x)
-        return {k: round(v, 6) for k, v in w.items() if abs(v) > 1e-9}
-
-    out1 = {"late_filer20_short": lf(legs[1]), "blend_v23": mix(carry, s1, legs[1])}
-    out2 = {"late_filer20_short": lf(legs[2]), "blend_v23": mix(book2, s2, legs[2])}
-    meta = {"as_of": str(d.date()), "for_session": str(s1.date()), "next_for_session": str(s2.date())}
-    return {k: {**meta, "weights": v} for k, v in out1.items()}, {"decided_on_close": str(d.date()), "trade_close": str(s1.date()),
-                                                                     "for_session": str(s2.date()), "weights": out2}
-
-
-def holdings(keep: dict, close: pd.DataFrame, W: pd.DataFrame, rf_daily: pd.Series, suffix: str) -> tuple[dict, dict]:
-    """Instrument weights (fraction of the account) held in the next session (for live marks) and, fixed on the last
-    close, those for the session after it (for the decision log). Stock legs are the books' targets as traded (drift
-    since the last rebalance ignored); the mix's book weights carry their drift (paper_orders.mix_weights)."""
-    import paper_orders as PO
-    import stock_ls_batch6 as S6
-    P = keep["parts"]
-    P = P.loc[:P.dropna(how="any").index[-1]]           # the last session every part has a finished bar for
-    d = P.index[-1]
-    nxt = close.index[close.index > d]
-    if len(nxt) < 2:
-        return {}, {}
-    s1, s2 = nxt[0], nxt[1]
-    _, e_pos = month_pos(close.index)
-    tlt_on = pd.Series((e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float), index=close.index)
-    legs1, legs2 = {}, {}
-    for k, tg in keep["targets"].items():
-        t = tg.reindex(P.index)
-        legs1[k] = t.shift(keep["lags"][k]).ffill().loc[d].fillna(0.0)        # traded by the close of d, held in s1
-        legs2[k] = t.ffill().loc[d].fillna(0.0) if keep["lags"][k] == 1 else legs1[k]
-        legs1[k], legs2[k] = legs1[k][legs1[k] != 0], legs2[k][legs2[k] != 0]
-    _, _, carry, _ = PO.mix_weights(P, rf_daily.reindex(P.index).fillna(0.0), S6.SPEC["blend"])
-    book2 = carry
-    if e_pos[close.index.get_loc(d)] == 0:                                     # a month end: new book targets trade at s1
-        ex = P.sub(rf_daily.reindex(P.index).fillna(0.0), axis=0)
-        row = PO.mix_target(ex, len(P) - 1, S6.SPEC["blend"], list(P.columns))
-        if row is not None:
-            book2 = pd.Series(row, index=P.columns)
-
-    def mix(bw: pd.Series, s: pd.Timestamp, legs: dict) -> dict:
-        w = {"SPY": float(bw["SPY"] + bw["rebal_flow_ls"] * W.at[s, "SPY"]),
-             "TLT": float(bw["tlt_month_end"] * tlt_on[s] + bw["rebal_flow_ls"] * W.at[s, "TLT"])}
+    def mix(bw: pd.Series, s: pd.Timestamp, o: int) -> dict:
+        w = {"SPY": float(bw.get("SPY", 0.0) + bw.get("rebal_flow_ls", 0.0) * W.at[s, "SPY"]),
+             "TLT": float(bw.get("tlt_month_end", 0.0) * tlt_on[s] + bw.get("rebal_flow_ls", 0.0) * W.at[s, "TLT"])}
         for k, lg in legs.items():
-            for sym, x in lg.items():
+            if k not in bw.index:
+                continue
+            leg = lg[o]
+            w["SPY"] += float(bw[k] * -leg.sum())
+            for sym, x in leg.items():
                 w[sym] = w.get(sym, 0.0) + float(bw[k] * x)
         return {k: round(v, 6) for k, v in w.items() if abs(v) > 1e-9}
 
-    out1, out2 = {}, {}
-    for k in keep["targets"]:
-        out1[k + suffix] = {s_: round(float(x), 6) for s_, x in legs1[k].items()}
-        out2[k + suffix] = {s_: round(float(x), 6) for s_, x in legs2[k].items()}
-    out1["blend_v6" + suffix], out2["blend_v6" + suffix] = mix(carry, s1, legs1), mix(book2, s2, legs2)
+    out1 = {**{k: lf(lg[1]) for k, lg in legs.items()}, mix_name: mix(carry, s1, 1)}
+    out2 = {**{k: lf(lg[2]) for k, lg in legs.items()}, mix_name: mix(book2, s2, 2)}
     meta = {"as_of": str(d.date()), "for_session": str(s1.date()), "next_for_session": str(s2.date())}
     return {k: {**meta, "weights": v} for k, v in out1.items()}, {"decided_on_close": str(d.date()), "trade_close": str(s1.date()),
                                                                      "for_session": str(s2.date()), "weights": out2}
+
+
+def holdings_v23(P: pd.DataFrame, ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, close: pd.DataFrame, W: pd.DataFrame,
+                 rf_daily: pd.Series) -> tuple[dict, dict]:
+    return holdings_events(P, {"late_filer20_short": ev}, "blend_v23", C, V, close, W, rf_daily)
 
 
 def write_holdings(folder: Path, held: dict, dec: dict, close: pd.DataFrame) -> int:
@@ -511,7 +564,7 @@ def main() -> None:
     if {"IEF", "LQD"} <= set(close.columns) and close[["IEF", "LQD"]].notna().any().all():
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
-    bl6, bl6c, bl23, stock_error, pool_rep = None, None, None, None, {}
+    bl6, bl6c, bl23, bl24, legs24, stock_error, pool_rep = None, None, None, None, None, None, {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
         cache = data / "research" / "paper"
@@ -533,7 +586,8 @@ def main() -> None:
             bk = bk.join(extra_c.add_suffix("_clean"))
             try:                                                   # batch 22's late-filer short, rules frozen
                 Cc = C[[c for c in C.columns if c not in excl]]
-                lf, lf_ev = late_filer_book(s, Cc, V, px["SPY"], rf, bk.index[-1])
+                ix, sym_of = edgar_index(s, data, bk.index[-1])
+                lf, lf_ev = late_filer_book(s, Cc, V, px["SPY"], rf, bk.index[-1], ix)
                 bk = bk.join(lf.rename("late_filer20_short"))
                 names.append("late_filer20_short")
                 P23 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short"]]          # batch 23's mix, rules frozen
@@ -541,6 +595,13 @@ def main() -> None:
                 bl23 = blend(P23, rf.reindex(P23.index).fillna(0.0), B3["blend"])
                 bk = bk.join(bl23["ret"].rename("blend_v23"))
                 names.append("blend_v23")
+                try:                                               # batch 24's share-sale short and blend_v24, rules frozen
+                    ev24 = dilution_events(s, data, ix, sym_of, bk.index[-1])
+                    x24, bl24, P24, legs24 = v24_books(bk, ev24, Cc, V, px["SPY"], rf, bk.index[-1])
+                    bk = bk.join(x24)
+                    names += ["unreg_sale20_short", "dilution20_short", "blend_v24"]
+                except Exception as e:
+                    print(json.dumps({"blend_v24": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             except Exception as e:
                 print(json.dumps({"late_filer20_short": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             try:                                                   # holdings for live marks + the decision log; never blocks the record
@@ -551,6 +612,13 @@ def main() -> None:
                     logged += write_holdings(hf, h1, h2, close)
                 if bl23 is not None:
                     h1, h2 = holdings_v23(P23, lf_ev, Cc, V, close, W, rf)
+                    logged += write_holdings(hf, h1, h2, close)
+                if bl24 is not None:
+                    import sec_dilution_batch24 as B24
+                    h1, h2 = holdings_events(P24, {"late_filer20_short": lf_ev, **legs24}, "blend_v24", Cc, V, close, W, rf,
+                                             rules={k: B24.BOOK for k in legs24})
+                    for k in ("late_filer20_short",):                  # already written above
+                        h1.pop(k, None); h2["weights"].pop(k, None)
                     logged += write_holdings(hf, h1, h2, close)
                 print(json.dumps({"holdings": "written", "decision_log_lines": logged}), flush=True)
             except Exception as e:
@@ -588,6 +656,12 @@ def main() -> None:
             rec["holdout"] = HOLDOUT_NOTE
             if pool_rep.get("stale_cache"):
                 rec["data_note"] = "stock bar top-up failed this run; the record stops at the cached bars"
+        if name == "blend_v24":
+            rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "dilution20_short"]
+            rec["gross_now"] = round(float(bl24["gross"].iloc[-1]), 3) if bl24 is not None and len(bl24) else None
+            rec["backtest_note"] = V24_NOTE
+        if name in ("unreg_sale20_short", "dilution20_short"):
+            rec["backtest_note"] = V24_NOTE
         if name == "blend_v23":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short"]
             rec["gross_now"] = round(float(bl23["gross"].iloc[-1]), 3) if bl23 is not None and len(bl23) else None
