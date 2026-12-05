@@ -312,39 +312,64 @@ def late_filer_book(s, C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, r
     return out, ev[["symbol", "date", "form"]]
 
 
-def items_8k_live(s, data: Path, ix: pd.DataFrame, last: pd.Timestamp, lookback_sessions: int = 25) -> list[dict]:
-    """8-K rows with their items for companies that filed an 8-K in the last ``lookback_sessions`` sessions, from
-    data.sec.gov submissions (the index itself names no items). Cached per CIK under paper/sec_8k_live, refreshed only
-    when a company has an 8-K newer than its cache. Returns rows {cik, date, form, items}."""
+def items_8k_live(s, data: Path, ix: pd.DataFrame, last: pd.Timestamp, lookback_sessions: int = 21, symbols: set | None = None,
+                  budget_s: float = 900.0, workers: int = 4) -> list[dict]:
+    """8-K rows with their items for companies that filed an 8-K in the last ``lookback_sessions`` sessions (the hold
+    is 20), from data.sec.gov submissions (the index itself names no items). Only tickers in ``symbols`` (the paper
+    pool) when given. Cached per CIK under paper/sec_8k_live, refreshed only when a company has an 8-K newer than its
+    cache, so an interrupted run resumes. ``workers`` threads, each sleeping 0.5 s between requests (at most 8 a second,
+    under the SEC's 10). Stops after ``budget_s`` seconds and reports partial; the next run carries on."""
     import httpx
+    from concurrent.futures import ThreadPoolExecutor
     import sec_distress_batch23 as B23
     cache = data / "research" / "paper" / "sec_8k_live"
     cache.mkdir(parents=True, exist_ok=True)
     since = pd.Timestamp(last) - pd.tseries.offsets.BDay(lookback_sessions)
     recent = ix[(ix["form"] == "8-K") & (ix["date"] >= since) & ix["symbol"].notna()]
+    if symbols is not None:
+        recent = recent[recent["symbol"].isin(symbols)]
     newest = recent.groupby("cik")["date"].max()
-    rows, fetched, failed = [], 0, 0
-    with httpx.Client(timeout=60.0, follow_redirects=True) as cl:
-        for cik, d in newest.items():
-            f = cache / f"{int(cik)}.json"
-            have = json.loads(f.read_text()) if f.exists() else None
-            if have is None or pd.Timestamp(have.get("as_of", "1900-01-01")) < d:
-                try:
-                    time.sleep(0.12)
-                    j = cl.get(f"https://data.sec.gov/submissions/CIK{int(cik):010d}.json", headers=edgar_headers(s)).json()
-                    have = {"as_of": str(d.date()), "rows": B23.rows_8k(j.get("filings", {}).get("recent", {}), str(since.date()))}
-                    f.write_text(json.dumps(have))
-                    fetched += 1
-                except Exception:
-                    failed += 1
-                    if have is None:
-                        continue
+    rows, todo = [], []
+    for cik, d in newest.items():
+        f = cache / f"{int(cik)}.json"
+        have = json.loads(f.read_text()) if f.exists() else None
+        if have is not None and pd.Timestamp(have.get("as_of", "1900-01-01")) >= d:
             rows += [{"cik": int(cik), **r} for r in have["rows"]]
-    print(json.dumps({"sec_8k_live": {"companies": int(len(newest)), "fetched": fetched, "failed": failed, "rows": len(rows)}}), flush=True)
+        else:
+            todo.append((int(cik), d, have))
+    t0, done, failed, partial = time.time(), 0, 0, False
+    hdr = edgar_headers(s)
+    print(json.dumps({"sec_8k_live": {"companies": int(len(newest)), "cached": int(len(newest) - len(todo)), "to_fetch": len(todo)}}), flush=True)
+
+    def one(job):
+        cik, d, have = job
+        if time.time() - t0 > budget_s:
+            return cik, have, "skipped"
+        try:
+            time.sleep(0.5)
+            with httpx.Client(timeout=60.0, follow_redirects=True) as cl:
+                j = cl.get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json", headers=hdr).json()
+            got = {"as_of": str(d.date()), "rows": B23.rows_8k(j.get("filings", {}).get("recent", {}), str(since.date()))}
+            (cache / f"{cik}.json").write_text(json.dumps(got))
+            return cik, got, "ok"
+        except Exception:
+            return cik, have, "failed"
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for i, (cik, got, status) in enumerate(ex.map(one, todo)):
+            done += status == "ok"
+            failed += status == "failed"
+            partial |= status == "skipped"
+            if got is not None:
+                rows += [{"cik": cik, **r} for r in got["rows"]]
+            if (i + 1) % 200 == 0:
+                print(json.dumps({"sec_8k_live": {"fetched": done, "failed": failed, "of": len(todo), "seconds": round(time.time() - t0)}}), flush=True)
+    print(json.dumps({"sec_8k_live": {"fetched": done, "failed": failed, "of": len(todo), "partial": partial, "rows": len(rows),
+                                      "seconds": round(time.time() - t0)}}), flush=True)
     return rows
 
 
-def dilution_events(s, data: Path, ix: pd.DataFrame, sym_of: dict, last: pd.Timestamp) -> dict[str, pd.DataFrame]:
+def dilution_events(s, data: Path, ix: pd.DataFrame, sym_of: dict, last: pd.Timestamp, symbols: set | None = None) -> dict[str, pd.DataFrame]:
     """batch 24's event tables on the paper pool: unregistered sales (8-K item 3.02: batch 23's 8-K store for history,
     live top-up for recent filers) and shelf takedowns (424B5 rows of the index)."""
     rows = []
@@ -354,7 +379,7 @@ def dilution_events(s, data: Path, ix: pd.DataFrame, sym_of: dict, last: pd.Time
             for r in json.loads(f.read_text()):
                 if r["date"] >= SIZE_FROM:
                     rows.append({"cik": int(f.stem), **r})
-    rows += items_8k_live(s, data, ix, last)
+    rows += items_8k_live(s, data, ix, last, symbols=symbols)
     k = pd.DataFrame(rows, columns=["cik", "form", "date", "items"])
     k["date"] = pd.to_datetime(k["date"])
     k["symbol"] = k["cik"].map(sym_of)
@@ -571,7 +596,7 @@ def main() -> None:
         cache.mkdir(parents=True, exist_ok=True)
         names += ["resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6"] + [f"{x}_clean" for x in v6_names]
         try:
-            last_done = px.index[px.index < today][-1] if (px.index < today).any() else px.index[-1]
+            last_done = px.index[-1]                       # px already ends at the last finished session (today's bar only after 16:20 ET)
             C, V, pool_rep = stock_bars(s, cache, last_done)
             print(json.dumps({"pool": {k: (len(v) if k == "not_clean" else v) for k, v in pool_rep.items()}}), flush=True)
             keep_old, keep_new = {}, {}
@@ -596,7 +621,7 @@ def main() -> None:
                 bk = bk.join(bl23["ret"].rename("blend_v23"))
                 names.append("blend_v23")
                 try:                                               # batch 24's share-sale short and blend_v24, rules frozen
-                    ev24 = dilution_events(s, data, ix, sym_of, bk.index[-1])
+                    ev24 = dilution_events(s, data, ix, sym_of, bk.index[-1], symbols=set(Cc.columns))
                     x24, bl24, P24, legs24 = v24_books(bk, ev24, Cc, V, px["SPY"], rf, bk.index[-1])
                     bk = bk.join(x24)
                     names += ["unreg_sale20_short", "dilution20_short", "blend_v24"]
