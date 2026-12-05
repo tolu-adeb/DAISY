@@ -98,9 +98,11 @@ def test_lab_lists_v31_scores_and_never_calls_a_kept_tier_a_pass(tmp_path):
           "recent_cagr": 0.1735, "full_max_dd": -0.16, "from": "2017-01-03", "crash_dd": {"covid": -0.1},
           "checks": {"recent_t": True, "beats_spy_recent": True, "crash_safe": True, "full_sharpe": True, "full_t_at_bar": True},
           "tier": "passes", "tier_v32": "kept", "v32_significant": False}
+    assert LB._verdict({"tier": "passes", "v32_significant": False}, None) == "candidate, not a pass"
     low = {**sc, "recent_wf_sharpe": -0.2, "full_wf_sharpe": -0.1, "tier": "below", "tier_v32": "below"}
     (b / "batch24.json").write_text(json.dumps({"batch": "batch24", "trials_after": 209, "ledger_t_bar": 3.674,
                                                 "results": {"blend_v24": sc, "officer_change20_short": low}, "regimes": {"blend_v24": {"robust": True}}}))
+    (b / "exam_v23.json").write_text(json.dumps({"batch": "exam_v23", "results": {"blend_v23": {**sc, "tier": "passes"}}}))    # a report, never a row
     v = LB.view(tmp_path)
     rows = {t["name"]: t for t in v["tests"]}
     assert set(rows) == {"blend_v24", "officer_change20_short"} and v["summary"]["ledger_trials"] == 209

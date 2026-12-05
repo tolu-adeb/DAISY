@@ -55,6 +55,8 @@ def _verdict(v: dict, checks: dict | None) -> str:
         return v["verdict"]
     tier = v.get("tier_v32") if isinstance(v.get("tier_v32"), str) else v.get("tier")
     if tier in TIER_VERDICT:
+        if tier == "passes" and not isinstance(v.get("tier_v32"), str) and v.get("v32_significant") is False:
+            return TIER_VERDICT["kept"]                # the v3.2 gate (alpha t, deflated Sharpe) overrides an older tier
         return TIER_VERDICT[tier]
     return ("fails" if checks and not all(checks.values()) else "passes" if checks else
             "candidate, not a pass" if v.get("candidate") else "not a candidate")
@@ -107,7 +109,7 @@ def tests(data_dir: Path) -> list[dict]:
     files = sorted(books.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if books.exists() else []
     for f in files:
         d = _load(f)
-        if not isinstance(d, dict) or f.stem.startswith("holdout"):
+        if not isinstance(d, dict) or f.stem.startswith(("holdout", "exam")):      # exams and holdout looks are reports on a listed test, not tests
             continue
         spy_top = d.get("spy") if isinstance(d.get("spy"), dict) else None
         for path, v in _entries(d):
