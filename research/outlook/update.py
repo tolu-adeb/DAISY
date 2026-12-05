@@ -84,7 +84,7 @@ D = dict(name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, passes=passe
 # ---- history (append only when inputs change)
 fp = hashlib.sha256(json.dumps([trials, last["name"], name, S, SE, at, dsr]).encode()).hexdigest()[:12]
 hp = os.path.join(HERE, "history.json")
-hist = json.load(open(hp)) if os.path.exists(hp) else (PREV or {}).get("history", [])
+hist = PREV["history"] if PREV and PREV.get("history") else (json.load(open(hp)) if os.path.exists(hp) else [])
 now = dt.datetime.now(dt.timezone.utc)
 changed = not hist or hist[-1]["fp"] != fp
 if changed:
