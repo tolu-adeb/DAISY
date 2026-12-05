@@ -1771,3 +1771,33 @@ Nothing passes; blend_v26 is "kept" only because blend_v24 already is, and addin
   ranker adds trading cost, not a new edge. Next ML try, if any: lower-turnover ranking (quarterly, or only trade
   names that move across the decile by a margin) on the same inputs, registered as a new batch. Chart
   docs/samples/29-batch26-ml-ranker.png.
+## Batch 27: intraday index-ETF day books (registered Dec 5 2026, protocol v3.2, server)
+
+Toluwani asked (Dec 5) to keep looking for intraday strategies. The only day family tested so far, opening-range
+breakout, lost after costs (batches 1-2, 20 trials). This batch takes the intraday rules with the best published
+after-cost evidence on index products and fixes them as published, before any return is read
+(scripts/intraday_batch27.py). Data: Alpaca SIP 5-minute bars for SPY, QQQ and IWM (minute.sqlite3; `fetch` tops
+them up and prints coverage per year), full 78-bar sessions only (half days skipped), data before 2025-07-01, scored
+from 2016-07-01 (the 5-minute history starts in 2016, so the 2008 crash window is not in data). A bar's timestamp is
+its start; a signal read at a bar's close fills at the next bar's open; the day ends at the close of the 15:55 bar.
+Each book trades the three ETFs equally.
+- lasthalf_rod: sign of the prior close to 15:30 return, held 15:30 to the close, 1x (Baltussen, Da, Lammers and
+  Martens, JFE 2021: short-gamma and leveraged-ETF hedging trade with the day's move; one-tick costs left a positive
+  Sharpe in S&P futures).
+- lasthalf_fh: the same trade signed by the prior close to 10:00 return (Gao, Han, Li and Zhou, JFE 2018).
+- lasthalf_rod_big: lasthalf_rod only when the move to 15:30 is at least 1%.
+- noise_long / noise_both: Zarattini, Aziz and Barbon (2024) "Beat the Market" final rules: noise band from the
+  14-day average move from the open at each time of day, checks at :00 and :30 from 10:00 to 15:30, stop at the
+  band or VWAP, out at the close, size min(4, 2% / 14-day daily vol). Long only, and both sides. (An independent NQ
+  replication found the long side held 2018-2026 and the short side did not; both are counted here.)
+- gap_fade: opening gap of 0.5% or more faded from the 09:35 open, out at the prior close or the close.
+- blend_v27: blend_v24's parts + lasthalf_rod + noise_long (house monthly inverse-vol blend), picked now.
+Costs per side 1x: SPY 1.5 bps, QQQ 1.5 bps, IWM 2.0 bps (every entry, exit and reversal); 2x and 3x reported.
+Gates: v3.2 (recent walk-forward Sharpe 2020-on with t >= 2 and above SPY's, full Sharpe >= 0.4, alpha t vs SPY at
+the ledger bar, deflated Sharpe >= 0.95). Day desk also needs 100 out-of-sample trades (docs/28). Report only, not
+trials: random-direction twin (200 runs, same days and costs) for the sign books, years, regimes, and the return a
+year at SPY's volatility (an illustration). Futures versions (NQ/ES, lower costs) belong to Cervo's own ledger and
+KH's approval and are not run here. Runs after batches 26 and 25 (refuses unless the ledger reads 220).
+Trials 220 -> 227, bar 3.695.
+
+Batch 27 fingerprint: `9d59cf2cbc08248a`
