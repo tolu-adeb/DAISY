@@ -1717,9 +1717,11 @@ slipped filer, shorted 20 sessions (slip20_short); at least 7 days earlier = ear
 Batch 22's sizing and costs (shorts capped 50%, longs 100%, SPY hedge). blend_v25a = batch 23's parts with
 unreg_sale20_short in place of batch 24's dilution union: that leg was chosen after seeing batch 24, so it is a counted
 trial labelled hindsight. blend_v25 = blend_v25a's parts + slip20_short + early20_long, fixed before the lag books are
-seen. Every-regime test on all four reported (not trials). Trials 209 -> 213.
+seen. Every-regime test on all four reported (not trials). Trials 209 -> 213 as first registered; re-registered Dec 5
+10:55 AM ET with only the ledger position changed (216 -> 220), because batch 26 runs first (Toluwani wanted to see it
+before the presentation). Nothing had been run or read. Old fingerprint dd7708ca801e48fb is retired.
 
-Batch 25 fingerprint: `dd7708ca801e48fb`
+Batch 25 fingerprint: `2eb38bf8a8ac032e`
 
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
@@ -1738,6 +1740,7 @@ year borrow on shorts, 1.5% a year spread drag on gross. blend_v26 = blend_v24's
 days printed as a reference (not a trial). Report only: monthly IC by model, year and input, ridge coefficients,
 this year / last year / 5y Sharpe, regimes, cost stress 1x-3x. docs/26 tried a similar ranker on S&P names with price
 inputs only (faded after 2021); this run uses the clean pool, filing inputs and a long/short book. Data before
-2025-07-01 only. Runs after batch 25 (refuses unless the ledger reads 213). Trials 213 -> 220, bar 3.687.
+2025-07-01 only. Runs before batch 25 (order swapped Dec 5 10:55 AM ET, before any run; refuses unless the ledger reads
+209). Trials 209 -> 216, bar 3.682. First fingerprint d02525fd80e54f2b (ledger 213) is retired.
 
-Batch 26 fingerprint: `d02525fd80e54f2b`
+Batch 26 fingerprint: `528279fe2d7865d6`

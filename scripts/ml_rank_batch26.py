@@ -41,8 +41,8 @@ Report only (not trials)  monthly information coefficient (rank correlation of f
   stress 1x/2x/3x; a monthly equity curve for the chart.
 Gates  as batch 25: B19.score tiers on recent walk-forward Sharpe (2020 on), alpha t vs SPY at the unrounded ledger bar
   and deflated Sharpe >= 0.95 for "passes". Window: clean pool, data before 2025-07-01 (holdout sealed), scored from
-  2016-07-01 (in practice from the first out-of-sample month, 2018-01). Trials 7 (213 -> 220). Ledger row through
-  run_guard. It refuses to run until batch 25 has run (ledger 213).
+  2016-07-01 (in practice from the first out-of-sample month, 2018-01). Trials 7 (209 -> 216). Ledger row through
+  run_guard. It runs before batch 25 (ledger 209; order swapped Dec 5 at Toluwani's request to see it before the presentation).
 
   cd ~/abg-next && .venv/bin/python -c "import sklearn; print(sklearn.__version__)"
   cd ~/abg-next && .venv/bin/python scripts/ml_rank_batch26.py fingerprint | run
@@ -97,7 +97,7 @@ SPEC = {
     "blends": {"blend_v26": ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "dilution20_short", "ens_ls"]},
     "reference_blends": {"blend_v24_same_days": ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "dilution20_short"]},
     "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219,
-    "ledger": {"before": 213, "this_batch": 7, "alpha": 0.05},
+    "ledger": {"before": 209, "this_batch": 7, "alpha": 0.05},
 }
 TRIAL_BOOKS = [f"{m}_{b}" for m in ("ridge", "gbm", "ens") for b in ("ls", "long")] + ["blend_v26"]
 
