@@ -94,6 +94,25 @@ async def lab_paper(request: Request, body: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
+@router.get("/runner")
+async def runner(request: Request):
+    """The batch auto-runner's queue, statuses and log tails on this site (admin only). Read-only: it starts nothing."""
+    import importlib.util
+    from ..ops import auth
+    if auth.role(request.app.state.settings, request) != "admin":
+        raise HTTPException(403, "admin only")
+    src = Path(__file__).resolve().parents[2] / "scripts" / "batch_runner.py"
+    if not src.exists():
+        raise HTTPException(404, "the runner is not installed on this site")
+    spec = importlib.util.spec_from_file_location("batch_runner", src)
+    BR = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(BR)
+    rd = Path(request.app.state.settings.data_dir).expanduser() / "research" / "runner"
+    if not rd.exists():
+        return {"paper_only": True, "places_orders": False, "queue": [], "last_tick": None, "paused": None, "note": "the runner has not run on this site"}
+    return BR.status(rd)
+
+
 @router.get("/desks")
 async def desks(request: Request):
     """The Bots section's Day desk and Swing desk views: read-only, from the tracker and the result files."""

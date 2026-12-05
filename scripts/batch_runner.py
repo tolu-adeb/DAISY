@@ -1,0 +1,256 @@
+"""Auto-runner for registered research batches. Test site only. Research, not advice.
+
+A timer calls ``python scripts/batch_runner.py tick`` every few minutes. One tick does at most one thing:
+
+1. stops if paused, in quiet hours, on the live data folder, or if another tick is still running (a file lock);
+2. pulls ``next`` (fast-forward only) after putting back any local ledger edit;
+3. takes the first entry of ``docs/batch_queue.json`` that this server has not finished;
+4. runs it only if its script prints the registered fingerprint and the ledger count the entry expects;
+5. saves the log, the ledger row the run wrote and a status file under ``<data>/research/runner/``, then puts the
+   ledger file back. The row is committed by hand from that status file, so the next batch waits until the count on
+   ``next`` matches what it expects. That wait is the gate: a batch never runs on a ledger it was not registered against.
+
+It never places an order, never reads or writes the live site's folder, never opens a holdout (a queue entry may only
+call the steps ``fetch`` and ``run`` of a script under ``scripts/``), and never changes a rule.
+
+Queue entry: {"name": "batch25", "script": "scripts/sec_filing_lag_batch25.py", "fingerprint": "2eb3...", "ledger_before": 216,
+              "steps": ["fetch", "run"]}
+
+    python scripts/batch_runner.py tick | status | pause "<why>" | resume
+"""
+from __future__ import annotations
+
+import datetime as dt
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+QUEUE = ROOT / "docs" / "batch_queue.json"
+NY = ZoneInfo("America/New_York")
+QUIET = ((16, 20), (17, 5))            # the daily pass on the live site, New York time, weekdays
+MORNING = ((6, 25), (7, 0))            # the live site's morning catch-up
+STEPS = ("fetch", "run")
+STEP_TIMEOUT = 3 * 3600
+NAME_RE = re.compile(r"[\w.-]{1,60}")
+SCRIPT_RE = re.compile(r"scripts/[\w.-]+\.py")
+
+
+def data_dir() -> Path:
+    sys.path.insert(0, str(ROOT))
+    from abg.config import Settings
+    return Path(Settings().data_dir).expanduser().resolve()
+
+
+def runner_dir(data: Path) -> Path:
+    d = data / "research" / "runner"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def refuse_live(data: Path) -> str | None:
+    """Words for why this folder is refused, or None. The live site is ~/abg with ~/abg-data."""
+    if data.name == "abg-data" or ROOT.name == "abg":
+        return "refused: this is the live site's folder; the runner works on the test site only"
+    if os.environ.get("ABG_BATCH_RUNNER", "").lower() != "yes":
+        return "off: set ABG_BATCH_RUNNER=yes in the test site's environment to allow it"
+    return None
+
+
+def quiet_now(now: dt.datetime) -> str | None:
+    t = (now.hour, now.minute)
+    if now.weekday() < 5 and QUIET[0] <= t < QUIET[1]:
+        return "quiet hours: the live site's daily pass (16:20 to 17:05 New York time)"
+    if now.weekday() < 5 and MORNING[0] <= t < MORNING[1]:
+        return "quiet hours: the live site's morning catch-up"
+    return None
+
+
+def paused(rd: Path, now: dt.datetime) -> str | None:
+    f = rd / "PAUSE"
+    if not f.exists():
+        return None
+    try:
+        p = json.loads(f.read_text())
+    except ValueError:
+        return "paused"
+    until = p.get("until")
+    if until:
+        try:
+            if now >= dt.datetime.fromisoformat(until):
+                f.unlink()
+                return None
+        except ValueError:
+            pass
+    return f"paused: {p.get('why') or 'no reason given'}" + (f" (until {until})" if until else "")
+
+
+def valid_entry(e) -> str | None:
+    if not isinstance(e, dict):
+        return "not an object"
+    if not NAME_RE.fullmatch(str(e.get("name") or "")):
+        return "bad name"
+    if not SCRIPT_RE.fullmatch(str(e.get("script") or "")) or not (ROOT / e["script"]).is_file():
+        return "script must be an existing file under scripts/"
+    if not re.fullmatch(r"[0-9a-f]{16}", str(e.get("fingerprint") or "")):
+        return "fingerprint must be 16 hex characters"
+    if not isinstance(e.get("ledger_before"), int):
+        return "ledger_before must be a whole number"
+    steps = e.get("steps", ["run"])
+    if not isinstance(steps, list) or not steps or any(s not in STEPS for s in steps):
+        return "steps may only be fetch and run"
+    return None
+
+
+def load_queue(path: Path = QUEUE) -> list[dict]:
+    if not path.exists():
+        return []
+    q = json.loads(path.read_text())
+    return q if isinstance(q, list) else []
+
+
+def _run(args: list[str], log, timeout: int = STEP_TIMEOUT) -> int:
+    log.write(f"\n$ {' '.join(args)}\n")
+    log.flush()
+    try:
+        return subprocess.run(args, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, timeout=timeout).returncode
+    except subprocess.TimeoutExpired:
+        log.write("\nstopped: the step ran past its time limit\n")
+        return 124
+
+
+def _git(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def ledger_trials() -> int:
+    import run_guard as RG
+    return RG.trials(ROOT / "docs" / "ledger.csv")
+
+
+def new_ledger_rows() -> list[str]:
+    out = _git("diff", "--unified=0", "--", "docs/ledger.csv").stdout
+    return [ln[1:] for ln in out.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+
+
+def write_status(rd: Path, name: str, st: dict) -> None:
+    (rd / f"{name}.json").write_text(json.dumps(st, indent=1))
+
+
+def status(rd: Path) -> dict:
+    """Everything a reader needs: the queue as this server sees it, each batch's status and its log tail."""
+    out = []
+    for e in load_queue():
+        bad = valid_entry(e)
+        name = str(e.get("name")) if isinstance(e, dict) else "?"
+        f = rd / f"{name}.json" if NAME_RE.fullmatch(name) else None
+        st = json.loads(f.read_text()) if f is not None and f.exists() else {"status": "waiting"}
+        log = rd / f"{name}.log" if f is not None else None
+        text = log.read_text(errors="replace") if log is not None and log.exists() else ""
+        out.append({"name": name, "script": e.get("script") if isinstance(e, dict) else None, "invalid": bad, **st,
+                    "log_head": text[:2500], "log_tail": text[-14000:] if len(text) > 2500 else ""})
+    last = rd / "last_tick.json"
+    return {"paper_only": True, "places_orders": False, "site": "test", "queue": out,
+            "last_tick": json.loads(last.read_text()) if last.exists() else None, "paused": paused(rd, dt.datetime.now(NY))}
+
+
+def tick(now: dt.datetime | None = None) -> dict:
+    now = now or dt.datetime.now(NY)
+    data = data_dir()
+    why = refuse_live(data)
+    if why:
+        return {"did": "nothing", "why": why}
+    rd = runner_dir(data)
+    res = _tick(rd, now)
+    (rd / "last_tick.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), **res}))
+    return res
+
+
+def _tick(rd: Path, now: dt.datetime) -> dict:
+    why = paused(rd, now) or quiet_now(now)
+    if why:
+        return {"did": "nothing", "why": why}
+    lock = (rd / "lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return {"did": "nothing", "why": "a batch is still running"}
+    _git("checkout", "--", "docs/ledger.csv")
+    pull = _git("pull", "--ff-only", "-q", "origin", "next")
+    if pull.returncode != 0:
+        return {"did": "nothing", "why": "git pull failed: " + (pull.stderr or pull.stdout).strip()[-300:]}
+    sys.path.insert(0, str(ROOT / "scripts"))
+    for e in load_queue():
+        bad = valid_entry(e)
+        if bad:
+            return {"did": "nothing", "why": f"queue entry {e.get('name') if isinstance(e, dict) else '?'} is not valid: {bad}"}
+        f = rd / f"{e['name']}.json"
+        prev = json.loads(f.read_text()) if f.exists() else {}
+        if prev.get("status") in ("done", "failed") and prev.get("fingerprint") == e["fingerprint"]:
+            continue                                   # finished (or failed: a failed batch waits for a new registration)
+        have = ledger_trials()
+        if have != e["ledger_before"]:
+            return {"did": "nothing", "why": f"{e['name']} expects the ledger at {e['ledger_before']}, it reads {have}: "
+                                              "waiting for the earlier row to be committed on next"}
+        return _run_batch(rd, e, now)
+    return {"did": "nothing", "why": "the queue is empty or finished"}
+
+
+def _run_batch(rd: Path, e: dict, now: dt.datetime) -> dict:
+    py, name = sys.executable, e["name"]
+    st = {"status": "running", "fingerprint": e["fingerprint"], "started": now.isoformat(timespec="seconds"), "ledger_before": e["ledger_before"],
+          "commit": _git("rev-parse", "--short", "HEAD").stdout.strip()}
+    write_status(rd, name, st)
+    with (rd / f"{name}.log").open("w") as log:
+        fp = subprocess.run([py, e["script"], "fingerprint"], cwd=ROOT, capture_output=True, text=True, timeout=600)
+        log.write(f"$ {e['script']} fingerprint\n{fp.stdout}{fp.stderr}")
+        if fp.returncode != 0 or e["fingerprint"] not in fp.stdout:
+            st.update(status="failed", why="the script does not print the registered fingerprint; nothing was run")
+        else:
+            for step in e.get("steps", ["run"]):
+                code = _run([py, "-W", "ignore", e["script"], step], log)
+                if code != 0:
+                    st.update(status="failed", why=f"step {step} ended with code {code}; see the log")
+                    break
+            else:
+                st["status"] = "done"
+    st["ledger_rows"] = new_ledger_rows()
+    st["ended"] = dt.datetime.now(NY).isoformat(timespec="seconds")
+    _git("checkout", "--", "docs/ledger.csv")          # the row is committed by hand from the status file
+    write_status(rd, name, st)
+    return {"did": "ran", "batch": name, "status": st["status"], "why": st.get("why")}
+
+
+def main(argv: list[str]) -> None:
+    cmd = argv[0] if argv else ""
+    if cmd == "tick":
+        print(json.dumps(tick()))
+    elif cmd == "status":
+        s = status(runner_dir(data_dir()))
+        for b in s["queue"]:
+            b.pop("log_head", None)
+            b["log_tail"] = b.get("log_tail", "")[-600:]
+        print(json.dumps(s, indent=1))
+    elif cmd == "pause":
+        until = None
+        if len(argv) > 2:
+            until = dt.datetime.fromisoformat(argv[2]).replace(tzinfo=NY).isoformat(timespec="minutes")
+        (runner_dir(data_dir()) / "PAUSE").write_text(json.dumps({"why": argv[1] if len(argv) > 1 else "paused by hand", "until": until,
+                                                                    "at": dt.datetime.now(NY).isoformat(timespec="seconds")}))
+        print("paused" + (f" until {until}" if until else ""))
+    elif cmd == "resume":
+        f = runner_dir(data_dir()) / "PAUSE"
+        if f.exists():
+            f.unlink()
+        print("resumed")
+    else:
+        sys.exit('usage: python scripts/batch_runner.py tick | status | pause "<why>" [YYYY-MM-DDTHH:MM] | resume')
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
