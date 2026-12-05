@@ -1847,6 +1847,21 @@ replacement: monthly profit factor >= 2.0 and above SPY's on the same days, besi
 gate, the drawdown guard and the every-regime rule. Before/after on past results: no previously passed or kept mix
 changes tier; blend_v25 would lose "kept" only if the return-above-SPY test were also adopted.
 
+### Protocol v3.3: profit factor added to the pass rule (Toluwani's yes, Dec 5 2026 11:46 AM ET)
+
+Toluwani said "yes to the profit factor rule" to the proposal above. Read as proposed: profit factor is ADDED to the
+pass rule, not swapped for the Sharpe bar. From now (batch 28 on, and the shared scorer scripts/laptop_batch19.py
+score(), keys pf_monthly_recent, spy_pf_monthly_recent, pf_daily_recent, checks.pf_rule), tier "passes" needs, beside
+everything in v3.2 (recent walk-forward Sharpe >= 1.2 with t >= 2 and above SPY's, no crash worse than -20%, full
+Sharpe >= 0.4, alpha t vs SPY at the ledger bar, deflated Sharpe >= 0.95, every-regime rule, cost stress reported):
+**profit factor on calendar-month returns since 2020 >= 2.0 and above SPY's monthly profit factor on the same days.**
+Profit factor (monthly and daily, the strategy's and SPY's) is a headline beside Sharpe and return a year on every
+result, card and batch table. Kept / close-to-goal tiers are unchanged. If Toluwani meant profit factor to REPLACE the
+Sharpe 1.2 bar, the switch is one line (drop `rs >= t["goal"]`); on every stored result it changes nothing, because the
+four mixes that clear PF 2.0 and beat SPY also clear Sharpe 1.2 and the reverse (blend_v25 clears both but is kept, not
+passed, on alpha t). Before/after on the ledger: no result changes tier under v3.3; blend_v25a stays "passes
+(hindsight)" (PF monthly 4.20 vs SPY 1.80).
+
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
 Toluwani asked (Dec 5) whether machine learning could help and to start testing it. One cross-sectional model ranks

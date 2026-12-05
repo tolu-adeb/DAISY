@@ -98,6 +98,26 @@ def sharpe_se(x: pd.Series) -> tuple[float | None, float | None, float | None]:
     return round(s, 3), round(math.sqrt((1 + s * s / 2) / yrs), 2), round(s * math.sqrt(yrs), 2)
 
 
+# Protocol v3.3 (Toluwani's yes, Dec 5 2026 11:46 AM ET, docs/29): profit factor on calendar-month returns since
+# recent_from must be >= 2.0 and above SPY's on the same days for the "passes" tier. Added beside the Sharpe bar, not in
+# its place. Kept out of SPEC so batch 19's own fingerprint is unchanged.
+PF_RULE = {"unit": "monthly", "min": 2.0, "beat_spy": True, "since": "recent_from"}
+
+
+def profit_factor(r: pd.Series) -> float | None:
+    """Gross gains / gross losses of a return series (None when empty, inf when it never lost)."""
+    r = r.dropna()
+    g, l = float(r[r > 0].sum()), float(-r[r < 0].sum())
+    if len(r) == 0 or (g == 0 and l == 0):
+        return None
+    return round(g / l, 3) if l > 0 else float("inf")
+
+
+def monthly_returns(r: pd.Series) -> pd.Series:
+    r = r.dropna()
+    return (1 + r).groupby(r.index.to_period("M")).prod() - 1
+
+
 def score(r: pd.Series, rf: pd.Series, spy: pd.Series, rsp: pd.Series | None, bar: float) -> dict:
     r = r.dropna()
     ex = r - rf.reindex(r.index).fillna(0.0)
@@ -123,9 +143,14 @@ def score(r: pd.Series, rf: pd.Series, spy: pd.Series, rsp: pd.Series | None, ba
     safe = all(v is None or v >= SPEC["crash"]["max_dd"] for v in crash.values())
     base = rs is not None and rt is not None and rt >= t["recent_t"] and ss is not None and rs > ss and safe
     full_ok = fs is not None and fs >= SPEC["full"]["min_sharpe"]
+    spy_r = spy.reindex(r.index)
+    pfm, spfm = profit_factor(monthly_returns(r[rec])), profit_factor(monthly_returns(spy_r[rec]))
+    out.update({"pf_monthly_recent": pfm, "spy_pf_monthly_recent": spfm, "pf_daily_recent": profit_factor(r[rec]), "spy_pf_daily_recent": profit_factor(spy_r[rec]),
+                "pf_monthly_full": profit_factor(monthly_returns(r)), "pf_daily_full": profit_factor(r), "pf_rule": PF_RULE})
+    pf_ok = bool(pfm is not None and spfm is not None and pfm >= PF_RULE["min"] and pfm > spfm)
     out["checks"] = {"recent_t": bool(rt is not None and rt >= t["recent_t"]), "beats_spy_recent": bool(rs is not None and ss is not None and rs > ss),
-                     "crash_safe": safe, "full_sharpe": full_ok, "full_t_at_bar": bool(ft is not None and ft >= bar)}
-    out["tier"] = ("passes" if base and full_ok and rs >= t["goal"] and out["checks"]["full_t_at_bar"] else
+                     "crash_safe": safe, "full_sharpe": full_ok, "full_t_at_bar": bool(ft is not None and ft >= bar), "pf_rule": pf_ok}
+    out["tier"] = ("passes" if base and full_ok and rs >= t["goal"] and out["checks"]["full_t_at_bar"] and pf_ok else
                    "kept" if base and full_ok and rs >= t["kept"] else
                    "close to goal" if base and full_ok and rs >= t["close"] else "below")
     out["years_ret"] = yearly(r)
