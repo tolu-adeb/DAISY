@@ -1797,7 +1797,8 @@ Gates: v3.2 (recent walk-forward Sharpe 2020-on with t >= 2 and above SPY's, ful
 the ledger bar, deflated Sharpe >= 0.95). Day desk also needs 100 out-of-sample trades (docs/28). Report only, not
 trials: random-direction twin (200 runs, same days and costs) for the sign books, years, regimes, and the return a
 year at SPY's volatility (an illustration). Futures versions (NQ/ES, lower costs) belong to Cervo's own ledger and
-KH's approval and are not run here. Runs after batches 26 and 25 (refuses unless the ledger reads 220).
-Trials 220 -> 227, bar 3.695.
+KH's approval and are not run here. Runs right after batch 26, before batch 25 (order swapped Dec 5 11:08 AM ET at
+Toluwani's ask, before any run; refuses unless the ledger reads 216). Trials 216 -> 223, bar 3.690. First
+fingerprint 9d59cf2cbc08248a (ledger 220) is retired.
 
-Batch 27 fingerprint: `9d59cf2cbc08248a`
+Batch 27 fingerprint: `958007a51e6c5efa`

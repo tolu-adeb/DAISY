@@ -25,7 +25,7 @@ docs/28). The day's exit is the close of the 15:55 bar (last trade before 16:00,
 Costs per side, 1x: SPY 1.5 bps, QQQ 1.5 bps, IWM 2.0 bps (half spread + slippage + fees); every entry, exit and
 reversal pays one side. Stressed at 2x and 3x (scripts/cost_stress.py). Report only (not trials): a random-direction
 twin for the sign-based books (same days, same costs, 200 runs), years, the every-regime test, and the return a
-year if the book ran at SPY's volatility (an illustration, not a tradeable book). Trials 7 (220 -> 227).
+year if the book ran at SPY's volatility (an illustration, not a tradeable book). Trials 7 (216 -> 223).
 
   cd ~/abg-next && .venv/bin/python scripts/intraday_batch27.py fetch          # top up SPY/QQQ/IWM 5-minute bars, coverage
   cd ~/abg-next && .venv/bin/python scripts/intraday_batch27.py fingerprint | run
@@ -71,7 +71,7 @@ SPEC = {
     "prior_files": {"tlt_month_end": "etf3_book_tlt_month_end.csv", "rebal_flow_ls": "flow5_book_rebal_flow_ls.csv",
                     "late_filer20_short": "batch22_late_filer20_short.csv", "dilution20_short": "batch24_dilution20_short.csv"},
     "random_twin_runs": 200, "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219,
-    "ledger": {"before": 220, "this_batch": 7, "alpha": 0.05},
+    "ledger": {"before": 216, "this_batch": 7, "alpha": 0.05},
 }
 
 
