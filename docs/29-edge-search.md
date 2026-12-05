@@ -1770,6 +1770,31 @@ script stops before scoring if its rebuilt blend_v25a differs from batch 25's st
 
 Exam v25a fingerprint: `ca7739b3dbe3311f`
 
+## Profit factor beside Sharpe (report only, Dec 5 2026)
+
+Toluwani (Dec 5, 11:35 AM ET): could profit factor (gross gains / gross losses, "1x to 2x") replace Sharpe as the
+standard, and run the earlier strategies on it; "the main goal is profit factor"; regrade everything tested and show the
+effects; show it in the Lab and Bots pages. Per the standing rule nothing switches without a before/after and his yes:
+scripts/profit_factor_report.py re-scores the STORED return series (research/books, every batch*/etf3/flow5/exam file
+plus a named headline list and SPY) and the saved ORB card, fetches nothing, adds no trial. Profit factor is given on
+daily returns, on calendar-month returns, and per trade where a series is one trade a day (batch 27) or has trades
+stored (ORB); windows full and 2020-on; beside Sharpe, return a year, worst drawdown and SPY on the same days. A grid of
+candidate rules (daily PF >= 1.1/1.2/1.3/1.5, monthly PF >= 1.5/1.75/2/2.5, beats SPY's monthly PF, drawdown >= -20%)
+is reported for every series so a PF rule can be proposed with its before/after. Outputs research/books/
+profit_factor_report.json (keys series, regrade, rule_compare_2020on, orb), profit_factor_report.csv,
+profit_factor_regrade.csv.
+
+Why not a straight swap, written before the numbers: on daily returns of a diversified book, profit factor is almost a
+one-to-one function of the Sharpe ratio (daily PF of about 1.1 is SPY-like; 1.3 is roughly Sharpe 1.5), so a daily PF
+bar carries no new information and a bar of 1.5 on daily returns would be far stricter than Sharpe 1.2. On monthly
+returns or per trade it is a different and useful lens (how lumpy the gains are), but it ignores how long the money
+was at work and how many trades there were, and it is flattered by strategies with many small wins and rare large
+losses (short volatility, selling options), which is the failure the drawdown and regime checks exist to catch. The
+proposal that follows the numbers will therefore be "PF added as a headline beside Sharpe, with a unit and a drawdown
+guard", not "PF instead of Sharpe", unless the before/after shows otherwise.
+
+Profit factor report fingerprint: `d27c27e112707989`
+
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
 Toluwani asked (Dec 5) whether machine learning could help and to start testing it. One cross-sectional model ranks
