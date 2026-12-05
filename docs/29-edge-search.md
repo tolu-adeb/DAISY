@@ -1726,6 +1726,50 @@ moved. Old fingerprints dd7708ca801e48fb and 2eb38bf8a8ac032e are retired. Runs 
 
 Batch 25 fingerprint: `feb8c573c800bf4f`
 
+### Batch 25 result (ran Dec 5 2026 11:22 AM ET on the test copy by the batch runner; ledger 227, bar 3.695, provenance ad077692d32db4d8)
+
+Trials 223 -> 227. **blend_v25a is the first series in tier "passes" under protocol v3.2, and it is labelled hindsight.**
+Both fresh books fail. Data before 2025-07-01 as in batches 22-24; 2025-07 on stays sealed.
+
+| Series | Recent WF Sharpe 2020-25 (+/- SE; SPY 0.61) | %/yr 2020-25 (SPY 14.4%) | Full WF Sharpe | Max dd | covid / 2022 | Alpha t (bar 3.695) | DSR | Regime robust | Tier |
+|---|---|---|---|---|---|---|---|---|---|
+| blend_v25a (SPY, TLT month-end, rebal flow, late-filer short, share-sale short) | 1.66 +/- 0.66 | 20.0% | 1.69 | -15.2% | -7.7% / -4.4% | 4.26 | 0.999 | yes (86% of windows, 2 of 3 stress, down beta 0.17, worst 2018 selloff -0.3%) | **passes (hindsight)** |
+| blend_v25 (the above + both lag books) | 1.25 +/- 0.57 | 13.1% | 1.32 | -17.4% | -6.9% / -7.3% | 3.25 | 0.983 | no (stress 1 of 3, worst rates_2022) | kept |
+| slip20_short (10-K/Q filed 7+ days later than a year before) | n/a | 2.7% | 0.03 | -25.2% | | 0.47 | | no | below (closed) |
+| early20_long (filed 7+ days earlier) | n/a | -8.7% | -0.15 | -48.0% | | -0.73 | | no | below (closed) |
+
+Reading. The filing-lag signal is dead on this pool: neither direction earns its costs, and adding the two books to the
+mix (blend_v25) only dilutes it. The pass comes from recombining the SEC-filing shorts of batches 22 and 24 with the
+bond-flow parts; no new alpha was found in this batch. What the pass means and does not mean:
+
+- The five parts and the inverse-volatility weights (10% vol target, 2x gross cap, monthly, 252-day window, no fitted
+  numbers) were written in the fingerprinted spec and here before the run.
+- Hindsight: the share-sale leg replaced batch 24's dilution union because it was the stronger leg in batch 24's
+  result. It is one counted trial, but picking the better of two seen legs is selection the bar does not fully price.
+- Significance: alpha t 4.26 over the 3.695 bar, DSR 0.999 at 227 trials, beta 0.13, alpha about 12.7% a year over SPY.
+- The standard error of the 2020-on Sharpe is 0.66: 1.66 is not distinguishable from 1.0 on 5.5 years.
+- Not run on this mix: 2x/3x cost stress and the ticker-half split (the parts survived 3x in their own batches;
+  blend_v23 went 1.39 -> 1.31 at 3x). Registered below as "Exam of blend_v25a", report only.
+- Holdout: a look at 2025-07 on is weak evidence for this mix, because tlt_month_end and rebal_flow_ls already had
+  their look spent with blend_v6 (both poor in that window). Not recommended; forward paper (from Dec 2026) is the exam.
+
+Words for the Lab and the presentation: "passed the registered back-test bars after 227 counted trials, labelled
+hindsight, cost and half checks pending, now on paper trading as its exam". Not "we hit 1.2". Chart
+/mnt/project-files/research/sharpe-search/batch25-blend-v25a.png.
+
+## Exam of blend_v25a (protocol v3 own-exam steps; registered Dec 5 2026 before any number is read; report only)
+
+Same steps and marks as the exam of blend_v23, on blend_v25a, with both event books (late-filer, share-sale) rebuilt by
+ticker half: scripts/exam_v25a.py, zero trials, one look, runs on the batch runner (docs/batch_queue.json, ledger must
+read 227). Marks, fixed here first: (1) halves: in each half, both event books recent WF Sharpe >= 0.35 and alpha t >=
+1.0, the rebuilt mix >= 1.0 and above SPY's Sharpe on the same days; (2) costs: the mix at 3x trading costs keeps
+Sharpe >= 1.0 with positive excess return; (3) DSR at 227 trials >= 0.95; (4) the every-regime rule; (5) above
+equal-weight S&P 500 (RSP) since 2020, or "not in data". A failed step is reported beside the tier and the paper
+record; it does not raise the tier, and the tier set by batch 25 ("passes", hindsight) is not changed by passing. The
+script stops before scoring if its rebuilt blend_v25a differs from batch 25's stored series by more than 1e-5 a day.
+
+Exam v25a fingerprint: `ca7739b3dbe3311f`
+
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
 Toluwani asked (Dec 5) whether machine learning could help and to start testing it. One cross-sectional model ranks

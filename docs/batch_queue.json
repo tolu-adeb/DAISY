@@ -8,5 +8,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "exam_v25a",
+  "script": "scripts/exam_v25a.py",
+  "fingerprint": "ca7739b3dbe3311f",
+  "ledger_before": 227,
+  "steps": [
+   "run"
+  ]
  }
 ]
