@@ -9,6 +9,7 @@ Research, not a signal. Research, not advice.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -82,6 +83,52 @@ def growth_curve(csv: Path, max_points: int = 240) -> list | None:
         return None
     step = max(1, len(g) // max_points)
     return [[str(k), round(float(v), 4)] for k, v in list(g.items())[::step]] or None
+
+
+_PF_CACHE: dict = {}
+PF_SINCE = "2020-01-01"
+PF_NOTE = ("Profit factor: the sum of a book's winning days divided by the sum of its losing days, from its stored daily returns after costs. "
+           "Above 1.0 it made more than it lost. Shown beside Sharpe, never as a pass rule. A profit factor from daily returns sits close to 1 for any book.")
+
+
+def profit_factor(csv: Path | None) -> dict | None:
+    """Daily profit factor from a book's stored daily returns: gains / losses, whole history and since 2020, plus the same by
+    calendar month and the share of winning days. Display only (Toluwani, Dec 5 2026: "the main goal is profit factor"); it is
+    never a pass rule. None when the series is not stored; a part with no losing day reads None ("not in data")."""
+    if csv is None or not Path(csv).exists():
+        return None
+    csv = Path(csv)
+    rp = csv.parent / "profit_factor_report.json"
+    key = (str(csv), csv.stat().st_mtime_ns, rp.stat().st_mtime_ns if rp.exists() else 0)
+    if key in _PF_CACHE:
+        return _PF_CACHE[key]
+    try:
+        import pandas as pd
+        r = pd.read_csv(csv, index_col=0, parse_dates=True)["ret"].dropna()
+
+        def pf(x):
+            up, dn = float(x[x > 0].sum()), float(-x[x < 0].sum())
+            return round(up / dn, 3) if dn > 0 and len(x) >= 20 else None
+        rec = r[r.index >= PF_SINCE]
+        m = (1 + r).groupby(r.index.to_period("M")).prod() - 1
+        mr = m[m.index >= pd.Period(PF_SINCE, "M")]
+        act = r[r != 0]
+        out = {"full": pf(r), "recent": pf(rec), "monthly_full": pf(m) if len(m) >= 24 else None, "monthly_recent": pf(mr) if len(mr) >= 24 else None,
+               "win_days": round(float((act > 0).mean()), 3) if len(act) >= 20 else None, "days": int(len(r)), "from": str(r.index[0].date()) if len(r) else None,
+               "basis": "daily returns after costs, as stored by the test"}
+    except Exception:
+        out = None
+    if out is not None:                                   # SPY over the same days, when the report (scripts/profit_factor_report.py) has this file
+        rep = _load(csv.parent / "profit_factor_report.json") or {}
+        ent = (rep.get("regrade") or {}).get(csv.stem) if isinstance(rep.get("regrade"), dict) else None
+        blk = ((ent.get("recent") or ent.get("full")) if isinstance(ent, dict) else None) or {}
+        spy = blk.get("spy") if isinstance(blk.get("spy"), dict) else {}
+        out["spy_daily"], out["spy_monthly"] = _num(spy.get("pf_daily")), _num(spy.get("pf_monthly"))
+        out["spy_window"] = (ent or {}).get("window_used") if isinstance(ent, dict) else None
+    if len(_PF_CACHE) > 600:
+        _PF_CACHE.clear()
+    _PF_CACHE[key] = out
+    return out
 
 
 KEEP_FLOOR = 1.0     # Toluwani, Dec 4 2026: the floor for keeping a new book on paper (1.0 at first, 1.1 from 12:47 AM ET, back to 1.0 at 1:27 AM ET); 1.2 is the goal, not a ceiling
@@ -187,7 +234,7 @@ def kept_books(data_dir: Path) -> list[dict]:
                                  "gap_to_goal": None if sh is None else _num(sh - GOAL_SHARPE)},
                     "paper": None if rec is None else {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far",
                                                                                  "sharpe_std_error", "max_drawdown", "status", "flags")},
-                    "next_window": win, "curve": growth_curve(csv), "fan": fan(csv), "seen_in_holdout": seen_in_holdout(books, bid), "orders": paper_account(paper / f"orders_{bid}.json")})
+                    "next_window": win, "curve": growth_curve(csv), "fan": fan(csv), "pf": profit_factor(csv), "seen_in_holdout": seen_in_holdout(books, bid), "orders": paper_account(paper / f"orders_{bid}.json")})
     known = {k[0] for k in KEPT}
     for f in sorted(paper.glob("*.json")) if paper.exists() else []:     # every other book the tracker follows: a watch row, built from its record
         rec = _load(f)
@@ -199,7 +246,8 @@ def kept_books(data_dir: Path) -> list[dict]:
                     "backtest": {"sharpe": sh, "cagr": None, "max_dd": None, "from": None, "halves_sharpe": None, "t": None, "verdict": None, "spy_same_window": None,
                                  "above_floor": None if sh is None else sh >= KEEP_FLOOR, "kept_under_floor": KEEP_FLOOR, "gap_to_goal": None if sh is None else _num(sh - GOAL_SHARPE)},
                     "paper": {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return", "sharpe_so_far", "sharpe_std_error", "max_drawdown", "status", "flags")},
-                    "next_window": None, "curve": None, "fan": None, "seen_in_holdout": None, "watch": True, "orders": paper_account(paper / f"orders_{f.stem}.json")})
+                    "next_window": None, "curve": None, "fan": None, "seen_in_holdout": None, "watch": True,
+                    "pf": profit_factor(next(iter(sorted(books.glob(f"*_{f.stem}.csv"), reverse=True)), None)) if re.fullmatch(r"[\w.-]+", f.stem) else None, "orders": paper_account(paper / f"orders_{f.stem}.json")})
     return out
 
 
@@ -279,6 +327,7 @@ def desk_tests(data_dir: Path, desk: str) -> list[dict]:
                         "alpha_t": _num(v.get("alpha_t"), 2), "t_bar": _num(d.get("ledger_t_bar"), 2),
                         "tier": v.get("tier_v32") if isinstance(v.get("tier_v32"), str) else v.get("tier") if isinstance(v.get("tier"), str) else None,
                         "cost_text": v.get("cost_text") if isinstance(v.get("cost_text"), str) else None,
+                        "pf": profit_factor(books / f"{f.stem}_{name}.csv") if re.fullmatch(r"[\w.-]+", str(name)) else None,
                         "trials_after": d.get("trials_after") if isinstance(d.get("trials_after"), int) else None})
     return sorted(out, key=lambda r: -(r["recent_wf_sharpe"] if r["recent_wf_sharpe"] is not None else -9))
 

@@ -289,13 +289,14 @@ function seenLine(ks) {
 function keptSection(d) {
   const ks = d.kept || [];
   if (!ks.length) return "";
-  const rows = ks.map((b) => { const t = b.backtest, p = b.paper; return [`<b>${esc(b.name)}</b><br><span class="small muted">${esc(b.words)}</span>`, sh(t.sharpe), sh(t.spy_same_window), pc(t.cagr), pc(t.max_dd),
+  const rows = ks.map((b) => { const t = b.backtest, p = b.paper; return [`<b>${esc(b.name)}</b><br><span class="small muted">${esc(b.words)}</span>`, sh(t.sharpe), sh(t.spy_same_window), pc(t.cagr), pfText(b.pf), pc(t.max_dd),
     t.above_floor == null ? "not in data" : t.above_floor ? "above" : "below", t.verdict ? esc(t.verdict) : "not in data", p ? `${p.sessions} sessions, ${pc(p.total_return, 2)}` : "not started", p ? esc(p.status || "") : "not in data"]; });
   const w = ks.map((b) => b.next_window).find(Boolean);
   kept = ks; if (!ks.some((b) => b.id === keptPick.id)) keptPick.id = (ks.find((b) => b.fan) || ks[0]).id;
   return section("Kept books (paper only)", `<p><b>Kept on paper, not traded.</b> The floor for keeping a new book is a back-test Sharpe of ${num(d.keep_floor, 1)}. The books below were kept by name when the floor was ${num(Math.min(...ks.map((b) => b.backtest.kept_under_floor ?? d.keep_floor)), 1)}, or are parts of one that was. Unless a row says it passed, a book failed its own pass bars. <b>None of these has passed a final exam.</b> The five-book mix failed its one look at unseen data, and the two month-end books were inside that look as parts.</p>` + seenLine(ks)
     + `<p class="small"><b>Charts.</b> Pick a book and how far ahead to look.</p><div id="kept-charts">${keptCharts()}</div>`
-    + table("Kept books", ["Book", "Back-test Sharpe", "SPY, same years", "Return a year", "Worst drop", `Floor of ${num(d.keep_floor, 1)}`, "Back-test bars", "Paper record so far", "Status"], rows, { numeric: [1, 2, 3, 4] })
+    + table("Kept books", ["Book", "Back-test Sharpe", "SPY, same years", "Return a year", "Profit factor", "Worst drop", `Floor of ${num(d.keep_floor, 1)}`, "Back-test bars", "Paper record so far", "Status"], rows, { numeric: [1, 2, 3, 4, 5] })
+    + `<p class="small muted">Profit factor: winning days divided by losing days, from each book's stored daily back-test returns after costs. Above 1.0 it made more than it lost. It is shown beside Sharpe and is not a pass rule.</p>`
     + ks.filter((b) => b.holdout).map((b) => { const h = b.holdout; return `<p><b>${esc(b.name)}, final exam (one look, ${esc(h.from || "July 2025")} to ${esc(h.to || "November 2026")}):</b> ${h.ran ? `${esc(h.verdict || "not in data")}. Sharpe ${sh(h.sharpe)} against SPY ${sh(h.spy_sharpe)}, worst drop ${pc(h.max_dd)}. About 17 months, so this is support or a warning, not proof.` : "not run yet."}</p>`; }).join("")
     + paperAccounts(ks)
     + (w ? `<p class="small muted">Next paper window (${esc(w.month || "")}): signal at the ${esc(w.signal_close || "not in data")} close, in at the ${esc(w.entry_close || "not in data")} close, out at the ${esc(w.exit_close || "not in data")} close.</p>` : "")
@@ -303,14 +304,16 @@ function keptSection(d) {
 }
 
 // registered batches whose result file names this desk (intraday batches on the Day desk); numbers as their script stored them
+// daily profit factor from the stored series (winning days / losing days, after costs), since 2020 when the series reaches back
+const pfText = (p) => { const v = p ? (p.recent != null ? p.recent : p.full) : null; return v == null ? "not in data" : `${num(v, 2)}${p.spy_daily != null ? ` <span class="muted small">SPY ${num(p.spy_daily, 2)}</span>` : ""}`; };
 function deskTests(k) {
   const ts = k.tests || [];
   if (!ts.length) return "";
   const nd = (x, f) => (x == null ? "not in data" : f(x));
   const rows = ts.map((t) => [esc(t.name.replace(/_/g, " ")) + `<br><span class="small muted">${esc(t.batch)}</span>`, nd(t.recent_wf_sharpe, (x) => num(x, 2)), nd(t.spy_recent_sharpe, (x) => num(x, 2)),
-    nd(t.recent_cagr, (x) => pc(x, 1)), nd(t.max_dd, (x) => pc(x, 1)), `${nd(t.alpha_t, (x) => num(x, 2))} <span class="muted small">needs ${nd(t.t_bar, (x) => num(x, 2))}</span>`,
+    nd(t.recent_cagr, (x) => pc(x, 1)), pfText(t.pf), nd(t.max_dd, (x) => pc(x, 1)), `${nd(t.alpha_t, (x) => num(x, 2))} <span class="muted small">needs ${nd(t.t_bar, (x) => num(x, 2))}</span>`,
     t.tier === "passes" ? `<span class="pill desk-ok">passes</span>` : esc(t.tier ? `${t.tier}, not a pass` : "not in data")]);
-  return section("Intraday tests", table("Registered intraday batches, best first", ["Book", "Sharpe since 2020", "SPY, same days", "Return a year", "Worst drop", "Evidence", "Verdict"], rows, { numeric: [1, 2, 3, 4] })
+  return section("Intraday tests", table("Registered intraday batches, best first", ["Book", "Sharpe since 2020", "SPY, same days", "Return a year", "Profit factor", "Worst drop", "Evidence", "Verdict"], rows, { numeric: [1, 2, 3, 4, 5] })
     + `<p class="small muted">Each book was registered before it ran and counts in the trial ledger. Scores are after trading costs. Open the Lab for each one's card.</p>`, { wide: true });
 }
 function deskView(d, which) {

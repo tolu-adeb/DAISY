@@ -162,3 +162,30 @@ def test_lab_never_counts_a_hindsight_pass_as_passed_at_goal(tmp_path):
     h, c = rows["mix_h"]["card"], rows["mix_clean"]["card"]
     assert h["badge"] == "candidate" and "hindsight" in h["why_not"] and h["group"] == "close"
     assert c["badge"] == "pass" and v["plain"]["passed_at_goal"] == 1
+
+
+def test_profit_factor_is_display_only_and_computed_from_the_stored_series(tmp_path):
+    import pandas as pd
+    from abg.research_bot import desks as DK
+    b = tmp_path / "research" / "books"
+    b.mkdir(parents=True)
+    idx = pd.bdate_range("2019-01-01", periods=600)
+    r = pd.Series([0.02 if i % 2 == 0 else -0.01 for i in range(600)], index=idx)       # wins twice the size of losses, half the days
+    r.rename("ret").to_csv(b / "batchx_mix_a.csv", header=True)
+    pf = DK.profit_factor(b / "batchx_mix_a.csv")
+    assert pf["full"] == 2.0 and abs(pf["recent"] - 2.0) < 0.05 and pf["spy_daily"] is None and pf["win_days"] == 0.5 and pf["days"] == 600
+    assert DK.profit_factor(b / "missing.csv") is None
+    sc = {"recent_wf_sharpe": 0.9, "spy_recent_sharpe": 0.61, "full_wf_sharpe": 0.9, "alpha_t": 1.0, "recent_cagr": 0.1, "full_max_dd": -0.1,
+          "from": "2019-01-01", "tier_v32": "below", "v32_significant": False,
+          "checks": {"recent_t": False, "beats_spy_recent": True, "crash_safe": True, "full_sharpe": False, "full_t_at_bar": False}}
+    (b / "batchx.json").write_text(json.dumps({"batch": "batchx", "trials_after": 5, "ledger_t_bar": 3.0, "results": {"mix_a": sc, "mix_b": {**sc, "recent_wf_sharpe": 1.5}}}))
+    v = LB.view(tmp_path)
+    rows = {t["name"]: t for t in v["tests"]}
+    assert abs(rows["mix_a"]["pf"]["recent"] - 2.0) < 0.05 and rows["mix_b"]["pf"] is None
+    assert rows["mix_a"]["verdict"] == "fails"                                             # a high profit factor never changes a verdict
+    g = v["pf_regrade"]
+    (b / "profit_factor_report.json").write_text(json.dumps({"regrade": {"batchx_mix_a": {"window_used": "recent", "full": {"spy": {"pf_daily": 1.1}},
+                                                                                           "recent": {"spy": {"pf_daily": 1.12, "pf_monthly": 1.9}}}}}))
+    v2 = {t["name"]: t for t in LB.view(tmp_path)["tests"]}
+    assert set(v2) == {"mix_a", "mix_b"} and v2["mix_a"]["pf"]["spy_daily"] == 1.12 and v2["mix_a"]["pf"]["spy_monthly"] == 1.9     # the report is never a row
+    assert g["with_series"] == 1 and g["without_series"] == 1 and g["above_1"] == 1 and g["order"] == [rows["mix_a"]["id"]]

@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from statistics import NormalDist
 
-from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, WATCH_NAMES, _load, _num, fan, growth_curve
+from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, PF_NOTE, WATCH_NAMES, _load, _num, fan, growth_curve, profit_factor
 
 DD_LIMIT = -0.20                      # the default worst-drop goal on the page (a view setting, not a pass bar)
 HOLDOUT_PARTS = ("blend_v6", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x")
@@ -111,7 +111,7 @@ def tests(data_dir: Path) -> list[dict]:
     files = sorted(books.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if books.exists() else []
     for f in files:
         d = _load(f)
-        if not isinstance(d, dict) or f.stem.startswith(("holdout", "exam")):      # exams and holdout looks are reports on a listed test, not tests
+        if not isinstance(d, dict) or f.stem.startswith(("holdout", "exam", "profit_factor")):      # exams and holdout looks are reports on a listed test, not tests
             continue
         spy_top = d.get("spy") if isinstance(d.get("spy"), dict) else None
         for path, v in _entries(d):
@@ -473,6 +473,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         t["odds"] = odds(t, goal)
         t["gap_to_goal"] = _num(t["sharpe"] - goal)
         t["has_series"] = t["_csv"] is not None
+        t["pf"] = profit_factor(t["_csv"])
     rows.sort(key=lambda t: ("ABCDF".index(t["rating"]["grade"]), -t["rating"]["score"], -(t["sharpe"] or -9)))
     ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)
     approved = paper_approvals(data_dir)
@@ -495,9 +496,23 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     for t in rows:
         t.pop("_csv")
     n = len(rows)
+    # regrade by profit factor (display only): every result with a stored series, ranked by its daily profit factor since 2020
+    # (whole history when the series starts later or the recent part is too short), beside its rank by Sharpe
+    def _pf(t):
+        return (t["pf"] or {}).get("recent") if (t["pf"] or {}).get("recent") is not None else (t["pf"] or {}).get("full")
+    by_sh = {t["id"]: i for i, t in enumerate(sorted((t for t in rows if _pf(t) is not None), key=lambda t: -(t["headline"] if t["headline"] is not None else -9)), 1)}
+    by_pf = sorted((t for t in rows if _pf(t) is not None), key=lambda t: -_pf(t))
+    for i, t in enumerate(by_pf, 1):
+        t["pf_rank"], t["sharpe_rank"] = i, by_sh[t["id"]]
+    vals = sorted(_pf(t) for t in by_pf)
+    regrade = {"note": PF_NOTE, "rule": "display only; the pass rule is unchanged", "with_series": len(by_pf), "without_series": n - len(by_pf),
+               "above_1": sum(1 for v in vals if v > 1.0), "median": vals[len(vals) // 2] if vals else None,
+               "order": [t["id"] for t in by_pf],
+               "biggest_moves": [{"id": t["id"], "name": t["card"]["plain_name"], "pf_rank": t["pf_rank"], "sharpe_rank": t["sharpe_rank"]}
+                                 for t in sorted(by_pf, key=lambda t: -abs(t["pf_rank"] - t["sharpe_rank"]))[:5]]}
     return {"label": "Research, not a signal. Research, not advice.", "goals": {"sharpe": goal, "max_dd": dd_limit, "beat_spy": bool(beat_spy)},
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
-            "tests": rows, "detail": one, "queue": queue(data_dir), "groups": groups, "group_words": GROUP_WORDS,
+            "tests": rows, "detail": one, "pf_regrade": regrade, "queue": queue(data_dir), "groups": groups, "group_words": GROUP_WORDS,
             "paper_log": {"chain_ok": approved["chain_ok"], "accounts": len(approved["books"]), "start_equity": PAPER_START},
             "plain": {"line": (f"{ledger if ledger else n} trials counted, {n} results listed. {at_goal} passed every bar at the {goal:.1f} goal. "
                                f"{len(groups['close'])} are close candidates, {len(groups['kept'])} are kept or paper-tracking, {len(groups['closed'])} are closed."),
