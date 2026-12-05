@@ -61,11 +61,15 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "late_filer20_short": 0.70,                                # batch 22, 2016-07 to 2025-06 (2020-on 0.99)
                 "blend_v23": 1.39,                                         # batch 23, 2017-01 to 2025-06 (2020-on 1.40)
                 "unreg_sale20_short": 1.10, "dilution20_short": 0.56, "blend_v24": 1.44,   # batch 24 (2020-on 1.10 / 0.74 / 1.49)
+                "blend_v25a": 1.69,                                        # batch 25, 2017-01 to 2025-06 (2020-on 1.66 +/- 0.66)
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V23_NOTE = ("batch 23: back-test 2017-01 to 2025-06 Sharpe 1.39 (2020-on 1.40, 17.3% a year vs SPY 14.4%), alpha t 3.37 under the "
             "3.67 bar; the late-filer part was picked after batch 22 showed it; 2025-07 on not read: this paper record is its exam")
 V24_NOTE = ("batch 24 (Dec 5 2026): back-test 2016-07/2017-01 to 2025-06; unreg_sale20_short 2020-on Sharpe 1.10 (18.1%/yr, worst drop -33%), "
             "blend_v24 2020-on 1.49 (17.4%/yr vs SPY 14.4%, worst drop -16%); alpha t 3.38 / 3.54 under the 3.67 bar; 2025-07 on not read")
+V25_NOTE = ("batch 25 (Dec 5 2026): back-test 2017-01 to 2025-06 Sharpe 1.69 (2020-on 1.66 +/- 0.66, 20.0% a year vs SPY 14.4%, worst drop -15%); "
+            "alpha t 4.26 over the 3.695 bar, DSR 0.999, regime robust: the first series to pass every registered bar, but labelled hindsight "
+            "(the share-sale leg was picked after batch 24); cost and ticker-half exam pending; 2025-07 on not read: this paper record is its exam")
 V6_NOTE = "back-test value is batch 6's full search window (2018-03 to 2025-06), not 10 years"
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
 
@@ -125,7 +129,8 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v23": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades and the late-filer short, sized by recent risk; not a pass."},
     "unreg_sale20_short": {"tier": "kept (watch)", "words": "Bets against companies for 20 days after they report selling new shares privately (8-K item 3.02), hedged with SPY."},
     "dilution20_short": {"tier": "part of a kept mix", "words": "The share-sale short plus shelf takedowns (424B5), 20 days, hedged with SPY; the noisier of the two."},
-    "blend_v24": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the dilution short, sized by recent risk; best mix so far, not a pass."},
+    "blend_v24": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the dilution short, sized by recent risk; not a pass."},
+    "blend_v25a": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the share-sale short, sized by recent risk; passed every back-test bar after 227 trials, but its last leg was picked with hindsight and its cost and half checks are pending. Paper trading is its exam."},
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
 }
 
@@ -589,7 +594,7 @@ def main() -> None:
     if {"IEF", "LQD"} <= set(close.columns) and close[["IEF", "LQD"]].notna().any().all():
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
-    bl6, bl6c, bl23, bl24, legs24, stock_error, pool_rep = None, None, None, None, None, None, {}
+    bl6, bl6c, bl23, bl24, bl25, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
         cache = data / "research" / "paper"
@@ -625,6 +630,11 @@ def main() -> None:
                     x24, bl24, P24, legs24 = v24_books(bk, ev24, Cc, V, px["SPY"], rf, bk.index[-1])
                     bk = bk.join(x24)
                     names += ["unreg_sale20_short", "dilution20_short", "blend_v24"]
+                    P25 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short"]]   # batch 25's mix, rules frozen
+                    P25 = P25[P25.notna().all(axis=1).cumsum() > 0]
+                    bl25 = blend(P25, rf.reindex(P25.index).fillna(0.0), B3["blend"])
+                    bk = bk.join(bl25["ret"].rename("blend_v25a"))
+                    names.append("blend_v25a")
                 except Exception as e:
                     print(json.dumps({"blend_v24": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             except Exception as e:
@@ -643,6 +653,13 @@ def main() -> None:
                     h1, h2 = holdings_events(P24, {"late_filer20_short": lf_ev, **legs24}, "blend_v24", Cc, V, close, W, rf,
                                              rules={k: B24.BOOK for k in legs24})
                     for k in ("late_filer20_short",):                  # already written above
+                        h1.pop(k, None); h2["weights"].pop(k, None)
+                    logged += write_holdings(hf, h1, h2, close)
+                if bl25 is not None:
+                    import sec_dilution_batch24 as B24
+                    h1, h2 = holdings_events(P25, {"late_filer20_short": lf_ev, "unreg_sale20_short": legs24["unreg_sale20_short"]}, "blend_v25a",
+                                             Cc, V, close, W, rf, rules={"unreg_sale20_short": B24.BOOK})
+                    for k in ("late_filer20_short", "unreg_sale20_short"):   # already written above
                         h1.pop(k, None); h2["weights"].pop(k, None)
                     logged += write_holdings(hf, h1, h2, close)
                 print(json.dumps({"holdings": "written", "decision_log_lines": logged}), flush=True)
@@ -681,6 +698,10 @@ def main() -> None:
             rec["holdout"] = HOLDOUT_NOTE
             if pool_rep.get("stale_cache"):
                 rec["data_note"] = "stock bar top-up failed this run; the record stops at the cached bars"
+        if name == "blend_v25a":
+            rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short"]
+            rec["gross_now"] = round(float(bl25["gross"].iloc[-1]), 3) if bl25 is not None and len(bl25) else None
+            rec["backtest_note"] = V25_NOTE
         if name == "blend_v24":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "dilution20_short"]
             rec["gross_now"] = round(float(bl24["gross"].iloc[-1]), 3) if bl24 is not None and len(bl24) else None
