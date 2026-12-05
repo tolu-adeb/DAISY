@@ -1638,3 +1638,14 @@ scripts/paper_track.py adds blend_v23 (batch 3 blend of SPY, tlt_month_end, reba
 frozen) from 2026-12-01, tier kept (watch). The late-filer book now reads EDGAR's index from SIZE_FROM (2024-06) so the
 blend's 252-day risk window has the book's history; that history only sizes weights and is never scored or printed.
 Holdings for live marks are not written for the late-filer book or blend_v23 yet (daily close record only).
+
+## Batch 24: SEC dilution and management-change events (registered Dec 5 2026, protocol v3.2, server)
+
+Fresh events from the same two SEC sources, rules fixed first (scripts/sec_dilution_batch24.py): 8-K item 3.02
+(unregistered sales of equity) and prospectus supplements 424B5 (shelf takedowns; bond deals included, so a noisy proxy
+for share sales) as the dilution kinds; 8-K item 5.02 (officer or director departure or appointment) and item 2.04
+(triggering events on debt). Each a 20-session SPY-hedged short with batch 22's sizing and costs on the clean pool;
+dilution20_short shorts both dilution kinds; blend_v24 = blend_v23's parts + dilution20_short, fixed before any of
+these books is seen. Every-regime test on dilution20_short and blend_v24 reported (not trials). Trials 203 -> 209.
+
+Batch 24 fingerprint: `417f39f6dbe86ff7`
