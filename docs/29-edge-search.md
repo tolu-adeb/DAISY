@@ -1720,3 +1720,24 @@ trial labelled hindsight. blend_v25 = blend_v25a's parts + slip20_short + early2
 seen. Every-regime test on all four reported (not trials). Trials 209 -> 213.
 
 Batch 25 fingerprint: `dd7708ca801e48fb`
+
+## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
+
+Toluwani asked (Dec 5) whether machine learning could help and to start testing it. One cross-sectional model ranks
+every eligible clean-pool stock (price >= $5, 20-day median dollar volume >= $1M, 252 sessions of history) at each
+month end by its expected next-month return (scripts/ml_rank_batch26.py). Inputs fixed: 12 price/volume inputs
+(12-1 and 6-1 momentum, 1-month and 1-week reversal, 60-day volatility, 252-day beta, largest daily gain last month,
+dollar volume, dollar-volume trend, distance to 52-week high, illiquidity, price level) and 6 SEC event counts over
+the last 126 sessions (NT 10-K/Q, 8-K 3.02, 424B5, 8-K 4.01/4.02/3.01, 8-K 5.02, all 8-Ks), each ranked across stocks.
+Value and quality inputs are not in data for the clean pool. Models fixed, no tuning: ridge (alpha 10), gradient
+boosting (sklearn HistGradientBoosting, 300 trees, 15 leaves, 500 per leaf, rate 0.05, seed 0), and their average
+rank. Walk-forward: refit each year on every earlier month whose target had ended (expanding, purged); first hold year
+2018; never a fit on the year it scores. Books per model: long top decile / short bottom decile, 100% each side,
+dollar neutral (_ls), and long top decile only, unhedged (_long). Costs 10 bps a side on monthly traded weight, 3% a
+year borrow on shorts, 1.5% a year spread drag on gross. blend_v26 = blend_v24's parts + ens_ls; blend_v24 on the same
+days printed as a reference (not a trial). Report only: monthly IC by model, year and input, ridge coefficients,
+this year / last year / 5y Sharpe, regimes, cost stress 1x-3x. docs/26 tried a similar ranker on S&P names with price
+inputs only (faded after 2021); this run uses the clean pool, filing inputs and a long/short book. Data before
+2025-07-01 only. Runs after batch 25 (refuses unless the ledger reads 213). Trials 213 -> 220, bar 3.687.
+
+Batch 26 fingerprint: `d02525fd80e54f2b`
