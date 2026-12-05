@@ -1744,3 +1744,30 @@ inputs only (faded after 2021); this run uses the clean pool, filing inputs and 
 209). Trials 209 -> 216, bar 3.682. First fingerprint d02525fd80e54f2b (ledger 213) is retired.
 
 Batch 26 fingerprint: `528279fe2d7865d6`
+
+### Batch 26 result (ran Dec 5 2026 10:54 AM ET on the test copy; ledger 216, bar 3.682)
+
+Nothing passes; blend_v26 is "kept" only because blend_v24 already is, and adding the ML book did not raise it.
+
+| Book (walk-forward from 2018-01, after costs) | Sharpe 2020 on | SPY same days | Return/yr 2020 on | SPY | Full Sharpe | Max DD | Alpha t vs SPY | DSR | Tier |
+|---|---|---|---|---|---|---|---|---|---|
+| ridge_ls | 0.53 | 0.61 | 13.1% | 14.4% | 0.35 | -62.9% | 1.21 | 0.24 | below |
+| gbm_ls | 0.48 | 0.61 | 12.6% | 14.4% | 0.35 | -39.2% | 1.04 | 0.23 | below |
+| ens_ls | 0.59 | 0.61 | 15.3% | 14.4% | 0.41 | -55.9% | 1.31 | 0.29 | below |
+| ridge_long | 0.31 | 0.61 | 7.4% | 14.4% | 0.26 | -39.3% | -2.10 | 0.17 | below |
+| gbm_long | 0.41 | 0.61 | 11.0% | 14.4% | 0.37 | -51.6% | -0.62 | 0.26 | below |
+| ens_long | 0.37 | 0.61 | 9.5% | 14.4% | 0.33 | -48.9% | -1.06 | 0.22 | below |
+| blend_v26 (v24 parts + ens_ls), from 2019 | 1.48 | 0.61 | 18.3% | 14.4% | 1.43 | -19.7% | 3.20 | 0.98 | kept |
+| blend_v24 same days (reference, not a trial) | 1.49 | 0.61 | 17.4% | 14.4% | 1.51 | -16.0% | 3.26 | 0.99 | kept |
+
+- The ranking is real but small: monthly IC 0.051 (t 3.38) for the average model, 0.065 since 2020; ridge 0.052 (t 3.30),
+  boosting 0.042 (t 2.86). Strongest single inputs: SEC distress 8-Ks (IC t -6.7), NT late filings (-4.9), 8-K 3.02
+  share sales (-4.7), illiquidity (-4.5), dollar volume (+4.3), volatility (-3.2), lottery days (-3.1), 52-week high (+2.8).
+- Costs eat it: long/short turnover about 1.9 to 2.4 of capital a month; Sharpe halves at 1.5x to 1.6x costs (rests on
+  costs). 2019 and 2020 lost 16% and 24% (ens_ls), then 2021 to 2024 made money. Boosting lost in 2025 H1 (IC -0.09).
+- Long-only top decile trails SPY on return and Sharpe in every model (beta about 1, no alpha).
+- Windows (ens_ls / SPY): 2025 H1 0.09 / 0.43, 2024 1.53 / 1.44, 5y 0.86 / 0.80; 10y not in data.
+- Lesson: the useful information is already in the SEC event books (late filer, share sale); a monthly full-pool
+  ranker adds trading cost, not a new edge. Next ML try, if any: lower-turnover ranking (quarterly, or only trade
+  names that move across the decile by a margin) on the same inputs, registered as a new batch. Chart
+  docs/samples/29-batch26-ml-ranker.png.
