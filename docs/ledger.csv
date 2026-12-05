@@ -33,3 +33,4 @@ batch20,scripts/laptop_batch20.py,db4faff92ebdfcc9,5,183,laptop,91f0e179d77a59a8
 batch21,scripts/clean_pool_batch21.py,7c2d9a03e7daef6a,9,192,server,3c8a7aa99cd604e6,722dc66c9a9fa917b59b202e32474744e2ee6b03c40b6d26a5d67581b898ddfb,2026-12-04T16:16:55Z,docs/29 batch 21: stock tests on the clean pool
 batch22,scripts/sec_events_batch22.py,4943dd5a4d5ccda8,5,197,server,0d78f61d584740ad,4aafdf0c1026850e7df3370ff3ca461d29404e28225bb7c596a72392496ab4e7,2026-12-04T17:14:26Z,docs/29 batch 22: SEC filing events x prices
 batch23,scripts/sec_distress_batch23.py,790038f272f061a4,6,203,server,76f39fd4191efece,b5033c394dcace77cf8f979b9b0d8158983021560364cbc25b332ecaab90fd08,2026-12-04T17:46:43Z,docs/29 batch 23: SEC distress events, late-filer mix
+batch24,scripts/sec_dilution_batch24.py,417f39f6dbe86ff7,6,209,server,f4206ffbc6c20cef,4889b5c4a1445bca7d221f31511feac9b4bb59b455a2bb162340841a06b7e077,2026-12-05T14:49:30Z,docs/29 batch 24: SEC dilution and management-change events

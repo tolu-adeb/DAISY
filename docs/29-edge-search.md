@@ -1656,3 +1656,44 @@ Exam v23, first attempt (Dec 5, server): the script stopped itself before scorin
 from batch 23's stored series by at most 1.76e-07 a day over 2,134 days (tolerance was 1e-8). That is a float-level
 difference, not a rule difference; the tolerance is 1e-5 from here and nothing was read on that attempt. Fingerprint
 unchanged (the exam's SPEC did not change).
+
+### Exam of blend_v23 result (server, Dec 5 at 3d3856b, fingerprint e22ee9eed2bc1a09, provenance 03b343229ae3c706)
+
+Rebuild matched batch 23's series to 1.8e-07. **Exam not passed (4 of 5 steps pass; the every-regime step fails).**
+
+| step | result | mark | pass |
+|---|---|---|---|
+| halves by ticker | A (464 names): book 0.72, alpha t 1.45; blend 1.33 > SPY 0.61. B (485): book 0.66, alpha t 1.97; blend 1.15 | book >= 0.35 and alpha t >= 1.0; blend >= 1.0 and > SPY | yes, both |
+| 3x costs | blend 1.39 -> 1.35 -> 1.31; Sharpe halves at 18x costs | >= 1.0, excess > 0 | yes |
+| deflated Sharpe (203 trials) | 0.988 | >= 0.95 | yes |
+| every regime | 5 of 7 windows positive; stress 1 of 3 (selloff 2018 -2.0%, covid +3.6%, 2022 -0.8%); down beta 0.28 | >= 75% / >= 60% / <= 0.3 | **no** |
+| equal weight (RSP) | not in data (RSP is not in the server's bar files) | > RSP | neither |
+
+Reading: the late-filer edge is spread across names (both halves hold up, blends 1.15 to 1.33) and does not rest on
+costs or on the trial count; what fails is behaviour in sell-offs, where the mix is SPY-like (its SPY leg plus beta 0.18)
+and its two stress windows are small losses, not blow-ups (2018 -2%, 2022 -0.8%; covid +3.6%). Tier stays kept (alpha t
+3.37 < 3.666 anyway); the forward paper track remains the final exam. No holdout look.
+
+### Batch 24 result (server, Dec 5 at 3d3856b, fingerprint 417f39f6dbe86ff7, provenance f4206ffbc6c20cef)
+
+Trials 209, bar 3.674. Events on the clean pool: 8-K 3.02 unregistered sales 12,240 (4,449 traded), 424B5 takedowns
+17,434 (12,090), 5.02 officer changes 75,128 (47,250), 2.04 debt triggers 404 (221). **Nothing passes the significance
+bar; one new lead and the best mix so far, both kept tier.**
+
+| book | 2020-on (SPY 0.61) | yearly 2020-on (SPY 14.4%) | full | max drop | alpha t vs SPY | DSR | tier |
+|---|---|---|---|---|---|---|---|
+| unreg_sale20_short (8-K 3.02) | **1.099 +/-0.54** | 18.1% | 1.096 | -33% | 3.38 | 0.924 | kept (not a pass) |
+| takedown20_short (424B5) | 0.36 | 5.6% | 0.15 | -26% | 0.47 | 0.09 | below |
+| officer_change20_short (5.02) | -0.25 | 0.5% | -0.37 | -30% | -0.71 | 0.00 | below |
+| debt_trigger20_short (2.04) | -0.17 | 1.7% | -0.12 | -12% | -0.09 | 0.01 | below |
+| dilution20_short (3.02 + 424B5) | 0.74 | 9.5% | 0.56 | -27% | 1.70 | 0.44 | below (recent t < 2) |
+| blend_v24 (v23 parts + dilution) | **1.493 +/-0.62** | **17.4%** | 1.44 since 2017 | -16% | 3.54 | 0.991 | kept (not a pass) |
+
+Unregistered share sales (8-K item 3.02: private placements, PIPEs, warrant and convertible deals) shorted 20 sessions:
+about 14% a year over SPY with beta -0.09, covid -9%, 2022 -8%, survives 3x costs (Sharpe 0.83); alpha t 3.38 under
+the 3.674 bar and DSR 0.924 under 0.95, so not significant; worst drop -33% for the book alone. The 424B5 proxy is noise
+(bond and large-cap deals mixed in) and dilutes the union to 0.74. Officer changes and debt triggers carry nothing
+(closed). blend_v24 clears the 1.2 goal on recent walk-forward (1.49), beats SPY's return (17.4% vs 14.4%), is robust
+by the every-regime rule (6 of 7 windows, stress 2 of 3, down beta 0.16), covid -7.3%, 2022 -4.3%, but its alpha t 3.54
+is under the bar: tier kept. A mix with unreg_sale20_short in place of the union would be a choice made after seeing
+this result; if tried, it is a registered trial of its own (not done here). Ledger row committed (209).
