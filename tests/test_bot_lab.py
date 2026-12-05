@@ -89,3 +89,22 @@ def test_lab_twin_caveat_and_recent_walk_forward_keys(tmp_path):
     assert t["new_book"]["recent"]["recent_wf_sharpe"] == 0.71 and t["new_book"]["recent"]["spy_recent_sharpe"] == 0.66 and t["new_book"]["twin_caveat"] is None
     assert t["new_book"]["rating"]["basis"].startswith("since 2020") and t["new_book"]["rating"]["headline_sharpe"] == 0.71
     assert t["ief_month_end"]["rating"]["basis"].startswith("full history") and t["ief_month_end"]["rating"]["headline_sharpe"] == 0.749
+
+
+def test_lab_lists_v31_scores_and_never_calls_a_kept_tier_a_pass(tmp_path):
+    b = tmp_path / "research" / "books"
+    b.mkdir(parents=True)
+    sc = {"recent_wf_sharpe": 1.493, "recent_wf_se": 0.6, "spy_recent_sharpe": 0.61, "full_wf_sharpe": 1.44, "full_t": 4.1, "alpha_t": 3.54,
+          "recent_cagr": 0.1735, "full_max_dd": -0.16, "from": "2017-01-03", "crash_dd": {"covid": -0.1},
+          "checks": {"recent_t": True, "beats_spy_recent": True, "crash_safe": True, "full_sharpe": True, "full_t_at_bar": True},
+          "tier": "passes", "tier_v32": "kept", "v32_significant": False}
+    low = {**sc, "recent_wf_sharpe": -0.2, "full_wf_sharpe": -0.1, "tier": "below", "tier_v32": "below"}
+    (b / "batch24.json").write_text(json.dumps({"batch": "batch24", "trials_after": 209, "ledger_t_bar": 3.674,
+                                                "results": {"blend_v24": sc, "officer_change20_short": low}, "regimes": {"blend_v24": {"robust": True}}}))
+    v = LB.view(tmp_path)
+    rows = {t["name"]: t for t in v["tests"]}
+    assert set(rows) == {"blend_v24", "officer_change20_short"} and v["summary"]["ledger_trials"] == 209
+    top = rows["blend_v24"]
+    assert top["verdict"] == "candidate, not a pass" and top["tier"] == "kept" and top["sharpe"] == 1.44 and top["t"] == 3.54
+    assert top["max_dd"] == -0.16 and top["recent"]["recent_wf_sharpe"] == 1.493 and rows["officer_change20_short"]["verdict"] == "fails"
+    assert v["summary"]["passed_registered"] == 0

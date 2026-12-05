@@ -174,7 +174,7 @@ function paperAccounts(ks) {
     + `<p class="small" id="paper-live-note"><span class="muted">Live values load in a moment and refresh each minute while this page is open.</span></p>`
     + `<p class="small muted"><b>Decisions logged ahead</b> counts sessions whose holding was written to a timestamped, append-only log before its trade; the rest were rebuilt afterwards. ${l0 ? `<b>Loss test</b> (untested as a rule): adds up each day's shortfall against half the back-test Sharpe. A healthy book trips about ${pc(l0.false_alarm_3y, 0)} of the time in three years; a book with no edge is caught ${pc(l0.catches_if_true_sharpe_0["1y"], 0)} of the time in one year and ${pc(l0.catches_if_true_sharpe_0["3y"], 0)} in three.` : ""}</p>`
     + (ords.length ? table("Latest paper orders", ["Close", "Book", "Side", "Size", "Fill price", "Amount", "Est. cost", "Status"], ords, { numeric: [4, 5, 6] }) : `<p class="small muted">No paper orders yet: every kept book is in cash until its month-end window.</p>`)
-    + `<p class="small muted">As of the ${esc(as[0].orders.as_of || "not in data")} close, tracked from ${esc(as[0].orders.track_from || "not in data")}. Gaps under ${pc(as[0].orders.min_order_pct, 1)} of the account are left as drift. A short position counts as negative, so cash can read above the account value.</p>`;
+    + `<p class="small muted">As of the ${esc(as[0].orders.as_of || "not in data")} close, tracked from ${esc(as[0].orders.track_from || "not in data")}. Gaps under ${pc((as.find((b) => b.orders.min_order_pct != null) || as[0]).orders.min_order_pct, 1)} of the account are left as drift. A short position counts as negative, so cash can read above the account value.</p>`;
 }
 // a line of dollars: [[label, value], ...] against a base (the dashed line)
 function moneyLine(pts, base, label, note) {
@@ -334,7 +334,7 @@ export async function bots([tab] = []) {
     `v${i.version}`, esc(i.status), String(i.signals), String(i.live_trades)]);
   const lr = d.last_run;
   return head
-    + section("Strategies and mixes", (rows.length ? table("Strategies and mixes on the test site", ["Name", "Style", "Version", "Status", "Signals", "Live trades"], rows, { numeric: [4, 5] }) : empty("Nothing has run yet. Run the sample or the back-test on the test site."))
+    + section("Strategies and mixes", (rows.length ? table("Strategies and mixes on the test site", ["Name", "Style", "Version", "Status", "Signals", "Live trades"], rows, { numeric: [4, 5] }) : empty("No rule strategy is in this site's tracker yet. The kept mixes and their paper accounts are on the Swing desk, and every test is in the Lab."))
       + (lr ? `<p class="small muted">Last run: ${esc(lr.orb ? lr.orb.verdict : "")}</p>` : "") + LABEL, { wide: true });
 }
 

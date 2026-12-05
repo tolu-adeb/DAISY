@@ -40,7 +40,24 @@ def _stats(v: dict) -> dict | None:
     for k in STAT_KEYS:
         if isinstance(v.get(k), dict) and _num(v[k].get("sharpe")) is not None:
             return v[k]
+    if _num(v.get("full_wf_sharpe")) is not None:      # protocol v3.1 scores (batch 19 on) store walk-forward keys only
+        t = v.get("alpha_t") if _num(v.get("alpha_t")) is not None else v.get("full_t")     # v3.2: the gate is alpha t against SPY
+        return {**v, "sharpe": v["full_wf_sharpe"], "max_dd": v.get("full_max_dd"), "cagr": v.get("recent_cagr"), "t": t}
     return None
+
+
+TIER_VERDICT = {"passes": "passes", "kept": "candidate, not a pass", "close to goal": "candidate, not a pass", "below": "fails"}
+
+
+def _verdict(v: dict, checks: dict | None) -> str:
+    """The registered verdict as stored. A v3.1/v3.2 score carries a tier instead: only the tier "passes" is a pass."""
+    if isinstance(v.get("verdict"), str):
+        return v["verdict"]
+    tier = v.get("tier_v32") if isinstance(v.get("tier_v32"), str) else v.get("tier")
+    if tier in TIER_VERDICT:
+        return TIER_VERDICT[tier]
+    return ("fails" if checks and not all(checks.values()) else "passes" if checks else
+            "candidate, not a pass" if v.get("candidate") else "not a candidate")
 
 
 def _entries(node, path=()):
@@ -108,12 +125,11 @@ def tests(data_dir: Path) -> list[dict]:
                         "sharpe": _num(st.get("sharpe")), "cagr": _num(st.get("cagr"), 4), "max_dd": _num(st.get("max_dd"), 4),
                         "t": _num(st.get("t"), 2), "t_bar": _num(d.get("ledger_t_bar"), 2), "years": _years(st), "from": st.get("from"),
                         "halves": halves, "spy_sharpe": _num(spy),
-                        "verdict": v.get("verdict") or ("fails" if checks and not all(checks.values()) else "passes" if checks else
-                                                        "candidate, not a pass" if v.get("candidate") else "not a candidate"),
+                        "verdict": _verdict(v, checks),
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
                         "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
-                        "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "tier": v.get("tier") if isinstance(v.get("tier"), str) else None, "twin_caveat": twin_caveat(data_dir, name),
+                        "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "tier": next((v[k] for k in ("tier_v32", "tier") if isinstance(v.get(k), str)), None), "twin_caveat": twin_caveat(data_dir, name),
                         "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv})
     return out
 
