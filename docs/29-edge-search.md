@@ -1805,3 +1805,30 @@ Toluwani's ask, before any run; refuses unless the ledger reads 216). Trials 216
 fingerprint 9d59cf2cbc08248a (ledger 220) is retired.
 
 Batch 27 fingerprint: `958007a51e6c5efa`
+
+### Batch 27 result (ran Dec 5 2026 11:12 AM ET on the test copy, Toluwani's paste; ledger 223, bar 3.690, provenance e2dd5e9ff94852e8)
+
+Nothing passes; every day book is "below", and the index-ETF day books are closed. Coverage: SPY 2,726, QQQ 2,724,
+IWM 2,721 full sessions 2016-2026 (233 full sessions in 2026); scored 2016-07-01 to 2025-06-30.
+
+| Book | Trades (ETF-days) | Recent WF Sharpe 2020-25 (SPY 0.61) | %/yr 2020-25 (SPY 14.4%) | Full Sharpe 1x / 2x / 3x | Before costs (est.) | Alpha t |
+|---|---|---|---|---|---|---|
+| lasthalf_rod | 7,067 | -1.15 | -3.6% | -1.37 / -3.18 / -4.98 | +0.44 | -4.44 |
+| lasthalf_fh | 7,067 | -2.17 | -8.2% | -2.22 / -4.08 / -5.95 | -0.36 | -6.57 |
+| lasthalf_rod_big | 2,251 | -0.79 | -1.0% | -0.59 / -1.31 / -2.01 | +0.13 | -2.17 |
+| noise_long | 2,310 | 0.15 | 3.5% | -0.01 / -1.19 / -2.34 | +1.17 | -0.76 |
+| noise_both | 4,304 | 0.10 | 3.2% | 0.04 / -1.24 / -2.50 | +1.32 | 0.35 |
+| gap_fade | 2,517 | -0.62 | -3.6% | -0.68 / -1.04 / -1.39 | -0.32 | -2.35 |
+| blend_v27 | | 0.69 | 7.5% | 0.62 (blend) | | 1.15 |
+
+"Before costs" is 2 x (1x Sharpe) - (2x Sharpe), exact when the cost drag is steady; it is a reading of the result,
+not a test. Random-direction twin (200 runs, same days and costs): lasthalf_rod -1.37 beats the twins' 95th
+percentile (-2.23), so the sign carries a little information, but break-even is at about a quarter of the charged cost
+(about 0.36 bps a side); lasthalf_fh -2.22 is at the twins' 95th percentile (-2.21); lasthalf_rod_big -0.59 just under
+it (-0.55); gap_fade -0.68 below the median twin's 95th percentile (0.08). The noise band reproduces its published
+gross edge (about 1.2-1.3 Sharpe before costs, the paper's 1.33) but trades up to 4x leverage several times a day, and
+1.5-2 bps a side takes all of it (break-even at about 1.0x). gap_fade also fails the crash check. blend_v27 (0.69)
+is far below blend_v24 (1.49): the day books dilute the kept mix. Reading: on ETFs the intraday momentum edges are
+smaller than their costs; only a much cheaper instrument (index futures, about 0.4 bps a side on ES) could keep the
+noise-band edge, which is the family Cervo's MOMENTUM model already trades on NQ. No rule change and no rerun at a
+lower cost: that would be a new registered trial. Chart docs/samples/batch27-results.png.
