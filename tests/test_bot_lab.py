@@ -110,3 +110,39 @@ def test_lab_lists_v31_scores_and_never_calls_a_kept_tier_a_pass(tmp_path):
     assert top["verdict"] == "candidate, not a pass" and top["tier"] == "kept" and top["sharpe"] == 1.44 and top["t"] == 3.54
     assert top["max_dd"] == -0.16 and top["recent"]["recent_wf_sharpe"] == 1.493 and rows["officer_change20_short"]["verdict"] == "fails"
     assert v["summary"]["passed_registered"] == 0
+
+
+def test_lab_cards_group_plainly_and_paper_approval_is_append_only(tmp_path):
+    b, pp = tmp_path / "research" / "books", tmp_path / "research" / "paper"
+    b.mkdir(parents=True); pp.mkdir(parents=True)
+    sc = {"recent_wf_sharpe": 1.493, "spy_recent_sharpe": 0.61, "full_wf_sharpe": 1.44, "alpha_t": 3.54, "recent_cagr": 0.1735, "full_max_dd": -0.16,
+          "from": "2017-01-03", "checks": {"recent_t": True}, "tier_v32": "kept"}
+    low = {**sc, "recent_wf_sharpe": -0.2, "full_wf_sharpe": -0.1, "tier_v32": "below"}
+    (b / "batch24.json").write_text(json.dumps({"batch": "batch24", "trials_after": 209, "ledger_t_bar": 3.674, "results": {"blend_v24": sc, "officer_change20_short": low}}))
+    v = LB.view(tmp_path)
+    rows = {t["name"]: t for t in v["tests"]}
+    top, shut = rows["blend_v24"]["card"], rows["officer_change20_short"]["card"]
+    assert top["group"] == "close" and top["badge"] == "candidate" and top["plain_name"] == "Kept mix + late-filer and dilution shorts" and top["can_approve"]
+    assert "3.54" in top["why_not"] and "3.67" in top["why_not"] and "209" in top["why_not"]
+    assert shut["group"] == "closed" and shut["badge"] == "closed" and not shut["can_approve"]
+    assert v["groups"]["close"] == [rows["blend_v24"]["id"]] and v["plain"]["passed_at_goal"] == 0 and v["plain"]["best"]["sharpe"] == 1.493
+    assert "209 trials counted" in v["plain"]["line"] and "0 passed every bar" in v["plain"]["line"]
+    with pytest.raises(ValueError):
+        LB.approve_paper(tmp_path, rows["officer_change20_short"]["id"])
+    with pytest.raises(KeyError):
+        LB.approve_paper(tmp_path, "nope")
+    row = LB.approve_paper(tmp_path, rows["blend_v24"]["id"], "T")
+    assert row["label"] == "under test" and row["paper_only"] is True and row["sent_to_broker"] is False and row["start_equity"] == 100000.0
+    with pytest.raises(ValueError):
+        LB.approve_paper(tmp_path, rows["blend_v24"]["id"])
+    log = LB.paper_approvals(tmp_path)
+    assert log["chain_ok"] and list(log["books"]) == ["blend_v24"]
+    ut = {t["name"]: t for t in LB.view(tmp_path)["tests"]}["blend_v24"]["card"]
+    assert ut["under_test"]["value"] is None and ut["under_test"]["sessions"] == 0 and not ut["can_approve"] and ut["group"] == "close"
+    day = row["at"][:10]
+    (pp / "blend_v24.csv").write_text(f",ret\n2020-01-02,0.5\n{day},0.5\n2099-01-04,0.01\n2099-01-05,-0.02\n")
+    ut = {t["name"]: t for t in LB.view(tmp_path)["tests"]}["blend_v24"]["card"]["under_test"]
+    assert ut["sessions"] == 2 and ut["value"] == round(100000 * 1.01 * 0.98, 2) and ut["as_of"] == "2099-01-05"
+    f = tmp_path / "research_bot" / "lab_paper.jsonl"
+    f.write_text(f.read_text().replace('"under test"', '"kept"'))
+    assert LB.paper_approvals(tmp_path)["chain_ok"] is False

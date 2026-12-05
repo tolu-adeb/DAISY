@@ -22,14 +22,68 @@ function goalsBox() {
     <div><button class="btn small" type="button" id="lg-reset">Back to the registered goals</button></div></form>
     <p class="muted small">Moving a goal re-rates and re-orders the tests below. It never changes a test's registered verdict or its pass bars.</p>`;
 }
+const TIP = {
+  sharpe: "Sharpe: return above cash for each unit of risk taken. SPY is about 0.5 to 0.7 over long periods. The goal here is 1.2 after costs.",
+  wf: "Walk-forward: the rule is set using only earlier data, then scored on the years that follow, so the score is not fitted to the years it is scored on.",
+  bar: "Evidence bar: how strong a result must be before luck is an unlikely explanation. It rises with every idea tried, because trying many ideas makes a lucky one likely.",
+  dd: "Worst drop: the largest fall from a high to a later low in the back-test.",
+};
+const term = (k, text) => `<span class="term" title="${esc(TIP[k])}">${esc(text)}</span>`;
+function plainBox(d) {
+  const p = d.plain, b = p && p.best;
+  if (!p) return "";
+  const top = Math.max(p.goal, b && b.sharpe != null ? b.sharpe : 0, b && b.spy != null ? b.spy : 0) * 1.1 || 1;
+  const row = (label, v, note) => `<li><span>${label}</span><span class="lab-meter"><i style="width:${v == null ? 0 : Math.max(0, Math.round((v / top) * 100))}%"></i></span><span class="num">${v == null ? "not in data" : num(v, 2)}${note ? ` <span class="muted small">${esc(note)}</span>` : ""}</span></li>`;
+  return `<p style="font-size:1.05rem"><b>${esc(p.line)}</b></p>`
+    + (b ? `<ul class="lab-parts" style="max-width:720px">${row(`Best candidate: ${esc(b.name)}`, b.sharpe, b.basis)}${row(`The ${term("sharpe", "Sharpe")} goal`, p.goal, "")}${row("SPY, same period", b.spy, "")}</ul>
+      <p class="muted small">The best candidate is not a pass: see its card for why. A back-test Sharpe is an estimate, not a promise.</p>` : "");
+}
 function summary(d) {
   const s = d.summary, st = (k, v, sub) => `<div class="stat"><span class="caps muted">${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
-  return `<div class="stats">${st("Results listed", String(s.tests), s.ledger_trials ? `of at least ${s.ledger_trials} trials counted; see the note below` : "each registered before it ran")}${st("Passed their own bars", String(s.passed_registered), "the registered verdict")}
+  return plainBox(d) + `<div class="stats">${st("Results listed", String(s.tests), s.ledger_trials ? `of at least ${s.ledger_trials} trials counted; see the note below` : "each registered before it ran")}${st("Passed their own bars", String(s.passed_registered), "the registered verdict")}
     ${st("Meet your goals", String(s.meet_goals), `Sharpe ${num(d.goals.sharpe, 2)}, drop within ${pct(-d.goals.max_dd, 0)}${d.goals.beat_spy ? ", beats SPY" : ""}`)}
     ${st("Close", String(s.close), "Sharpe 0.8 or better, short of your goals")}</div>`;
 }
 // protocol v3.1: the walk-forward Sharpe since 2020, with its give-or-take and SPY over the same days; never computed here
 const recentCell = (r) => (r && r.recent_wf_sharpe != null ? `<b>${num(r.recent_wf_sharpe, 2)}</b>${r.recent_wf_se != null ? ` <span class="muted small">±${num(r.recent_wf_se, 2)}</span>` : ""}<br><span class="muted small">SPY ${r.spy_recent_sharpe != null ? num(r.spy_recent_sharpe, 2) : "not in data"}</span>` : `<span class="muted small">not in data</span>`);
+const BADGE = { pass: ["Pass", "var(--up)"], candidate: ["Candidate", "var(--warn)"], closed: ["Closed", "var(--muted)"] };
+const money = (x) => `$${Number(x).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+function paperLine(t) {
+  const c = t.card, u = c.under_test, r = c.paper;
+  let out = "";
+  if (u) out += `<p class="small"><b>Under test on paper</b> since ${esc(u.since)}, from ${money(u.start_equity)}: ${u.value != null ? `<b>${money(u.value)}</b> (${pct(u.total_return, 2)}) after ${u.sessions} session${u.sessions === 1 ? "" : "s"}, as of ${esc(u.as_of)}` : u.tracked ? "no session yet. The first one arrives with the next nightly paper run" : "not in data. The nightly paper tracker does not follow this book yet, so it has to be added before a record starts"}. Paper only: no order is placed.</p>`;
+  else if (r) out += `<p class="small muted">Paper record since ${esc(r.track_from || "not in data")}: ${r.sessions == null ? "not in data" : `${r.sessions} sessions`}, ${r.total_return == null ? "return not in data" : pct(r.total_return, 2)}. A few sessions say almost nothing.</p>`;
+  if (c.can_approve && isAdmin()) out += `<div><button class="btn small" type="button" data-paper="${esc(t.id)}">Approve for paper</button><p class="muted small" style="margin:6px 0 0">Starts a ${money(d0().paper_log.start_equity)} paper account labelled under test. Never an order.</p></div>`;
+  return out;
+}
+const d0 = () => data;
+const line = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-top:var(--hair) solid var(--stroke)"><span class="muted">${k}</span><span class="num" style="text-align:right;white-space:nowrap">${v}</span></div>`;
+function card(t) {
+  const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
+  const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe;
+  return `<article class="card sm" style="border-left:3px solid ${b[1]}">
+    <div class="card-top"><h3 style="margin:0"><button type="button" class="lab-pick${t.id === picked ? " on" : ""}" data-id="${esc(t.id)}">${esc(c.plain_name)}</button></h3><span class="pill" style="border-color:${b[1]};color:${b[1]}">${t.verdict === "passes" && c.badge === "candidate" ? "Passed, under goal" : b[0]}</span></div>
+    <p class="small muted" style="margin:0">${esc(t.name)} · ${esc(t.batch)}</p>
+    <div class="small">
+      ${line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${nd(t.headline, (x) => num(x, 2))}</b> <span class="muted">SPY ${nd(spyS, (x) => num(x, 2))}</span>`)}
+      ${line("Return a year", `${nd(t.cagr, (x) => pct(x, 1))} <span class="muted">SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}</span>`)}
+      ${line(term("dd", "Worst drop"), nd(t.max_dd, (x) => pct(x, 1)))}
+      ${line(term("bar", "Evidence bar"), `${nd(t.t, (x) => num(x, 2))} <span class="muted">needs ${nd(t.t_bar, (x) => num(x, 2))}</span>`)}
+    </div>
+    <p class="small" style="margin:0">${esc(c.why_not)}</p>${paperLine(t)}</article>`;
+}
+function labCards(d) {
+  if (!d.tests.length) return empty("No test result file is on this server yet.");
+  if (!d.groups) return "";
+  const by = Object.fromEntries(d.tests.map((t) => [t.id, t]));
+  const grp = (g) => (d.groups[g] || []).map((id) => by[id]).filter(Boolean);
+  const block = (g, note) => { const xs = grp(g); return `<h3 style="margin-top:22px">${esc(d.group_words[g])} <span class="muted small">${xs.length}</span></h3><p class="muted small">${note}</p>${xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">None.</p>`}`; };
+  const shut = grp("closed");
+  return block("close", "A Sharpe of 1.0 or better and not marked down by a final exam. None of these is proven: each card says what is missing.")
+    + block("kept", "On the nightly paper tracker, started from here, or passed its own bars without reaching the goal.")
+    + `<details style="margin-top:18px"><summary><b>${esc(d.group_words.closed)}</b> <span class="muted small">${shut.length}: open to see them</span></summary><p class="muted small">Failed its own bars, fell short of the keeping floor, or was marked down by a final exam.</p><div class="cards">${shut.map(card).join("")}</div></details>`
+    + `<p class="muted small">Click a name to open its full explanation below. Move over an underlined word for what it means.${d.paper_log && !d.paper_log.chain_ok ? ` <span class="warn">The under-test paper log failed its integrity check.</span>` : ""}</p>`;
+}
 function results(d) {
   if (!d.tests.length) return empty("No test result file is on this server yet.");
   const rows = d.tests.map((t) => [String(t.rank), grade(t.rating), `<button type="button" class="lab-pick${t.id === picked ? " on" : ""}" data-id="${esc(t.id)}">${esc(t.name)}</button><br><span class="small muted">${esc(t.batch)} · ran ${esc(t.ran)}</span>`,
@@ -67,6 +121,7 @@ function queueBox(d) {
 function paint(box) {
   const d = data;
   $("#lab-sum", box).innerHTML = summary(d);
+  $("#lab-cards", box).innerHTML = labCards(d);
   $("#lab-results", box).innerHTML = results(d);
   $("#lab-detail", box).innerHTML = detail(d);
   $("#lab-queue", box).innerHTML = queueBox(d);
@@ -85,7 +140,8 @@ export async function lab() {
       if (e.target.id === "lg-b") { G.beat_spy = e.target.checked; later(); }
     });
     box.addEventListener("click", async (e) => {
-      const pick = e.target.closest(".lab-pick"), dec = e.target.closest("[data-decide]");
+      const pick = e.target.closest(".lab-pick"), dec = e.target.closest("[data-decide]"), pap = e.target.closest("[data-paper]");
+      if (pap) { pap.disabled = true; try { await post("/api/research-bot/lab/paper", { id: pap.dataset.paper }); toast("Paper account started, labelled under test. No order is placed."); load(box); } catch (x) { pap.disabled = false; toast(x.message); } return; }
       if (e.target.id === "lg-reset") { Object.assign(G, DEF); $("#lab-goals-box", box).innerHTML = goalsBox(); load(box); }
       if (pick) { picked = pick.dataset.id; await load(box); $("#lab-detail", box).scrollIntoView({ behavior: "smooth", block: "start" }); }
       if (dec) { try { await post("/api/research-bot/lab/decide", { id: dec.dataset.id, decision: dec.dataset.decide }); toast(dec.dataset.decide === "approved" ? "Approved. It still has to be registered before it runs." : "Denied."); load(box); } catch (x) { toast(x.message); } }
@@ -100,7 +156,8 @@ export async function lab() {
   return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what to try next. Set your own goals and the list re-rates itself.", { short: true, extra: botTabs("lab") })
     + section("At a glance", `<div id="lab-sum"></div>`, { wide: true })
     + section("Your goals", `<div id="lab-goals-box">${goalsBox()}</div>`, { wide: true })
-    + section("Results", `<div id="lab-results"></div>`, { wide: true })
+    + section("Strategies", `<div id="lab-cards"></div>`, { wide: true })
+    + section("Full table", `<details><summary><b>Every stored test in one table</b> <span class="muted small">open for the ratings and every column</span></summary><div id="lab-results"></div></details>`, { wide: true })
     + section("The test you picked", `<div id="lab-detail"></div>`, { wide: true })
     + section("Try an idea", `<div id="lab-queue"></div>`, { wide: true })
     + `<section><div class="wrap">${data.notes.map((n) => `<p class="muted small">${esc(n)}</p>`).join("")}<p class="muted small">Research, not a signal. Research, not advice. Past results do not predict the next trade.</p></div></section>`;

@@ -82,6 +82,18 @@ async def lab_decide(request: Request, body: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
+@router.post("/lab/paper")
+async def lab_paper(request: Request, body: dict = Body(...)):
+    """Start an under-test paper account for one listed test (admin only by the write rule). One log line; never an order."""
+    from . import lab as LB
+    try:
+        return LB.approve_paper(Path(request.app.state.settings.data_dir).expanduser(), str(body.get("id") or ""), body.get("by") or "")
+    except KeyError:
+        raise HTTPException(404, "no such test")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.get("/desks")
 async def desks(request: Request):
     """The Bots section's Day desk and Swing desk views: read-only, from the tracker and the result files."""

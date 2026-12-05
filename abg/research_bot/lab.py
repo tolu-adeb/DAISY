@@ -12,6 +12,8 @@ Research, not a signal. Research, not advice.
 """
 from __future__ import annotations
 
+import csv as _csv
+import hashlib
 import json
 import math
 import re
@@ -20,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from statistics import NormalDist
 
-from .desks import GOAL_SHARPE, KEEP_FLOOR, _load, _num, fan, growth_curve
+from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, WATCH_NAMES, _load, _num, fan, growth_curve
 
 DD_LIMIT = -0.20                      # the default worst-drop goal on the page (a view setting, not a pass bar)
 HOLDOUT_PARTS = ("blend_v6", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x")
@@ -126,7 +128,7 @@ def tests(data_dir: Path) -> list[dict]:
                         "fingerprint": d.get("fingerprint"), "ran": datetime.fromtimestamp(f.stat().st_mtime, timezone.utc).date().isoformat(),
                         "sharpe": _num(st.get("sharpe")), "cagr": _num(st.get("cagr"), 4), "max_dd": _num(st.get("max_dd"), 4),
                         "t": _num(st.get("t"), 2), "t_bar": _num(d.get("ledger_t_bar"), 2), "years": _years(st), "from": st.get("from"),
-                        "halves": halves, "spy_sharpe": _num(spy),
+                        "halves": halves, "spy_sharpe": _num(spy), "spy_cagr": _num(v.get("spy_recent_cagr"), 4),
                         "verdict": _verdict(v, checks),
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
@@ -327,6 +329,131 @@ def decide(data_dir: Path, rid: str, decision: str, by: str = "") -> dict:
     return {**cur, **upd}
 
 
+# --------------------------------------------------------------------------- cards: plain names, groups, why not a pass
+PLAIN = {**WATCH_NAMES, **{k[0]: k[1] for k in KEPT}, "blend_v22": "Kept mix + late-filer short (first version)",
+         "ief_month_end": "Medium-term Treasuries at month end", "crisis_off": "Desk rules with crisis mode off"}
+PAPER_ALIAS = {("batch21", "blend"): "blend_v6_clean"}       # a result stored under a short key that the paper tracker follows by another id
+GROUP_WORDS = {"close": "Close to the goal", "kept": "Kept and paper-tracking", "closed": "Tried and closed"}
+PAPER_START = 100_000.0
+
+
+def _paper_id(t: dict) -> str:
+    return PAPER_ALIAS.get((t["file"], t["name"]), t["name"])
+
+
+def paper_record(data_dir: Path, bid: str) -> dict | None:
+    """What the nightly paper tracker has stored for this book (research/paper/<id>.json), as stored. None when it follows no such book."""
+    if not re.fullmatch(r"[\w.-]+", bid):
+        return None
+    rec = _load(Path(data_dir) / "research" / "paper" / f"{bid}.json")
+    if not isinstance(rec, dict) or "track_from" not in rec:
+        return None
+    return {k: rec.get(k) for k in ("track_from", "as_of", "sessions", "total_return")}
+
+
+def _paper_file(data_dir: Path) -> Path:
+    return Path(data_dir) / "research_bot" / "lab_paper.jsonl"
+
+
+def paper_approvals(data_dir: Path) -> dict:
+    """The under-test paper accounts an admin started from the Lab: an append-only, hash-chained log, one line per book.
+    Returns {"books": {book id: line}, "chain_ok": bool}. Nothing here places an order."""
+    f, books, prev, ok = _paper_file(data_dir), {}, "", True
+    for line in (f.read_text().splitlines() if f.exists() else []):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            ok = False
+            continue
+        body = {k: v for k, v in r.items() if k != "hash"}
+        if r.get("prev") != prev or r.get("hash") != hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]:
+            ok = False
+        prev = r.get("hash") or prev
+        if r.get("book"):
+            books.setdefault(r["book"], r)
+    return {"books": books, "chain_ok": ok, "head": prev or None}
+
+
+def under_test_value(data_dir: Path, bid: str, approved_at: str) -> dict:
+    """The under-test account's value: $100,000 grown by the tracker's daily returns for sessions after the approval day.
+    Computed from research/paper/<id>.csv; "not in data" (None) until the tracker stores a session after that day."""
+    out = {"start_equity": PAPER_START, "since": approved_at[:10], "sessions": 0, "value": None, "total_return": None, "as_of": None}
+    f = Path(data_dir) / "research" / "paper" / f"{bid}.csv"
+    if not re.fullmatch(r"[\w.-]+", bid) or not f.exists():
+        return out
+    v = 1.0
+    with f.open() as fh:
+        for row in _csv.reader(fh):
+            if len(row) < 2 or row[0][:10] <= approved_at[:10]:
+                continue
+            try:
+                v *= 1.0 + float(row[1])
+            except ValueError:
+                continue
+            out["sessions"] += 1
+            out["as_of"] = row[0][:10]
+    if out["sessions"]:
+        out["value"], out["total_return"] = round(PAPER_START * v, 2), round(v - 1.0, 6)
+    return out
+
+
+def approve_paper(data_dir: Path, test_id: str, by: str = "") -> dict:
+    """Start an under-test paper account for one listed test. Paper only: it writes one log line and never an order."""
+    t = next((x for x in view(data_dir)["tests"] if x["id"] == test_id), None)
+    if t is None:
+        raise KeyError(test_id)
+    bid, cur = t["card"]["paper_id"], paper_approvals(data_dir)
+    if bid in cur["books"]:
+        raise ValueError("This book already has an under-test paper account.")
+    if not t["card"]["can_approve"]:
+        raise ValueError("Only a test in the close-to-the-goal group is started from here.")
+    row = {"book": bid, "test_id": test_id, "name": PLAIN.get(bid, t["name"].replace("_", " ")), "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "by": " ".join(str(by or "").split())[:40] or "admin", "start_equity": PAPER_START, "label": "under test", "paper_only": True,
+           "sent_to_broker": False, "tracked": paper_record(data_dir, bid) is not None or bid in WATCH_NAMES, "prev": cur["head"] or ""}
+    row["hash"] = hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()[:16]
+    f = _paper_file(data_dir)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with f.open("a") as fh:
+        fh.write(json.dumps(row) + "\n")
+    return row
+
+
+def _why_not(t: dict, goal: float) -> str:
+    """One plain line on why this is not a pass (or that it is), from the stored numbers only."""
+    r, head = t["rating"], t["headline"]
+    if r["capped_by_holdout"]:
+        return ("Its part" + ("s " if len(r["weak_parts"]) > 1 else " ") + ", ".join(r["weak_parts"]) + " did badly on unseen data." if r["weak_parts"]
+                else "It failed its one final exam on unseen data.")
+    if t["verdict"] == "passes":
+        return ("Passed every bar set before it ran." if head is not None and head >= goal
+                else f"Passed its own bars, but its Sharpe of {head:.2f} is under the {goal:.1f} goal." if head is not None else "Passed its own bars.")
+    if head is not None and head < KEEP_FLOOR and t["verdict"] != "candidate, not a pass":
+        return f"Its Sharpe of {head:.2f} is under the keeping floor of {KEEP_FLOOR:.1f}."
+    if t["t"] is not None and t["t_bar"] and t["t"] < t["t_bar"]:
+        return (f"Evidence score {t['t']:.2f} is under the bar of {t['t_bar']:.2f}"
+                + (f" that {t['ledger']} trials set" if t.get("ledger") else "") + ", so luck is not ruled out.")
+    if head is not None and head < goal:
+        return f"Its Sharpe of {head:.2f} is under the {goal:.1f} goal."
+    bad = [CHECK_WORDS.get(k, k.replace("_", " ")) for k, ok in (t["checks"] or {}).items() if not ok]
+    return ("It did not pass: " + "; ".join(bad[:2]) + ".") if bad else "It did not pass its own bars."
+
+
+def _card(data_dir: Path, t: dict, goal: float, approved: dict) -> dict:
+    bid = _paper_id(t)
+    rec, r = paper_record(data_dir, bid), t["rating"]
+    head = t["headline"]
+    ok = t["verdict"] in ("passes", "candidate, not a pass") and not r["capped_by_holdout"]
+    group = ("close" if ok and head is not None and head >= KEEP_FLOOR else
+             "kept" if rec is not None or bid in approved or t["verdict"] == "passes" else "closed")
+    badge = ("pass" if t["verdict"] == "passes" and not r["capped_by_holdout"] and head is not None and head >= goal else
+             "closed" if group == "closed" else "candidate")
+    ap = approved.get(bid)
+    return {"paper_id": bid, "plain_name": PLAIN.get(bid, t["name"].replace("_", " ")), "group": group, "badge": badge,
+            "why_not": _why_not(t, goal), "paper": rec,
+            "under_test": None if ap is None else {**{k: ap.get(k) for k in ("at", "by", "label", "tracked")}, **under_test_value(data_dir, bid, ap["at"])},
+            "can_approve": group == "close" and ap is None}
+
+
 # --------------------------------------------------------------------------- the page
 def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, beat_spy: bool = True, detail: str | None = None) -> dict:
     goal, dd_limit = max(0.1, min(5.0, float(goal))), max(-0.95, min(-0.01, float(dd_limit)))
@@ -343,8 +470,18 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         t["gap_to_goal"] = _num(t["sharpe"] - goal)
         t["has_series"] = t["_csv"] is not None
     rows.sort(key=lambda t: ("ABCDF".index(t["rating"]["grade"]), -t["rating"]["score"], -(t["sharpe"] or -9)))
+    ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)
+    approved = paper_approvals(data_dir)
     for i, t in enumerate(rows, 1):
         t["rank"] = i
+        rec_s = (t.get("recent") or {}).get("recent_wf_sharpe")
+        t["headline"], t["ledger"] = (rec_s if rec_s is not None else t["sharpe"]), ledger
+        t["card"] = _card(data_dir, t, goal, approved["books"])
+    order = {"close": 0, "kept": 1, "closed": 2}
+    cards = sorted(rows, key=lambda t: (order[t["card"]["group"]], -(t["headline"] if t["headline"] is not None else -9)))
+    groups = {g: [t["id"] for t in cards if t["card"]["group"] == g] for g in order}
+    lead = next((t for t in cards if t["card"]["group"] == "close"), None)
+    at_goal = sum(1 for t in rows if t["card"]["badge"] == "pass")
     one = None
     if detail:
         t = next((x for x in rows if x["id"] == detail), None)
@@ -354,10 +491,16 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     for t in rows:
         t.pop("_csv")
     n = len(rows)
-    ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)
     return {"label": "Research, not a signal. Research, not advice.", "goals": {"sharpe": goal, "max_dd": dd_limit, "beat_spy": bool(beat_spy)},
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
-            "tests": rows, "detail": one, "queue": queue(data_dir),
+            "tests": rows, "detail": one, "queue": queue(data_dir), "groups": groups, "group_words": GROUP_WORDS,
+            "paper_log": {"chain_ok": approved["chain_ok"], "accounts": len(approved["books"]), "start_equity": PAPER_START},
+            "plain": {"line": (f"{ledger if ledger else n} trials counted, {n} results listed. {at_goal} passed every bar at the {goal:.1f} goal. "
+                               f"{len(groups['close'])} are close candidates, {len(groups['kept'])} are kept or paper-tracking, {len(groups['closed'])} are closed."),
+                      "passed_at_goal": at_goal,
+                      "best": None if lead is None else {"id": lead["id"], "name": lead["card"]["plain_name"], "sharpe": lead["headline"],
+                                                           "basis": lead["rating"]["basis"], "spy": (lead.get("recent") or {}).get("spy_recent_sharpe") if (lead.get("recent") or {}).get("recent_wf_sharpe") is not None else lead["spy_sharpe"]},
+                      "goal": goal},
             "summary": {"tests": n, "ledger_trials": ledger, "passed_registered": sum(1 for t in rows if t["verdict"] == "passes"),
                         "meet_goals": sum(1 for t in rows if t["rating"]["meets_all"]),
                         "close": sum(1 for t in rows if (t["sharpe"] or 0) >= 0.8 and not t["rating"]["meets_all"]),
