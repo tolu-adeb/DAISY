@@ -96,6 +96,16 @@ def caveats(eps: float | None, forward_eps: float | None, eps_growth_pct: float 
 SCENARIO_WEIGHTS = {"bear": 0.25, "base": 0.50, "bull": 0.25}
 
 
+def cautious_upside(val: dict | None, price: float | None, weights: dict | None = None) -> float | None:
+    """The lower of the scenario upside and the blended fair value's upside, only when the valuation is reliable:
+    neither method alone can call a name cheap.  None = not in data."""
+    sc = scenario_upside(val, price, weights)
+    if sc is None:
+        return None
+    fv = val.get("upside")
+    return sc if fv is None else min(sc, fv)
+
+
 def scenario_upside(val: dict | None, price: float | None, weights: dict | None = None) -> float | None:
     """Upside to the probability-weighted bear / base / bull value, or None ("not in data") when the valuation is
     flagged unreliable or a case is missing.  This is what the verdict and conviction read (Dec 5 2026); the blended

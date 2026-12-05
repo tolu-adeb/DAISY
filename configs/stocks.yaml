@@ -159,7 +159,7 @@ pitch:
   size_scale: {High: 1.0, Medium: 0.75, Low: 0.5}   # risk multiplier per conviction bucket
   scenario_weights: {bear: 0.25, base: 0.50, bull: 0.25}   # probability-weighted 12-month target
   valuation_agree_upside: 0.15  # 12-month upside at/above this counts as valuation agreeing with a buy
-  valuation_source: scenarios   # what conviction reads: scenarios = probability-weighted bear/base/bull upside, only when the valuation is reliable (else not in data); fair_value = the old blended fair value (Toluwani's yes to the change, Dec 5 2026)
+  valuation_source: cautious    # what conviction and the verdict read: cautious = the lower of the blended fair value's upside and the probability-weighted bear/base/bull upside, only when the valuation is reliable (else not in data); scenarios = the scenario upside alone; fair_value = the old blended fair value, reliable or not (Toluwani's choice, Dec 5 2026)
   horizon_months: 12
   buckets: {High: 70, Medium: 45}   # conviction score cut-offs (below Medium = Low)
   min_base_trades: 30         # base rates from fewer replayed trades are flagged as a small sample

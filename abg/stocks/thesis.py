@@ -197,9 +197,11 @@ def _risks(c, state, cfg: dict, val: dict | None, pack_fund: dict | None) -> lis
     if (pcv.get("valuation_source") or "scenarios") == "fair_value":
         v_up, v_name = (val or {}).get("upside") if (val or {}).get("reliable", True) else None, "blended fair value"
     else:
-        from abg.pitch.valuation import scenario_upside
-        v_up = scenario_upside(val, c.price, pcv.get("scenario_weights"))
-        v_name = "probability-weighted 12-month value (bear, base and bull cases)"
+        from abg.pitch.valuation import cautious_upside, scenario_upside
+        cautious = pcv.get("valuation_source") == "cautious"
+        v_up = (cautious_upside if cautious else scenario_upside)(val, c.price, pcv.get("scenario_weights"))
+        v_name = ("lower of the blended fair value and the probability-weighted 12-month value" if cautious
+                  else "probability-weighted 12-month value (bear, base and bull cases)")
     if v_up is not None and v_up < 0:
         out.append(f"Valuation disagrees with the rule: the {v_name} is "
                    f"{_pct(v_up)} against the current price. The rule is what was tested, so "

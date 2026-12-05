@@ -8,7 +8,7 @@ It rescores every stored pitch pack under both readings from the numbers already
 performance back-test: there are no point-in-time fundamentals in the data, so "which reading made money" is
 not in data.
 
-    python scripts/fair_value_compare.py [data_dir]
+    python scripts/fair_value_compare.py [data_dir] [scenarios|cautious]
 """
 from __future__ import annotations
 
@@ -20,9 +20,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from abg.pitch.memo import verdict  # noqa: E402
-from abg.pitch.valuation import scenario_upside  # noqa: E402
+from abg.pitch.valuation import cautious_upside, scenario_upside  # noqa: E402
 from abg.stocks import pitch_plan as P  # noqa: E402
 from abg.stocks.rank import daisy_rank  # noqa: E402
+
+MODE = "cautious"
 
 VAL_PARTS = ("valuation agrees", "valuation disagrees", "trade view and 12-month view disagree")
 
@@ -57,6 +59,9 @@ def rescore(pack: dict, pc: dict, source: str) -> dict | None:
 
 
 def main() -> None:
+    global MODE
+    if len(sys.argv) > 2:
+        MODE = sys.argv[2]
     if len(sys.argv) > 1:
         data = Path(sys.argv[1]).expanduser()
     else:
@@ -69,7 +74,7 @@ def main() -> None:
             pack = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        old, new = rescore(pack, pc, "fair_value"), rescore(pack, pc, "scenarios")
+        old, new = rescore(pack, pc, "fair_value"), rescore(pack, pc, MODE)
         if not old:
             continue
         inv = (pack.get("plan") or {}).get("investment") or {}
@@ -113,7 +118,8 @@ def main() -> None:
         if not val:
             continue
         o = verdict(val.get("upside"), scr.get("rank"), scr.get("of") or 0)
-        n = verdict(scenario_upside(val, p.get("price")), scr.get("rank"), scr.get("of") or 0)
+        n = verdict((cautious_upside if MODE == "cautious" else scenario_upside)(val, p.get("price")),
+                    scr.get("rank"), scr.get("of") or 0)
         out.append((o, n))
         if o != n:
             flips.append(f"{p.get('id')} {o}>{n} fair {pct(val.get('upside'))} "

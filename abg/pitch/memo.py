@@ -1,9 +1,10 @@
 """Pitch memo: the data pack (every number with its source), a verdict, the markdown memo and the Discord embed.
 
 The verdict is rules, not a model:
-    LONG   the probability-weighted bear/base/bull value is >= 15% above the price AND the screen ranks it in the
-           top third.  An unreliable valuation counts as "not in data", never as cheap (Dec 5 2026; before that the
-           blended fair value decided, reliable or not).
+    LONG   the valuation is >= 15% above the price AND the screen ranks it in the top third.  "The valuation" is the
+           lower of the blended fair value and the probability-weighted bear/base/bull value, and an unreliable
+           valuation counts as "not in data", never as cheap (Dec 5 2026; before that the blended fair value
+           decided, reliable or not).
     WATCH  one of the two holds
     PASS   neither
 The optional Claude write-up (ABG_PITCH_AI_MEMO=true + an API key) only sees the data pack and must use its numbers.
@@ -56,7 +57,7 @@ def risks(pack: dict) -> list[str]:
 
 
 def build_pack(sym: str, price: float, fund: dict, screen_row: dict, n_screened: int, val: dict, news: list[dict],
-               sources: dict, spy: float | None, source: str = "scenarios") -> dict:
+               sources: dict, spy: float | None, source: str = "cautious") -> dict:
     pack = {
         "symbol": sym, "name": fund.get("name") or sym, "sector": fund.get("sector") or fund.get("industry"),
         "made_at": datetime.now(NY).isoformat(timespec="seconds"), "price": price, "spy": spy,
@@ -67,8 +68,9 @@ def build_pack(sym: str, price: float, fund: dict, screen_row: dict, n_screened:
         "valuation": val, "news": news[:6], "sources": sources,
     }
     pack["fundamentals"]["target_mean_price"] = (fund.get("extra") or {}).get("target_mean_price")
-    from abg.pitch.valuation import scenario_upside
-    up = val.get("upside") if source == "fair_value" else scenario_upside(val, price)
+    from abg.pitch.valuation import cautious_upside, scenario_upside
+    up = val.get("upside") if source == "fair_value" else (
+        cautious_upside(val, price) if source == "cautious" else scenario_upside(val, price))
     pack["verdict"] = verdict(up, screen_row.get("rank"), n_screened)
     pack["verdict_basis"] = {"source": source, "upside": None if up is None else round(up, 4),
                              "reliable": bool(val.get("reliable", True)),

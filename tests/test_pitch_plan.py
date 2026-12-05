@@ -383,3 +383,18 @@ def test_pitch_verdict_never_calls_an_unreliable_valuation_cheap():
     assert p["verdict"] == "WATCH" and p["verdict_basis"]["note"]  # strong screen only; valuation not in data
     assert M.build_pack("ZZCO", 100.0, {}, row, 100, shaky, [], {}, None, source="fair_value")["verdict"] == "LONG"
     assert scenario_upside({**val, "scenarios": {"base": sc["base"]}}, 100.0) is None
+
+
+def test_cautious_reading_takes_the_lower_estimate():
+    from abg.pitch import memo as M
+    from abg.pitch.valuation import cautious_upside
+    sc = {k: {"value": v} for k, v in (("bear", 90.0), ("base", 130.0), ("bull", 170.0))}
+    val = {"upside": -0.10, "reliable": True, "scenarios": sc, "inputs": {}}
+    assert cautious_upside(val, 100.0) == -0.10 and cautious_upside({**val, "upside": 0.5}, 100.0) == pytest.approx(0.30)
+    assert cautious_upside({**val, "reliable": False}, 100.0) is None
+    row = {"rank": 2, "composite": 1.5, "z": {}}
+    assert M.build_pack("ZZCO", 100.0, {}, row, 100, val, [], {}, None, source="cautious")["verdict"] == "WATCH"
+    assert M.build_pack("ZZCO", 100.0, {}, row, 100, val, [], {}, None, source="scenarios")["verdict"] == "LONG"
+    pc = {**PC, "valuation_source": "cautious"}
+    assert P.judged_upside({"upside": -0.10, "prob_upside": 0.30, "reliable": True}, pc) == -0.10
+    assert P.judged_upside({"upside": 0.40, "prob_upside": 0.30, "reliable": False}, pc) is None

@@ -47,10 +47,12 @@
 - On live since 6:48 PM ET: crisis mode off, signal and bot posts on (no separate signals channel is set, so they go to
   the desk's own channel), `ABG_LOG_LEVEL=INFO`. Undo: `cp -p ~/abg-env.bak-1205-evening ~/abg/.env && sudo systemctl restart abg`.
 - Dashboard size budget raised to 220 KB.
-- Valuation reading: conviction and the pitch verdict read the probability-weighted bear/base/bull upside, only when the
-  valuation is reliable (`pitch.valuation_source: scenarios`; `fair_value` restores the old reading). Built on `next`
-  (a254177); NOT on live until he has seen `scripts/fair_value_compare.py` (report only) and says go. No performance
-  back-test exists for it: point-in-time fundamentals are not in data.
+- Valuation reading (his card choice "Cautious: lower of the two", 6:57 PM ET): conviction and the pitch verdict read
+  the lower of the blended fair value's upside and the probability-weighted bear/base/bull upside, only when the
+  valuation is reliable (`pitch.valuation_source: cautious`; `scenarios` and `fair_value` are the other readings).
+  Rescore of live's stored pitches (`scripts/fair_value_compare.py`, report only): 258 stock desk packs unchanged; of 23
+  pitch desk memos one moves (LONG to WATCH, unreliable valuation). No performance back-test: point-in-time
+  fundamentals are not in data.
 - Alpaca paper send from Monday, only after the dry plan matches the internal accounts (`--send` and
   `ABG_PAPER_SEND=yes`). Never `ABG_BROKER` or `ABG_ALPACA_LIVE`.
 

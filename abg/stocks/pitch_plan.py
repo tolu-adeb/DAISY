@@ -36,8 +36,9 @@ DEFAULTS: dict = {
     "valuation_agree_upside": 0.15, # 12-mo upside at/above this = valuation agrees with a buy
     # what conviction and the verdict read as "the valuation" (Toluwani's yes, Dec 5 2026): "scenarios" = upside to the
     # probability-weighted bear/base/bull target, only when the valuation is reliable (else not in data, no points);
+    # "cautious" = the lower of that and the blended fair value's upside, also only when reliable;
     # "fair_value" = the old blended fair value, reliable or not
-    "valuation_source": "scenarios",
+    "valuation_source": "cautious",
     "horizon_months": 12,
     "conviction": {                 # points added to a start of 50, then clamped to 0..100
         "start": 50, "gates_all": 10, "gates_missing": -15, "ml_above": 10, "ml_below": -10,
@@ -366,7 +367,10 @@ def judged_upside(inv: dict, pcfg: dict) -> float | None:
     """The upside conviction and the risk text read.  None means "not in data": no points either way."""
     if (pcfg.get("valuation_source") or "scenarios") == "fair_value":
         return inv.get("upside")
-    return inv.get("prob_upside") if inv.get("reliable", True) else None
+    sc = inv.get("prob_upside") if inv.get("reliable", True) else None
+    if (pcfg.get("valuation_source") or "scenarios") == "cautious" and sc is not None and inv.get("upside") is not None:
+        return min(sc, inv["upside"])           # the lower of the two estimates
+    return sc
 
 
 def conviction(*, gates: dict, ml_prob: float | None, ml_threshold: float | None, upside: float | None,
