@@ -321,3 +321,17 @@ def test_void_cancels_a_part_day_decision_without_deleting_it(tmp_path):
     assert P.void(log, "2026-12-04", "unfinished bar", late, "c4", before=cut) == 0   # and is not voided
     rows, ok = P.read_log(log)
     assert ok and len(rows) == 6 and len(P.effective(rows)) == 2
+
+
+def test_day_desk_lists_registered_intraday_batches(tmp_path):
+    import json
+    from abg.research_bot import desks as DK
+    b = tmp_path / "research" / "books"
+    b.mkdir(parents=True)
+    (b / "batch27.json").write_text(json.dumps({"batch": "batch27", "desk": "day", "trials_after": 223, "ledger_t_bar": 3.69, "results": {
+        "lasthalf_rod": {"recent_wf_sharpe": 0.31, "spy_recent_sharpe": 0.61, "recent_cagr": 0.02, "full_wf_sharpe": 0.2, "full_max_dd": -0.12, "alpha_t": 0.9, "tier_v32": "below"},
+        "gap_fade": {"recent_wf_sharpe": -0.4, "tier_v32": "below"}}}))
+    (b / "batch24.json").write_text(json.dumps({"batch": "batch24", "results": {"blend_v24": {"recent_wf_sharpe": 1.49}}}))
+    rows = DK.desk_tests(tmp_path, "day")
+    assert [r["name"] for r in rows] == ["lasthalf_rod", "gap_fade"] and rows[0]["tier"] == "below" and rows[0]["t_bar"] == 3.69 and rows[1]["max_dd"] is None
+    assert DK.desk_tests(tmp_path, "swing") == []

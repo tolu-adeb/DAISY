@@ -260,6 +260,28 @@ def paper_today(tracker, style: str, today: str) -> dict:
     return {"day": today, "signals": sig, "closed": closed, "r": round(r_sum, 3) if closed else None}
 
 
+def desk_tests(data_dir: Path, desk: str) -> list[dict]:
+    """Registered batches whose result file names this desk ("desk": "day"): one row per book, as its script stored it.
+    Read-only. A tier other than "passes" is not a pass."""
+    books, out = Path(data_dir) / "research" / "books", []
+    for f in sorted(books.glob("*.json")) if books.exists() else []:
+        d = _load(f)
+        if not isinstance(d, dict) or d.get("desk") != desk or not isinstance(d.get("results"), dict):
+            continue
+        for name, v in d["results"].items():
+            if not isinstance(v, dict):
+                continue
+            out.append({"batch": str(d.get("batch") or f.stem), "name": str(name), "from": v.get("from"),
+                        "recent_wf_sharpe": _num(v.get("recent_wf_sharpe")), "spy_recent_sharpe": _num(v.get("spy_recent_sharpe")),
+                        "recent_cagr": _num(v.get("recent_cagr"), 4), "spy_recent_cagr": _num(v.get("spy_recent_cagr"), 4),
+                        "full_wf_sharpe": _num(v.get("full_wf_sharpe")), "max_dd": _num(v.get("full_max_dd"), 4),
+                        "alpha_t": _num(v.get("alpha_t"), 2), "t_bar": _num(d.get("ledger_t_bar"), 2),
+                        "tier": v.get("tier_v32") if isinstance(v.get("tier_v32"), str) else v.get("tier") if isinstance(v.get("tier"), str) else None,
+                        "cost_text": v.get("cost_text") if isinstance(v.get("cost_text"), str) else None,
+                        "trials_after": d.get("trials_after") if isinstance(d.get("trials_after"), int) else None})
+    return sorted(out, key=lambda r: -(r["recent_wf_sharpe"] if r["recent_wf_sharpe"] is not None else -9))
+
+
 def desks(data_dir: Path, tracker, now: datetime | None = None) -> dict:
     today = (now or datetime.now(NY)).astimezone(NY).date().isoformat()
     strat = [{"id": s["id"], "version": s["version"], "name": s["name"], "style": s.get("style"), "status": s["status"]}
@@ -276,7 +298,7 @@ def desks(data_dir: Path, tracker, now: datetime | None = None) -> dict:
             passing += [v for b in lab["batches"] for v in b["passing"]]
         armed = bool(approved)
         out[desk] = {"strategies": mine, "paper_today": paper_today(tracker, desk, today),
-                     "books": [b for b in books if b["desk"] == desk], "passing_tests": passing,
+                     "books": [b for b in books if b["desk"] == desk], "passing_tests": passing, "tests": desk_tests(data_dir, desk),
                      "armed": armed, "loss_limit": None, "kill_switch": "not armed" if not armed else "off",
                      "state": ("A strategy is past research: check its tracker." if armed else
                                "No strategy has passed every bar and its paper weeks, so this desk only watches and records.")}

@@ -302,6 +302,17 @@ function keptSection(d) {
     + `<p class="small muted">A paper record of a few weeks says almost nothing. Each book has a stop rule in its tracker and flags itself here if it trips.</p>`, { wide: true });
 }
 
+// registered batches whose result file names this desk (intraday batches on the Day desk); numbers as their script stored them
+function deskTests(k) {
+  const ts = k.tests || [];
+  if (!ts.length) return "";
+  const nd = (x, f) => (x == null ? "not in data" : f(x));
+  const rows = ts.map((t) => [esc(t.name.replace(/_/g, " ")) + `<br><span class="small muted">${esc(t.batch)}</span>`, nd(t.recent_wf_sharpe, (x) => num(x, 2)), nd(t.spy_recent_sharpe, (x) => num(x, 2)),
+    nd(t.recent_cagr, (x) => pc(x, 1)), nd(t.max_dd, (x) => pc(x, 1)), `${nd(t.alpha_t, (x) => num(x, 2))} <span class="muted small">needs ${nd(t.t_bar, (x) => num(x, 2))}</span>`,
+    t.tier === "passes" ? `<span class="pill desk-ok">passes</span>` : esc(t.tier ? `${t.tier}, not a pass` : "not in data")]);
+  return section("Intraday tests", table("Registered intraday batches, best first", ["Book", "Sharpe since 2020", "SPY, same days", "Return a year", "Worst drop", "Evidence", "Verdict"], rows, { numeric: [1, 2, 3, 4] })
+    + `<p class="small muted">Each book was registered before it ran and counts in the trial ledger. Scores are after trading costs. Open the Lab for each one's card.</p>`, { wide: true });
+}
 function deskView(d, which) {
   const k = d[which], pt = k.paper_today, lab = d.lab;
   const state = `<p class="${k.armed ? "warn" : "muted"}"><b>${k.armed ? "Armed." : "Not armed."}</b> ${esc(k.state)}</p>`;
@@ -311,6 +322,7 @@ function deskView(d, which) {
   const srows = k.strategies.map((i) => [`<a href="#/bot/strategy/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, `v${i.version}`, esc(i.status)]);
   let html = section(which === "day" ? "Today on the day desk" : "Today on the swing desk", state + today + gauge(k) + `<p class="small muted">As of ${esc(pt.day)}. Paper only: no order is ever placed.</p>`, { wide: true })
     + section("Strategies on this desk", srows.length ? table("Strategies on this desk", ["Name", "Version", "Status"], srows) : empty("No strategy of this style is in the tracker yet."), { wide: true });
+  html += deskTests(k);
   if (which === "day") {
     const lrows = lab.batches.map((b) => [`Batch ${esc(b.batch)}`, String(b.variants), b.passing.length ? esc(b.passing.join(", ")) : "none",
       b.best ? `${esc(b.best.variant)}: ${b.best.passed} of ${b.best.of} bars, ${R(b.best.mean_r, 3)} a trade` : "not in data"]);
