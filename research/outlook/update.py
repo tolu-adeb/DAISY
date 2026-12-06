@@ -55,8 +55,26 @@ live = S * retain + rng.normal(0, SE * 0.5, N)
 q = lambda a, p: float(np.percentile(a, p))
 bins = [("Mostly lost live (under 0.5)", live < 0.5), ("Modest edge (0.5 to 0.8)", (live >= 0.5) & (live < 0.8)),
         ("Holds well (0.8 to 1.2)", (live >= 0.8) & (live < 1.2)), ("Goal reached (1.2 or more)", live >= 1.2)]
-def dd_sim(sh, v, years=10, n=20000):
-    z = rng.standard_t(5, (n, years * 12)) / np.sqrt(5 / 3)
+# shocks for the candidate: its own back-tested monthly returns (standardised, resampled in 6-month blocks so
+# losing streaks and fat tails come from the real series) when returns_<name>.json exists; else fat-tailed t(5)
+RP = os.path.join(HERE, f"returns_{name}.json")
+REAL = None
+if os.path.exists(RP):
+    _r = np.array([m["ret_pct"] for m in json.load(open(RP))["months"]]) / 100
+    _w = np.cumprod(1 + _r)
+    REAL = dict(z=(_r - _r.mean()) / _r.std(ddof=1), n=len(_r), first=json.load(open(RP))["months"][0]["month"],
+                last=json.load(open(RP))["months"][-1]["month"], vol=float(_r.std(ddof=1) * np.sqrt(12)),
+                cagr=float(_w[-1] ** (12 / len(_r)) - 1), maxdd=float((_w / np.maximum.accumulate(_w) - 1).min()),
+                neg=float((_r < 0).mean()), worst=float(_r.min()), best=float(_r.max()))
+    vol = REAL["vol"]
+def shocks(n, T, real=True):
+    if real and REAL is not None:
+        B = 6; k = -(-T // B); st = rng.integers(0, REAL["n"] - B + 1, (n, k))
+        idx = (st[:, :, None] + np.arange(B)).reshape(n, -1)[:, :T]
+        return REAL["z"][idx]
+    return rng.standard_t(5, (n, T)) / np.sqrt(5 / 3)
+def dd_sim(sh, v, years=10, n=20000, real=True):
+    z = shocks(n, years * 12, real)
     r = np.clip(rf / 12 + sh * v / 12 + v / np.sqrt(12) * z, -0.6, None)
     w = np.cumprod(1 + r, 1); return q((w / np.maximum.accumulate(w, 1) - 1).min(1), 50), q((w / np.maximum.accumulate(w, 1) - 1).min(1), 10)
 scen = []
@@ -64,7 +82,7 @@ for nm, m in bins:
     med = float(np.median(live[m])) if m.any() else float("nan")
     d50, d10 = dd_sim(med, vol) if m.any() else (float("nan"),) * 2
     scen.append(dict(name=nm, prob=float(m.mean()), p50=med, ret=rf + med * vol, ret16=rf + med * 0.16, dd50=d50, dd10=d10))
-spy_dd = dd_sim(0.5, 0.16)
+spy_dd = dd_sim(0.5, 0.16, real=False)
 h, e = np.histogram(live, bins=np.arange(-0.4, 2.05, 0.05))
 # proof / beat-SPY curves
 yrs = [0.5, 1, 2, 3, 5, 10]; proof = {}
@@ -79,10 +97,10 @@ for St in [0.6, 0.8, 1.0, 1.2]:
     proof[str(St)] = dict(beat=beat, sig=sig)
 # fan: $100k over 36 months
 M, n = 36, 20000; sh = live[rng.integers(0, N, n)]
-z = rng.standard_t(5, (n, M)) / np.sqrt(5 / 3); w = 100000 * np.cumprod(1 + rf / 12 + sh[:, None] * vol / 12 + vol / np.sqrt(12) * z, 1)
+z = shocks(n, M); w = 100000 * np.cumprod(1 + rf / 12 + sh[:, None] * vol / 12 + vol / np.sqrt(12) * z, 1)
 zs = rng.standard_t(5, (n, M)) / np.sqrt(5 / 3); ws = 100000 * np.cumprod(1 + rf / 12 + 0.5 * 0.16 / 12 + 0.16 / np.sqrt(12) * zs, 1)
 pq = lambda W: {k: np.percentile(W, v, 0).round(0).tolist() for k, v in [("p10", 10), ("p25", 25), ("p50", 50), ("p75", 75), ("p90", 90)]}
-D = dict(hind=hind, name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, passes=passes, trials=trials, spyS=spyS, vol=vol,
+D = dict(real={k: v for k, v in REAL.items() if k != "z"} if REAL else None, hind=hind, name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, passes=passes, trials=trials, spyS=spyS, vol=vol,
          r_hat=r_hat, r_se=r_se, r_mu=float(r_mu), r_sd=r_sd, prior=[pm, ps], oos=OOS["rows"], median=float(np.median(live)), p12=float((live >= 1.2).mean()),
          p08=float((live >= 0.8).mean()), pspy=float((live <= spyS).mean()), scen=scen, spy_dd=spy_dd,
          hist=dict(counts=(h / N).tolist(), edges=e.round(2).tolist()), proof=dict(years=yrs, data=proof),

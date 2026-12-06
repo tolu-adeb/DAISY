@@ -4,6 +4,8 @@ f2 = lambda x: "not in data" if x is None else f"{x:.2f}"
 sc = D["scen"]
 rows = "".join(f"""<tr><td>{s['name']}<div class="bar" style="width:{s['prob']*100:.0f}%"></div></td><td class="n">{pc(s['prob'])}</td><td class="n">{s['p50']:.2f}</td><td class="n">{s['ret']*100:.1f}%</td><td class="n">{s['ret16']*100:.1f}%</td><td class="n">{s['dd50']*100:.0f}%<br><span class="note">bad case {s['dd10']*100:.0f}%</span></td></tr>""" for s in sc if s['prob'] > 0)
 rows += f"""<tr><td><b>SPY (benchmark)</b></td><td class="n">n/a</td><td class="n">0.50</td><td class="n" colspan="2" style="text-align:center">{(0.035+0.08)*100:.1f}%</td><td class="n">{D['spy_dd'][0]*100:.0f}%<br><span class="note">bad case {D['spy_dd'][1]*100:.0f}%; real 2008 about -55%</span></td></tr>"""
+R = D.get("real")
+pathnote = (f"Paths for the candidate resample its own back-tested monthly returns ({R['first']} to {R['last']}, {R['n']} months) in 6-month blocks, so its real losing streaks and worst months are kept, re-centred on each simulated live Sharpe. In the back-test it lost money in {R['neg']*100:.0f}% of months, its worst month was {R['worst']*100:.1f}% and its deepest drop {R['maxdd']*100:.0f}%. SPY paths are fat-tailed random returns; real crashes cluster, so real drawdowns can run deeper." if R else "Drawdowns come from fat-tailed simulated paths; real crashes cluster, so real drawdowns run deeper.")
 oosrows = "".join(f"<tr style='{'' if o['use'] else 'color:var(--mute)'}'><td>{o['name']}</td><td>{o['kind']}</td><td class='n'>{o['insample']:.2f}</td><td class='n'>{o['oos']:.2f}</td></tr>" for o in D["oos"])
 nuse = sum(1 for o in D["oos"] if o["use"])
 verdict = ("passes the bar" if D["passes"] else (f"clears the bar on paper (alpha t {f2(D['at'])} vs {D['bar']:.2f}) but was assembled after seeing results, so it counts as hindsight, not a clean pass" if D.get("hind") else f"does not pass the bar (alpha t {f2(D['at'])} vs {D['bar']:.2f} needed)"))
@@ -41,7 +43,7 @@ body = f"""
 <div class="scroll"><table>
 <thead><tr><th>Outcome</th><th class="n">Chance</th><th class="n">Median Sharpe</th><th class="n">Return at book vol</th><th class="n">Return at 16% vol</th><th class="n">Typical 10-yr max drawdown</th></tr></thead>
 <tbody>{rows}</tbody></table></div>
-<p class="note">16% vol is SPY-like risk and needs leverage on the book. Drawdowns come from fat-tailed simulated paths; real crashes cluster, so real drawdowns run deeper.</p>
+<p class="note">16% vol is SPY-like risk and needs leverage on the book. {pathnote}</p>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
