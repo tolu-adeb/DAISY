@@ -1932,6 +1932,50 @@ Trials 6 (239 -> 245, after the day desk's batch 29), bar 3.714. Runs on the bat
 
 Batch 30 fingerprint: `0ec72944fb412aa1`
 
+### Batch 30 result (batch runner on the test copy, Dec 5 2026 7:30 PM ET; ledger 245, bar 3.714, provenance 8fffe7037bbf5382; row committed 8fa4ce4)
+
+Trials 239 -> 245. **formd20_short passes every pre-registered bar with no hindsight label: the first such result of
+the search.** Shelf registrations, seasoned offerings and IPO lockups are dead; blend_v30 is kept (significant, fails
+the -20% guard). Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80):
+
+| Book | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | 2020-on max dd | Alpha t (bar 3.714) | DSR | Regime robust | 3x costs | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|
+| shelf20_short (S-3, S-3ASR) | 0.09 +/- 0.43 | 3.1% | 1.32 / 1.06 | -33% | 0.43 | 0.05 | no | -0.40 | below (closed) |
+| **formd20_short (Form D)** | **1.51 +/- 0.63** | **17.2%** | **3.45 / 1.38** | **-13.5%** | **3.84** | **0.989** | **yes (100%, stress 3/3, down beta -0.27)** | **1.26** | **passes** |
+| followon20_short (2nd+ 424B4) | 0.38 +/- 0.44 | 4.5% | 1.94 / 1.19 | -14% | 0.95 | 0.20 | no | 0.23 | below (closed) |
+| lockup10_short (IPO + 172d) | -0.17 +/- 0.43 | 1.6% | 1.33 / 1.08 | -10% | -0.08 | 0.02 | no | -0.23 | below (closed) |
+| supply20_short (shelf + Form D + follow-on) | 0.55 +/- 0.46 | 7.7% | 1.78 / 1.15 | -30% | 1.81 | 0.41 | yes | 0.11 | below |
+| blend_v30 (v25a parts + supply) | 1.53 +/- 0.63 | 18.6% | 3.61 / 1.36 | -22.5% | 4.01 | 0.997 | yes (100%, stress 3/3) | not run | kept |
+
+Stretch line (Sharpe 2.0): none; nothing at or above 1.8.
+
+Reading. A Form D is a company's notice that it sold securities without registering them, which for a listed company
+is almost always a private placement (a PIPE, convertible notes, warrants): the same economic event as the 8-K 3.02
+book kept in batch 24, read from a different filing. Shorting the pool's Form D filers for 20 sessions after the notice,
+SPY-hedged, earned 17.2%/yr since 2020 with a worst drop of -13.5%, was positive in all 14 regime windows and in all
+three stress windows, and barely moves under costs (Sharpe 1.39 full sample at 1x, 1.26 at 3x; halves only at 11.7x).
+Alpha t 3.84 against the bar of 3.714 at 245 trials, deflated Sharpe 0.989 at 245 trials, monthly profit factor 3.45
+against SPY's 1.80, return above SPY's: every condition of v3.3 is met, and the book was named and sized in the
+registration above before any number was read. Caveats, in order of weight: the standard error is wide (+/- 0.63, so the
+2020-on Sharpe is somewhere between about 0.9 and 2.1); the book is small (1,031 events used of 3,863, the rest removed
+by the $2 price and $0.5m volume filters; 610 names; average short gross 17%, so about eight names at a time), so it is
+a sleeve, not a portfolio; it is one more short-dilution book and its overlap with unreg_sale20_short (same companies,
+near the same dates) is not yet measured; and the Sharpe-difference t against SPY is only 1.37 (the gate is alpha t,
+which is 3.84, but the two books' Sharpes are not statistically distinguishable on 5.5 years). The exam below
+(report only) settles the overlap and the ticker halves; forward paper is the final exam. The other supply events have
+no edge at 20 days: shelf registrations are routine housekeeping at large companies (6,063 events, half the pool's
+short gross all the time, 3%/yr), seasoned offerings are already priced by the first session after the prospectus, and
+the lockup-expiry short loses money (the known 2000s lockup drift is gone or priced in earlier). The union book
+inherits the shelf book's noise. blend_v30 (1.53, 18.6%/yr, PF 3.61, alpha t 4.01, DSR 0.997, every regime positive)
+clears every bar but the -20% guard (2020-on worst drop -22.5%, from the supply leg's 2020-21 recovery losses), so it
+is kept, below blend_v25a (1.66, -15%). Form D's by-year counts are steady (300-440 a year on the pool) and the 2021
+spike seen in 424B4s is absent, so the edge is not a SPAC-era artefact. Closed: shelf, follow-on, lockup. Chart
+/mnt/project-files/research/sharpe-search/batch30-supply.png.
+
+Next for formd20_short (all before any new trial): exam report (ticker halves, overlap and daily correlation with
+unreg_sale20_short and late_filer20_short, DSR at 245, regimes, RSP if in data), paper tracking from the next cron run,
+and a registered blend with blend_v25a's parts (a new trial, since the leg is chosen after its result: hindsight label).
+
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
 Toluwani asked (Dec 5) whether machine learning could help and to start testing it. One cross-sectional model ranks
