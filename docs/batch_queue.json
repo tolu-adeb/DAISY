@@ -129,5 +129,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch37",
+  "script": "scripts/sec_holders_batch37.py",
+  "fingerprint": "f3bb48510ba84731",
+  "ledger_before": 272,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

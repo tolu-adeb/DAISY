@@ -2534,3 +2534,23 @@ track has months of its own data, is formd20_short without the smallest third. C
 /mnt/project-files/research/sharpe-search/batch36-formd-anatomy.png. Next: batch 37 returns to fresh SEC forms no
 batch has used (ownership and exit filings: SC 13G, 13G-to-13D switches, Form 15 deregistration, Form 25 delisting
 notices, tender offers), the last untested corner of the EDGAR index on this pool.
+
+## Batch 37: ownership and exit filings: new 13G holders, 13G-to-13D switches, Form 15, Form 25, tender offers (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+The last untested corner of the EDGAR form index on the clean pool (scripts/sec_holders_batch37.py). form.idx rows
+carry the subject company's CIK and the accession path, whose first number is the filer's CIK, so a filer can be
+followed on one company over time. Rules fixed here before any return is read; 2% an event, short gross capped 50%,
+long 100%, SPY hedge, borrow 5% on shorts, 10 bps a side, 20 sessions from the close of the first session after the
+filing: g_new20_long (a filer's first Schedule 13G on a pool company, no 13G or 13G/A by that filer on it before, from
+2016 so that "first" has a year of history behind it; one event per company per 10 calendar days; long); g2d20_long
+(a Schedule 13D, not an amendment, by a filer with a 13G or 13G/A on the same company in the previous 365 days: a
+passive holder turning active; long); form15_20_short (Form 15, 15-12B, 15-12G, 15-15D: the company deregisters, going
+dark; short); form25_20_short (Form 25 and 25-NSE delisting notices, by the company or the exchange, split reported;
+short); to_t20_long (SC TO-T, a third party's tender offer for the company, one per company per 60 days; long);
+to_i20_long (SC TO-I, the company's own tender offer, one per 60 days; long). No blend. Scoring v3.3 with profit
+factor, the per-year PF line and the 2.0 stretch flag; every-regime test on all six (report only); fewer than 200
+events used reads "not in data" and the trial still counts. Data: form.idx rows for these forms 2015-2025 (fetch step,
+cached under research/sec_index_holders with the filer's CIK), bars before 2025-07-01. Trials 6 (272 -> 278), bar
+3.7457. Queued on the runner.
+
+Batch 37 fingerprint: `f3bb48510ba84731`
