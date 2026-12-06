@@ -63,6 +63,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "unreg_sale20_short": 1.10, "dilution20_short": 0.56, "blend_v24": 1.44,   # batch 24 (2020-on 1.10 / 0.74 / 1.49)
                 "blend_v25a": 1.69,                                        # batch 25, 2017-01 to 2025-06 (2020-on 1.66 +/- 0.66)
                 "formd20_short": 1.39,                                     # batch 30, 2016-07 to 2025-06 (2020-on 1.51 +/- 0.63)
+                "blend_v32": 1.96,                                         # batch 32, 2017-01 to 2025-06 (2020-on 1.94 +/- 0.73), hindsight
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V23_NOTE = ("batch 23: back-test 2017-01 to 2025-06 Sharpe 1.39 (2020-on 1.40, 17.3% a year vs SPY 14.4%), alpha t 3.37 under the "
             "3.67 bar; the late-filer part was picked after batch 22 showed it; 2025-07 on not read: this paper record is its exam")
@@ -76,6 +77,9 @@ V30_NOTE = ("batch 30 (Dec 6 2026): back-test 2016-07 to 2025-06 Sharpe 1.39 (20
             "factor 3.45 vs 1.80, worst drop -13.5%); alpha t 3.84 over the 3.714 bar, DSR 0.989, regime robust: the first book to pass every "
             "registered bar with no hindsight label; exam (ticker halves, overlap with the 8-K 3.02 book) pending; 2025-07 on not read: "
             "this paper record is its exam")
+V32_NOTE = ("batch 32 (Dec 6 2026): back-test 2017-01 to 2025-06 Sharpe 1.96 (2020-on 1.94 +/- 0.73, 22.4% a year vs SPY 14.4%, monthly profit "
+            "factor 5.12 vs 1.80, worst drop -14.9%); alpha t 4.96 over the 3.722 bar, DSR 0.9999, regime robust; passes every registered bar but "
+            "labelled HINDSIGHT (the Form D leg was added after batch 30 showed it); 2025-07 on not read: this paper record is its exam")
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
 
 
@@ -137,6 +141,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v24": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the dilution short, sized by recent risk; not a pass."},
     "blend_v25a": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the share-sale short, sized by recent risk; passed every back-test bar after 227 trials, but its last leg was picked with hindsight and its cost and half checks are pending. Paper trading is its exam."},
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
+    "blend_v32": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades and the late-filer, private-share-sale and Form D shorts, sized by recent risk; the strongest mix on paper (Sharpe 1.94), but its last leg was picked with hindsight. Paper trading is its exam."},
     "formd20_short": {"tier": "passes back-test (unverified)", "words": "Bets against companies for 20 days after they file a Form D, the SEC notice of a private share sale, hedged with SPY; passed every bar set before it ran, after 245 trials. Paper trading is its exam."},
 }
 
@@ -637,7 +642,7 @@ def main() -> None:
     if {"IEF", "LQD"} <= set(close.columns) and close[["IEF", "LQD"]].notna().any().all():
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
-    bl6, bl6c, bl23, bl24, bl25, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, {}
+    bl6, bl6c, bl23, bl24, bl25, bl32, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, None, {}
     fd_ev = None
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
@@ -686,6 +691,12 @@ def main() -> None:
                     bl25 = blend(P25, rf.reindex(P25.index).fillna(0.0), B3["blend"])
                     bk = bk.join(bl25["ret"].rename("blend_v25a"))
                     names.append("blend_v25a")
+                    if fd_ev is not None:                             # batch 32's mix (v25a parts + Form D short), rules frozen, hindsight
+                        P32 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "formd20_short"]]
+                        P32 = P32[P32.notna().all(axis=1).cumsum() > 0]
+                        bl32 = blend(P32, rf.reindex(P32.index).fillna(0.0), B3["blend"])
+                        bk = bk.join(bl32["ret"].rename("blend_v32"))
+                        names.append("blend_v32")
                 except Exception as e:
                     print(json.dumps({"blend_v24": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             except Exception as e:
@@ -711,6 +722,15 @@ def main() -> None:
                     h1, h2 = holdings_events(P25, {"late_filer20_short": lf_ev, "unreg_sale20_short": legs24["unreg_sale20_short"]}, "blend_v25a",
                                              Cc, V, close, W, rf, rules={"unreg_sale20_short": B24.BOOK})
                     for k in ("late_filer20_short", "unreg_sale20_short"):   # already written above
+                        h1.pop(k, None); h2["weights"].pop(k, None)
+                    logged += write_holdings(hf, h1, h2, close)
+                if bl32 is not None:
+                    import sec_dilution_batch24 as B24
+                    import sec_supply_batch30 as B30
+                    h1, h2 = holdings_events(P32, {"late_filer20_short": lf_ev, "unreg_sale20_short": legs24["unreg_sale20_short"], "formd20_short": fd_ev},
+                                             "blend_v32", Cc, V, close, W, rf,
+                                             rules={"unreg_sale20_short": B24.BOOK, "formd20_short": B30.SPEC["books"]["formd20_short"]["rule"]})
+                    for k in ("late_filer20_short", "unreg_sale20_short", "formd20_short"):   # written on their own
                         h1.pop(k, None); h2["weights"].pop(k, None)
                     logged += write_holdings(hf, h1, h2, close)
                 if fd_ev is not None:
@@ -765,6 +785,10 @@ def main() -> None:
             rec["backtest_note"] = V24_NOTE
         if name == "formd20_short":
             rec["backtest_note"] = V30_NOTE
+        if name == "blend_v32":
+            rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "formd20_short"]
+            rec["gross_now"] = round(float(bl32["gross"].iloc[-1]), 3) if bl32 is not None and len(bl32) else None
+            rec["backtest_note"] = V32_NOTE
         if name == "blend_v23":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short"]
             rec["gross_now"] = round(float(bl23["gross"].iloc[-1]), 3) if bl23 is not None and len(bl23) else None
