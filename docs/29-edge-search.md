@@ -2488,6 +2488,6 @@ every result is labelled "variant": a variant replaces formd20_short in the pape
 exam, never on this batch's numbers. No blend. Scoring v3.3 with profit factor, the per-year PF line and the 2.0
 stretch flag; every-regime test on all five (report only); fewer than 200 events used reads "not in data" and the
 trial still counts. Data: research/sec_index_supply (batch 30's fetch), bars before 2025-07-01, no fetch. Trials 5
-(267 -> 272), bar 3.7404. Queued on the runner.
+(267 -> 272), bar 3.7403. Queued on the runner.
 
 Batch 36 fingerprint: `6c6c35009e2d2907`
