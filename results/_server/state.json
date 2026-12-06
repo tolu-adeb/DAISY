@@ -1,17 +1,24 @@
 {
- "checked": "2026-12-06T12:20:01-05:00",
- "summary": "runner ran: pf_by_period",
+ "checked": "2026-12-06T12:25:05-05:00",
+ "summary": "runner ran: batch33",
  "runner_last_tick": {
-  "at": "2026-12-06T12:10:02-05:00",
+  "at": "2026-12-06T12:20:00-05:00",
   "did": "ran",
-  "batch": "pf_by_period",
+  "batch": "batch33",
   "status": "done",
-  "why": null
+  "why": null,
+  "published": [
+   {
+    "batch": "pf_by_period",
+    "ledger": "no ledger row",
+    "results": "pushed"
+   }
+  ]
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T12:20:01-05:00",
+  "at": "2026-12-06T12:25:05-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on 8e22a33",
   "light": "success"
