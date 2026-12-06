@@ -274,3 +274,24 @@ def test_rth_only(source, tmp_path):
     assert _run(source, out, ["--rth-only"]) == 0
     a = read_bars(out, "AAPL", date(2020, 8, 3), date(2020, 8, 3), rth_only=False)
     assert len(a) == 390
+
+
+def test_resplit_fixes_a_finished_store_once(source, tmp_path):
+    out = tmp_path / "store"
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("f4", Path(__file__).resolve().parents[1] / "scripts" / "fetch_ohlcv1m.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.yfinance_splits = lambda: (lambda t: [])                       # the build had no split info
+    base = ["--source-dir", str(source), "--out", str(out), "--tickers", "AAPL,XYZ,SPY", "--no-etfs", "--min-free-gb", "0"]
+    assert mod.main([*base, "--drop-staging"]) == 0
+    assert pd.read_parquet(bars_path(out, "AAPL"))["close"].max() > 400        # unadjusted
+    mod.yfinance_splits = lambda: (lambda t: [(date(2020, 8, 31), 4.0)] if t == "AAPL" else [])
+    for _ in range(2):                                                       # twice: idempotent
+        assert mod.main(["--out", str(out), "--resplit"]) == 0
+        assert pd.read_parquet(bars_path(out, "AAPL"))["close"].between(100, 150).all()
+    qa = pd.read_csv(out / "qa_report.csv").set_index("ticker")
+    assert qa.loc["AAPL", "splits_applied"] == "2020-08-31x4"
+    assert qa.loc["XYZ", "split_jumps_unexplained"] == "2020-09-15x2"
+    assert qa.loc["SPY", "rth_bars_per_day_median"] == 390                   # coverage columns kept

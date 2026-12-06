@@ -156,6 +156,8 @@ def main(argv=None) -> int:
     ap.add_argument("--splits", default="confirmed", choices=["confirmed", "report", "auto", "off"],
                     help="confirmed: adjust only jumps that match a yfinance split (default)")
     ap.add_argument("--dry-run", action="store_true", help="list what would be processed and stop")
+    ap.add_argument("--resplit", action="store_true",
+                    help="skip downloads; re-check splits on finished bars (works after --drop-staging; idempotent)")
     ap.add_argument("--finalize-only", action="store_true", help="skip downloads; rebuild every ticker from staging")
     ap.add_argument("--rth-only", action="store_true",
                     help="keep 09:30-16:00 ET bars only (drops pre/post market; roughly halves recent years on disk)")
@@ -172,6 +174,8 @@ def main(argv=None) -> int:
             raise SystemExit(f"--{flag} must look like 2000-01")
 
     root = args.out
+    if args.resplit:
+        return resplit_all(root, args)
     universe, renames = build_universe(args)
 
     touched: set[str] = set()
@@ -239,6 +243,31 @@ def main(argv=None) -> int:
         if both:
             log.info("renamed companies stored under both symbols (merge if you need one series): %s", ", ".join(both))
     _summary(qa)
+    return 0
+
+
+def resplit_all(root: Path, args) -> int:
+    from abg.minute.store import resplit_ticker
+    lookup = yfinance_splits()
+    if lookup is None:
+        raise SystemExit("--resplit needs yfinance (pip install yfinance)")
+    qa_path = Path(root) / "qa_report.csv"
+    qa = pd.read_csv(qa_path) if qa_path.exists() else pd.DataFrame(columns=["ticker"])
+    rows = {r["ticker"]: r for r in qa.to_dict("records")}
+    tickers = sorted(p.stem for p in (Path(root) / "bars").glob("*.parquet"))
+    if args.tickers:
+        keep = {t.strip().upper() for t in args.tickers.split(",")}
+        tickers = [t for t in tickers if t in keep]
+    fixed = 0
+    for i, t in enumerate(tickers, 1):
+        out = resplit_ticker(root, t, lookup, CleanConfig(), rows.get(t))
+        fixed += out.pop("resplit_new")
+        rows[t] = {**rows.get(t, {"ticker": t}), **out}
+        if i % 100 == 0:
+            log.info("re-checked %d/%d tickers, %d splits newly applied", i, len(tickers), fixed)
+    pd.DataFrame(list(rows.values())).sort_values("ticker").to_csv(qa_path, index=False)
+    log.info("re-checked %d tickers, %d splits newly applied", len(tickers), fixed)
+    _summary(qa_path)
     return 0
 
 
