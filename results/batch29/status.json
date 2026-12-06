@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "58ef1a8473e453a6",
+ "started": "2026-12-05T18:40:02-05:00",
+ "ledger_before": 233,
+ "commit": "07dcaaa",
+ "ledger_rows": [
+  "batch29,scripts/intraday_batch29.py,58ef1a8473e453a6,6,239,server,c4c65475863aba0d,d507dc4a8cc4c856b93c1ed178cac07d492b7ae91a99334fa1db4d39145f786d,2026-12-05T23:47:19Z,\"docs/29 batch 29: cheaper day books (3x ETFs, slower noise band)\""
+ ],
+ "ended": "2026-12-05T18:47:19-05:00"
+}
