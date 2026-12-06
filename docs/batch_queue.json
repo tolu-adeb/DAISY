@@ -111,5 +111,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch35",
+  "script": "scripts/sec_items_batch35.py",
+  "fingerprint": "291f8f54bd92501b",
+  "ledger_before": 263,
+  "steps": [
+   "run"
+  ]
  }
 ]

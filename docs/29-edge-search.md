@@ -2156,6 +2156,23 @@ delays not modelled. Runs after batch 30 (refuses unless the ledger reads 245). 
 
 Batch 31 fingerprint: `80d3749ef9e90f00`
 
+## Batch 35: 8-K charter, bankruptcy, control and debt items (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+Back to the SEC 8-K store with items no batch has used (scripts/sec_items_batch35.py), joined to the clean pool, rules
+fixed here before any return is read; 2% an event, short gross capped 50%, long 100%, SPY hedge, borrow 5%, 10 bps a
+side, 20 sessions from the close of the first session after the filing: charter20_short (item 5.03, amendments to the
+articles or bylaws or a change in fiscal year: at small companies this is where reverse stock splits are reported, at
+large ones routine governance, so the item is noisy by construction and the test is whether the reverse-split signal
+survives the noise; short); bankrupt20_short (item 1.03, bankruptcy or receivership; short; the borrow is often
+impossible in practice, so this is a test of the drift, not a tradable plan); control20_long (item 5.01, changes in
+control; long); debt20_short (item 2.03, creation of a direct financial obligation; short). No blend this batch: a mix
+with an untested leg has only ever lost ground (batches 28, 33, 34). Scoring v3.3 with profit factor, the per-year PF
+line and the 2.0 stretch flag; every-regime test on all four (report only); fewer than 200 events used reads "not in
+data" and the trial still counts. Data: the sec_8k store from 2015, bars before 2025-07-01, no fetch. Trials 4
+(263 -> 267), bar 3.736. Queued on the runner.
+
+Batch 35 fingerprint: `291f8f54bd92501b`
+
 ## Batch 34: forced calendar flows on the clean stock pool (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
 
 A different data family from batches 22-33: prices and volume alone (scripts/flow_stock_batch34.py), on the clean pool,
