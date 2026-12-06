@@ -74,9 +74,74 @@ async def lab_request(request: Request, body: dict = Body(...)):
     try:
         return LB.add_request(Path(request.app.state.settings.data_dir).expanduser(), body.get("idea"), body.get("by"),
                               body.get("goals") if isinstance(body.get("goals"), dict) else None,
-                              int(body.get("variants") or 1), body.get("parent") or None)
+                              int(body.get("variants") or 1), body.get("parent") or None,
+                              body.get("card") if isinstance(body.get("card"), dict) else None,
+                              body.get("source") if isinstance(body.get("source"), dict) else None)
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+def _lab_tests(request: Request) -> list[dict]:
+    from . import lab as LB
+    return LB.view(Path(request.app.state.settings.data_dir).expanduser())["tests"]
+
+
+def _log_check(request: Request, text: str) -> dict:
+    from . import builder as BD
+    from abg.stocks.store import BarStore
+    rows, warns = BD.parse_log(text)
+    if not rows:
+        raise ValueError("No trades read. A trade log needs at least a date and a ticker column (CSV or tab separated)." + (" " + "; ".join(warns[:3]) if warns else ""))
+    store = BarStore.from_settings(request.app.state.settings)
+    out = BD.check_log(rows, lambda sym: store.frame(sym))
+    out["warnings"] = warns
+    return out
+
+
+def _read_or_log(request: Request, text: str, name: str = "", mode: str = "") -> dict:
+    """A summary becomes a strategy card plus a free comparison; a trade log or signal list becomes a track record check."""
+    from . import builder as BD
+    looks_log = mode == "tradelog"
+    if not looks_log and mode != "summary" and name.lower().endswith((".csv", ".tsv", ".txt")):
+        try:
+            looks_log = bool(BD.parse_log(text)[0])
+        except ValueError:
+            looks_log = False
+    if looks_log:
+        return {"mode": "tradelog", "check": _log_check(request, text)}
+    card = BD.read_summary(text, request.app.state.settings)
+    return {"mode": "summary", "card": card, "compare": BD.compare(card, _lab_tests(request))}
+
+
+@router.post("/lab/read")
+async def lab_read(request: Request, body: dict = Body(...)):
+    """Read a pasted strategy summary into an editable card and compare it with stored results. Nothing runs; no trial."""
+    try:
+        return _read_or_log(request, str(body.get("text") or ""), "", str(body.get("mode") or "summary"))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/lab/upload")
+async def lab_upload(request: Request, body: dict = Body(...)):
+    """A document (PDF, Word .docx, text or Markdown) or a trade log (CSV), sent as base64. Kept under the data folder,
+    never in git. Nothing runs; no trial."""
+    from . import builder as BD
+    try:
+        up = BD.read_upload(Path(request.app.state.settings.data_dir).expanduser(), str(body.get("name") or "upload.txt"), str(body.get("b64") or ""))
+        if up.get("could_not_read"):
+            return {"mode": "unread", "upload": up}
+        return {**_read_or_log(request, up["text"], up["file"], str(body.get("mode") or "")), "upload": {k: v for k, v in up.items() if k != "text"}}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/lab/compare")
+async def lab_compare(request: Request, body: dict = Body(...)):
+    """Re-check an edited card (clamped to the engine's ranges) and compare it again. Nothing runs; no trial."""
+    from . import builder as BD
+    card = BD.finish(body.get("card") if isinstance(body.get("card"), dict) else {})
+    return {"card": card, "compare": BD.compare(card, _lab_tests(request))}
 
 
 @router.post("/lab/decide")

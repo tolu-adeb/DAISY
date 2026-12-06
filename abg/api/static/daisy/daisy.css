@@ -418,3 +418,5 @@ button.lab-pick { min-height: 36px; }
 .lab-ask { border: var(--hair) solid var(--stroke); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; }
 .lab-draft { border-left: 3px solid #4e9af1; padding: 6px 12px; margin: 4px 0; }
 .lab-draft p { margin: 2px 0; }
+.lab-ask input[type="file"] { font: inherit; color: var(--muted); }
+.lab-build-params input[type="number"] { font: inherit; color: var(--text); background: transparent; border: 1px solid var(--stroke); border-radius: 8px; padding: 6px 8px; }

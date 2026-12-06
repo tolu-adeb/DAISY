@@ -323,8 +323,25 @@ def queue(data_dir: Path) -> list[dict]:
         if row is not None:
             r["status"], r["ledger_row"] = "registered and run", {k: row.get(k) for k in ("name", "trials_added", "trials_after", "recorded_at")}
             r["note"] = f"Run as {row.get('name')}: {row.get('trials_added')} trials, ledger now {row.get('trials_after')}. Its result shows on the Strategies tab."
-        elif r.get("status") == "approved":
+        elif r.get("status") == "approved" and not r.get("card", {}).get("buildable"):
             r["note"] = "Approved. It waits to be written as a rule, fingerprinted and given a ledger row; the batch runner then runs it."
+    try:
+        from . import builder as BD
+        bs = BD.builds(data_dir)
+    except OSError:
+        bs = {}
+    for r in rows.values():
+        b = bs.get(r["id"])
+        if b is None:
+            continue
+        r["build"] = {k: b.get(k) for k in ("status", "fingerprint", "result", "summary", "error", "ran_at")}
+        if b.get("status") == "done" and r.get("status") != "registered and run":
+            r["status"] = "built and run"
+            r["note"] = "Built and run by the Lab's test engine (untested engine). Its card is on the Strategies tab as lab_" + r["id"] + "."
+        elif b.get("status") == "failed":
+            r["note"] = "The build failed: " + str(b.get("error") or "see the runner log")[:200]
+        elif b.get("status") == "approved":
+            r["note"] = "Approved. Waiting for the batch runner on the test site (it runs builds when no registered batch is waiting)."
     return sorted(rows.values(), key=lambda r: r.get("at") or "", reverse=True)
 
 
@@ -398,14 +415,31 @@ def draft(idea: str, variants: int = 1, ledger_now: int | None = None) -> dict:
                      "Fewer, sharper variants keep the bar lower.")}
 
 
-def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None, variants: int = 1, parent: str | None = None) -> dict:
+def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None, variants: int = 1, parent: str | None = None,
+                card: dict | None = None, source: dict | None = None) -> dict:
+    """``card`` is a strategy card from the builder (read from a summary, a document or by hand). A buildable card is
+    built by the general test engine after an admin's yes, with no hand-written script; one trial."""
+    from . import builder as BD
     idea, by = " ".join(str(idea or "").split())[:MAX_IDEA], " ".join(str(by or "").split())[:40]
+    if card and len(idea) < 12:
+        idea = BD.describe(BD.normalize(card)[0])[:MAX_IDEA]
     if len(idea) < 12:
         raise ValueError("Describe the idea in a sentence or two.")
     row = {"id": uuid.uuid4().hex[:10], "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "by": by or "not given",
            "idea": idea, "goals": goals or {}, "status": "waiting for approval",
            "parent": str(parent)[:200] if parent else None, "draft": draft(idea, variants),
            "note": "Not run. If approved it is registered in docs/29 with a fingerprint and counted as a trial before it runs."}
+    if card:
+        c = BD.finish(card)
+        row["card"] = {k: c.get(k) for k in ("kind", "params", "words", "kind_words", "data", "buildable", "fingerprint", "not_in_data", "notes")}
+        row["source"] = {k: str(v)[:200] for k, v in (source or {}).items() if k in ("file", "sha", "kind")}
+        if c["buildable"]:
+            row["draft"] = {**row["draft"], "trials": 1, "ledger_after": None if row["draft"]["ledger_before"] is None else row["draft"]["ledger_before"] + 1,
+                            "bar_after": None if row["draft"]["ledger_before"] is None else bar_at(row["draft"]["ledger_before"] + 1)}
+            row["note"] = ("Not run. If approved, the Lab's test engine builds it from this card (one trial): it is registered with a "
+                           "fingerprint, the ledger count and the bar before any return is computed. Untested engine.")
+        else:
+            row["note"] = "Not run. The Lab cannot build this kind by itself: if approved it needs a new test script, written and registered by hand."
     _append(data_dir, row)
     return row
 
@@ -421,6 +455,10 @@ def decide(data_dir: Path, rid: str, decision: str, by: str = "") -> dict:
     upd = {"id": rid, "status": decision, "decided_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
            "decided_by": " ".join(str(by or "").split())[:40] or "admin",
            "note": ("Approved to be written up and registered. It still has not run." if decision == "approved" else "Denied. It will not run.")}
+    if decision == "approved" and (cur.get("card") or {}).get("buildable"):
+        from . import builder as BD
+        BD.save_build(data_dir, rid, cur["card"], upd["decided_by"])
+        upd["note"] = "Approved. The batch runner on the test site builds and runs it when its turn comes (one trial). It still has not run."
     _append(data_dir, upd)
     return {**cur, **upd}
 

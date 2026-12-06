@@ -204,9 +204,101 @@ function draftBox(x) {
   return `<div class="lab-draft"><p><b>Looks like:</b> ${esc(x.family_words)}</p><p class="small"><b>Data:</b> ${esc(x.data)}${x.not_in_data.length ? `. <span class="down">Not in data: ${x.not_in_data.map(esc).join(", ")}</span>` : ""}</p>
     <p class="small"><b>Ledger:</b> ${x.trials} trial${x.trials === 1 ? "" : "s"}, ${nd(x.ledger_before, String)} to ${nd(x.ledger_after, String)}. Evidence bar ${nd(x.bar_now, (v) => num(v, 3))} now, ${nd(x.bar_after, (v) => num(v, 3))} after.</p><p class="small muted">${esc(x.note)}</p></div>`;
 }
+// Build from a summary, a document or a trade log: read into an editable card, compare for free, queue one build
+const BLD = { out: null, busy: false };
+const sh = (v) => nd(v, (x) => num(x, 2));
+function cmpRows(rows) {
+  return rows.map((r) => [esc(r.name), sh(r.sharpe), nd(r.cagr, (x) => pct(x, 1)), nd(r.spy_cagr, (x) => pct(x, 1)), nd(r.pf_monthly, (x) => num(x, 2)), nd(r.max_dd, (x) => pct(x, 0)), esc(r.verdict || "")]);
+}
+function paramInput(k, v, rg) {
+  const id = `lbp-${k}`;
+  const field = rg.choices
+    ? `<select id="${id}" data-param="${esc(k)}">${rg.choices.map((c) => `<option value="${esc(String(c))}"${String(c) === String(v) ? " selected" : ""}>${esc(String(c))}</option>`).join("")}</select>`
+    : `<input id="${id}" data-param="${esc(k)}" type="number" min="${rg.min}" max="${rg.max}" step="1" value="${esc(String(v))}" style="width:7em">`;
+  return `<div><label for="${id}">${esc(k.replace(/_/g, " "))}${rg.choices ? "" : ` <span class="muted small">${rg.min} to ${rg.max}</span>`}</label>${field}</div>`;
+}
+function logBox(c) {
+  const ex = (a) => a.map((r) => `<li>line ${r.line}: ${esc(r.ticker)} ${esc(r.date)}: ${esc(r.why)}</li>`).join("");
+  return `<div class="lab-draft"><p><b>Track record check.</b> <span class="down">${esc(c.label)}</span></p>
+    <p class="small">${c.trades} trades read, ${c.used} replayed on our prices with ${num(c.cost_bps_a_side, 0)} bp a side of costs. ${c.unmatched} not matched to our data, ${c.impossible_fills} with an impossible fill (a price outside that day's range).</p>
+    ${c.used ? table("Track record check", ["Hit rate", "Profit factor", "Average trade", "Compounded", "SPY, same dates", "Worst drop", "Dates"],
+      [[nd(c.hit_rate, (x) => pct(x, 0)), nd(c.profit_factor, (x) => num(x, 2)), nd(c.avg_trade, (x) => pct(x, 2)), nd(c.compounded, (x) => pct(x, 1)), nd(c.spy_same_span, (x) => pct(x, 1)), nd(c.worst_drop, (x) => pct(x, 1)), c.span ? `${esc(c.span[0])} to ${esc(c.span[1])}` : "not in data"]]) : ""}
+    ${c.examples_unmatched.length ? `<details><summary class="small">Not matched (${c.unmatched})</summary><ul class="small">${ex(c.examples_unmatched)}</ul></details>` : ""}
+    ${c.examples_impossible.length ? `<details><summary class="small">Impossible fills (${c.impossible_fills})</summary><ul class="small">${ex(c.examples_impossible)}</ul></details>` : ""}
+    ${(c.warnings || []).length ? `<p class="small muted">${c.warnings.slice(0, 5).map(esc).join("; ")}</p>` : ""}
+    <p class="small muted">${esc(c.note)}</p>
+    <p><button class="btn small" type="button" id="lb-rule">Turn it into a rule to test</button> <span class="small muted">Write the rule the trades follow; the Lab reads it into a card, and it is tested like any other idea, before its result is known.</span></p></div>`;
+}
+function buildOut(o) {
+  if (!o) return "";
+  if (o.mode === "unread") return `<p class="down small">${esc(o.upload.could_not_read)}</p>`;
+  if (o.mode === "tradelog") return logBox(o.check);
+  const c = o.card, cm = o.compare;
+  const up = o.upload ? `<p class="small muted">Read from ${esc(o.upload.file)} (${num(o.upload.bytes / 1000, 0)} kB)${o.upload.truncated ? ", first part only" : ""}.</p>` : "";
+  const heads = ["Strategy", "Sharpe", "A year", "SPY a year", "Monthly PF", "Worst drop", "Verdict"];
+  return `${up}<div class="lab-draft"><p><b>The Lab read:</b> ${esc(c.kind_words)}${c.by === "AI" ? ' <span class="muted small">(read by the site AI, checked against keywords)</span>' : ' <span class="muted small">(read by keywords)</span>'}</p>
+    <p>${esc(c.words)}</p>
+    <p class="small"><b>Data:</b> ${esc(c.data)}${(c.not_in_data || []).length ? `. <span class="down">Not in data: ${c.not_in_data.map(esc).join(", ")}</span>` : ""}</p>
+    ${c.why ? `<p class="small muted">${esc(c.why)}</p>` : ""}
+    ${(c.notes || []).length ? `<p class="small muted">${c.notes.map(esc).join("; ")}</p>` : ""}
+    ${c.buildable ? `<p class="small"><b>Check and change the numbers</b> (each value stays inside the engine's range):</p><div class="lab-build-params" style="display:flex;gap:12px;flex-wrap:wrap">${Object.entries(c.param_ranges).map(([k, rg]) => paramInput(k, c.params[k], rg)).join("")}</div>
+      <p><button class="btn small quiet" type="button" id="lb-recheck">Re-check and compare</button></p>
+      <p class="small"><b>Cost:</b> one trial when it runs. Fingerprint ${esc(c.fingerprint)}. Untested engine: a research thread checks the first results by hand.</p>`
+      : `<p class="small down">The Lab cannot build this kind by itself yet. Queued, it waits for a new test script written by hand.</p>`}</div>
+    <h4>Closest stored results (free: no trial)</h4>${cm.family.length ? table("Closest stored results", heads, cmpRows(cm.family), { numeric: [1, 2, 3, 4, 5] }) : empty("No stored result in this family yet.")}
+    <h4>Current leaders</h4>${cm.leaders.length ? table("Current leaders", heads, cmpRows(cm.leaders), { numeric: [1, 2, 3, 4, 5] }) : empty("No leader in data.")}
+    <p class="small muted">${esc(cm.note)} SPY's numbers are on each row.</p>
+    <p><button class="btn" type="button" id="lb-queue">Queue this build</button> <span class="small muted">It waits for an admin's yes, then the batch runner builds and runs it on the test site.</span></p>`;
+}
+function buildBox() {
+  const admin = isAdmin();
+  return `<div class="lab-ask"><h3 style="margin-top:0">Build from a summary, a document or a trade log</h3>
+    <p class="small">Paste a strategy write-up (from an article, a paper, a friend), upload one (PDF, Word .docx, .txt, .md), or give a trade log or signal list (CSV: a date and a ticker column, with side and prices if you have them). The Lab reads it into a strategy card you can edit, shows how close results already did, and queues one build after a yes. A trade log is replayed on our prices instead.</p>
+    ${admin ? "" : `<p class="small down">Reading and uploading need the admin key on this browser.</p>`}
+    <div class="stack" style="max-width:720px">
+      <div><label for="lb-text">Summary, or a pasted trade log</label><textarea id="lb-text" maxlength="20000" rows="6" placeholder="Example: Buy TLT for the last four trading days of every month and sit in cash otherwise."></textarea></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end">
+        <div><label for="lb-mode">This is</label><select id="lb-mode"><option value="summary">a strategy summary</option><option value="tradelog">a trade log or signal list</option></select></div>
+        <div><label for="lb-file">Or upload a file (5 MB at most)</label><input id="lb-file" type="file" accept=".pdf,.docx,.txt,.md,.csv,.tsv"></div>
+        <div><button class="btn" type="button" id="lb-read"${admin ? "" : " disabled"}>Read it</button></div></div>
+      <div id="lb-out">${buildOut(BLD.out)}</div></div>
+    <p class="muted small">Untested: the reader and the general test engine are new. Excel files are not read yet: save as CSV. Files stay on the server's data folder, never in the code.</p></div>`;
+}
+const b64 = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",").pop()); r.onerror = () => no(new Error("could not read the file")); r.readAsDataURL(file); });
+function editedCard(box) {
+  const c = BLD.out.card, params = { ...c.params };
+  box.querySelectorAll("[data-param]").forEach((el) => { const rg = c.param_ranges[el.dataset.param]; params[el.dataset.param] = rg.choices ? (rg.choices.find((x) => String(x) === el.value) ?? el.value) : Number(el.value); });
+  return { kind: c.kind, params };
+}
+async function buildClick(e, box) {
+  const id = e.target.id, out = $("#lb-out", box);
+  if (!["lb-read", "lb-recheck", "lb-queue", "lb-rule"].includes(id) || BLD.busy) return false;
+  BLD.busy = true; e.target.disabled = true;
+  try {
+    if (id === "lb-read") {
+      const f = $("#lb-file", box).files[0], mode = $("#lb-mode", box).value;
+      out.innerHTML = `<p class="small muted">Reading.</p>`;
+      BLD.out = f ? await post("/api/research-bot/lab/upload", { name: f.name, b64: await b64(f), mode: f.name.toLowerCase().endsWith(".csv") ? "" : mode })
+                  : await post("/api/research-bot/lab/read", { text: $("#lb-text", box).value, mode });
+    } else if (id === "lb-recheck") {
+      BLD.out = { ...BLD.out, ...(await post("/api/research-bot/lab/compare", { card: editedCard(box) })) };
+    } else if (id === "lb-queue") {
+      const card = editedCard(box), up = BLD.out.upload;
+      await post("/api/research-bot/lab/request", { idea: "", by: ($("#li-n", box) || {}).value || "", goals: { ...G }, variants: 1, card, source: up ? { file: up.file, sha: up.sha, kind: "upload" } : { kind: "pasted summary" } });
+      toast("Queued. It waits for an admin's yes."); BLD.out = null; seen = ""; load(box); return true;
+    } else if (id === "lb-rule") {
+      $("#lb-mode", box).value = "summary"; $("#lb-file", box).value = "";
+      $("#lb-text", box).value = "Rule from my trade log: buy (or short) ... when ..., and sell after ... sessions.";
+      BLD.out = null; $("#lb-text", box).focus();
+    }
+    out.innerHTML = buildOut(BLD.out);
+  } catch (x) { out.innerHTML = `<p class="down small">${esc(x.message)}</p>`; }
+  finally { BLD.busy = false; e.target.disabled = false; }
+  return true;
+}
 function queueBox(d) {
   const qs = d.queue || [];
-  const rows = qs.map((r) => [esc(String(r.at || "").slice(0, 10)), esc(r.by || ""), `${esc(r.idea)}${r.draft ? `<br><span class="small muted">${esc(r.draft.family_words)} · ${r.draft.trials} trial${r.draft.trials === 1 ? "" : "s"} · bar after ${nd(r.draft.bar_after, (v) => num(v, 2))}</span>` : ""}`, `<b>${esc(r.status)}</b><br><span class="small muted">${esc(r.note || "")}</span>`,
+  const rows = qs.map((r) => [esc(String(r.at || "").slice(0, 10)), esc(r.by || ""), `${esc(r.idea)}${r.draft ? `<br><span class="small muted">${esc(r.draft.family_words)} · ${r.draft.trials} trial${r.draft.trials === 1 ? "" : "s"} · bar after ${nd(r.draft.bar_after, (v) => num(v, 2))}</span>` : ""}`, `<b>${esc(r.status)}</b><br><span class="small muted">${esc(r.note || "")}</span>${r.build && r.build.summary ? `<br><span class="small">Since 2020 Sharpe ${sh(r.build.summary.recent_wf_sharpe)}, full ${sh(r.build.summary.full_wf_sharpe)}, ${nd(r.build.summary.cagr, (x) => pct(x, 1))} a year, worst drop ${nd(r.build.summary.max_dd, (x) => pct(x, 0))}</span>` : ""}`,
     r.status === "waiting for approval" && isAdmin() ? `<button class="btn small" type="button" data-decide="approved" data-id="${esc(r.id)}">Approve</button> <button class="btn small" type="button" data-decide="denied" data-id="${esc(r.id)}">Deny</button>` : ""]);
   return `<div class="lab-ask"><h3 style="margin-top:0">Ask the Lab</h3>
     ${ASK.parent ? `<p class="small">Variant of <b>${esc(ASK.parentName)}</b> <button class="btn small quiet" type="button" id="li-unparent">not a variant</button></p>` : ""}
@@ -217,6 +309,7 @@ function queueBox(d) {
       <div id="li-draft">${draftBox(ASK.draft)}</div>
       <div><button class="btn">Add to the queue</button></div></form>
     <p class="muted small">The Lab reads your idea as you type: which family it looks like, the data it needs and what it costs in trials. It does not run from here. It waits for an admin's yes, is then written as a rule with its pass bars, registered with a fingerprint and a ledger row, and only then run by the batch runner. Your goals are saved with it.</p></div>
+    ${buildBox()}
     <h3>Queued ideas</h3>${rows.length ? table("Test ideas and their status", ["Asked", "By", "Idea", "Status", ""], rows) : empty("No idea is queued.")}`;
 }
 // how fresh the page is: when this page last read the server, the newest result file and the last paper close
@@ -342,6 +435,7 @@ export async function lab([t0] = []) {
     bind(box, "change", (e) => { if (e.target.id === "li-v") askLater(box); });
     bind(box, "click", async (e) => {
       if (await act(e, () => load(box))) return;
+      if (await buildClick(e, box)) return;
       if (e.target.id === "li-unparent") { ASK.parent = null; ASK.parentName = ""; $("#lab-queue", box).innerHTML = queueBox(data); return; }
       const dec = e.target.closest("[data-decide]"), chip = e.target.closest("[data-show-only]");
       if (chip) { F.show = chip.dataset.showOnly; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }

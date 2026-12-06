@@ -160,6 +160,11 @@ def status(rd: Path) -> dict:
         text = log.read_text(errors="replace") if log is not None and log.exists() else ""
         out.append({"name": name, "script": e.get("script") if isinstance(e, dict) else None, "invalid": bad, **st,
                     "log_head": text[:2500], "log_tail": text[-14000:] if len(text) > 2500 else ""})
+    for f in sorted(rd.glob("lab_*.json")):                 # the Lab's builds (they are not in docs/batch_queue.json)
+        st = json.loads(f.read_text())
+        log = rd / f"{f.stem}.log"
+        text = log.read_text(errors="replace") if log.exists() else ""
+        out.append({"name": f.stem, "script": "scripts/lab_build.py", "invalid": None, **st, "log_head": text[:2500], "log_tail": text[-14000:] if len(text) > 2500 else ""})
     last = rd / "last_tick.json"
     return {"paper_only": True, "places_orders": False, "site": "test", "queue": out,
             "last_tick": json.loads(last.read_text()) if last.exists() else None, "paused": paused(rd, dt.datetime.now(NY))}
@@ -207,7 +212,42 @@ def _tick(rd: Path, now: dt.datetime) -> dict:
             return {"did": "nothing", "why": f"{e['name']} expects the ledger at {e['ledger_before']}, it reads {have}: "
                                               "waiting for the earlier row to be committed on next"}
         return _run_batch(rd, e, now)
+    e = next_lab_build(rd)                                # the Lab's approved builds run only when the git queue is empty
+    if isinstance(e, str):
+        return {"did": "nothing", "why": e}
+    if e is not None:
+        return _run_batch(rd, e, now)
     return {"did": "nothing", "why": "the queue is empty or finished"}
+
+
+def next_lab_build(rd: Path) -> dict | str | None:
+    """The oldest approved Lab build (abg/research_bot/builder.py) as a queue entry, a reason to wait, or None.
+    A build waits while any earlier run's ledger row is not yet committed on next: the count must be settled first."""
+    sys.path.insert(0, str(ROOT))
+    from abg.research_bot import builder as BD
+    data = rd.parents[1]
+    have = ledger_trials()
+    for f in sorted(rd.glob("*.json")):
+        if f.name.endswith(".grade.json") or f.name == "last_tick.json" or ".failed-" in f.name:
+            continue
+        try:
+            st = json.loads(f.read_text())
+        except ValueError:
+            continue
+        for row in st.get("ledger_rows") or []:
+            parts = row.split(",")
+            if len(parts) > 4 and parts[4].strip().isdigit() and int(parts[4]) > have:
+                return f"{f.stem}'s ledger row ({parts[4]}) is not committed on next yet; Lab builds wait for it"
+    waiting = [b for b in BD.builds(data).values() if b.get("status") == "approved"]
+    waiting.sort(key=lambda b: b.get("approved_at") or "")
+    for b in waiting:
+        name = f"lab_{b['id']}"
+        prev = rd / f"{name}.json"
+        if prev.exists() and json.loads(prev.read_text()).get("status") in ("done", "failed", "running"):
+            continue
+        return {"name": name, "script": "scripts/lab_build.py", "fingerprint": b["fingerprint"], "ledger_before": have,
+                "steps": ["run"], "args": [b["id"]]}
+    return None
 
 
 def _run_batch(rd: Path, e: dict, now: dt.datetime) -> dict:
@@ -216,13 +256,14 @@ def _run_batch(rd: Path, e: dict, now: dt.datetime) -> dict:
           "commit": _git("rev-parse", "--short", "HEAD").stdout.strip()}
     write_status(rd, name, st)
     with (rd / f"{name}.log").open("w") as log:
-        fp = subprocess.run([py, e["script"], "fingerprint"], cwd=ROOT, capture_output=True, text=True, timeout=600)
+        extra = [str(x) for x in e.get("args") or []]             # a Lab build's id; git queue entries carry none
+        fp = subprocess.run([py, e["script"], "fingerprint", *extra], cwd=ROOT, capture_output=True, text=True, timeout=600)
         log.write(f"$ {e['script']} fingerprint\n{fp.stdout}{fp.stderr}")
         if fp.returncode != 0 or e["fingerprint"] not in fp.stdout:
             st.update(status="failed", why="the script does not print the registered fingerprint; nothing was run")
         else:
             for step in e.get("steps", ["run"]):
-                code = _run([py, "-W", "ignore", e["script"], step], log)
+                code = _run([py, "-W", "ignore", e["script"], step, *extra], log)
                 if code != 0:
                     st.update(status="failed", why=f"step {step} ended with code {code}; see the log")
                     break
