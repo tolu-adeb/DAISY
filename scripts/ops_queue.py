@@ -68,9 +68,9 @@ def tick() -> dict:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         return {"did": "nothing", "why": "another tick is still running"}
-    pull = subprocess.run(["git", "-C", str(ROOT), "pull", "--ff-only", "-q", "origin", "next"], capture_output=True, text=True)
+    code, why_pull = OPS.pull_next(ROOT)
     post = poster(s)
-    res = {"pull": "ok" if pull.returncode == 0 else "failed: " + (pull.stderr or pull.stdout).strip()[-200:]}
+    res = {"pull": "ok" if code == 0 else "failed: " + why_pull[-200:]}
     jobs = OPS.run_pending(data)
     res["jobs"] = [{k: r.get(k) for k in ("id", "job", "status")} for r in jobs]
     for r in jobs:                                         # the ops channel hears about a job only when it did not succeed

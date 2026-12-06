@@ -210,9 +210,10 @@ def _tick(rd: Path, now: dt.datetime) -> dict:
         return {"did": "nothing", "why": "a batch is still running"}
     _git("checkout", "--", "docs/ledger.csv")
     _publish(rd)                                          # before the pull, so a row it pushes is read in this tick
-    pull = _git("pull", "--ff-only", "-q", "origin", "next")
-    if pull.returncode != 0:
-        return {"did": "nothing", "why": "git pull failed: " + (pull.stderr or pull.stdout).strip()[-300:]}
+    from abg.research_bot.ops import pull_next          # one puller at a time with the ops tick (shared lock in .git)
+    code, why_pull = pull_next(ROOT)
+    if code != 0:
+        return {"did": "nothing", "why": "git pull failed: " + why_pull}
     sys.path.insert(0, str(ROOT / "scripts"))
     for e in load_queue():
         bad = valid_entry(e)

@@ -79,6 +79,27 @@ def _sh(args: list[str], timeout: int = 120) -> tuple[int, str]:
         return 124, f"timed out after {timeout} s"
 
 
+def pull_next(repo: Path = ROOT, tries: int = 3) -> tuple[int, str]:
+    """Fast-forward ``repo`` to origin/next. The batch runner and the ops tick both pull the test checkout, often in the
+    same second: two ``git pull`` runs write one FETCH_HEAD and the merge then sees two heads ("Cannot fast-forward to
+    multiple branches"). So: one puller at a time (a lock file in .git), fetch into origin/next, merge that ref (never
+    FETCH_HEAD), and try again on a busy ref."""
+    import fcntl
+    import time
+    lockf = Path(repo) / ".git" / "abg-pull.lock"
+    txt = ""
+    with lockf.open("w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        for i in range(tries):
+            code, txt = _sh(["git", "-C", str(repo), "fetch", "-q", "origin", "+refs/heads/next:refs/remotes/origin/next"], timeout=180)
+            if code == 0:
+                code, txt = _sh(["git", "-C", str(repo), "merge", "-q", "--ff-only", "refs/remotes/origin/next"], timeout=120)
+                if code == 0:
+                    return 0, ""
+            time.sleep(3 * (i + 1))
+    return 1, txt.strip()[-300:]
+
+
 def _health(port: int) -> str:
     import urllib.request
     try:
