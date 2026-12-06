@@ -48,10 +48,20 @@ def main() -> int:
     ap.add_argument("--quotes", type=Path, help="a store with quotes_qa.csv")
     ap.add_argument("--summary", action="store_true", help="whole-store summary + a random sample checked vs yfinance")
     ap.add_argument("--sample", type=int, default=20)
+    ap.add_argument("--clean-list", action="store_true",
+                    help="write <store>/clean_tickers.txt: <=10%% days missing and no unexplained price jump")
     a = ap.parse_args()
     a.store = a.store.expanduser()                # "~/..." passed through a shell variable is not expanded
     a.quotes = a.quotes.expanduser() if a.quotes else None
     qa = pd.read_csv(a.store / "qa_report.csv")
+    if a.clean_list:
+        ok = qa[(qa["rows"].fillna(0) > 0) & (qa["pct_days_missing"] <= 10)
+                & (qa["split_jumps_unexplained"].astype(object).fillna("") == "")]
+        (a.store / "clean_tickers.txt").write_text("\n".join(sorted(ok["ticker"])) + "\n")
+        etfs = ["SPY", "QQQ", "IWM", "UPRO", "SPXU", "TQQQ", "SQQQ"]
+        print(f"clean list: {len(ok)} of {int((qa['rows'].fillna(0) > 0).sum())} names -> {a.store / 'clean_tickers.txt'}")
+        print("ETFs in store / clean:", {t: (t in set(qa["ticker"]), t in set(ok["ticker"])) for t in etfs})
+        return 0
     if a.summary:
         return summary(a, qa)
     with pd.option_context("display.width", 200, "display.max_columns", 20):
