@@ -1,23 +1,19 @@
 {
- "checked": "2026-12-06T12:50:03-05:00",
- "summary": "running batch34 (None)",
+ "checked": "2026-12-06T12:55:05-05:00",
+ "summary": "runner ran: batch34",
  "runner_last_tick": {
-  "at": "2026-12-06T12:40:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-06T12:50:01-05:00",
+  "did": "ran",
+  "batch": "batch34",
+  "status": "done",
+  "why": null
  },
- "running": [
-  {
-   "name": "batch34",
-   "step": null,
-   "started": "2026-12-06T12:50:01-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T12:50:03-05:00",
-  "step": "synced",
-  "words": "Live updated to d594e18 (Batch 34 registered and queued: forced calendar flows on the clean stock pool (month-end a); no restart needed; rollback tag pre-sync-2026-12-06-1250; GitHub main pushed.",
+  "at": "2026-12-06T12:55:05-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on d594e18",
   "light": "success"
  },
  "ops_latest": [
