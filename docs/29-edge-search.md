@@ -2156,6 +2156,25 @@ delays not modelled. Runs after batch 30 (refuses unless the ledger reads 245). 
 
 Batch 31 fingerprint: `80d3749ef9e90f00`
 
+## Batch 34: forced calendar flows on the clean stock pool (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+A different data family from batches 22-33: prices and volume alone (scripts/flow_stock_batch34.py), on the clean pool,
+at the dates when money is forced to move, rules fixed here before any return is read. Every book is a cross-sectional
+rank among the pool's eligible names on the rank date (price >= $2, median 20-session dollar volume >= $0.5m), turned into
+dated events and run through batch 22's event machinery (2% a name, long gross capped 100% and short gross 50%, so a
+decile of 200+ names is equal-weighted under the cap; SPY hedge of the same gross; borrow 5% on shorts; 10 bps a side):
+me_loser5_long (at the session three before each month end, the bottom decile of 21-session returns, long from the next
+close for 5 sessions: the last two of the month and the first three of the next, the window-dressing and rebalancing
+bounce); me_winner5_short (same date and hold, the top decile, short); qe_loser5_long (the loser book at quarter ends
+only); june_recon20_long (at the last session of May, among the smaller half of eligible names by dollar volume, the top
+decile of 252-session returns, long 20 sessions: the names most likely to be added at the June small-cap reconstitution,
+with dollar volume standing in for market cap); blend_v34 = blend_v32's parts + me_loser5_long, fixed now, HINDSIGHT by
+construction (the Form D leg). Scoring v3.3 with profit factor, the per-year PF line (mean and worst year since 2020,
+report only, per the Dec 6 proposal) and the 2.0 stretch flag; every-regime test on all five (report only). Data: the
+clean pool's close and volume, bars before 2025-07-01, no fetch. Trials 5 (258 -> 263), bar 3.732. Queued on the runner.
+
+Batch 34 fingerprint: `717e128657e47c9b`
+
 ## Batch 33: resale and small-cap share registrations (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
 
 The family that works is announced new share supply at small companies (late filers, 8-K 3.02 private sales, Form D

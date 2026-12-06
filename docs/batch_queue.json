@@ -102,5 +102,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch34",
+  "script": "scripts/flow_stock_batch34.py",
+  "fingerprint": "717e128657e47c9b",
+  "ledger_before": 258,
+  "steps": [
+   "run"
+  ]
  }
 ]
