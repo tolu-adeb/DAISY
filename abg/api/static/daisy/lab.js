@@ -98,11 +98,11 @@ function labCards(d) {
   if (!d.groups) return "";
   const by = Object.fromEntries(d.tests.map((t) => [t.id, t]));
   const grp = (g) => (d.groups[g] || []).map((id) => by[id]).filter(Boolean);
-  const block = (g, note) => { const xs = grp(g); return `<h3 style="margin-top:22px">${esc(d.group_words[g])} <span class="muted small">${xs.length}</span></h3><p class="muted small">${note}</p>${xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">None.</p>`}`; };
+  const block = (g, note) => { const xs = grp(g); return `<section class="lab-group lab-group-${g}"><header class="lab-group-head"><h3>${esc(d.group_words[g])} <span class="lab-count">${xs.length}</span></h3><p class="muted small">${note}</p></header>${xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">None.</p>`}</section>`; };
   const shut = grp("closed");
   return block("close", "A Sharpe of 1.0 or better and not marked down by a final exam. None of these is proven: each card says what is missing.")
     + block("kept", "On the nightly paper tracker, started from here, or passed its own bars without reaching the goal.")
-    + `<details style="margin-top:18px"><summary><b>${esc(d.group_words.closed)}</b> <span class="muted small">${shut.length}: open to see them</span></summary><p class="muted small">Failed its own bars, fell short of the keeping floor, or was marked down by a final exam.</p><div class="cards">${shut.map(card).join("")}</div></details>`
+    + `<details class="lab-group lab-group-closed"><summary class="lab-group-head"><h3>${esc(d.group_words.closed)} <span class="lab-count">${shut.length}</span></h3><p class="muted small">Failed its own bars, fell short of the keeping floor, or was marked down by a final exam. Open to see them.</p></summary><div class="cards">${shut.map(card).join("")}</div></details>`
     + `<p class="muted small">Click a name to open its full explanation below. Move over an underlined word for what it means.${d.paper_log && !d.paper_log.chain_ok ? ` <span class="warn">The under-test paper log failed its integrity check.</span>` : ""}</p>`;
 }
 function results(d) {
