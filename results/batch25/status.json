@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "feb8c573c800bf4f",
+ "started": "2026-12-05T11:20:58-05:00",
+ "ledger_before": 223,
+ "commit": "f660c5e",
+ "ledger_rows": [
+  "batch25,scripts/sec_filing_lag_batch25.py,feb8c573c800bf4f,4,227,server,ad077692d32db4d8,3a919babe0e28f898dbef047d910e6769ba999f9050ff05fe8b56c9bc55770da,2026-12-05T16:22:43Z,\"docs/29 batch 25: filing lag books, share-sale mix\""
+ ],
+ "ended": "2026-12-05T11:22:43-05:00"
+}
