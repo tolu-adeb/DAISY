@@ -236,7 +236,7 @@ function buildOut(o) {
   const c = o.card, cm = o.compare;
   const up = o.upload ? `<p class="small muted">Read from ${esc(o.upload.file)} (${num(o.upload.bytes / 1000, 0)} kB)${o.upload.truncated ? ", first part only" : ""}.</p>` : "";
   const heads = ["Strategy", "Sharpe", "A year", "SPY a year", "Monthly PF", "Worst drop", "Verdict"];
-  return `${up}<div class="lab-draft"><p><b>The Lab read:</b> ${esc(c.kind_words)}${c.by === "AI" ? ' <span class="muted small">(read by the site AI, checked against keywords)</span>' : ' <span class="muted small">(read by keywords)</span>'}</p>
+  return `${up}<div class="lab-draft"><p><b>The Lab read:</b> ${esc(c.kind_words)}${c.reader ? ` <span class="muted small">(${esc(c.reader)})</span>` : ""}</p>
     <p>${esc(c.words)}</p>
     <p class="small"><b>Data:</b> ${esc(c.data)}${(c.not_in_data || []).length ? `. <span class="down">Not in data: ${c.not_in_data.map(esc).join(", ")}</span>` : ""}</p>
     ${c.why ? `<p class="small muted">${esc(c.why)}</p>` : ""}

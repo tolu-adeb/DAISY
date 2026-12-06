@@ -192,7 +192,7 @@ def read_keywords(text: str) -> dict:
         params = {"universe": "styles" if any(w in t for w in ("asset class", "bond", "gold", "international")) else "sectors",
                   "lookback_days": look or 126, "top_n": int(top) if top else 3, "rebalance": "weekly" if "week" in t else "monthly",
                   "trend_filter_days": int(_num(t, [r"(\d+)[- ]day (?:moving )?average", r"(\d+)[- ]day sma", r"(\d+)[- ]dma"], 0))}
-    elif any(w in t for w in ("reversal", "mean reversion", "mean-reversion", "oversold", "biggest losers", "fell the most", "dip", "pullback",
+    elif not any(w in t for w in ("momentum", "relative strength", "trend following")) and any(w in t for w in ("reversal", "mean reversion", "mean-reversion", "oversold", "biggest losers", "fell the most", "dip", "pullback",
                                 "biggest drop", "biggest decline", "fell most", "dropped the most", "worst performers", "-day drop", "-day decline")):
         kind = "stock_reversal"
         params = {"lookback_days": look or 5, "bottom_pct": int(pct) if pct else 5, "hold_days": hold or 5, "hedge_spy": "unhedged" not in t}
@@ -213,10 +213,13 @@ AI_SYSTEM = ("You turn a trading strategy summary into a JSON card for a back-te
              "or SEC filings], \"why\": one sentence on the mapping and anything the card cannot express}.")
 
 
-def read_ai(text: str, settings) -> dict | None:
-    """The site's AI reader (Claude), only when AI is on and a key is set. Its card is checked by normalize()."""
-    if not getattr(settings, "ai_enabled", False) or not getattr(settings, "anthropic_api_key", None):
-        return None
+def read_ai(text: str, settings) -> tuple[dict | None, str]:
+    """The site's AI reader (Claude), only when AI is on and a key is set. Its card is checked by normalize().
+    Returns (card or None, a plain reason shown on the card)."""
+    if not getattr(settings, "ai_enabled", False):
+        return None, "the site AI is off on this server, so keywords read it"
+    if not getattr(settings, "anthropic_api_key", None):
+        return None, "no AI key on this server, so keywords read it"
     import httpx
     body = {"model": settings.anthropic_model, "max_tokens": 600, "system": AI_SYSTEM, "messages": [{"role": "user", "content": text[:MAX_TEXT]}]}
     try:
@@ -224,13 +227,15 @@ def read_ai(text: str, settings) -> dict | None:
                        headers={"x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         out = "".join(b.get("text", "") for b in r.json().get("content") or [] if b.get("type") == "text")
         m = re.search(r"\{.*\}", out, re.S)
+        if r.status_code != 200:
+            return None, f"the AI did not answer (HTTP {r.status_code}), so keywords read it"
         j = json.loads(m.group(0)) if m else None
-    except Exception:  # noqa: BLE001 - optional: the keyword reader still answers
-        return None
+    except Exception as e:  # noqa: BLE001 - optional: the keyword reader still answers
+        return None, f"the AI did not answer ({type(e).__name__}), so keywords read it"
     if not isinstance(j, dict):
-        return None
+        return None, "the AI's reply was not a card, so keywords read it"
     card, errs = normalize(j)
-    return {**card, "by": "AI", "not_in_data": [str(x)[:80] for x in (j.get("not_in_data") or [])][:8], "notes": errs, "why": str(j.get("why") or "")[:400]}
+    return {**card, "by": "AI", "not_in_data": [str(x)[:80] for x in (j.get("not_in_data") or [])][:8], "notes": errs, "why": str(j.get("why") or "")[:400]}, "read by the site AI and cross-checked with keywords"
 
 
 def read_summary(text: str, settings=None) -> dict:
@@ -238,8 +243,11 @@ def read_summary(text: str, settings=None) -> dict:
     if len(text) < 20:
         raise ValueError("Paste a summary of a sentence or more, or upload a file.")
     kw = read_keywords(text)
-    ai = read_ai(text, settings) if settings is not None else None
+    ai, how = read_ai(text, settings) if settings is not None else (None, "keywords only")
+    if ai and ai["kind"] == "none":
+        how = "the AI found no buildable kind; keywords read it"
     card = ai if ai and ai["kind"] != "none" else kw
+    card["reader"] = how
     card["not_in_data"] = sorted(set(card.get("not_in_data") or []) | set(kw["not_in_data"]))
     card["keyword_reading"] = {"kind": kw["kind"], "params": kw["params"]} if ai else None
     return finish(card)
