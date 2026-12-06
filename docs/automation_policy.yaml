@@ -1,0 +1,59 @@
+# DAISY automation policy. DRAFT for Toluwani's one-time signature (drafted Dec 5 2026 from the hands-off plan,
+# /mnt/project-files/research/quantpad/reports/QuantPad and hands off DAISY.md).
+#
+# Signing: on the TEST server, `.venv/bin/python scripts/ops_queue.py sign-policy "Toluwani"` writes this file's hash
+# into a hash-chained log. Any later edit turns the digest's policy light red until it is signed again.
+# This file changes NO rule: the pass bar stays protocol v3.3 as registered (Sharpe 1.2 out of sample after costs, beside
+# the profit factor goal; evidence bar, deflated Sharpe, cost stress, regime and exam rules unchanged).
+# Items marked `active: false` need their own build and their own yes before anything acts on them.
+version: 1
+status: draft
+
+lanes:
+  1_does_it_then_logs_it:            # the system acts alone; the digest reports it
+    - run registered batches on the test site (the batch runner's fingerprint and ledger gates stay)
+    - grade finished batches with the registered verdict and protocol v3.3 (report only, no rule applied that is not already registered)
+    - run allow-listed ops jobs on the test site (docs/ops_queue.json; see scripts/ops_queue.py jobs)
+    - restart the test site when a queued job asks
+    - build the daily digest
+  2_reports_only:
+    - paper results against SPY and the back-test
+    - new trials and the ledger count; graded batches; near misses
+    - status lights for data, daily pass, batches, paper, Alpaca, policy and ops
+  3_pages_him_now:                   # rare by design
+    - the policy file changed after signing
+    - Alpaca paper positions do not match the internal books
+    - stale data (SPY bars behind the last session) two mornings running
+    - any attempt to reach a live-money endpoint
+    - a job failed twice
+  4_always_human:                    # never automatic, whatever this file says elsewhere
+    - changing a pass-bar rule or a limit
+    - loosening any risk setting
+    - broker keys and endpoints; ABG_BROKER and ABG_ALPACA_LIVE stay unset
+    - real money of any kind
+    - restarting a stopped or retired strategy
+    - every live-site deploy (each one by a block he pastes, with a rollback tag)
+    - opening a holdout (one look, pass mark written first, his explicit yes)
+
+thresholds:                          # proposals from the report; `your_call` marks numbers that are his to set
+  promote_to_internal_paper:
+    active: false                    # item 6 of the plan, not approved yet
+    needs: protocol v3.3 pass with no hindsight label, and deflated Sharpe >= 0.95 at the ledger's trial count
+    change_budget: one new strategy entering paper at a time, at most 2 a week
+  overfitting_check:
+    active: false
+    probability_of_backtest_overfitting_max: 0.5   # your_call (stricter: 0.3); no standard cutoff exists
+  plan_for_live: about half the back-tested return (the outlook's own calibration keeps 47% of the edge)
+  track_tested_after_paper_days: 60
+  auto_retire:
+    active: false                    # item 6
+    drawdown_multiple_of_backtest_worst: 1.5       # your_call (1.5 to 2)
+    rolling_6m_probabilistic_sharpe_below: 0.05    # your_call
+    worst_drop_floor: -0.20                        # from protocol v3.3
+  restarts:
+    max_automatic: 5
+    only_after_running_minutes: 5
+  per_strategy_limits:
+    active: false                    # item 5 (guardrail layer)
+    max_open_positions: 10           # your_call
+    max_allocation_share: 0.25       # your_call

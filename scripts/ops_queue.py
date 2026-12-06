@@ -1,0 +1,121 @@
+"""The test site's ops queue, grader and daily digest (abg/research_bot/ops.py). Test site only. Research, not advice.
+
+A systemd timer runs ``tick`` every 5 minutes:
+  1. refuses the live site's folder and anything without ABG_OPS_QUEUE=yes;
+  2. pulls ``next`` (fast-forward only) so a newly committed ``docs/ops_queue.json`` is seen;
+  3. runs each queue id once, from the allow-list only, output scrubbed of secrets;
+  4. grades every runner batch that finished and has no grade yet;
+  5. builds the daily digest once a day from 7:30 AM New York time.
+With ABG_OPS_DISCORD=yes it posts one short line per job, grade and digest to the desk's (test) Discord channel.
+
+    python scripts/ops_queue.py tick | status | digest | grade <batch> | jobs
+    python scripts/ops_queue.py sign-policy "<your name>"      (Toluwani only, by hand: signs docs/automation_policy.yaml)
+"""
+from __future__ import annotations
+
+import datetime as dt
+import fcntl
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from abg.research_bot import ops as OPS  # noqa: E402
+
+DIGEST_AT = dt.time(7, 30)
+
+
+def settings():
+    from abg.config import Settings
+    return Settings()
+
+
+def poster(s):
+    if os.environ.get("ABG_OPS_DISCORD", "").lower() != "yes":
+        return None
+    url = getattr(s, "stocks_webhook_url", None) or getattr(s, "pitch_webhook_url", None)
+    if not url:
+        return None
+    tag = getattr(s, "stocks_tag", "RESEARCH")
+
+    def post(text: str) -> None:
+        import httpx
+        try:
+            r = httpx.post(url, json={"username": "DAISY ops", "allowed_mentions": {"parse": []}, "content": f"[{tag}] {text}"[:1990]}, timeout=20)
+            if r.status_code >= 400:
+                print(json.dumps({"discord": f"HTTP {r.status_code}"}))          # the status only: the URL holds a token
+        except Exception as e:                                                   # noqa: BLE001
+            print(json.dumps({"discord": type(e).__name__}))
+    return post
+
+
+def tick() -> dict:
+    s = settings()
+    data = Path(s.data_dir).expanduser().resolve()
+    why = OPS.refuse_live(data)
+    if why or os.environ.get("ABG_OPS_QUEUE", "").lower() != "yes":
+        return {"did": "nothing", "why": why or "ABG_OPS_QUEUE is not yes"}
+    od = OPS.ops_dir(data)
+    lock = (od / "lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return {"did": "nothing", "why": "another tick is still running"}
+    pull = subprocess.run(["git", "-C", str(ROOT), "pull", "--ff-only", "-q", "origin", "next"], capture_output=True, text=True)
+    post = poster(s)
+    res = {"pull": "ok" if pull.returncode == 0 else "failed: " + (pull.stderr or pull.stdout).strip()[-200:]}
+    res["jobs"] = [{k: r.get(k) for k in ("id", "job", "status")} for r in OPS.run_pending(data, post=post)]
+    graded = []
+    rd = data / "research" / "runner"
+    for f in sorted(rd.glob("*.json")) if rd.exists() else []:
+        if f.name.endswith(".grade.json") or f.name == "last_tick.json" or ".failed-" in f.name:
+            continue
+        try:
+            st = json.loads(f.read_text())
+        except ValueError:
+            continue
+        if st.get("status") == "done" and not (rd / f"{f.stem}.grade.json").exists():
+            g = OPS.grade_batch(data, f.stem, write=True)
+            graded.append(g["line"])
+            if post:
+                post("graded " + g["line"])
+    res["graded"] = graded
+    now = dt.datetime.now(OPS.NY)
+    if now.time() >= DIGEST_AT and not (od / "digest" / f"{now.date().isoformat()}.json").exists():
+        d = OPS.digest(data, now, write=True)
+        res["digest"] = d["headline"]
+        if post:
+            post(OPS.digest_text(d))
+    (od / "last_tick.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), **res}))
+    return res
+
+
+def main(argv: list[str]) -> None:
+    cmd = argv[0] if argv else "status"
+    if cmd == "tick":
+        print(json.dumps(tick()))
+        return
+    if cmd == "jobs":
+        print(json.dumps({k: v[1] for k, v in OPS.JOBS.items()}, indent=1))
+        return
+    data = Path(settings().data_dir).expanduser().resolve()
+    if cmd == "status":
+        last = OPS.ops_dir(data) / "last_tick.json"
+        print(json.dumps({"last_tick": json.loads(last.read_text()) if last.exists() else None,
+                          "results": [{k: r.get(k) for k in ("id", "job", "status", "ended")} for r in OPS.results(data, 10)],
+                          "policy": OPS.policy_state(data)}, indent=1))
+    elif cmd == "digest":
+        print(OPS.digest_text(OPS.digest(data, write=not OPS.refuse_live(data))))
+    elif cmd == "grade" and len(argv) > 1:
+        print(json.dumps(OPS.grade_batch(data, argv[1], write=not OPS.refuse_live(data)), indent=1))
+    elif cmd == "sign-policy" and len(argv) > 1:
+        print(json.dumps(OPS.sign_policy(data, argv[1])))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

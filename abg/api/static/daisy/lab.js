@@ -225,7 +225,30 @@ function confirmStop(el) {
   setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = was; } }, 6000);
   return false;
 }
-const TABS = [["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Try an idea"]];
+const TABS = [["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Try an idea"], ["status", "Status"]];
+// the hands-off status page: one light per job, the latest digest, batch grades, the policy and the ops queue's results
+const DOT = { success: "var(--up)", pending: "var(--muted)", running: "#4e9af1", error: "var(--warn)", failed: "var(--down)" };
+async function loadStatus(box) {
+  const host = $("#lab-status", box);
+  if (!host) return;
+  let o;
+  try { o = await api("/api/research-bot/ops"); } catch (e) { host.innerHTML = empty(/403|admin/i.test(e.message) ? "Sign in as an admin to see the status page." : `not in data: ${e.message}`); return; }
+  const d = o.digest || {}, L = d.lights || {};
+  const lights = Object.entries(L).map(([k, v]) => `<li class="ops-light"><i style="background:${DOT[v.light] || "var(--muted)"}"></i><b>${esc(k.replace(/_/g, " "))}</b> <span class="pill">${esc(v.light)}</span><span class="small">${esc(v.words)}</span></li>`).join("");
+  const g = Object.values(o.grades || {}).sort((a, b) => String(b.graded).localeCompare(String(a.graded))).slice(0, 6);
+  const grades = g.length ? g.map((x) => `<details><summary><b>${esc(x.batch)}</b> <span class="small muted">graded ${esc(String(x.graded).slice(0, 16).replace("T", " "))} ET</span></summary>`
+      + (x.exam ? `<p class="small">Exam passed: <b>${esc(String(x.exam.exam_passed))}</b></p>` : table(`${x.batch} graded`, ["Strategy", "Group", "Sharpe", "Return a year", "PF by month", "Worst drop", "Why"], x.rows.map((r) => [
+        `<a class="lab-open" href="#/labtest/${encodeURIComponent(r.id)}">${esc(r.name)}</a>`, esc(r.group), nd(r.sharpe, (v) => num(v, 2)), nd(r.cagr, (v) => pct(v, 1)), nd(r.pf_monthly, (v) => num(v, 2)), nd(r.max_dd, (v) => pct(v, 1)), `<span class="small">${esc(r.why)}</span>`]), { numeric: [2, 3, 4, 5] }))
+      + `</details>`).join("") : `<p class="muted small">No batch has been graded on this server yet.</p>`;
+  const p = o.policy || {};
+  const runs = (o.results || []).slice(0, 12).map((r) => [esc(r.id), esc(r.job), `<span style="color:${DOT[r.status] || "inherit"}">${esc(r.status)}</span>`, esc(String(r.ended || "").slice(0, 16).replace("T", " ")), `<details><summary class="small">output</summary><pre>${esc(r.output || "")}</pre></details>`]);
+  host.innerHTML = `<p><b>${esc(d.headline || "No digest yet.")}</b> <span class="small muted">${d.at ? `Digest of ${esc(d.day)}, built ${esc(String(d.at).slice(11, 16))} ET.` : ""}</span></p>
+    <ul class="ops-lights">${lights}</ul>
+    <h3>Graded batches</h3>${grades}
+    <h3>Automation policy</h3><p class="small">${esc(p.file || "")}: <b>${esc(p.state || "not in data")}</b>${p.hash ? ` (hash ${esc(p.hash)})` : ""}. ${esc(p.note || "")}</p>
+    <h3>Ops queue on the test site</h3>${runs.length ? table("Latest ops jobs", ["Id", "Job", "Status", "Ended (ET)", ""], runs) : `<p class="muted small">No ops job has run yet.</p>`}
+    <p class="muted small">Allowed jobs: ${Object.keys(o.jobs || {}).map(esc).join(", ")}. Nothing here places an order or touches the live site.</p>`;
+}
 let tab = "", seen = "";
 function paint(box) {
   const d = data, set = (sel, html) => { const el = $(sel, box); if (el) el.innerHTML = html; };
@@ -263,7 +286,8 @@ export async function lab([t0] = []) {
   after = (box) => {
     wire(box); wireIcharts(box); paint(box);
     if (tab === "paper") loadPaper(box);
-    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); });
+    if (tab === "status") loadStatus(box);
+    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); });
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
     bind(box, "input", (e) => {
       if (e.target.id === "lg-s") { G.sharpe = Number(e.target.value); $("#lg-s-v", box).textContent = num(G.sharpe, 2); later(); }
@@ -293,6 +317,7 @@ export async function lab([t0] = []) {
     pf: section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true }),
     table: section("Full table", `<div id="lab-results"></div>`, { wide: true }),
     ideas: section("Try an idea", `<div id="lab-queue"></div>`, { wide: true }),
+    status: section("Status", `<div id="lab-status"><p class="muted small">Loading the status lights.</p></div>`, { wide: true }),
   }[tab];
   return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what is on paper now.", { short: true, extra: botTabs("lab") + tabs + `<p class="small muted lab-fresh" id="lab-fresh"></p>` })
     + (tab === "" ? section("At a glance", `<div id="lab-sum"></div>`, { wide: true }) : "")

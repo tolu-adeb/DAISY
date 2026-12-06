@@ -153,6 +153,22 @@ async def runner(request: Request):
     return BR.status(rd)
 
 
+@router.get("/ops")
+async def ops_view(request: Request):
+    """The test site's ops queue results, batch grades, policy state and latest digest (admin only). Read-only.
+    On a site where the queue never ran it shows a digest built now from its own folder."""
+    import asyncio
+    from ..ops import auth
+    from . import ops as OPS
+    if auth.role(request.app.state.settings, request) != "admin":
+        raise HTTPException(403, "admin only")
+    d = Path(request.app.state.settings.data_dir).expanduser()
+    last = d / "research" / "ops" / "last_tick.json"
+    return {"places_orders": False, "jobs": {k: v[1] for k, v in OPS.JOBS.items()}, "results": OPS.results(d),
+            "last_tick": json.loads(last.read_text()) if last.exists() else None, "grades": OPS.grades(d),
+            "policy": OPS.policy_state(d), "digest": OPS.latest_digest(d) or await asyncio.to_thread(OPS.digest, d)}
+
+
 @router.get("/desks")
 async def desks(request: Request):
     """The Bots section's Day desk and Swing desk views: read-only, from the tracker and the result files."""
