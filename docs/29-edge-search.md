@@ -2173,6 +2173,32 @@ data" and the trial still counts. Data: the sec_8k store from 2015, bars before 
 
 Batch 35 fingerprint: `291f8f54bd92501b`
 
+### Batch 35 result (batch runner on the test copy, Dec 6 2026 1:50 PM ET; ledger 267, bar 3.736, provenance in results/batch35; row committed by the runner)
+
+Trials 263 -> 267. **Nothing: charter amendments, change of control and new-debt filings carry no 20-day drift, and the
+pool has too few bankruptcies to test (12 usable events, "not in data").** Since 2020 (SPY: Sharpe 0.61, 14.4%/yr,
+monthly PF 1.80, per-year PF x1.21):
+
+| Book | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.736) | DSR | Regime robust | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|
+| charter20_short (8-K 5.03; 7,481 events used) | 0.08 +/- 0.43 | 3.0% | 1.33 / 1.07 | x1.14, worst x0.82 | -30% | 0.09 | 0.02 | no | below (closed) |
+| bankrupt20_short (8-K 1.03; 12 events used of 74) | 0.56 +/- 0.46 | 3.0% | 42.9 / 6.94 (12 events) | x5.7 (meaningless) | -0.5% | -0.45 | 0.01 | no | not in data |
+| control20_long (8-K 5.01; 335 events) | -0.11 +/- 0.43 | 1.8% | 1.32 / 1.08 | x1.14, worst x0.99 | -9% | -0.63 | 0.01 | no | below (closed) |
+| debt20_short (8-K 2.03; 14,519 events) | -0.32 +/- 0.44 | -0.2% | 1.01 / 1.00 | x1.08, worst x0.80 | -31% | -0.65 | 0.00 | no | below (closed) |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading. Item 5.03 is governance housekeeping at most filers and the reverse-split signal, if it is there, is drowned
+(3%/yr, -30% through the 2020-21 recovery, like every broad short book); item 2.03 is ordinary corporate borrowing with
+no return signature; change of control events are too few and too mixed to carry a long drift. The bankruptcy book is
+the profit-factor trap in its purest form: a monthly PF of 42.9 on twelve events and 3%/yr, reported only because the
+table must be complete; the pool's price and volume filters remove almost every bankrupt name before the filing. The
+8-K item family is now exhausted on this pool: items 2.02 (earnings), 3.01, 3.02, 3.03, 4.01, 4.02, 5.02, 2.04, 2.05,
+2.06, 2.01, 5.03, 1.03, 5.01, 2.03 have all been tested; only 3.02 (unregistered sales) has an edge, and it lives in
+blend_v25a and blend_v32. Chart /mnt/project-files/research/sharpe-search/batch35-items.png. Next: batch 36 turns from
+new families to the anatomy of the one edge that passed without hindsight (Form D): where it sits by company size and
+how long it lasts, as registered trials, because that decides capacity and the live design.
+
 ## Batch 34: forced calendar flows on the clean stock pool (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
 
 A different data family from batches 22-33: prices and volume alone (scripts/flow_stock_batch34.py), on the clean pool,
