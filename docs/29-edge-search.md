@@ -2641,3 +2641,24 @@ nothing in holders, exits, deals, insiders, resale or supply registrations adds 
 /mnt/project-files/research/sharpe-search/batch38-holders-s4.png. Next: batch 39 opens the Form D documents
 themselves (structured XML: security type, amount sold, industry, issuer size) to learn what inside the filing drives
 the one clean edge, as registered variants.
+
+## Batch 39: inside the Form D filing: security type, size of the raise, issuer revenue (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+formd20_short (batch 30) is the one clean pass; batch 36 showed its edge in every size third. The form itself is
+structured XML with what was sold and how much, and no batch has read it. scripts/formd_content_batch39.py fetches
+each pool company's Form D primary_doc.xml (2015-2025, from form.idx rows with the accession number) and asks what
+inside the filing drives the edge, as registered variants with batch 30's sizing and costs (2% an event, short gross
+capped 50%, SPY hedge, borrow 5%, 10 bps a side, 20 sessions), rules fixed here before any return is read:
+formd_equity20_short (offerings that include equity); formd_debt20_short (debt-only offerings: a falsification test,
+no share supply); formd_bigraise20_short and formd_smallraise20_short (equity offerings at or above / below the median
+of total amount sold divided by the company's median 20-session dollar volume on the first session after the filing,
+median over eligible equity events with a stated amount); formd_norev20_short (equity offerings by issuers reporting
+"No Revenues"). formd20_short is rebuilt from its stored series for the same-day comparison, and formd_doc_all (every
+event with a parsed document, no selection) is a coverage check; neither is a trial. Every result is labelled
+"variant": a variant replaces formd20_short in the paper track or a blend only after its own exam. A document that
+cannot be fetched is counted and its event dropped. No blend. Scoring v3.3 with profit factor, the per-year PF line
+and the 2.0 stretch flag; every-regime test on all five (report only); fewer than 200 events used reads "not in data"
+and the trial still counts. Data: research/sec_formd (fetch step: index and about 4,000 documents at EDGAR's rate),
+bars before 2025-07-01. Trials 5 (281 -> 286), bar 3.7529. Queued on the runner.
+
+Batch 39 fingerprint: `14d29b056300ca04`

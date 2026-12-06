@@ -149,5 +149,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch39",
+  "script": "scripts/formd_content_batch39.py",
+  "fingerprint": "14d29b056300ca04",
+  "ledger_before": 281,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
