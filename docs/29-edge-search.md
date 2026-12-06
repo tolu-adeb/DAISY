@@ -2156,6 +2156,23 @@ delays not modelled. Runs after batch 30 (refuses unless the ledger reads 245). 
 
 Batch 31 fingerprint: `80d3749ef9e90f00`
 
+## Exam of formd20_short (registered Dec 6 2026 before any number is read; report only, 0 trials)
+
+Batch 30's formd20_short passed every pre-registered bar with no hindsight label, so it takes protocol v3's own-exam
+steps (scripts/exam_formd.py, server runner, one look), marks fixed here first. Nothing is selected or reweighted; the tier
+cannot rise above "passes"; forward paper is the final exam. Steps and marks: (1) ticker halves (sha256(symbol) even/odd),
+the book rebuilt on each half: 2020-on walk-forward Sharpe >= 0.35 and alpha t >= 1.0 on both; (2) costs at 3x: Sharpe
+>= 1.0 and positive excess; (3) deflated Sharpe at the ledger count when it runs (245 or more, never fewer) >= 0.95;
+(4) the every-regime rule; (5) overlap: the share of Form D events with an 8-K 3.02 unregistered-sale event for the same
+company within 10 calendar days, the daily return correlation since 2020 with unreg_sale20_short and late_filer20_short,
+and the book rebuilt on the Form D events with no 8-K 3.02 within 10 days (a diagnostic series, exam_formd_formd_ex_overlap_diag,
+never a strategy name): passes if correlation with unreg_sale20_short <= 0.70 and the ex-overlap book has 2020-on Sharpe
+>= 0.35 and alpha t >= 1.0; (6) 2020-on Sharpe above the equal-weight S&P 500 (RSP) when it is in data, else "not in
+data". Rebuild check: the rebuilt book must match batch 30's stored series within 1e-5 a day before anything is scored.
+Exam passed = every step with data passes. Queued on the runner after batch 31 and the day desk's exam of blend_v29.
+
+Exam formd fingerprint: `624c5f9c6b831f90`
+
 ## Exam of blend_v29 (registered Dec 5 2026 before any number is read; report only, 0 trials)
 
 blend_v29 passed batch 29's bars as a hindsight variant: its day leg was designed after batch 27 showed the noise

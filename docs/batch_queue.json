@@ -64,5 +64,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "exam_formd",
+  "script": "scripts/exam_formd.py",
+  "fingerprint": "624c5f9c6b831f90",
+  "ledger_before": 248,
+  "steps": [
+   "run"
+  ]
  }
 ]
