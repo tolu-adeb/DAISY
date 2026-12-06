@@ -134,3 +134,25 @@ def test_script_end_to_end(tmp_path):
     assert j["spread"].notna().all() and len(j) == 390
     assert quotes_path(tmp_path, "AAA").exists()
     assert mod.main(["--finalize-only", "--out", str(tmp_path)]) == 0
+
+
+def test_edges_hours_fetch_two_windows_and_keep_only_them(tmp_path):
+    mod = _load_script()
+    seen = []
+
+    def fake(session, limiter, ticker, day, s):
+        seen.append([(a.strftime("%H:%M"), b.strftime("%H:%M")) for a, b in mod._windows(day)])
+        idx = pd.date_range(f"{day} 09:30", f"{day} 09:59", freq="1min", tz=NY).append(
+            pd.date_range(f"{day} 15:30", f"{day} 15:59", freq="1min", tz=NY))
+        return pd.DataFrame({"t": idx.tz_convert("UTC").map(lambda x: x.isoformat()), "bp": 50.0, "ap": 50.01,
+                             "bs": 100, "as": 100})
+    settings = SimpleNamespace(alpaca_key_id="k", alpaca_secret_key="x")
+    argv = ["--source", "alpaca", "--tickers", "AAA", "--no-etfs", "--start", "2024-01-02", "--end", "2024-01-02",
+            "--hours", "edges", "--out", str(tmp_path), "--rate", "0"]
+    assert mod.main(argv, fetchers={"alpaca": fake}, settings=settings) == 0
+    assert seen == [[("09:30", "10:00"), ("15:30", "16:00")]]
+    q = read_quotes(tmp_path, "AAA", "2024-01-02", "2024-01-02")
+    assert len(q) == 60                                                  # no invented 10:00-15:29 minutes
+    with pytest.raises(SystemExit):                                       # one hours mode per store
+        mod.main([*argv[:-6], "--hours", "all", "--out", str(tmp_path), "--rate", "0"],
+                 fetchers={"alpaca": fake}, settings=settings)

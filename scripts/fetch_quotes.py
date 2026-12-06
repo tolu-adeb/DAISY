@@ -8,7 +8,7 @@ Sources (keys come from DAISY's .env / environment, same names the terminal alre
            Stocks Advanced plan. Data from 2003-09-10. No rate cap on paid plans.
 
 Quote ticks are big: a liquid name has 100k-5M updates a day, 10k (Alpaca) / 50k (Massive) per call.
-Every day of SPY since 2016 is days of API time, so sample: --days-per-month 3 gives a spread history
+Every day of SPY since 2016 is days of API time, so sample: --days-per-month 3 and --hours edges give a spread history
 that is plenty for cost models at ~1/7 the cost. Re-running resumes (finished days are skipped).
 
 Examples
@@ -63,8 +63,28 @@ class RateLimiter:
             time.sleep(t - now)
 
 
-def _window(day: date) -> tuple[datetime, datetime]:
-    return (datetime.combine(day, dtime(4, 0), NY), datetime.combine(day, dtime(20, 0), NY))
+# --hours: which parts of each day to download. "edges" (first and last 30 regular-hours minutes) is
+# where the tradebook fills, for roughly a tenth of the API calls of a full day.
+HOURS = {"all": [((4, 0), (20, 0))], "rth": [((9, 30), (16, 0))],
+         "edges": [((9, 30), (10, 0)), ((15, 30), (16, 0))]}
+HOURS_MODE = "all"
+
+
+def _windows(day: date) -> list[tuple[datetime, datetime]]:
+    return [(datetime.combine(day, dtime(*a), NY), datetime.combine(day, dtime(*b), NY)) for a, b in HOURS[HOURS_MODE]]
+
+
+def in_windows(bars: pd.DataFrame, mode: str) -> pd.DataFrame:
+    """Keep quote bars inside the fetched windows (the in-day carry-forward would otherwise invent
+    minutes across the gap between two windows)."""
+    if mode == "all" or bars.empty:
+        return bars
+    et = pd.to_datetime(bars["ts"], utc=True).dt.tz_convert(NY)
+    m = et.dt.hour * 60 + et.dt.minute
+    keep = pd.Series(False, index=bars.index)
+    for (ah, am), (bh, bm) in HOURS[mode]:
+        keep |= (m >= ah * 60 + am) & (m < bh * 60 + bm)
+    return bars[keep.to_numpy()].reset_index(drop=True)
 
 
 def _get(session: requests.Session, limiter: RateLimiter, url: str, **kw) -> dict:
@@ -95,11 +115,16 @@ def _page(rows, cols) -> pd.DataFrame:
 
 
 def fetch_alpaca(session, limiter, ticker: str, day: date, s) -> pd.DataFrame:
-    a, b = _window(day)
     url = f"https://data.alpaca.markets/v2/stocks/{ticker.replace('-', '.')}/quotes"
-    params = {"start": a.isoformat(), "end": b.isoformat(), "limit": 10000, "feed": "sip", "sort": "asc"}
     headers = {"APCA-API-KEY-ID": s.alpaca_key_id, "APCA-API-SECRET-KEY": s.alpaca_secret_key}
     pages: list[pd.DataFrame] = []
+    for a, b in _windows(day):
+        _alpaca_window(session, limiter, url, headers, a, b, pages)
+    return pd.concat(pages, ignore_index=True)
+
+
+def _alpaca_window(session, limiter, url, headers, a, b, pages) -> None:
+    params = {"start": a.isoformat(), "end": b.isoformat(), "limit": 10000, "feed": "sip", "sort": "asc"}
     while True:
         js = _get(session, limiter, url, params=params, headers=headers)
         pages.append(_page(js.get("quotes"), ALPACA_COLS))
@@ -107,25 +132,24 @@ def fetch_alpaca(session, limiter, ticker: str, day: date, s) -> pd.DataFrame:
         if not tok:
             break
         params["page_token"] = tok
-    return pd.concat(pages, ignore_index=True)
 
 
 def fetch_massive(session, limiter, ticker: str, day: date, s) -> pd.DataFrame:
-    a, b = _window(day)
     base = (s.polygon_base_url or "https://api.polygon.io").rstrip("/")
-    url = f"{base}/v3/quotes/{ticker.replace('-', '.')}"
-    params = {"timestamp.gte": int(a.timestamp() * 1e9), "timestamp.lt": int(b.timestamp() * 1e9),
-              "limit": 50000, "order": "asc", "sort": "timestamp"}
     # key in a header, never in the URL: request errors print the URL into the run log
     headers = {"Authorization": f"Bearer {s.polygon_api_key}"}
     pages: list[pd.DataFrame] = []
-    while True:
-        js = _get(session, limiter, url, params=params, headers=headers)
-        pages.append(_page(js.get("results"), MASSIVE_COLS))
-        nxt = js.get("next_url")
-        if not nxt:
-            break
-        url, params = nxt, None
+    for a, b in _windows(day):
+        url = f"{base}/v3/quotes/{ticker.replace('-', '.')}"
+        params = {"timestamp.gte": int(a.timestamp() * 1e9), "timestamp.lt": int(b.timestamp() * 1e9),
+                  "limit": 50000, "order": "asc", "sort": "timestamp"}
+        while True:
+            js = _get(session, limiter, url, params=params, headers=headers)
+            pages.append(_page(js.get("results"), MASSIVE_COLS))
+            nxt = js.get("next_url")
+            if not nxt:
+                break
+            url, params = nxt, None
     return pd.concat(pages, ignore_index=True)
 
 
@@ -157,6 +181,8 @@ def main(argv=None, fetchers=None, settings=None) -> int:
     ap.add_argument("--days-per-month", type=int, default=0, help="sample N evenly spaced days per month (0 = all)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--rate", type=float, default=None, help="max calls per minute (default 190 alpaca, unlimited massive)")
+    ap.add_argument("--hours", choices=sorted(HOURS), default="all",
+                    help="all (04:00-20:00), rth (09:30-16:00) or edges (09:30-10:00 + 15:30-16:00, ~1/10 the calls)")
     ap.add_argument("--max-spread-pct", type=float, default=0.10, help="drop quotes wider than this fraction of mid")
     ap.add_argument("--finalize-only", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
@@ -166,6 +192,14 @@ def main(argv=None, fetchers=None, settings=None) -> int:
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
     root = args.out
     fetchers = fetchers or FETCHERS
+    global HOURS_MODE
+    HOURS_MODE = args.hours
+    mode_file = root / "_quote_hours.txt"
+    if not args.finalize_only:
+        if mode_file.exists() and mode_file.read_text().strip() != args.hours:
+            raise SystemExit(f"{root} was built with --hours {mode_file.read_text().strip()}; use that or another --out")
+        root.mkdir(parents=True, exist_ok=True)
+        mode_file.write_text(args.hours)
 
     touched: set[str] = set()
     if not args.finalize_only:
@@ -202,7 +236,7 @@ def main(argv=None, fetchers=None, settings=None) -> int:
                 local.s = requests.Session()
             raw = fetch(local.s, limiter, t, d, settings)
             st = QuoteStats()
-            bars = quote_minutes(raw, st, args.max_spread_pct)
+            bars = in_windows(quote_minutes(raw, st, args.max_spread_pct), args.hours)
             stage_day(root, t, d, bars)
             with lock:
                 total.merge(st)

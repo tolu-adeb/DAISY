@@ -29,7 +29,7 @@ COLS = ["ticker", "first_day", "last_day", "days_missing", "pct_days_missing", "
 def yf_closes(ticker: str, start, end) -> pd.Series | None:
     try:
         import yfinance as yf
-        df = yf.download(ticker, start=str(start), end=str(pd.Timestamp(end) + pd.Timedelta(days=1)),
+        df = yf.download(ticker, start=str(start), end=(pd.Timestamp(end) + pd.Timedelta(days=1)).strftime("%Y-%m-%d"),
                          auto_adjust=False, progress=False)
     except Exception as e:  # network or package problems only weaken the check
         print(f"  yfinance {ticker}: {e}")
