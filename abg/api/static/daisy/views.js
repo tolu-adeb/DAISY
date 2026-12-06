@@ -10,6 +10,38 @@ const link = (u, t) => (safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="n
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : /(ch|s|x)$/.test(w) ? "es" : "s"}`;
 const isAdmin = () => state.role === "admin";
 
+// The six-layer mood engine (scripts/market_mood.py): display only, untested as a signal.
+function moodEngine(e) {
+  if (!e || e.score == null) return "";
+  const word = e.score < 20 ? "extreme fear" : e.score < 40 ? "fear" : e.score <= 60 ? "normal" : e.score <= 80 ? "greed" : "extreme greed";
+  const names = { fear: "Fear (options)", credit: "Credit (bonds)", breadth: "Breadth (all stocks)", appetite: "Risk appetite", crowd: "Crowd (futures traders)" };
+  const bar = (k, v) => {
+    if (v == null) return `<div class="small"><span style="display:inline-block;width:170px">${esc(names[k])}</span> <span class="muted">not in data</span></div>`;
+    const w = Math.min(Math.abs(v), 3) / 3 * 60, col = v >= 0 ? "var(--up, #2e9d6a)" : "var(--down, #d0573f)";
+    return `<div class="small" style="display:flex;align-items:center;gap:8px"><span style="width:170px">${esc(names[k])}</span>
+      <svg width="124" height="10" aria-hidden="true"><line x1="62" y1="0" x2="62" y2="10" stroke="currentColor" opacity=".35"/>
+      <rect x="${v >= 0 ? 62 : 62 - w}" y="1" width="${w}" height="8" fill="${col}"/></svg><span class="num">${v >= 0 ? "+" : ""}${v.toFixed(2)}</span></div>`;
+  };
+  const h = e.history || [];
+  let chart = "";
+  if (h.length > 12) {
+    const W = 520, H = 110, n = h.length, x = (i) => 4 + i / (n - 1) * (W - 8);
+    const sp = h.map((r) => r[2]).filter((v) => v != null), lo = Math.log(Math.min(...sp)), hi = Math.log(Math.max(...sp));
+    const ys = (v) => H - 4 - (v / 100) * (H - 8), yp = (v) => H - 4 - (Math.log(v) - lo) / (hi - lo || 1) * (H - 8);
+    const line = (f) => h.map((r, i) => (f(r) == null ? null : `${x(i).toFixed(1)},${f(r).toFixed(1)}`)).filter(Boolean).join(" ");
+    chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;margin-top:8px" role="img" aria-label="Mood score by month against SPY">
+      <line x1="0" x2="${W}" y1="${ys(50)}" y2="${ys(50)}" stroke="currentColor" opacity=".2" stroke-dasharray="3 3"/>
+      <polyline fill="none" stroke="currentColor" opacity=".35" stroke-width="1.2" points="${line((r) => (r[2] == null ? null : yp(r[2])))}"/>
+      <polyline fill="none" stroke="var(--accent, #c8902a)" stroke-width="1.6" points="${line((r) => ys(r[1]))}"/></svg>
+      <p class="muted small">Gold line: mood score by month, ${esc(h[0][0].slice(0, 4))} to now (dashed = 50, normal). Grey line: SPY, log scale.</p>`;
+  }
+  return `<div style="margin-top:16px;max-width:560px"><p><b>Mood engine: ${e.score.toFixed(0)} of 100, ${esc(word)}</b>
+    <span class="muted small">· ${esc(e.as_of)} close · untested, display only</span></p>
+    ${["fear", "credit", "breadth", "appetite", "crowd"].map((k) => bar(k, (e.layers || {})[k])).join("")}
+    <p class="muted small" style="margin-top:6px">Each bar is how far that crowd sits from its own past year (above 0 = greedier than usual).
+    Disagreement ${e.spread != null ? e.spread.toFixed(2) : "—"}; odd one out: ${esc(names[e.odd_one] || "—")}. Headline tone is not in the score yet.</p>${chart}</div>`;
+}
+
 // ====================================================================== Today
 export async function today() {
   const d = await api("/api/stocks/desk");
@@ -50,7 +82,7 @@ export async function today() {
   const nextStep = picks.length ? `<p style="margin-top:14px"><a class="link-caps" href="#/pitch/${encodeURIComponent(picks[0].id)}">Start with the top pick: ${esc(picks[0].symbol)}</a></p>` :
     rows.length ? `<p style="margin-top:14px"><a class="link-caps" href="#/watchlist">No buys today. See what is closest to a trigger</a></p>` : "";
   return hero(st.date ? `Today · signals from the ${shortDate(st.date)} close` : "Today · no daily pass yet", title, lede, { extra: (shocks ? `<ul class="feed" style="margin-top:20px;max-width:70ch">${shocks}</ul>` : "") + nextStep + miss })
-    + section("Market at a glance", heatHtml + `<p class="muted small" style="margin-top:12px">Moves are from the last close. The rules' regime: <b>${esc((st.regime || "—").replace(/_/g, " "))}</b>; today's mood: <b>${esc(mood.label || "—")}</b>.
+    + section("Market at a glance", heatHtml + moodEngine(mood.engine) + `<p class="muted small" style="margin-top:12px">Moves are from the last close. The rules' regime: <b>${esc((st.regime || "—").replace(/_/g, " "))}</b>; today's mood: <b>${esc(mood.label || "—")}</b>.
       ${esc(d.regime_note || "")} <a href="#/research">How the market filter works</a></p>`)
     + section(`Top ${picks.length || 5} today`, picks.length ? `<div class="cards">${picks.map(pickCard).join("")}</div>
         ${(board.dropped || []).length ? `<p class="muted small" style="margin-top:14px">Out since this morning: ${board.dropped.map((x) => `${esc(x.symbol)} (${esc(statusWords((x.live || {}).state))})`).join(", ")}.</p>` : ""}` :

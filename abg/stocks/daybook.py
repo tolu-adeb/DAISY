@@ -14,6 +14,7 @@ import json
 import logging
 import time
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import alerts as AL
@@ -309,7 +310,16 @@ class DayMixin:
                                   round(sum(r["score"] * r["n"] for r in ms) / tot, 4) if tot else None, tot)
         mood["sentence"] = N.mood_sentence(mood)
         mood["as_of"] = meta.get("day")
+        mood["engine"] = self.mood_engine()
         return mood
+
+    def mood_engine(self) -> dict | None:
+        """The six-layer mood history built by scripts/market_mood.py (display only, untested), if it exists."""
+        try:
+            p = Path(self.dir).parent / "research" / "mood" / "mood.json"
+            return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+        except Exception:
+            return None
 
     def shocks(self, moves: dict | None = None, day: str | None = None, save: bool = True) -> list[dict]:
         """Theme shocks for ``day`` from the day's moves (the last close's by default) and its headlines."""
