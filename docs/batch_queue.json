@@ -92,5 +92,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch33",
+  "script": "scripts/sec_resale_batch33.py",
+  "fingerprint": "6d6873942c2d90ba",
+  "ledger_before": 253,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

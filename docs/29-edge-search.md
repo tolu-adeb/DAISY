@@ -2156,6 +2156,26 @@ delays not modelled. Runs after batch 30 (refuses unless the ledger reads 245). 
 
 Batch 31 fingerprint: `80d3749ef9e90f00`
 
+## Batch 33: resale and small-cap share registrations (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+The family that works is announced new share supply at small companies (late filers, 8-K 3.02 private sales, Form D
+private placements). The registrations that let privately placed shares be sold into the market are a different filing
+and a later moment, the overhang (scripts/sec_resale_batch33.py), joined to the clean pool, rules fixed here before any
+return is read: s1_20_short (S-1 registration statements, excluding a company's first-ever S-1 since 2015, which is an IPO
+registration with no listed stock yet, and counting at most one S-1 per company per 90 days so amendment chains are one
+event; resale S-1s register PIPE and warrant shares; short 20 sessions); b3_20_short (424B3 final resale prospectuses, at
+most one per company per 60 days, not for SIC 6000-6999 because banks and brokers file 424B3s daily for structured notes;
+short 20 sessions); f_20_short (F-1, F-3, F-3ASR, foreign private issuers' registrations for the ADRs in the pool, one per
+company per 90 days, excluding a first-ever F-1; short 20 sessions); resale20_short (the three together); blend_v33 =
+blend_v32's parts + resale20_short, labelled HINDSIGHT by construction (the Form D leg was chosen after batch 30).
+Batch 22's sizing and costs (2% an event, short gross capped 50%, SPY hedge, borrow 5%, 10 bps a side). Scoring v3.3
+with profit factor and the 2.0 stretch flag beside Sharpe; every-regime test on all five (report only); a book with
+fewer than 200 events used reads "not in data" and its trial still counts. Data: form.idx rows for these forms kept for
+pool CIKs only (fetch step, cached under research/sec_index_resale), bars before 2025-07-01. Trials 5 (253 -> 258),
+bar 3.727. Queued on the runner after the profit-factor-by-period report (steps fetch, run).
+
+Batch 33 fingerprint: `6d6873942c2d90ba`
+
 ### Profit factor by period (report only, 0 trials; registered Dec 6 2026 11:00 AM ET)
 
 Toluwani asked for the average month-over-month and year-over-year profit factor of the best strategies, written like
