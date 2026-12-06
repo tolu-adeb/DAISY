@@ -4,5 +4,7 @@
  {"id": "2026-12-05-services", "job": "services"},
  {"id": "2026-12-05-disk", "job": "disk"},
  {"id": "2026-12-05-crontab", "job": "crontab"},
- {"id": "2026-12-05-digest", "job": "digest"}
+ {"id": "2026-12-05-digest", "job": "digest"},
+ {"id": "2026-12-06-restart-test", "job": "restart_test"},
+ {"id": "2026-12-06-grade-batch30", "job": "grade", "args": {"name": "batch30"}}
 ]

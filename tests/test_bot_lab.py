@@ -264,3 +264,20 @@ def test_ask_the_lab_drafts_an_idea_and_follows_it_into_the_ledger(tmp_path, mon
     monkeypatch.setattr(LB, "ledger_files", lambda: [led])
     q = LB.queue(tmp_path)[0]
     assert q["status"] == "registered and run" and q["ledger_row"]["name"] == "batch40"
+
+
+def test_pf_goal_falls_back_to_the_runs_own_spy_profit_factor(tmp_path):
+    """A v3.3 result stores SPY's monthly PF itself; the Lab uses it when the regrade report has no entry for the file."""
+    import numpy as np
+    import pandas as pd
+    b = tmp_path / "research" / "books"
+    b.mkdir(parents=True)
+    sc = {"full_wf_sharpe": 1.4, "recent_wf_sharpe": 1.5, "full_max_dd": -0.13, "recent_cagr": 0.17, "spy_recent_cagr": 0.14, "alpha_t": 3.9,
+          "spy_pf_monthly_recent": 1.8, "tier_v33": "passes", "v32_significant": True,
+          "checks": {"recent_t": True, "beats_spy_recent": True, "crash_safe": True, "full_sharpe": True, "pf_rule": True}}
+    (b / "batch99.json").write_text(json.dumps({"batch": "batch99", "ledger_t_bar": 3.7, "results": {"zz_short": sc}}))
+    idx = pd.bdate_range("2019-01-01", periods=1500)
+    r = pd.Series(np.random.default_rng(1).normal(0.001, 0.01, 1500), index=idx)
+    r.rename("ret").to_csv(b / "batch99_zz_short.csv", header=True)
+    t = next(x for x in LB.view(tmp_path)["tests"] if x["name"] == "zz_short")
+    assert t["pf_goal"]["spy_monthly"] == 1.8 and "above_spy_profit_factor" not in t["pf_goal"]["not_in_data"]

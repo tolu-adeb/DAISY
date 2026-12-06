@@ -130,6 +130,7 @@ def tests(data_dir: Path) -> list[dict]:
                         "sharpe": _num(st.get("sharpe")), "cagr": _num(st.get("cagr"), 4), "max_dd": _num(st.get("max_dd"), 4),
                         "t": _num(st.get("t"), 2), "t_bar": _num(d.get("ledger_t_bar"), 2), "years": _years(st), "from": st.get("from"),
                         "halves": halves, "spy_sharpe": _num(spy), "spy_cagr": _num(v.get("spy_recent_cagr"), 4),
+                        "spy_pf_monthly": _num(v.get("spy_pf_monthly_recent", st.get("spy_pf_monthly_recent")), 3),
                         "verdict": _verdict(v, checks),
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
@@ -730,6 +731,8 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         t["gap_to_goal"] = _num(t["sharpe"] - goal)
         t["has_series"] = t["_csv"] is not None
         t["pf"] = profit_factor(t["_csv"])
+        if t["pf"] is not None and t["pf"].get("spy_monthly") is None and t.get("spy_pf_monthly") is not None:
+            t["pf"] = {**t["pf"], "spy_monthly": t["spy_pf_monthly"], "spy_basis": "SPY's monthly profit factor stored by the run itself"}
         t["pf_goal"] = pf_goal(t["pf"], t["cagr"], t["spy_cagr"], t["max_dd"])
     rows.sort(key=lambda t: ("ABCDF".index(t["rating"]["grade"]), -t["rating"]["score"], -(t["sharpe"] or -9)))
     ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)   # the count the stored bars were set at
