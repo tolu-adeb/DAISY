@@ -2176,6 +2176,34 @@ bar 3.727. Queued on the runner after the profit-factor-by-period report (steps 
 
 Batch 33 fingerprint: `6d6873942c2d90ba`
 
+### Batch 33 result (batch runner on the test copy, Dec 6 2026 12:20 PM ET; ledger 258, bar 3.727, provenance c781c18b3006e777; row committed by the runner)
+
+Trials 253 -> 258. **Three kept books, no pass: resale S-1s and foreign-issuer registrations carry a real but
+under-powered short edge; 424B3s do not; blend_v33 (1.92, hindsight) fails the -20% guard by 0.8 points.** Since 2020
+(SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80):
+
+| Book | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | 2020-on max dd | Alpha t (bar 3.727) | DSR | Regime robust | 3x costs | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|
+| s1_20_short (resale S-1s; 623 events used, 474 names) | 1.03 +/- 0.53 | 11.3% | 3.31 / 1.29 | -16% | 2.53 | 0.75 | yes (86%, stress 3/3) | 0.76 | kept |
+| b3_20_short (424B3; 3,119 events) | 0.69 +/- 0.47 | 11.2% | 1.88 / 1.17 | -31% | 1.36 | 0.29 | no | 0.18 | below (closed) |
+| f_20_short (F-1/F-3; 672 events, 346 names) | 1.09 +/- 0.54 | 9.5% | 3.61 / 1.33 | -8% | 2.70 | 0.79 | yes (86%, stress 2/3) | 0.77 | kept |
+| resale20_short (union; 4,404 events) | 1.13 +/- 0.55 | 17.3% | 2.63 / 1.25 | -29% | 2.42 | 0.74 | no (down beta -0.40) | 0.54 | kept |
+| blend_v33 (v32 parts + resale), HINDSIGHT | 1.92 +/- 0.72 | 23.0% | 4.87 / 1.44 | -20.8% | 4.61 | 0.9998 | yes (100%, stress 3/3) | not run | kept (fails -20% guard) |
+
+Stretch line (Sharpe 2.0): blend_v33 1.92 is near the stretch mark (flag) but is hindsight and fails the drop guard.
+
+Reading. Resale registrations behave like the Form D book, only thinner: the S-1 and F-1/F-3 shorts earn 10-11%/yr with
+small drawdowns, are positive in six of seven regime windows and survive 3x costs, but with 600-700 usable events their
+alpha t (2.5-2.7) is well under the bar at 258 trials and the deflated Sharpe (0.75-0.79) under 0.95, so they are kept
+as watch books, not passes. The 424B3 book is the noisy one (3,119 events, a -31% drop through the 2020-21 recovery,
+down beta -0.44) and it drags the union to -29%; the union is kept on its Sharpe (1.13) but is the worst of the three on
+every risk line. blend_v33 adds the union to blend_v32 and gains nothing: 1.92 against 1.94, a wider worst drop (-20.8%,
+over the guard) because the union's 2020-21 losses coincide with the other short legs'. No reweighting (a new trial).
+Closed: 424B3. Kept for the paper track if Toluwani wants them: s1_20_short, f_20_short (single books, small). Chart
+/mnt/project-files/research/sharpe-search/batch33-resale.png. Next: batch 34 from a different data family; the
+short-supply family is now fully mapped (NT, 3.02, Form D pass or keep; 424B5, S-3, 424B4, lockup, 144, 424B3 dead;
+S-1, F-1/F-3 kept but under-powered), and the three strongest legs are already in blend_v32.
+
 ### Profit factor by period (report only, 0 trials; registered Dec 6 2026 11:00 AM ET)
 
 Toluwani asked for the average month-over-month and year-over-year profit factor of the best strategies, written like
@@ -2185,6 +2213,37 @@ and SPY on the same days: the per-month PF (gross daily gains over gross daily l
 share of months at or above 1x, months with no losing day), the per-year PF (the same inside each calendar year, listed by
 year), and the whole-period PF on monthly and on daily returns (the v3.3 goal is the whole-period monthly one). Result
 recorded below when the runner forwards it.
+
+Result (batch runner, Dec 6 2026 12:10 PM ET; research/books/pf_by_period.json and .csv; chart
+/mnt/project-files/research/sharpe-search/pf-by-period.png). Since 2020-01-02, to 2025-06-30, SPY on the same days:
+
+| Strategy | Whole period, monthly / daily | Per-month PF: median (mean), months >= x1 | Per-year PF: mean, worst year | 2020 / 21 / 22 / 23 / 24 / 25 | %/yr |
+|---|---|---|---|---|---|
+| blend_v32 (hindsight) | x5.12 / x1.46 | x1.39 (x2.32), 74% | x1.59, worst x1.10 | 1.10 / 1.21 / 1.41 / 1.67 / 2.13 / 2.02 | 22.4% |
+| blend_v29 (hindsight) | x5.63 / x1.52 | x1.49 (x2.14), 76% | x1.63, worst x1.01 | 1.01 / 1.43 / 1.35 / 1.82 / 2.06 / 2.10 | 21.2% |
+| blend_v25a (hindsight) | x4.20 / x1.41 | x1.38 (x2.20), 68% | x1.54, worst x1.02 | 1.02 / 1.23 / 1.23 / 1.61 / 2.08 / 2.07 | 19.9% |
+| blend_v30 | x3.61 / x1.36 | x1.36 (x1.88), 67% | x1.49, worst x0.95 | 0.95 / 1.17 / 1.30 / 1.53 / 1.96 / 2.00 | 18.5% |
+| blend_v24 | x3.58 / x1.37 | x1.35 (x1.88), 65% | x1.49, worst x1.05 | 1.05 / 1.15 / 1.18 / 1.60 / 1.99 / 1.99 | 17.3% |
+| blend_v23 | x3.52 / x1.37 | x1.46 (x1.79), 68% | x1.46, worst x1.12 | 1.12 / 1.30 / 1.12 / 1.42 / 2.11 / 1.67 | 17.2% |
+| Form D short | x3.45 / x1.38 | x1.48 (x2.30), 70% | x1.42, worst x1.16 | 1.19 / 1.16 / 1.72 / 1.53 / 1.56 / 1.39 | 17.1% |
+| noise_lev_long (day leg) | x4.31 / x1.60 | x1.51 (x2.12), 70% | x1.60, worst x0.97 | 0.97 / 1.81 / 1.68 / 2.02 / 1.55 / 1.56 | 12.0% |
+| late-filer short | x2.69 / x1.32 | x1.47 (x2.09), 71% | x1.32, worst x0.94 | 0.94 / 1.18 / 1.37 / 1.50 / 1.57 / 1.38 | 11.5% |
+| 8-K 3.02 short | x2.56 / x1.24 | x1.29 (x1.61), 65% | x1.32, worst x0.87 | 0.87 / 1.07 / 1.30 / 1.55 / 1.32 / 1.81 | 18.0% |
+| SPY | x1.80 / x1.15 | x1.38 (x1.62), 65% | x1.21, worst x0.89 | 1.14 / 1.40 / 0.89 / 1.35 / 1.37 / 1.13 | 14.3% |
+
+Reading. Three different numbers hide under "profit factor". (1) The whole-period monthly PF (the v3.3 rule) is high,
+x3.5 to x5.6 for the mixes, because losing days cancel inside a month and losing months are few. (2) Inside a single
+month the picture is ordinary: the median month of the best mixes runs x1.4 to x1.5 against SPY's x1.38, and the mean
+is inflated by a few very good months; what separates the mixes from SPY here is consistency, 68-76% of months at or
+above x1 against 65%. (3) Inside a calendar year the mixes average x1.5 to x1.6 and never had a losing year since 2020
+(worst x1.01-x1.12), while SPY averages x1.21 with a losing 2022 (x0.89); the single books are weaker (worst years x0.87
+to x0.97 for the 8-K 3.02, late-filer and day-leg books; Form D's worst year is x1.16, the best worst-year of any
+series). 2020 is the weak year for every mix (x1.01-x1.12) and 2024-25 the strong ones (x2.0+), so the per-year
+numbers are rising with the SEC-event legs' recent run, which is also what a forward paper record has to confirm.
+Proposal (not a rule until Toluwani's yes; reporting starts now): report the per-year PF mean and the worst year beside
+the whole-period monthly PF on every result; goal to push to = per-year PF mean >= x1.5 with every calendar year >= x1.0
+(no losing year); stretch = per-year mean >= x1.75 with the worst year >= x1.2 (nothing meets the stretch yet: the
+best mixes' 2020 is x1.0-x1.1). The x2.0 whole-period monthly rule, the Sharpe 1.2 goal and the evidence bars stay.
 
 ## Batch 32: insider filings, completed deals and the Form D blend (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
 
