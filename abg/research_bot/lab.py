@@ -317,7 +317,27 @@ def queue(data_dir: Path) -> list[dict]:
             continue
         if isinstance(r, dict) and r.get("id"):
             rows[r["id"]] = {**rows.get(r["id"], {}), **r}                # later lines update a request's status
+    led = _ledger_rows()
+    for r in rows.values():
+        row = next((x for x in led if f"lab:{r['id']}" in str(x.get("note") or "")), None)
+        if row is not None:
+            r["status"], r["ledger_row"] = "registered and run", {k: row.get(k) for k in ("name", "trials_added", "trials_after", "recorded_at")}
+            r["note"] = f"Run as {row.get('name')}: {row.get('trials_added')} trials, ledger now {row.get('trials_after')}. Its result shows on the Strategies tab."
+        elif r.get("status") == "approved":
+            r["note"] = "Approved. It waits to be written as a rule, fingerprinted and given a ledger row; the batch runner then runs it."
     return sorted(rows.values(), key=lambda r: r.get("at") or "", reverse=True)
+
+
+def _ledger_rows() -> list[dict]:
+    import csv
+    out = []
+    for p in ledger_files():
+        try:
+            with p.open(newline="") as fh:
+                out += list(csv.DictReader(fh))
+        except OSError:
+            continue
+    return out
 
 
 def _append(data_dir: Path, row: dict) -> None:
@@ -327,12 +347,64 @@ def _append(data_dir: Path, row: dict) -> None:
         fh.write(json.dumps(row) + "\n")
 
 
-def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None) -> dict:
+# "Ask the Lab" (QuantPad-style front door): an idea typed in plain words gets a draft read straight away: which family
+# of tests it looks like, the data it needs (and what is not in data), how many trials it would add to the ledger and the
+# evidence bar it would then have to clear. The draft is keyword matching, not a model, and it changes no rule: the idea
+# still waits for an admin's yes, then a written rule, a fingerprint and a ledger row before anything runs.
+FAMILIES = (
+    ("calendar", ("month-end", "month end", "turn of the month", "holiday", "weekday", "seasonal", "january", "fomc", "calendar"),
+     "Calendar timing (like the month-end bond trade)", "daily ETF closes: in data"),
+    ("filings", ("8-k", "10-k", "10-q", "filing", "sec ", "edgar", "insider", "form 4", "dilution", "share sale", "late filer"),
+     "SEC filing events (like the late-filer and share-sale shorts)", "EDGAR filing index and daily stock closes: in data"),
+    ("intraday", ("intraday", "minute", "opening range", "gap", "first hour", "last hour", "vwap", "5-min", "5 min"),
+     "Intraday (Day desk)", "5-minute bars for SPY, QQQ and IWM: in data; 1-minute stock bars: being downloaded"),
+    ("momentum", ("momentum", "trend", "moving average", "200-day", "breakout", "relative strength", "best performing", "winners"),
+     "Momentum or trend", "daily closes: in data"),
+    ("reversal", ("reversal", "mean reversion", "oversold", "rsi", "losers", "pullback", "dip"),
+     "Short-term reversal", "daily closes: in data"),
+    ("sector", ("sector", "industry", "rotation", "xl"),
+     "Sector or ETF rotation", "sector ETF closes: in data"),
+    ("bonds", ("bond", "treasur", "tlt", "ief", "yield", "rates"),
+     "Bonds and rates", "TLT, IEF and T-bill rates: in data"),
+    ("earnings", ("earnings", "eps", "guidance", "surprise", "analyst"),
+     "Earnings and analysts", "earnings dates: partly in data; analyst estimates: not in data"),
+    ("sentiment", ("sentiment", "news", "mood", "twitter", "reddit", "headline"),
+     "Sentiment and news", "the market mood engine: in data from Dec 2026 only; news history: not in data"),
+    ("ml", ("machine learning", "ml ", "model", "neural", "random forest", "gradient", "xgboost", "predict"),
+     "Machine-learning ranker", "daily closes and volumes: in data"),
+)
+NOT_IN_DATA = (("option", "options prices"), ("crypto", "crypto prices"), ("bitcoin", "crypto prices"), ("future", "futures prices"),
+               ("forex", "currency prices"), ("fx ", "currency prices"), ("short interest", "short interest"), ("borrow", "borrow fees"))
+MAX_VARIANTS = 12
+
+
+def bar_at(trials: int, alpha: float = 0.05) -> float:
+    """The two-sided Bonferroni t bar at a ledger count (the evidence bar every test must clear; docs/29)."""
+    return round(NormalDist().inv_cdf(1 - alpha / (2 * max(1, int(trials)))), 3)
+
+
+def draft(idea: str, variants: int = 1, ledger_now: int | None = None) -> dict:
+    low = f" {str(idea or '').lower()} "
+    hits = [(k, words, label, data) for k, keys, label, data in FAMILIES for words in [[w for w in keys if w in low]] if words]
+    fam = max(hits, key=lambda h: len(h[1])) if hits else None
+    missing = sorted({what for w, what in NOT_IN_DATA if w in low})
+    v = max(1, min(MAX_VARIANTS, int(variants or 1)))
+    n0 = ledger_now if ledger_now is not None else ledger_count()
+    return {"family": fam[0] if fam else "other", "family_words": fam[2] if fam else "Not like any family tried so far: it will need a new test script",
+            "data": fam[3] if fam else "to be checked when it is written up", "not_in_data": missing, "trials": v,
+            "ledger_before": n0, "ledger_after": None if n0 is None else n0 + v,
+            "bar_now": None if n0 is None else bar_at(n0), "bar_after": None if n0 is None else bar_at(n0 + v),
+            "note": ("Each variant counts as one trial, and every trial raises the bar for all tests. "
+                     "Fewer, sharper variants keep the bar lower.")}
+
+
+def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None, variants: int = 1, parent: str | None = None) -> dict:
     idea, by = " ".join(str(idea or "").split())[:MAX_IDEA], " ".join(str(by or "").split())[:40]
     if len(idea) < 12:
         raise ValueError("Describe the idea in a sentence or two.")
     row = {"id": uuid.uuid4().hex[:10], "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "by": by or "not given",
            "idea": idea, "goals": goals or {}, "status": "waiting for approval",
+           "parent": str(parent)[:200] if parent else None, "draft": draft(idea, variants),
            "note": "Not run. If approved it is registered in docs/29 with a fingerprint and counted as a trial before it runs."}
     _append(data_dir, row)
     return row
@@ -526,6 +598,26 @@ def _why_not(t: dict, goal: float) -> str:
     return ("It did not pass: " + "; ".join(bad[:2]) + ".") if bad else "It did not pass its own bars."
 
 
+_FAN_CACHE: dict = {}
+LIGHTS = {"proven": ("green", "Passed every bar set before it ran"), "hindsight": ("amber", "Passed, but picked with hindsight"),
+          "promising": ("amber", "Promising: short of a bar, see why"), "failed": ("red", "Failed its registered bars")}
+
+
+def card_fan(csv: Path | None) -> dict | None:
+    """One-year Monte Carlo band for a card: 5th, 50th and 95th percentile growth of $1 by month, and the share of
+    one-year paths that lose money. 500 paths in 21-day blocks from the book's own back-test days (desks.fan)."""
+    if csv is None:
+        return None
+    try:
+        key = (str(csv), csv.stat().st_mtime)
+    except OSError:
+        return None
+    if key not in _FAN_CACHE:
+        f = fan(csv, paths=500)
+        _FAN_CACHE[key] = None if f is None else {k: f[k] for k in ("p5", "p50", "p95", "losing_year", "paths")}
+    return _FAN_CACHE[key]
+
+
 def _card(data_dir: Path, t: dict, goal: float, approved: dict, stops: dict | None = None, hid: dict | None = None) -> dict:
     bid = _paper_id(t)
     stops, hid = stops or {}, hid or {}
@@ -552,7 +644,8 @@ def _card(data_dir: Path, t: dict, goal: float, approved: dict, stops: dict | No
             "paper_stopped": None if not (halted and paper != "none") else {"at": stops[bid][-1]["at"], "by": stops[bid][-1].get("by"), "last_session_in": spans[-1][0]},
             "can_stop": paper != "none" and not halted, "can_resume": paper != "none" and halted,
             "hidden": None if t["id"] not in hid else {"at": hid[t["id"]].get("at"), "by": hid[t["id"]].get("by")},
-            "can_approve": old == "close" and ap is None}
+            "can_approve": old == "close" and ap is None,
+            "light": {"color": LIGHTS[group][0], "words": LIGHTS[group][1]}, "fan_1y": card_fan(t.get("_csv"))}
 
 
 # --------------------------------------------------------------------------- the page

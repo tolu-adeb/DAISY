@@ -60,13 +60,21 @@ async def lab(request: Request, sharpe: float = 1.2, max_dd: float = -0.20, beat
     return LB.view(Path(request.app.state.settings.data_dir).expanduser(), sharpe, max_dd, beat_spy, detail)
 
 
+@router.get("/lab/draft")
+async def lab_draft(idea: str = "", variants: int = 1):
+    """Ask the Lab, read-only: the family an idea looks like, its data, the trials it would add and the bar after."""
+    from . import lab as LB
+    return LB.draft(idea[:600], variants)
+
+
 @router.post("/lab/request")
 async def lab_request(request: Request, body: dict = Body(...)):
     """Queue a test idea. It does not run: it waits for an admin's yes, then for registration in docs/29."""
     from . import lab as LB
     try:
         return LB.add_request(Path(request.app.state.settings.data_dir).expanduser(), body.get("idea"), body.get("by"),
-                              body.get("goals") if isinstance(body.get("goals"), dict) else None)
+                              body.get("goals") if isinstance(body.get("goals"), dict) else None,
+                              int(body.get("variants") or 1), body.get("parent") or None)
     except ValueError as e:
         raise HTTPException(400, str(e))
 

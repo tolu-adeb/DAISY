@@ -250,3 +250,17 @@ def test_lab_hide_and_stop_paper_are_undoable_view_choices(tmp_path):
     LB.stop_paper(tmp_path, ids["blend_v24"], False)
     c = {t["name"]: t for t in LB.view(tmp_path)["tests"]}["blend_v24"]["card"]
     assert c["paper_words"] == "On paper: inside DAISY" and c["can_stop"]
+
+
+def test_ask_the_lab_drafts_an_idea_and_follows_it_into_the_ledger(tmp_path, monkeypatch):
+    d = LB.draft("Short stocks after a late 10-K filing, and try options skew too", 3, ledger_now=239)
+    assert d["family"] == "filings" and d["not_in_data"] == ["options prices"] and d["trials"] == 3
+    assert d["ledger_after"] == 242 and d["bar_after"] == LB.bar_at(242) and LB.bar_at(209) == 3.674
+    assert LB.draft("something entirely new here", 99, ledger_now=10)["trials"] == LB.MAX_VARIANTS
+    r = LB.add_request(tmp_path, "Hold the best sector ETFs each month", "Admin", variants=2, parent="batch9:x")
+    assert r["draft"]["family"] == "sector" and r["parent"] == "batch9:x" and r["status"] == "waiting for approval"
+    led = tmp_path / "ledger.csv"
+    led.write_text(f"name,trials_added,trials_after,recorded_at,note\nbatch40,2,241,2026-12-07,lab:{r['id']} sector months\n")
+    monkeypatch.setattr(LB, "ledger_files", lambda: [led])
+    q = LB.queue(tmp_path)[0]
+    assert q["status"] == "registered and run" and q["ledger_row"]["name"] == "batch40"

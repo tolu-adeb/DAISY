@@ -94,6 +94,21 @@ function actions(t, big = false) {
   b.push(c.hidden ? `<button class="${cls}" type="button" data-show="${esc(t.id)}">Show in the Lab again</button>` : `<button class="${cls} quiet" type="button" data-hide="${esc(t.id)}">Hide from the Lab</button>`);
   return `<div class="lab-actions">${b.join("")}</div>`;
 }
+// verdict light and the one-year Monte Carlo band (5th to 95th percentile of $100,000, median line), drawn inline
+const LIGHT = { green: "var(--up)", amber: "var(--warn)", red: "var(--down)" };
+const light = (c) => (c.light ? `<span class="lab-light" title="${esc(c.light.words)}"><i style="background:${LIGHT[c.light.color] || "var(--muted)"}"></i>${esc(c.light.words)}</span>` : "");
+function fanMini(f) {
+  if (!f || !f.p50) return "";
+  const W = 220, H = 54, all = [...f.p5, ...f.p95], lo = Math.min(...all, 1), hi = Math.max(...all, 1), n = f.p50.length - 1;
+  const x = (i) => (i / n) * W, y = (v) => H - 4 - ((v - lo) / (hi - lo || 1)) * (H - 8);
+  const band = f.p95.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).concat(f.p5.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).reverse()).join(" ");
+  const mid = f.p50.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const end = (a) => money(a[a.length - 1] * 100000);
+  return `<figure class="lab-fan" title="${f.paths} one-year paths drawn from its own back-test days: an estimate from the past, not a forecast">
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="One-year range"><line x1="0" x2="${W}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" stroke="var(--stroke)" stroke-dasharray="3 3"/><polygon points="${band}" fill="#4e9af1" opacity=".18"/><polyline points="${mid}" fill="none" stroke="#4e9af1" stroke-width="1.6"/></svg>
+    <figcaption class="small muted">$100k in a year: ${end(f.p5)} to ${end(f.p95)}, middle ${end(f.p50)} · ${pct(f.losing_year, 0)} of paths lose money</figcaption></figure>`;
+}
+const variantBtn = (t, big = false) => `<button class="${big ? "btn" : "btn small"} quiet" type="button" data-variant="${esc(t.id)}" data-variant-name="${esc(t.card.plain_name)}">Make a variant</button>`;
 function card(t) {
   const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
   const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, spy = (v, f) => (v == null ? "" : ` <span class="muted">SPY ${f(v)}</span>`);
@@ -106,10 +121,10 @@ function card(t) {
   return `<article class="card sm lab-card" style="border-left:3px solid ${b[1]}" data-card="${esc(t.id)}">
     <div class="card-top"><h3 style="margin:0">${open(t, c.plain_name)}</h3>${pillFor(t)}</div>
     <p class="small muted" style="margin:0">${esc(t.name)} · ${esc(t.batch)}</p>
-    <p style="margin:2px 0 0">${paperBadge(c)}</p>
-    <div class="small">${rows.join("")}</div>
+    <p style="margin:2px 0 0">${light(c)} ${paperBadge(c)}</p>
+    <div class="small">${rows.join("")}</div>${fanMini(c.fan_1y)}
     <p class="small" style="margin:0">${esc(c.why_not)}</p>${paperLine(t)}
-    <p class="small" style="margin:0"><a class="link-caps" href="#/labtest/${encodeURIComponent(t.id)}">Open full page →</a></p>${actions(t)}</article>`;
+    <p class="small" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="link-caps" href="#/labtest/${encodeURIComponent(t.id)}">Open full page →</a>${variantBtn(t)}</p>${actions(t)}</article>`;
 }
 // search, sort and filter (kept while the page refreshes)
 const F = { q: "", sort: "default", show: "all" };
@@ -183,16 +198,26 @@ function projection(t, o) {
     + ichart(`proj-${t.id}`, s, { unit: "$", base: 100000, label: `${t.name} projection with a realistic line and SPY` })
     + `<p class="muted small">Estimates from the past, not forecasts. ${f.spy_p50 ? "" : "SPY's paths are not in data on this server. "}A losing year shows up in ${Math.round((f.losing_year || 0) * 100)}% of back-test paths.</p>`;
 }
+const ASK = { parent: null, parentName: "", text: "" };
+function draftBox(x) {
+  if (!x) return "";
+  return `<div class="lab-draft"><p><b>Looks like:</b> ${esc(x.family_words)}</p><p class="small"><b>Data:</b> ${esc(x.data)}${x.not_in_data.length ? `. <span class="down">Not in data: ${x.not_in_data.map(esc).join(", ")}</span>` : ""}</p>
+    <p class="small"><b>Ledger:</b> ${x.trials} trial${x.trials === 1 ? "" : "s"}, ${nd(x.ledger_before, String)} to ${nd(x.ledger_after, String)}. Evidence bar ${nd(x.bar_now, (v) => num(v, 3))} now, ${nd(x.bar_after, (v) => num(v, 3))} after.</p><p class="small muted">${esc(x.note)}</p></div>`;
+}
 function queueBox(d) {
   const qs = d.queue || [];
-  const rows = qs.map((r) => [esc(String(r.at || "").slice(0, 10)), esc(r.by || ""), esc(r.idea), `<b>${esc(r.status)}</b><br><span class="small muted">${esc(r.note || "")}</span>`,
+  const rows = qs.map((r) => [esc(String(r.at || "").slice(0, 10)), esc(r.by || ""), `${esc(r.idea)}${r.draft ? `<br><span class="small muted">${esc(r.draft.family_words)} · ${r.draft.trials} trial${r.draft.trials === 1 ? "" : "s"} · bar after ${nd(r.draft.bar_after, (v) => num(v, 2))}</span>` : ""}`, `<b>${esc(r.status)}</b><br><span class="small muted">${esc(r.note || "")}</span>`,
     r.status === "waiting for approval" && isAdmin() ? `<button class="btn small" type="button" data-decide="approved" data-id="${esc(r.id)}">Approve</button> <button class="btn small" type="button" data-decide="denied" data-id="${esc(r.id)}">Deny</button>` : ""]);
-  return `<form id="lab-idea" class="stack" style="max-width:640px">
-      <div><label for="li-t">Describe a strategy to test, in plain words</label><textarea id="li-t" name="idea" maxlength="600" required placeholder="Example: each month hold the three sectors with the best six-month return, and move to Treasuries when SPY is under its 200-day average."></textarea></div>
-      <div><label for="li-n">Your name</label><input id="li-n" name="by" type="text" maxlength="40"></div>
+  return `<div class="lab-ask"><h3 style="margin-top:0">Ask the Lab</h3>
+    ${ASK.parent ? `<p class="small">Variant of <b>${esc(ASK.parentName)}</b> <button class="btn small quiet" type="button" id="li-unparent">not a variant</button></p>` : ""}
+    <form id="lab-idea" class="stack" style="max-width:720px">
+      <div><label for="li-t">Describe a strategy to test, in plain words</label><textarea id="li-t" name="idea" maxlength="600" required placeholder="Example: each month hold the three sectors with the best six-month return, and move to Treasuries when SPY is under its 200-day average.">${esc(ASK.text)}</textarea></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap"><div><label for="li-v">How many variants</label><select id="li-v" name="variants">${[1, 2, 3, 4, 6, 8, 12].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></div>
+      <div><label for="li-n">Your name</label><input id="li-n" name="by" type="text" maxlength="40"></div></div>
+      <div id="li-draft">${draftBox(ASK.draft)}</div>
       <div><button class="btn">Add to the queue</button></div></form>
-    <p class="muted small">An idea does not run from here. It waits for an admin's yes, is then written as a rule with its pass bars, registered with a fingerprint and counted as a trial, and only then run. Your goals are saved with it.</p>
-    <h3>Waiting on your approval</h3>${rows.length ? table("Test ideas and their status", ["Asked", "By", "Idea", "Status", ""], rows) : empty("No idea is queued.")}`;
+    <p class="muted small">The Lab reads your idea as you type: which family it looks like, the data it needs and what it costs in trials. It does not run from here. It waits for an admin's yes, is then written as a rule with its pass bars, registered with a fingerprint and a ledger row, and only then run by the batch runner. Your goals are saved with it.</p></div>
+    <h3>Queued ideas</h3>${rows.length ? table("Test ideas and their status", ["Asked", "By", "Idea", "Status", ""], rows) : empty("No idea is queued.")}`;
 }
 // how fresh the page is: when this page last read the server, the newest result file and the last paper close
 const etNow = () => new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
@@ -225,7 +250,7 @@ function confirmStop(el) {
   setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = was; } }, 6000);
   return false;
 }
-const TABS = [["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Try an idea"], ["status", "Status"]];
+const TABS = [["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["status", "Status"]];
 // the hands-off status page: one light per job, the latest digest, batch grades, the policy and the ops queue's results
 const DOT = { success: "var(--up)", pending: "var(--muted)", running: "#4e9af1", error: "var(--warn)", failed: "var(--down)" };
 async function loadStatus(box) {
@@ -280,6 +305,23 @@ function everyMinute(box, fn) {
   const mine = ++tickRun;
   const id = setInterval(() => { if (mine !== tickRun || !document.body.contains(box)) return clearInterval(id); if (!document.hidden) fn(); }, 60000);
 }
+let askT = 0;
+function askLater(box) {
+  clearTimeout(askT);
+  askT = setTimeout(async () => {
+    const t = ($("#li-t", box) || {}).value || "", v = ($("#li-v", box) || {}).value || 1, host = $("#li-draft", box);
+    if (!host) return;
+    if (t.trim().length < 12) { ASK.draft = null; host.innerHTML = ""; return; }
+    try { ASK.draft = await api(`/api/research-bot/lab/draft?idea=${encodeURIComponent(t)}&variants=${v}`); host.innerHTML = draftBox(ASK.draft); } catch (x) { /* the draft is a reading aid; the form still works */ }
+  }, 400);
+}
+// "Make a variant" from a card or a strategy page: open Ask the Lab with the parent named and the box started
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-variant]");
+  if (!b) return;
+  Object.assign(ASK, { parent: b.dataset.variant, parentName: b.dataset.variantName, text: `Variant of ${b.dataset.variantName}: `, draft: null });
+  location.hash = "#/lab/ideas";
+});
 export async function lab([t0] = []) {
   tab = TABS.some(([k]) => k === (t0 || "")) ? (t0 || "") : "";
   data = await api(q()); seen = JSON.stringify(data);
@@ -295,9 +337,12 @@ export async function lab([t0] = []) {
       if (e.target.id === "lg-b") { G.beat_spy = e.target.checked; later(); }
       if (e.target.id === "lab-q") { F.q = e.target.value.trim(); $("#lab-cards", box).innerHTML = labCards(data); }
       if (e.target.id === "lab-sort") { F.sort = e.target.value; $("#lab-cards", box).innerHTML = labCards(data); }
+      if (e.target.id === "li-t" || e.target.id === "li-v") { ASK.text = $("#li-t", box).value; askLater(box); }
     });
+    bind(box, "change", (e) => { if (e.target.id === "li-v") askLater(box); });
     bind(box, "click", async (e) => {
       if (await act(e, () => load(box))) return;
+      if (e.target.id === "li-unparent") { ASK.parent = null; ASK.parentName = ""; $("#lab-queue", box).innerHTML = queueBox(data); return; }
       const dec = e.target.closest("[data-decide]"), chip = e.target.closest("[data-show-only]");
       if (chip) { F.show = chip.dataset.showOnly; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }
       if (e.target.id === "lg-reset") { Object.assign(G, DEF); $("#lab-goals-box", box).innerHTML = goalsBox(); load(box); }
@@ -307,7 +352,7 @@ export async function lab([t0] = []) {
       if (e.target.id !== "lab-idea") return;
       e.preventDefault();
       const f = new FormData(e.target);
-      try { await post("/api/research-bot/lab/request", { idea: f.get("idea"), by: f.get("by"), goals: { ...G } }); toast("Queued. It waits for approval."); load(box); } catch (x) { toast(x.message); }
+      try { await post("/api/research-bot/lab/request", { idea: f.get("idea"), by: f.get("by"), goals: { ...G }, variants: Number(f.get("variants") || 1), parent: ASK.parent }); toast("Queued. It waits for approval."); Object.assign(ASK, { parent: null, parentName: "", text: "", draft: null }); seen = ""; load(box); } catch (x) { toast(x.message); }
     });
   };
   const tabs = `<nav class="lab-tabs" aria-label="Lab sections">${TABS.map(([k, v]) => `<a href="#/lab${k ? "/" + k : ""}"${k === tab ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`;
@@ -316,7 +361,7 @@ export async function lab([t0] = []) {
     paper: section("Paper trading", paperSection(), { wide: true }),
     pf: section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true }),
     table: section("Full table", `<div id="lab-results"></div>`, { wide: true }),
-    ideas: section("Try an idea", `<div id="lab-queue"></div>`, { wide: true }),
+    ideas: section("Ask the Lab", `<div id="lab-queue"></div>`, { wide: true }),
     status: section("Status", `<div id="lab-status"><p class="muted small">Loading the status lights.</p></div>`, { wide: true }),
   }[tab];
   return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what is on paper now.", { short: true, extra: botTabs("lab") + tabs + `<p class="small muted lab-fresh" id="lab-fresh"></p>` })
@@ -362,7 +407,7 @@ export async function labtest([id] = []) {
     <p class="lede">${esc(c.why_not)}</p>
     <p class="small muted">${esc(t.name)} · ${esc(t.batch)} · ran ${esc(t.ran || "not in data")}${t.fingerprint ? ` · fingerprint ${esc(t.fingerprint)}` : ""} · verdict: ${esc(t.verdict || "not in data")}</p>
     <div class="stats lab-tiles">${tiles}</div>
-    ${stopLine}${hidLine}${paperLine(t)}${actions(t, true)}
+    <p>${light(c)}</p>${stopLine}${hidLine}${paperLine(t)}${actions(t, true)}<p>${variantBtn(t, true)}</p>
     ${explainBlock(d, t)}
     <nav class="present-nav" aria-label="Move between strategies"><a class="btn" href="${go(prev)}">← ${esc(prev.card.plain_name)}</a>
       <a class="link-caps" href="#/lab">Back to the Lab</a>

@@ -410,3 +410,11 @@ button.lab-pick { min-height: 36px; }
 .pt-guard { border: var(--hair) solid var(--stroke); border-left: 3px solid var(--up); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
 .pt-guard-on { border-left-color: var(--down); }
 .pt-guard ul { margin: 4px 0 0 18px; padding: 0; }
+/* Lab front door: verdict light, one-year fan band, Ask the Lab draft */
+.lab-light { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; }
+.lab-light i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.lab-fan { margin: 6px 0 2px; }
+.lab-fan figcaption { margin-top: 2px; }
+.lab-ask { border: var(--hair) solid var(--stroke); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; }
+.lab-draft { border-left: 3px solid #4e9af1; padding: 6px 12px; margin: 4px 0; }
+.lab-draft p { margin: 2px 0; }
