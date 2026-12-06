@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "f3bb48510ba84731",
+ "started": "2026-12-06T16:10:02-05:00",
+ "ledger_before": 272,
+ "commit": "1d6ef70",
+ "ledger_rows": [
+  "batch37,scripts/sec_holders_batch37.py,f3bb48510ba84731,6,278,server,8ee23f2348d5509f,fbe6e9560537e701c078e0e0bc5d7cf2650ed611235e6aa2e64824d798ea16d1,2026-12-06T21:12:04Z,\"docs/29 batch 37: 13G holders, 13G-to-13D switches, Form 15, Form 25, tender offers\""
+ ],
+ "ended": "2026-12-06T16:12:04-05:00"
+}
