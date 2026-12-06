@@ -22,6 +22,13 @@ def _data(tmp_path):
     return tmp_path
 
 
+
+@pytest.fixture(autouse=True)
+def no_repo_ledger(monkeypatch):
+    """The Lab's count also reads the committed ledger; these tests use only their own made-up result files."""
+    monkeypatch.setattr(LB, "ledger_files", lambda: [])
+
+
 def test_view_reads_ranks_and_rates(tmp_path):
     v = LB.view(_data(tmp_path))
     names = [t["name"] for t in v["tests"]]

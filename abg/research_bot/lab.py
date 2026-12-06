@@ -278,6 +278,28 @@ def explain(t: dict, goal: float) -> list[str]:
     return out
 
 
+def ledger_files() -> list[Path]:
+    """The trial ledger as committed: this checkout's docs/ledger.csv, and the test site's checkout (~/abg-next), which
+    the ops timer pulls every 5 minutes, so the live site's count follows new ledger rows without a deploy."""
+    here = Path(__file__).resolve().parents[2] / "docs" / "ledger.csv"
+    return [p for p in dict.fromkeys([here, Path.home() / "abg-next" / "docs" / "ledger.csv"]) if p.exists()]
+
+
+def ledger_count() -> int | None:
+    """The highest trials_after in any ledger file found (read only); None when there is none."""
+    import csv
+    best = None
+    for p in ledger_files():
+        try:
+            with p.open(newline="") as fh:
+                rows = [r for r in csv.DictReader(fh) if str(r.get("trials_after") or "").strip().isdigit()]
+            if rows:
+                best = max(best or 0, int(rows[-1]["trials_after"]))
+        except OSError:
+            continue
+    return best
+
+
 # --------------------------------------------------------------------------- the queue of ideas (waits for a yes)
 def _queue_file(data_dir: Path) -> Path:
     return Path(data_dir) / "research_bot" / "lab_requests.jsonl"
@@ -579,7 +601,8 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         t["pf"] = profit_factor(t["_csv"])
         t["pf_goal"] = pf_goal(t["pf"], t["cagr"], t["spy_cagr"], t["max_dd"])
     rows.sort(key=lambda t: ("ABCDF".index(t["rating"]["grade"]), -t["rating"]["score"], -(t["sharpe"] or -9)))
-    ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)
+    ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)   # the count the stored bars were set at
+    ledger_now = max([x for x in (ledger, ledger_count()) if x], default=None)                                  # the ledger as committed now
     approved = paper_approvals(data_dir)
     stops, hid = PD.stop_log(data_dir), hidden(data_dir)
     for i, t in enumerate(rows, 1):
@@ -625,7 +648,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
             "tests": rows, "detail": one, "pf_regrade": regrade, "queue": queue(data_dir), "groups": groups, "group_words": {**GROUP_WORDS, "hidden": GROUP_WORDS_HIDDEN}, "group_meaning": GROUP_MEANING,
             "paper_log": {"chain_ok": approved["chain_ok"], "accounts": len(approved["books"]), "start_equity": PAPER_START},
-            "plain": {"line": (f"{ledger if ledger else n} trials counted, {n} results listed. {at_goal} passed every bar at both goals (Sharpe {goal:.1f} and the profit factor goal). "
+            "plain": {"line": (f"{ledger_now if ledger_now else n} trials counted, {n} results listed. {at_goal} passed every bar at both goals (Sharpe {goal:.1f} and the profit factor goal). "
                                f"{len(both)} reach both goal lines on the back-test but still need the evidence bar or carry a warning. "
                                f"{len(groups['proven'])} proven, {len(groups['hindsight'])} passed with hindsight, {len(groups['promising'])} promising, {len(groups['failed'])} failed"
                                + (f", {len(groups['hidden'])} hidden by you." if groups["hidden"] else ".")),
@@ -633,7 +656,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
                       "best": None if lead is None else {"id": lead["id"], "name": lead["card"]["plain_name"], "sharpe": lead["headline"],
                                                            "basis": lead["rating"]["basis"], "spy": (lead.get("recent") or {}).get("spy_recent_sharpe") if (lead.get("recent") or {}).get("recent_wf_sharpe") is not None else lead["spy_sharpe"]},
                       "goal": goal},
-            "summary": {"tests": n, "ledger_trials": ledger, "passed_registered": sum(1 for t in rows if t["verdict"] == "passes"),
+            "summary": {"tests": n, "ledger_trials": ledger_now, "ledger_trials_in_results": ledger, "passed_registered": sum(1 for t in rows if t["verdict"] == "passes"),
                         "meet_goals": sum(1 for t in rows if t["rating"]["meets_all"]),
                         "close": sum(1 for t in rows if (t["sharpe"] or 0) >= 0.8 and not t["rating"]["meets_all"]),
                         "best": next(({"name": t["name"], "sharpe": t["sharpe"], "grade": t["rating"]["grade"]} for t in rows
@@ -641,6 +664,6 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
             "notes": ["Goals on this page change the rating, the order and the colours only. Each test's registered verdict is shown as its own script stored it.",
                       "The rating is a reading aid and has not been tested as a predictor of anything.",
                       "The odds use one book's own back-test and ignore how many ideas were tried, so they read too high for the best ones.",
-                      (f"Coverage: {n} results are listed, against at least {ledger} trials counted in the ledger as of the newest result file on this server (docs/29 has the current count). " if ledger else f"Coverage: {n} results are listed. ")
+                      (f"Coverage: {n} results are listed, against {ledger_now} trials counted in the committed ledger (docs/ledger.csv, read every minute). " if ledger_now else f"Coverage: {n} results are listed. ")
                       + "Missing here: tests run on the laptop (until their result files are copied to this server), the day-desk batches (on the Day desk tab) "
                         "and any test whose file stores no Sharpe. docs/29 is the full record."]}
