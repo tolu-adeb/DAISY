@@ -4,6 +4,7 @@
 import { $, api, post, esc, state, toast, num, pct, hero, section, table, empty, pill } from "./ui.js";
 import { growthLines, fanChart, wire, botTabs } from "./bots.js";
 import { paperSection, loadPaper } from "./papertrack.js";
+import { ichart, wireIcharts } from "./ichart.js";
 
 let after = null;
 export function afterRender(view, box) { const f = after; after = null; if (f) f(box); }
@@ -126,8 +127,26 @@ function detail(d) {
         ${r.missing.length ? `<p class="muted small">Not in data, so scored 0: ${esc(r.missing.join(", "))}.</p>` : ""}${r.capped_by_holdout ? `<p class="warn small">Capped at D: ${r.weak_parts.length ? `its part${r.weak_parts.length > 1 ? "s" : ""} ${esc(r.weak_parts.join(", "))} did badly in the final exam on unseen data` : "its final exam on unseen data failed"}.</p>` : ""}${r.capped_by_goals ? `<p class="muted small">Held at B: an A is only for a test that meets every goal you set.</p>` : ""}
         <p class="small">Against your goals: Sharpe ${yes(r.meets.sharpe)}, worst drop ${yes(r.meets.max_dd)}, beats SPY ${yes(r.meets.beat_spy)}.</p></div></div>
     <h3>Projection</h3>${od ? `<p>Measured Sharpe ${num(t.sharpe, 2)}, give or take ${num(od.std_error, 2)}: the true figure is probably between ${num(od.range_95[0], 2)} and ${num(od.range_95[1], 2)}. Rough odds that it is really at least ${num(d.goals.sharpe, 2)}: <b>${pct(od.p_goal, 0)}</b>. Odds that it is above zero: ${pct(od.p_positive, 0)}. <span class="muted small">These use this one back-test and ignore how many ideas were tried, so they read too high for the best ones.</span></p>` : `<p class="muted">Odds: not in data (the test stores no length of history).</p>`}
-    ${o.fan ? fanChart({ name: t.name, fan: o.fan }, 12) : `<p class="muted small">Monte Carlo fan: not in data (this test stored no daily series on the server).</p>`}
-    ${o.curve ? growthLines([{ name: t.name, curves: { "back-test": o.curve } }]) : ""}`;
+    ${projection(t, o)}
+    ${o.curve ? `<h3>Back-test history</h3><p class="small muted">Growth of $1 by month after costs, with SPY over the same months. Zoom with the buttons; a zoomed stretch restarts at $1.</p>`
+      + ichart(`hist-${t.id}`, [{ name: t.name.replace(/_/g, " "), color: "#4e9af1", pts: o.curve }].concat(o.spy_curve ? [{ name: "SPY", color: "var(--muted)", dash: true, pts: o.spy_curve }] : []),
+        { unit: "x", base: 1, rebase: true, label: `${t.name} back-test growth with SPY`, ranges: [{ label: "Since 2020", from: "2020-01" }, { label: "Since 2023", from: "2023-01" }] })
+      + (o.spy_curve ? "" : `<p class="muted small">SPY over the same months: not in data on this server.</p>`) : ""}`;
+}
+function projection(t, o) {
+  const f = o.fan;
+  if (!f) return `<p class="muted small">Projection chart: not in data (this test stored no daily series on the server).</p>`;
+  const M = (i) => `Month ${String(i).padStart(2, "0")}`, usd = (a) => a.map((v, i) => [M(i), Math.round(v * 100000)]);
+  const band = (lo, hi) => lo.map((v, i) => [M(i), Math.round(v * 100000), Math.round(hi[i] * 100000)]);
+  const s = [{ name: "9 in 10 back-test paths", color: "#4e9af1", band: band(f.p5, f.p95), opacity: 0.12 },
+    { name: "Half of back-test paths", color: "#4e9af1", band: band(f.p25, f.p75), opacity: 0.22 },
+    { name: "Back-test middle path", color: "#4e9af1", pts: usd(f.p50) }];
+  if (f.realistic_p50) s.push({ name: `Realistic middle path (${Math.round(f.realistic_keep * 100)}% of the edge kept)`, color: "#e8a33d", width: 2.5, pts: usd(f.realistic_p50) });
+  if (f.spy_p50) s.push({ name: "SPY middle path", color: "var(--muted)", dash: true, pts: usd(f.spy_p50) }, { name: "SPY, 9 in 10 paths", color: "var(--muted)", band: band(f.spy_p5, f.spy_p95), opacity: 0.08 });
+  const end = (a) => (a ? `$${Math.round(a[a.length - 1] * 100000).toLocaleString("en-US")}` : "not in data");
+  return `<p class="small">$100,000 over the next 12 months, from ${f.paths.toLocaleString("en-US")} paths drawn from its own back-test days. The middle path ends near <b>${end(f.p50)}</b>. The realistic line keeps ${Math.round((f.realistic_keep || 0) * 100)}% of the edge, as our own past tests did out of sample, and ends near <b>${end(f.realistic_p50)}</b>. SPY's middle path ends near <b>${end(f.spy_p50)}</b>.</p>`
+    + ichart(`proj-${t.id}`, s, { unit: "$", base: 100000, label: `${t.name} projection with a realistic line and SPY` })
+    + `<p class="muted small">Estimates from the past, not forecasts. ${f.spy_p50 ? "" : "SPY's paths are not in data on this server. "}A losing year shows up in ${Math.round((f.losing_year || 0) * 100)}% of back-test paths.</p>`;
 }
 function queueBox(d) {
   const qs = d.queue || [];
@@ -155,7 +174,7 @@ async function load(box) {
 export async function lab() {
   data = await api(q());
   after = (box) => {
-    wire(box); paint(box); loadPaper(box);
+    wire(box); wireIcharts(box); paint(box); loadPaper(box);
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
     box.addEventListener("input", (e) => {
       if (e.target.id === "lg-s") { G.sharpe = Number(e.target.value); $("#lg-s-v", box).textContent = num(G.sharpe, 2); later(); }

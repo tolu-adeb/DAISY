@@ -468,6 +468,34 @@ def _card(data_dir: Path, t: dict, goal: float, approved: dict) -> dict:
 
 
 # --------------------------------------------------------------------------- the page
+def _with_spy(data_dir: Path, csv: Path, fan_: dict | None) -> dict:
+    """SPY over the same history as the picked test (growth of 1 by month, read-only from the local bar store), and
+    the projection's realistic and SPY lines. Missing SPY bars read not in data."""
+    from .desks import fan_extras
+    from .paper_desk import spy_closes
+    out: dict = {"spy_curve": None}
+    try:
+        import pandas as pd
+        r = pd.read_csv(csv, index_col=0, parse_dates=True)["ret"].dropna()
+    except Exception:
+        return out
+    px = spy_closes(Path(data_dir), str(r.index[0].date()))
+    spy_r = None
+    if px:
+        s = pd.Series(px, dtype=float)
+        s.index = pd.to_datetime(s.index)
+        spy_r = s.pct_change().reindex(r.index).dropna()
+        if len(spy_r) >= 0.9 * len(r):
+            g = (1 + spy_r).cumprod().groupby(spy_r.index.to_period("M")).last()
+            step = max(1, len(g) // 240)
+            out["spy_curve"] = [[str(k), round(float(v), 4)] for k, v in list(g.items())[::step]]
+        else:
+            spy_r = None
+    if fan_:
+        fan_.update(fan_extras(r.to_numpy(), None if spy_r is None else spy_r.to_numpy()))
+    return out
+
+
 def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, beat_spy: bool = True, detail: str | None = None) -> dict:
     goal, dd_limit = max(0.1, min(5.0, float(goal))), max(-0.95, min(-0.01, float(dd_limit)))
     rows = tests(data_dir)
@@ -503,6 +531,8 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         if t is not None:
             one = {"id": t["id"], "why": explain(t, goal), "curve": growth_curve(t["_csv"]) if t["_csv"] else None,
                    "fan": fan(t["_csv"]) if t["_csv"] else None}
+            if one["fan"] or one["curve"]:
+                one.update(_with_spy(data_dir, t["_csv"], one["fan"]))
     for t in rows:
         t.pop("_csv")
     n = len(rows)

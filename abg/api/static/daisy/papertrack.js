@@ -3,34 +3,15 @@
 // Every number comes from /api/research-bot/paper/desk (computed in Python from the nightly paper files). Display only:
 // nothing here decides or sends anything. Research, not a signal. Research, not advice.
 import { $, api, esc, num, table, empty } from "./ui.js";
+import { ichart, wireIcharts } from "./ichart.js";
 
 const COLORS = ["#4e9af1", "#e8a33d", "#3fb68b", "#d0679d", "#8f7cf0", "#5cc4d8", "#c8b43a", "#e2725b", "#7fb24a", "#b07ad6", "#d98c5f", "#56a8a0", "#c46b6b", "#8a9bb0"];
 const money = (x) => (x == null ? "not in data" : `${x < 0 ? "−" : ""}$${Math.abs(x).toLocaleString("en-US", { maximumFractionDigits: 0 })}`);
 const pc = (x, d = 2) => (x == null ? `<span class="muted">not in data</span>` : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%</span>`);
 const pcT = (x, d = 2) => (x == null ? "not in data" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`);
 let D = null, pick = null;
-const hidden = new Set();
 
-// one SVG line chart; series = [{name, color, dash, pts: [[day, value]]}]; hover shows every shown line on that day
-function chart(id, series, unit, label) {
-  const shown = series.filter((s) => s.pts.length && !hidden.has(`${id}:${s.name}`));
-  const days = [...new Set(series.flatMap((s) => s.pts.map((p) => p[0])))].sort();
-  if (days.length < 2) return `<p class="muted small">The chart needs at least two closes on paper: not in data yet.</p>`;
-  const W = 720, H = 240, P = 8, vals = shown.flatMap((s) => s.pts.map((p) => p[1]));
-  const lo = Math.min(...vals, unit === "%" ? 0 : Infinity), hi = Math.max(...vals, unit === "%" ? 0 : -Infinity), span = hi - lo || 1;
-  const x = (d) => (days.indexOf(d) / (days.length - 1)) * W, y = (v) => H - P - ((v - lo) / span) * (H - 2 * P);
-  const path = (s) => s.pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
-  const zero = unit === "%" ? `<line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--stroke-strong)"/>` : "";
-  const keys = series.map((s) => { const k = `${id}:${s.name}`, off = hidden.has(k);
-    return `<button type="button" class="pt-key${off ? " off" : ""}" data-key="${esc(k)}" aria-pressed="${!off}"><i style="background:${s.color};${s.dash ? "opacity:.6" : ""}"></i>${esc(s.name)}</button>`; }).join("");
-  const hov = { unit, days, s: shown.map((s) => ({ n: s.name, c: s.color, v: Object.fromEntries(s.pts) })) };
-  return `<figure class="pt-chart" data-hov="${esc(JSON.stringify(hov))}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">${zero}
-    ${shown.map((s) => `<path d="${path(s)}" fill="none" stroke="${s.color}" stroke-width="2" vector-effect="non-scaling-stroke"${s.dash ? ` stroke-dasharray="5 4"` : ""}/>`).join("")}
-    <line class="pt-guide" x1="-10" x2="-10" y1="0" y2="${H}"/></svg>
-    <div class="pt-axis small muted"><span>${esc(days[0])}</span><span>${esc(days[days.length - 1])}</span></div>
-    <div class="pt-read small">Move over the chart to read each line on that day. Click a name to hide or show it.</div>
-    <div class="pt-keys">${keys}</div></figure>`;
-}
+const chart = (id, series, unit, label) => ichart(id, series, { unit, label, base: unit === "%" ? 0 : null });
 
 function allChart(d) {
   const rel = (pts) => pts.map(([dd, v]) => [dd, (v / 100000 - 1) * 100]);
@@ -93,16 +74,6 @@ function render(d) {
     ${bookBox(d, b)}${alpacaBox(d.alpaca, d.books)}<p class="small muted">${esc(d.label)}</p>`;
 }
 
-function move(e) {
-  const fig = e.target.closest ? e.target.closest("figure.pt-chart") : null;
-  if (!fig || !e.target.closest("svg")) return;
-  const svg = fig.querySelector("svg"), r = svg.getBoundingClientRect(), h = fig._h || (fig._h = JSON.parse(fig.dataset.hov));
-  const pt = e.touches ? e.touches[0] : e, fr = Math.max(0, Math.min(1, (pt.clientX - r.left) / r.width)), i = Math.round(fr * (h.days.length - 1)), day = h.days[i];
-  const g = svg.querySelector(".pt-guide"), X = (i / (h.days.length - 1)) * svg.viewBox.baseVal.width;
-  g.setAttribute("x1", X); g.setAttribute("x2", X);
-  fig.querySelector(".pt-read").innerHTML = `<b>${esc(day)}</b> · ` + h.s.map((s) => `<span style="color:${s.c}">■</span> ${esc(s.n)} ${s.v[day] == null ? "no close" : h.unit === "%" ? `${s.v[day] >= 0 ? "+" : "−"}${Math.abs(s.v[day]).toFixed(2)}%` : money(s.v[day])}`).join(" · ");
-}
-
 export function paperSection() { return `<div id="pt-box"><p class="muted small">Loading the paper accounts.</p></div>`; }
 export async function loadPaper(box) {
   const host = $("#pt-box", box);
@@ -110,10 +81,9 @@ export async function loadPaper(box) {
   try { D = await api("/api/research-bot/paper/desk"); host.innerHTML = render(D); } catch (e) { host.innerHTML = empty(`not in data: ${e.message}`); return; }
   if (host._wired) return;
   host._wired = true;
-  host.addEventListener("mousemove", move); host.addEventListener("touchmove", move, { passive: true });
+  wireIcharts(host);
   host.addEventListener("click", (e) => {
-    const k = e.target.closest(".pt-key"), p = e.target.closest("[data-pt]");
-    if (k) { hidden.has(k.dataset.key) ? hidden.delete(k.dataset.key) : hidden.add(k.dataset.key); host.innerHTML = render(D); }
+    const p = e.target.closest("[data-pt]");
     if (p) { pick = p.dataset.pt; host.innerHTML = render(D); }
   });
 }

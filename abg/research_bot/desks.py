@@ -164,6 +164,35 @@ KEPT = [("blend_v6", "Five-book mix", "SPY, the two month-end books below, and t
          "flow_batch5", ("books", "rebal_flow_ls"), "flow5")]
 
 
+REALISTIC_KEEP = 0.47      # share of back-tested Sharpe expected to survive live: the outlook's calibration on our own
+                           # out-of-sample record (research/outlook/oos_record.json, prior + 3 records: 0.466 +/- 0.19)
+
+
+def _paths(r, rng_seed: int, paths: int, block: int, days: int):
+    import numpy as np
+    rng = np.random.default_rng(rng_seed)
+    starts = rng.integers(0, len(r) - block, size=(paths, days // block))
+    idx = (starts[:, :, None] + np.arange(block)[None, None, :]).reshape(paths, -1)
+    g = np.cumprod(1 + r[idx], axis=1)[:, block - 1::block]
+    return np.concatenate([np.ones((paths, 1)), g], axis=1)
+
+
+def fan_extras(r_book, r_spy=None, paths: int = 2000, block: int = 21, days: int = 252, seed: int = 7) -> dict:
+    """Beside the fan: a "realistic" middle path, from the same resampled days with the excess return over T-bills cut to
+    REALISTIC_KEEP of itself (risk unchanged, so the Sharpe keeps that share), and SPY's own middle path and 90% band from
+    its daily returns over the same days. Estimates from the past, not forecasts."""
+    import numpy as np
+    r = np.asarray(r_book, dtype=float)
+    rf = 0.035 / 252
+    real = r - (1 - REALISTIC_KEEP) * (float(r.mean()) - rf)          # same day-to-day swings, a smaller average gain
+    out = {"realistic_p50": [round(float(v), 4) for v in np.percentile(_paths(real, seed, paths, block, days), 50, axis=0)],
+           "realistic_keep": REALISTIC_KEEP}
+    if r_spy is not None and len(r_spy) >= 500:
+        g = _paths(np.asarray(r_spy, dtype=float), seed + 1, paths, block, days)
+        out.update({f"spy_p{k}": [round(float(v), 4) for v in np.percentile(g, k, axis=0)] for k in (5, 50, 95)})
+    return out
+
+
 def fan(csv: Path, paths: int = 2000, block: int = 21, days: int = 252, seed: int = 7) -> dict | None:
     """Monte Carlo fan for one year ahead: ``paths`` one-year paths drawn from the book's own back-test days in blocks
     of ``block`` sessions. Growth of 1 at each month, as percentiles. An estimate from the past, not a forecast."""

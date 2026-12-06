@@ -64,3 +64,28 @@ def test_sending_and_stopped_modes(tmp_path):
 def test_nothing_on_paper_says_so(tmp_path):
     v = PD.view(tmp_path)
     assert v["available"] is False and "not in data" in v["why"] and v["alpaca"]["mode"] == "not started"
+
+
+def test_projection_gets_a_realistic_line_and_spy(tmp_path):
+    import numpy as np
+    import pandas as pd
+    from abg.research_bot import lab as LB
+    from abg.research_bot.desks import REALISTIC_KEEP, fan, fan_extras
+    days = pd.bdate_range("2019-01-02", periods=900)
+    rng = np.random.default_rng(1)
+    r = pd.Series(rng.normal(0.0008, 0.01, len(days)), index=days, name="ret")
+    (tmp_path / "research" / "books").mkdir(parents=True)
+    csv = tmp_path / "research" / "books" / "zz_test_book.csv"
+    r.to_csv(csv)
+    con = sqlite3.connect(tmp_path / "stocks.sqlite3")
+    con.execute("CREATE TABLE bars (symbol TEXT, day TEXT, open REAL, high REAL, low REAL, close REAL, volume REAL, adjusted INTEGER)")
+    px = 300 * np.cumprod(1 + rng.normal(0.0004, 0.011, len(days) + 1))
+    con.executemany("INSERT INTO bars VALUES ('SPY', ?, 0, 0, 0, ?, 0, 1)", [(str(d.date()), float(p)) for d, p in zip([days[0] - pd.Timedelta(days=1), *days], px)])
+    con.commit()
+    con.close()
+    f = fan(csv)
+    out = LB._with_spy(tmp_path, csv, f)
+    assert out["spy_curve"] and out["spy_curve"][0][0] == "2019-01"
+    assert len(f["realistic_p50"]) == len(f["p50"]) == len(f["spy_p50"]) == 13 and f["realistic_keep"] == REALISTIC_KEEP
+    assert f["realistic_p50"][-1] < f["p50"][-1]                        # keeping part of the edge ends lower
+    assert "spy_p50" not in fan_extras(r.to_numpy(), None)             # no SPY bars: no SPY line, never a made-up one
