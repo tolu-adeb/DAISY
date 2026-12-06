@@ -1,17 +1,23 @@
 {
- "checked": "2026-12-06T18:25:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-06T18:30:03-05:00",
+ "summary": "running batch39 (None)",
  "runner_last_tick": {
   "at": "2026-12-06T18:20:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch39",
+   "step": null,
+   "started": "2026-12-06T18:30:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T18:25:03-05:00",
+  "at": "2026-12-06T18:30:03-05:00",
   "step": "synced",
-  "words": "Live updated to 8d31cad (docs/29: batch 38 result (holder books as designed and S-4 acquirers all below; form index); no restart needed; rollback tag pre-sync-2026-12-06-1825; GitHub main pushed.",
+  "words": "Live updated to b07012f (Batch 39 registered and queued: inside the Form D filing (security type, raise size, reven); no restart needed; rollback tag pre-sync-2026-12-06-1830; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
