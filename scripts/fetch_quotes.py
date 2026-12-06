@@ -190,7 +190,7 @@ def main(argv=None, fetchers=None, settings=None) -> int:
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
-    root = args.out
+    root = args.out = Path(args.out).expanduser()
     fetchers = fetchers or FETCHERS
     global HOURS_MODE
     HOURS_MODE = args.hours

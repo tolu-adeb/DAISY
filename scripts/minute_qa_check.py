@@ -49,6 +49,8 @@ def main() -> int:
     ap.add_argument("--summary", action="store_true", help="whole-store summary + a random sample checked vs yfinance")
     ap.add_argument("--sample", type=int, default=20)
     a = ap.parse_args()
+    a.store = a.store.expanduser()                # "~/..." passed through a shell variable is not expanded
+    a.quotes = a.quotes.expanduser() if a.quotes else None
     qa = pd.read_csv(a.store / "qa_report.csv")
     if a.summary:
         return summary(a, qa)
