@@ -46,8 +46,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("store", type=Path)
     ap.add_argument("--quotes", type=Path, help="a store with quotes_qa.csv")
+    ap.add_argument("--summary", action="store_true", help="whole-store summary + a random sample checked vs yfinance")
+    ap.add_argument("--sample", type=int, default=20)
     a = ap.parse_args()
     qa = pd.read_csv(a.store / "qa_report.csv")
+    if a.summary:
+        return summary(a, qa)
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         print(qa[[c for c in COLS if c in qa]].astype(object).fillna("").to_string(index=False))
     fixes = [c for c in qa if c.startswith("fix_")]
@@ -74,6 +78,51 @@ def main() -> int:
     if a.quotes:
         q = pd.read_csv(a.quotes / "quotes_qa.csv")
         print(q.to_string(index=False))
+    return 0
+
+
+def summary(a, qa: pd.DataFrame) -> int:
+    """Short enough to paste: distributions, split decisions, years covered, a sampled price check."""
+    import json
+    ok = qa[qa["rows"].fillna(0) > 0]
+    q = lambda c: [round(float(x), 2) for x in ok[c].quantile([.1, .5, .9])] if c in ok else None
+    notes = ok["note"].astype(object).fillna("") if "note" in ok else pd.Series(dtype=object)
+    s = {
+        "tickers": int(len(ok)), "rows_bn": round(float(ok["rows"].sum()) / 1e9, 3),
+        "first_year_counts": ok["first_day"].str[:4].value_counts().sort_index().to_dict(),
+        "last_year_counts": ok["last_day"].str[:4].value_counts().sort_index().to_dict(),
+        "pct_days_missing_p10_p50_p90": q("pct_days_missing"),
+        "longest_missing_run_p10_p50_p90": q("longest_missing_run"),
+        "rth_bars_per_day_median_p10_p50_p90": q("rth_bars_per_day_median"),
+        "thin_days_p10_p50_p90": q("thin_days"),
+        "tickers_over_10pct_missing": int((ok["pct_days_missing"] > 10).sum()),
+        "splits_applied": int(ok["splits_applied"].astype(object).fillna("").str.count("x").sum()),
+        "tickers_with_unexplained_jumps": int((ok["split_jumps_unexplained"].astype(object).fillna("") != "").sum()),
+        "notes_already_adjusted": int(notes.str.contains("already adjusted").sum()),
+        "notes_left_alone": int(notes.str.contains("left alone").sum()),
+        "notes_lookup_failed": int(notes.str.contains("lookup failed").sum()),
+        "fixes": {c[4:]: int(ok[c].fillna(0).sum()) for c in ok if c.startswith("fix_")},
+        "rows_raw": int(ok["rows_raw"].fillna(0).sum()) if "rows_raw" in ok else None,
+    }
+    print(json.dumps(s, separators=(",", ":")))
+    sample = ok.sample(min(a.sample, len(ok)), random_state=1)["ticker"].tolist()
+    stable = []
+    for t in sample:
+        d = resample(read_bars(a.store, t), "1d")
+        if d.empty:
+            continue
+        y = yf_closes(t, d.index[0].date(), d.index[-1].date())
+        if y is None:
+            stable.append((t, None))
+            continue
+        r = (d["close"] / y).dropna()
+        if r.empty:
+            stable.append((t, None))
+            continue
+        # piecewise-steady ratio: share of days within 0.5% of the previous day's ratio
+        steady = float((abs(r / r.shift(1) - 1) < 0.005).iloc[1:].mean()) if len(r) > 1 else None
+        stable.append((t, round(100 * steady, 1) if steady is not None else None))
+    print("sample day-to-day ratio steady (% days):", ", ".join(f"{t} {v}" for t, v in stable))
     return 0
 
 
