@@ -128,6 +128,27 @@ def save_state(root: Path, state: dict) -> None:
 _RULES = {"1m": None, "5m": "5min", "15m": "15min", "30m": "30min", "1h": "60min"}
 
 
+def _et_day(x) -> pd.Timestamp:
+    """Midnight ET of a date, string or (naive or tz-aware) timestamp."""
+    t = pd.Timestamp(x)
+    t = t.tz_localize(NY) if t.tzinfo is None else t.tz_convert(NY)
+    return t.normalize()
+
+
+def stale_tickers(root: Path) -> list[str]:
+    """Staged tickers whose bars file is missing or older than their newest staged file
+    (e.g. a run that crashed before finalizing names it had already staged)."""
+    out = []
+    for t in staged_tickers(root):
+        files = list((Path(root) / "_staging" / t).glob("*.parquet"))
+        if not files:
+            continue
+        bars = bars_path(root, t)
+        if not bars.exists() or bars.stat().st_mtime < max(f.stat().st_mtime for f in files):
+            out.append(t)
+    return out
+
+
 def read_bars(root: Path, ticker: str, start=None, end=None, rth_only: bool = True) -> pd.DataFrame:
     """Stored bars as a frame indexed by tz-aware ET timestamps (bar start)."""
     path = bars_path(root, ticker)
@@ -135,9 +156,9 @@ def read_bars(root: Path, ticker: str, start=None, end=None, rth_only: bool = Tr
         raise FileNotFoundError(path)
     filters = []
     if start is not None:
-        filters.append(("ts", ">=", pd.Timestamp(start, tz=NY).tz_convert("UTC")))
+        filters.append(("ts", ">=", _et_day(start).tz_convert("UTC")))
     if end is not None:
-        filters.append(("ts", "<", (pd.Timestamp(end, tz=NY) + pd.Timedelta(days=1)).tz_convert("UTC")))
+        filters.append(("ts", "<", (_et_day(end) + pd.Timedelta(days=1)).tz_convert("UTC")))
     if rth_only:
         filters.append(("session", "==", RTH))
     df = pd.read_parquet(path, filters=filters or None)
