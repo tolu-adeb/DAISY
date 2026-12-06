@@ -38,7 +38,11 @@ command to resume; names staged before a stop are finalized on the next run. Add
 range re-finalizes the affected tickers from staging, so splits are never applied twice. Adding
 *tickers* to a store does not re-read months already done (the run warns): build extra names into a
 separate `--out`. The run stops cleanly (and resumes later) when free disk drops below `--min-free-gb`
-(default 10), so a full disk can't take the sites down. `--drop-staging` saves disk once you are done for good.
+(default 10), so a full disk can't take the sites down. `--drop-staging` saves disk once you are done for good. `--rth-only` keeps 09:30-16:00 ET bars only (pre/post market
+dropped at download; use one mode per store). With `--splits confirmed`, known yfinance splits drive the
+adjustment: an overnight ratio within 25% of the split factor is adjusted by the exact factor (TSLA's
+2020 5:1 split came with a +12% morning), a ratio near 1 means the source already adjusted it, and
+anything else is noted and left alone.
 
 Universe options: `--tickers`, `--tickers-file`, `--universe sp500-current | sp500-history | all`;
 the core ETF list (SPY, QQQ, IWM, sector SPDRs, TLT, GLD...) is added unless `--no-etfs`.

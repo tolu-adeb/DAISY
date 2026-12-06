@@ -249,3 +249,28 @@ def test_stops_when_disk_is_low(source, tmp_path):
     assert _run(source, out, ["--min-free-gb", "1e9"]) == 3          # more than any disk has (last flag wins)
     assert not (out / "bars").exists()
     assert _run(source, out) == 0 and bars_path(out, "SPY").exists()
+
+
+def test_known_split_with_a_big_gap_is_still_adjusted_and_adjusted_sources_are_left_alone(tmp_path):
+    """TSLA 2020-08-31: 5:1 split and +12% that morning (ratio 4.46, not within 4% of 5)."""
+    from abg.minute.store import finalize_ticker, stage_frame
+    rng = np.random.default_rng(11)
+    days = trading_days(date(2020, 8, 24), date(2020, 9, 4))
+    gap = _month({"TSLA": lambda d: 2000.0 if d < date(2020, 8, 31) else 400.0 * 1.12,
+                  "DONE": lambda d: 100.0}, days, rng)                 # DONE: source already adjusted
+    stage_frame(clean_month(gap), tmp_path, "m")
+    known = {"TSLA": [(date(2020, 8, 31), 5.0)], "DONE": [(date(2020, 8, 31), 4.0)]}
+    qa = finalize_ticker(tmp_path, "TSLA", split_mode="confirmed", known_splits=lambda t: known[t])
+    assert qa["splits_applied"] == "2020-08-31x5" and qa["split_jumps_unexplained"] == ""
+    t = pd.read_parquet(bars_path(tmp_path, "TSLA"))
+    assert t["close"].between(380, 470).all()
+    qa = finalize_ticker(tmp_path, "DONE", split_mode="confirmed", known_splits=lambda t: known[t])
+    assert qa["splits_applied"] == "" and "already adjusted" in qa["note"]
+    assert pd.read_parquet(bars_path(tmp_path, "DONE"))["close"].between(95, 105).all()
+
+
+def test_rth_only(source, tmp_path):
+    out = tmp_path / "store"
+    assert _run(source, out, ["--rth-only"]) == 0
+    a = read_bars(out, "AAPL", date(2020, 8, 3), date(2020, 8, 3), rth_only=False)
+    assert len(a) == 390

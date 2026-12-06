@@ -21,6 +21,7 @@ from datetime import date
 from pathlib import Path
 from typing import Callable
 
+import numpy as np
 import pandas as pd
 
 from .clean import (NY, RTH, CleanConfig, CleanStats, SplitEvent, apply_splits, clean_ticker,
@@ -54,6 +55,42 @@ def staged_tickers(root: Path) -> list[str]:
 SplitLookup = Callable[[str], list[tuple[date, float]]]
 
 
+def match_known_splits(df: pd.DataFrame, found: list[SplitEvent], known: list[tuple[date, float]],
+                       tol: float = 0.25) -> tuple[list[SplitEvent], str]:
+    """Known splits drive the adjustment; detection only flags what is left over.
+
+    For each known split inside the data, look at the overnight ratio (last close before / first open
+    on the split day). Within ``tol`` (log distance) of the factor -> the source is unadjusted there:
+    adjust by the exact known factor, even when the price also moved a lot that morning (TSLA rose 12%
+    on its 2020-08-31 5:1 split day, which a plain ratio match misses). Near 1 -> the source is
+    already adjusted for that split: leave it. Anything else -> note it, leave it.
+    """
+    if df.empty:
+        return found, ""
+    et = df["ts"].dt.tz_convert(NY)
+    g = df.assign(day=et.dt.date).groupby("day", sort=True)
+    daily = pd.DataFrame({"first_open": g["open"].first(), "last_close": g["close"].last()})
+    days = list(daily.index)
+    notes = []
+    for kd, kf in known:
+        if not kf or kf <= 0 or not days or kd <= days[0] or kd > days[-1]:
+            continue
+        j = next(i for i, d in enumerate(days) if d >= kd)
+        if (days[j] - kd).days > 5:
+            notes.append(f"{kd}x{kf:g} no data near it")
+            continue
+        r = daily["last_close"].iat[j - 1] / daily["first_open"].iat[j]
+        if abs(np.log(r / kf)) <= np.log1p(tol):
+            found = [e for e in found if abs((e.day - days[j]).days) > 5]
+            found.append(SplitEvent(day=days[j], factor=float(kf), confirmed=True))
+        elif abs(np.log(r)) <= np.log1p(tol):
+            notes.append(f"{kd}x{kf:g} already adjusted in source")
+            found = [e for e in found if abs((e.day - days[j]).days) > 5]
+        else:
+            notes.append(f"{kd}x{kf:g} overnight ratio {r:.2f}: left alone")
+    return sorted(found, key=lambda e: e.day), "; ".join(notes)
+
+
 def finalize_ticker(root: Path, ticker: str, cfg: CleanConfig | None = None, split_mode: str = "report",
                     known_splits: SplitLookup | None = None, keep_staging: bool = True) -> dict:
     """Merge a ticker's staged files, run full-history cleaning, write bars/<TICKER>.parquet.
@@ -77,7 +114,7 @@ def finalize_ticker(root: Path, ticker: str, cfg: CleanConfig | None = None, spl
             note = "no split source; nothing adjusted"
         else:
             try:
-                confirm_splits(found, known_splits(ticker))
+                found, note = match_known_splits(df, found, known_splits(ticker))
             except Exception as e:  # a lookup failure must not lose the ticker
                 note = f"split lookup failed: {e}"
         df = apply_splits(df, [e for e in found if e.confirmed])
