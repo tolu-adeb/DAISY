@@ -17,6 +17,7 @@ vendors happen to be up, configured or rate-limited at that moment.
 | 8 | `yfinance` | — (pip install) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 4/s | Library runs in a thread; maintained against Yahoo changes, so a strong 2nd line for options |
 | 9 | `stooq` | — | ✓ | – | – | – | – | – | 2/s | Daily/weekly/monthly CSV; `AAPL` → `aapl.us` |
 | 10 | `csv` | `ABG_CSV_DIR` | ✓ | ✓ (last bar) | – | – | – | – | – | `<dir>/<SYMBOL>*.csv`, format auto-detected |
+| 10b | `minute` | `ABG_MINUTE_DIR` | ✓ (1m..1h, 1d+) | – | – | – | – | ✓ | – | Local 1-minute archive (OHLCV-1m, 1992 to early 2026) built by `scripts/fetch_ohlcv1m.py`; historical only, opt-in. See [31-minute-store.md](31-minute-store.md) |
 | 11 | `synthetic` | `ABG_ALLOW_SYNTHETIC=true` / `--demo` | ✓ | ✓ | – | – | – | – | – | Deterministic simulated data, always flagged, always last, never used as a hedge |
 
 Vendor free-tier limits change often. The budgets above are conservative defaults

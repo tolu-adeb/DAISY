@@ -153,7 +153,14 @@ class Engine:
         i0 = int(dates.searchsorted(start))
         i1 = int(dates.searchsorted(end, side="right")) - 1
         costs = cfg.get("costs", {})
-        slip = costs.get("slippage_bps", 5.0) / 1e4
+        slip_flat = costs.get("slippage_bps", 5.0) / 1e4
+        # opt-in measured costs: half the quoted spread per side from the minute store (abg/minute/costs.py)
+        from abg.minute.costs import from_config as _spread_costs
+        spread = _spread_costs(costs)
+        self.spread_costs = spread
+
+        def slip(t, i):
+            return spread.frac(t, dates[i]) if spread is not None else slip_flat
         comm = costs.get("commission_bps", 1.0) / 1e4
         borrow = costs.get("borrow_bps_per_year", 50.0) / 1e4 / 252
         risk = cfg.get("risk", {})
@@ -218,7 +225,7 @@ class Engine:
                 book_pos = positions[o.book]
                 if o.kind == "sell":
                     if o.ticker in book_pos:
-                        close_position(o.book, o.ticker, i, op * (1 - slip), o.reason)
+                        close_position(o.book, o.ticker, i, op * (1 - slip(o.ticker, i)), o.reason)
                 elif o.kind == "target":
                     now = book_pos[o.ticker].shares if o.ticker in book_pos else 0.0
                     delta = o.shares - now
@@ -229,7 +236,7 @@ class Engine:
                         delta = max(0.0, min(delta, math.floor(room / op))) if room > 0 else 0.0
                         if delta == 0:
                             continue
-                    px = op * (1 + slip * np.sign(delta))
+                    px = op * (1 + slip(o.ticker, i) * np.sign(delta))
                     fee = abs(delta) * px * comm
                     book_cash[o.book] -= delta * px + fee
                     fills.append({"date": d.date(), "book": o.book, "ticker": o.ticker, "delta": delta, "price": px, "reason": o.reason})
@@ -247,7 +254,7 @@ class Engine:
                 elif o.kind == "buy":
                     if o.ticker in book_pos:
                         continue
-                    px = op * (1 + slip)
+                    px = op * (1 + slip(o.ticker, i))
                     sh = o.shares
                     room = risk.get("max_gross", 1.0) * equity - gross(i)
                     name_room = risk.get("max_name_weight", 0.10) * equity - name_exposure(o.ticker, i)
@@ -268,7 +275,7 @@ class Engine:
                     pos = bp[t]
                     lo, op = P.low[t].iat[i], P.open[t].iat[i]
                     if pos.stop is not None and pd.notna(lo) and lo <= pos.stop:
-                        px = (min(op, pos.stop) if pd.notna(op) else pos.stop) * (1 - slip)
+                        px = (min(op, pos.stop) if pd.notna(op) else pos.stop) * (1 - slip(t, i))
                         close_position(b, t, i, px, "stop")
 
             # 3. mark to market
@@ -358,4 +365,5 @@ class Engine:
                 # live state: what the system holds and believes as of the last replayed day
                 "signals": signals, "positions": positions, "budgets": dict(budgets),
                 "weights": hedge.weights() if use_hedge else dict(fixed),
-                "last_i": i1, "last_date": dates[i1], "equity_now": equity, "ml": ml}
+                "last_i": i1, "last_date": dates[i1], "equity_now": equity, "ml": ml,
+                "cost_sources": dict(spread.usage) if spread is not None else None}
