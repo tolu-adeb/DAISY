@@ -177,9 +177,26 @@ def tick(now: dt.datetime | None = None) -> dict:
     if why:
         return {"did": "nothing", "why": why}
     rd = runner_dir(data)
+    PUBLISHED.clear()
     res = _tick(rd, now)
+    if PUBLISHED:
+        res = {**res, "published": list(PUBLISHED)}
     (rd / "last_tick.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), **res}))
     return res
+
+
+PUBLISHED: list = []
+
+
+def _publish(rd: Path) -> None:
+    """Finished batches go to GitHub by themselves (scripts/runner_publish.py): the ledger row to next, the logs to the
+    runner-results branch. Off unless ABG_RUNNER_PUBLISH=yes and the write key exists. A failure never stops the runner."""
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import runner_publish as RP
+        PUBLISHED.extend(x for x in RP.publish_pending(rd) if "batch" in x)
+    except Exception as e:  # noqa: BLE001
+        PUBLISHED.append({"error": f"{type(e).__name__}: {e}"[:300]})
 
 
 def _tick(rd: Path, now: dt.datetime) -> dict:
@@ -192,6 +209,7 @@ def _tick(rd: Path, now: dt.datetime) -> dict:
     except OSError:
         return {"did": "nothing", "why": "a batch is still running"}
     _git("checkout", "--", "docs/ledger.csv")
+    _publish(rd)                                          # before the pull, so a row it pushes is read in this tick
     pull = _git("pull", "--ff-only", "-q", "origin", "next")
     if pull.returncode != 0:
         return {"did": "nothing", "why": "git pull failed: " + (pull.stderr or pull.stdout).strip()[-300:]}
