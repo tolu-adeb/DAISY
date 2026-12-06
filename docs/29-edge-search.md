@@ -2063,6 +2063,36 @@ the ledger reads 233). Trials 233 -> 239, bar 3.708.
 
 Batch 29 fingerprint: `58ef1a8473e453a6`
 
+### Batch 29 result (batch runner on the test copy, Dec 5 2026 6:47 PM ET; ledger 239, bar 3.708, provenance c4c65475863aba0d)
+
+Trading the noise band through the 3x index ETFs keeps part of the edge after costs. blend_v29 is in tier "passes"
+under v3.3 as a **hindsight variant** (every book here is a variant of batch 27's family, and blend_v25a's
+share-sale leg was itself picked in hindsight): a candidate for forward paper, not a strategy shown to work.
+
+| Book | Round trips a year | Sharpe before costs | Recent WF Sharpe 2020-25 (SPY 0.61) | %/yr (SPY 14.4%) | PF monthly (SPY 1.80) | Worst drop 2020-on | Full Sharpe 1x / 2x / 3x | Alpha t (bar 3.71) | DSR | Tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| noise_lev_long | 225 | 1.44 | 1.26 +/- 0.57 | 12.0% | 4.31 | -5.9% | 0.92 / 0.39 / -0.14 | 2.44 | 0.83 | kept |
+| noise_lev_both | 423 | 1.60 | 1.19 +/- 0.56 | 17.4% | 3.23 | -9.8% | 0.93 / 0.26 / -0.41 | 3.22 | 0.84 | kept |
+| noise_lev_slow_long | 101 | 1.03 | 0.72 +/- 0.48 | 5.9% | 3.24 | -3.3% | 0.66 / 0.28 / -0.10 | 1.80 | 0.55 | below |
+| noise_slow_long | 101 | 1.08 | 0.48 +/- 0.45 | 4.9% | 2.56 | -4.1% | 0.34 / -0.41 / -1.16 | 0.78 | 0.20 | below |
+| lasthalf_lev_highvol | 219 | 0.51 | 0.13 +/- 0.43 | 3.5% | 1.35 | -28.8% | 0.03 / -0.44 / -0.92 | -0.09 | 0.04 | below |
+| blend_v29 (from 2017) | | | **1.98 +/- 0.74** | **21.3%** | **5.63** | -12.2% | 1.94 (full) | **5.07** | 0.9999 | **passes (hindsight variant)** |
+
+Reading. (1) The cheaper instrument is what matters: the same slow rule earns 0.66 through 3x ETFs and 0.34 on plain
+ETFs, and batch 27's noise_long (-0.01 at 1x) becomes 0.92 full / 1.26 recent. (2) Fewer trades did not help: the
+slow band halves the trades but also gives up edge. (3) noise_lev_long alone does not pass: alpha t 2.44 and DSR 0.83
+are under the bars, its return (12.0%) is under SPY's so the profit-factor rule fails on that part, and it is
+cost-fragile: Sharpe halves at 1.9x costs and the excess return is gone at 2.7x. The 2 to 3 bps a side charged on
+TQQQ/UPRO/SQQQ/SPXU is an assumption, not a measured spread ("untested"); 2016, 2017 and 2020 were about flat.
+Regimes: robust (86% of windows positive, 2 of 3 stress). (4) noise_lev_both passes the profit-factor rule (17.4% a
+year) but leans on 2018 (+44%) and is not regime-robust. (5) lasthalf_lev_highvol fails; the last-half-hour line is
+closed. (6) blend_v29 clears every bar (Sharpe 1.98 vs goal 1.2 and near the 2.0 stretch goal, PF 5.63, alpha t 5.07,
+DSR 0.9999), but its standard error is 0.74, the day leg rests on the cost assumption, and the blend's own 2x/3x
+cost stress was not run (cost_text null). Before any claim: measure real spreads on the four 3x ETFs at the fill
+times, forward paper with intraday fills (the nightly close-fill tracker cannot follow the day leg), and the usual
+own-exam steps. The 2025-07 on holdout stays sealed. Toluwani pressed "Approve for paper" for blend_v29 on the test
+site (Dec 5 7:19 PM ET). Chart docs/samples/batch29-results.png.
+
 ## Batch 31: market mood engine (registered Dec 5 2026, protocol v3.3, server runner)
 
 Toluwani asked (Dec 5, 6:48 PM ET) for a general market sentiment engine that combines different crowds, and chose
