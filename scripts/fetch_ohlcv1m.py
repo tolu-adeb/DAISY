@@ -33,7 +33,6 @@ import os
 import re
 import sys
 import time
-import urllib.request
 from datetime import date
 from pathlib import Path
 
@@ -44,45 +43,11 @@ import pandas as pd  # noqa: E402
 from abg.minute.clean import CleanConfig, CleanStats, clean_month  # noqa: E402
 from abg.minute.store import (finalize_ticker, load_state, save_state, stage_frame,  # noqa: E402
                               stale_tickers, staged_tickers, write_qa)
+from abg.minute.universe import add_universe_args, build_universe  # noqa: E402
 
 log = logging.getLogger("fetch_ohlcv1m")
 REPO = "Rrishab/OHLCV-1m"
 MONTH_RE = re.compile(r"(\d{4})-(\d{2})\.parquet$")
-CORE_ETFS = ["SPY", "QQQ", "IWM", "DIA", "MDY", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV",
-             "XLY", "GLD", "TLT", "IEF", "HYG", "EEM", "EFA", "VTI", "SMH", "XBI", "KRE", "IYR"]
-
-
-# --------------------------------------------------------------------------- universe
-def build_universe(args) -> tuple[set[str] | None, list[tuple[str, str]]]:
-    """Ticker set to keep (None = everything) and the S&P rename pairs, for the QA note."""
-    tickers: set[str] = set()
-    renames: list[tuple[str, str]] = []
-    if args.tickers:
-        tickers |= {t.strip() for t in args.tickers.split(",") if t.strip()}
-    if args.tickers_file:
-        tickers |= {ln.split("#")[0].strip() for ln in Path(args.tickers_file).read_text().splitlines()}
-    if args.universe in ("sp500-history", "sp500-current"):
-        from abg.stocks.index_sources import RENAMES, SP500_HISTORY_URL, norm, parse_history
-        with urllib.request.urlopen(SP500_HISTORY_URL, timeout=90) as r:
-            hist = parse_history(r.read().decode("utf-8", "replace"))
-        if args.universe == "sp500-current":
-            tickers |= set(hist.current)
-        else:
-            tickers |= set(hist.stints)
-            # pull the pre-rename symbols too: the source may file old years under them
-            tickers |= {old for old, _ in hist.renamed}
-        renames = [(norm(a), norm(b)) for a, b in RENAMES]
-        log.info("S&P 500 %s: %d tickers (snapshot %s)", args.universe, len(tickers), hist.as_of)
-    if args.universe == "all":
-        return None, renames
-    if args.universe != "none" and args.universe not in ("sp500-history", "sp500-current"):
-        raise SystemExit(f"unknown --universe {args.universe}")
-    if args.etfs:
-        tickers |= set(CORE_ETFS)
-    tickers = {t.upper().replace(".", "-") for t in tickers if t}
-    if not tickers:
-        raise SystemExit("no tickers: give --tickers, --tickers-file or --universe")
-    return tickers, renames
 
 
 # --------------------------------------------------------------------------- source files
@@ -176,10 +141,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", default=REPO)
     ap.add_argument("--out", type=Path, default=Path("data/minute"), help="store root (default data/minute)")
-    ap.add_argument("--tickers", help="comma list, e.g. AAPL,MSFT,SPY")
-    ap.add_argument("--tickers-file", help="one ticker per line (# comments ok)")
-    ap.add_argument("--universe", default="none", help="none | sp500-current | sp500-history | all")
-    ap.add_argument("--no-etfs", dest="etfs", action="store_false", help="don't add the core ETF list")
+    add_universe_args(ap)
     ap.add_argument("--start", default="2000-01", help="first month YYYY-MM (default 2000-01)")
     ap.add_argument("--end", default="2099-12", help="last month YYYY-MM")
     ap.add_argument("--source-dir", help="read local parquet files instead of downloading")

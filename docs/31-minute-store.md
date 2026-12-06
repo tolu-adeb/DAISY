@@ -104,3 +104,52 @@ dividend-adjusted.
 - **Cross-check before relying on it:** compare `resample(..., "1d")` closes with DAISY's daily
   provider for a handful of names; differences beyond a cent or two on most days point at an
   adjustment or symbol problem.
+
+## Quote bars (bid / ask / spread)
+
+OHLCV-1m has no quotes. `scripts/fetch_quotes.py` builds 1-minute NBBO quote bars from Alpaca or
+Massive into the same store:
+
+```
+data/minute/quotes/<TICKER>.parquet   ts, bid, ask, mid, spread, spread_twa, spread_bps_twa,
+                                      bid_size, ask_size, n_quotes, session
+data/minute/quotes_qa.csv             days fetched, median / p90 RTH spread in bps, % minutes with no update
+data/minute/_qstaging/<TICKER>/<day>.parquet   one file per fetched day (resume + rebuild)
+```
+
+| source | keys (.env) | history | cost / limits |
+|---|---|---|---|
+| `alpaca` | `ABG_ALPACA_KEY_ID`, `ABG_ALPACA_SECRET_KEY` | 2016-01 on | free plan is fine for history; 200 calls/min, 10k quotes per call |
+| `massive` | `ABG_POLYGON_API_KEY` (+ `ABG_POLYGON_BASE_URL`) | 2003-09-10 on | Stocks Advanced ($199/mo) needed for quotes; 50k per call, no rate cap |
+
+```bash
+# small test
+python scripts/fetch_quotes.py --source alpaca --tickers AAPL,SPY --start 2024-01-01 --end 2024-01-31
+# spread history for the current S&P 500, 3 sampled days a month since 2016
+python scripts/fetch_quotes.py --source alpaca --universe sp500-current --days-per-month 3 --workers 4
+# deeper history on one month of Massive Advanced
+python scripts/fetch_quotes.py --source massive --universe sp500-current --start 2004-01-01 --days-per-month 3 --workers 8
+```
+
+**Size is the constraint, not money.** A liquid name prints 100k-5M quote updates a day, so every
+day of SPY is hundreds of API pages. Sample with `--days-per-month` (spreads move with regimes, not
+minute to minute) and fetch full days only for the names and windows a study really needs.
+`--dry-run` prints the ticker-day count first. Failed days are logged and retried on the next run.
+
+**What the builder does:** drops quotes with no bid/ask, crossed quotes (ask < bid), stubs wider than
+10% of mid (`--max-spread-pct`), weekend/holiday stamps and anything outside 04:00-20:00 ET; keeps
+locked quotes. The prevailing quote is sampled every second and carried forward within a day only,
+so `spread_twa` / `spread_bps_twa` are true time-weighted averages. `n_quotes = 0` means the quote
+was carried over unchanged.
+
+**Using it:**
+```python
+from abg.minute.store import read_bars
+from abg.minute.quotes import read_quotes, join_bars_quotes
+df = join_bars_quotes(read_bars("data/minute", "AAPL", "2024-01-02", "2024-01-31"),
+                      read_quotes("data/minute", "AAPL", "2024-01-02", "2024-01-31"))
+cost_bps = df["spread_bps_twa"] / 2      # half-spread paid crossing the market, per side
+```
+Quote prices are as quoted (unadjusted): join them to trade bars only over windows without a split,
+or divide by the split factor yourself. Sampled days leave NaN quote columns on other days - fall
+back to a per-ticker median spread from `quotes_qa.csv` for those.
