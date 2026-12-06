@@ -2593,3 +2593,23 @@ batches 22-37 are NT 10-K/Q, 13D, 13G, 8-K items 1.03 to 5.03, 424B3/B4/B5, S-1,
 144, Form 15, Form 25, SC TO-T/TO-I; edges found: NT late filers, 8-K 3.02 unregistered sales, Form D. Chart
 /mnt/project-files/research/sharpe-search/batch37-holders.png. Next: batch 38 = the two holder books as designed (filer
 paired by accession number) plus S-4 acquirers (companies registering shares to pay for a deal), the last unused form.
+
+## Batch 38: the holder books as designed (filer paired by accession number) and S-4 acquirers (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+Batch 37 read the filer of a 13G or 13D from the accession path of each form.idx row; that path carries the row's own
+CIK, so its two holder books tested a weaker rule than registered. A filing has one row per entity involved, all
+sharing one accession number (the last part of the File Name): for a 13G or 13D on a pool company the subject row
+carries the company's CIK and the other row(s) the filer's. scripts/sec_holders_batch38.py pairs them (rows whose
+accession has no other row are dropped and counted) and reruns the two ideas as designed, plus the last unused form.
+Rules fixed here before any return is read; 2% an event, short gross capped 50%, long 100%, SPY hedge, borrow 5% on
+shorts, 10 bps a side, 20 sessions from the close of the first session after the filing: g_new_acc20_long (a filer's
+first Schedule 13G on a pool company, no 13G or 13G/A by that filer on it before, from 2016; one event per company per
+10 calendar days; long); g2d_acc20_long (a Schedule 13D, not an amendment, by a filer with a 13G or 13G/A on the same
+company in the previous 365 days; long); s4_20_short (Form S-4, not S-4/A, S-4MEF or POS, filed by a pool company:
+shares registered to pay for an acquisition or exchange offer, the classic stock-financed acquirer; one event per
+company per 90 days; short). No blend. Scoring v3.3 with profit factor, the per-year PF line and the 2.0 stretch flag;
+every-regime test on all three (report only); fewer than 200 events used reads "not in data" and the trial still
+counts. Data: form.idx rows for these forms 2015-2025 with the accession number (fetch step, cached under
+research/sec_index_holders2), bars before 2025-07-01. Trials 3 (278 -> 281), bar 3.7484. Queued on the runner.
+
+Batch 38 fingerprint: `50b08a8baf87572b`

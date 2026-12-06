@@ -139,5 +139,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch38",
+  "script": "scripts/sec_holders_batch38.py",
+  "fingerprint": "50b08a8baf87572b",
+  "ledger_before": 278,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
