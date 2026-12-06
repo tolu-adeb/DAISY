@@ -190,3 +190,55 @@ def test_provider(source, tmp_path, settings):
     from abg.errors import NoDataError
     with pytest.raises(NoDataError):
         asyncio.run(p.get_history("NOPE", date(2020, 8, 3), date(2020, 8, 7), "1m"))
+
+
+# --------------------------------------------------------------------------- review fixes
+def test_dotted_class_shares_are_kept(tmp_path):
+    """The source may spell class shares BRK.B; the universe says BRK-B. Both must match."""
+    rng = np.random.default_rng(3)
+    src = tmp_path / "hf" / "data"
+    src.mkdir(parents=True)
+    days = trading_days(date(2020, 8, 3), date(2020, 8, 7))
+    _month({"BRK.B": lambda d: 210.0}, days, rng).to_parquet(src / "ohlcv_2020-08.parquet", index=False)
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("f2", Path(__file__).resolve().parents[1] / "scripts" / "fetch_ohlcv1m.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.yfinance_splits = lambda: (lambda t: [])
+    assert mod.main(["--source-dir", str(src), "--out", str(tmp_path / "s2"), "--tickers", "BRK-B", "--no-etfs"]) == 0
+    assert bars_path(tmp_path / "s2", "BRK-B").exists()
+
+
+def test_stale_staged_tickers_are_finalized(source, tmp_path):
+    from abg.minute.store import stale_tickers
+    out = tmp_path / "store"
+    _run(source, out)
+    assert stale_tickers(out) == []
+    bars_path(out, "XYZ").unlink()                 # as if a run stopped after staging, before finalizing
+    assert stale_tickers(out) == ["XYZ"]
+    _run(source, out)                              # nothing new to download, XYZ still gets rebuilt
+    assert bars_path(out, "XYZ").exists() and stale_tickers(out) == []
+
+
+def test_growing_universe_warns(source, tmp_path, caplog):
+    import logging
+    out = tmp_path / "store"
+    _run(source, out)
+    caplog.set_level(logging.WARNING)
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("f3", Path(__file__).resolve().parents[1] / "scripts" / "fetch_ohlcv1m.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.yfinance_splits = lambda: (lambda t: [])
+    mod.main(["--source-dir", str(source), "--out", str(out), "--tickers", "AAPL,XYZ,SPY,ZZZ", "--no-etfs"])
+    assert "will NOT be re-read" in caplog.text
+
+
+def test_read_bars_accepts_tz_aware_bounds(source, tmp_path):
+    out = tmp_path / "store"
+    _run(source, out)
+    a = read_bars(out, "SPY", pd.Timestamp("2020-08-03", tz="UTC"), pd.Timestamp("2020-08-03 12:00", tz=NY))
+    b = read_bars(out, "SPY", "2020-08-03", "2020-08-03")
+    assert len(a) == len(b) == 390

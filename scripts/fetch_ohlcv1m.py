@@ -43,7 +43,7 @@ import pandas as pd  # noqa: E402
 
 from abg.minute.clean import CleanConfig, CleanStats, clean_month  # noqa: E402
 from abg.minute.store import (finalize_ticker, load_state, save_state, stage_frame,  # noqa: E402
-                              staged_tickers, write_qa)
+                              stale_tickers, staged_tickers, write_qa)
 
 log = logging.getLogger("fetch_ohlcv1m")
 REPO = "Rrishab/OHLCV-1m"
@@ -112,6 +112,15 @@ def list_source(args, universe: set[str] | None) -> list[tuple[str, str]]:
     return out
 
 
+def source_symbols(universe: set[str]) -> list[str]:
+    """Every spelling of the universe's symbols the source might use (BRK-B, BRK.B, BRK/B)."""
+    out = set(universe)
+    for t in universe:
+        if "-" in t:
+            out |= {t.replace("-", "."), t.replace("-", "/")}
+    return sorted(out)
+
+
 def fetch(args, path: str) -> Path:
     if args.source_dir:
         return Path(path)
@@ -137,7 +146,8 @@ def process_file(local: Path, label: str, universe: set[str] | None, root: Path,
     tcol = next((c for c in names if c.lower() in ("ticker", "symbol", "sym")), None)
     if tcol is None:
         raise SystemExit(f"{local.name}: no ticker column in {names}")
-    flt = None if universe is None else pc.field(tcol).isin(sorted(universe))
+    # the source may write class shares as BRK.B or BRK/B; clean_month maps them all to BRK-B
+    flt = None if universe is None else pc.field(tcol).isin(source_symbols(universe))
     touched: set[str] = set()
     for i, batch in enumerate(dset.to_batches(filter=flt, batch_size=2_000_000)):
         if batch.num_rows == 0:
@@ -196,6 +206,14 @@ def main(argv=None) -> int:
     if not args.finalize_only:
         work = list_source(args, universe)
         state = load_state(root)
+        if universe is not None and state["done"]:
+            new = sorted(universe - set(state.get("tickers", [])))
+            if state.get("tickers") is not None and new:
+                log.warning("%d tickers were not in this store's earlier runs (%s...): months already done "
+                            "will NOT be re-read for them. Build them into a separate --out, or delete "
+                            "_state.json to re-scan every month.", len(new), ", ".join(new[:8]))
+        if universe is not None:
+            state["tickers"] = sorted(universe | set(state.get("tickers", [])))
         todo = [(lab, f) for lab, f in work if f not in state["done"]]
         log.info("%d files to process (%d already done)", len(todo), len(work) - len(todo))
         if args.dry_run:
@@ -227,7 +245,8 @@ def main(argv=None) -> int:
         lookup = yfinance_splits()
         if lookup is None:
             log.warning("yfinance not installed: splits will be reported, not adjusted (pip install yfinance)")
-    tickers = staged_tickers(root) if args.finalize_only else sorted(touched)
+    # also pick up names staged by an earlier run that stopped before finalizing them
+    tickers = staged_tickers(root) if args.finalize_only else sorted(touched | set(stale_tickers(root)))
     log.info("finalizing %d tickers", len(tickers))
     rows = []
     for i, t in enumerate(tickers, 1):

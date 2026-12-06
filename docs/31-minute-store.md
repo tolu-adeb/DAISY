@@ -34,8 +34,10 @@ python scripts/fetch_ohlcv1m.py --universe sp500-history --start 2000-01
 Run it under `tmux`/`screen` on the VPS - the full pass downloads every monthly file once (most of the
 88 GB) even though it keeps only your tickers. Raw files are deleted after use; free disk needed is
 roughly one raw file plus 2x your filtered bars (staging + bars). Stop any time and re-run the same
-command to resume. Adding a later range or more tickers later re-finalizes the affected tickers from
-staging, so splits are never applied twice. `--drop-staging` saves disk once you are done for good.
+command to resume; names staged before a stop are finalized on the next run. Adding a later date
+range re-finalizes the affected tickers from staging, so splits are never applied twice. Adding
+*tickers* to a store does not re-read months already done (the run warns): build extra names into a
+separate `--out`. `--drop-staging` saves disk once you are done for good.
 
 Universe options: `--tickers`, `--tickers-file`, `--universe sp500-current | sp500-history | all`;
 the core ETF list (SPY, QQQ, IWM, sector SPDRs, TLT, GLD...) is added unless `--no-etfs`.
