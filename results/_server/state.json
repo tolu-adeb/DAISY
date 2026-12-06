@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-06T12:15:05-05:00",
+ "checked": "2026-12-06T12:20:01-05:00",
  "summary": "runner ran: pf_by_period",
  "runner_last_tick": {
   "at": "2026-12-06T12:10:02-05:00",
@@ -11,9 +11,9 @@
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T12:15:05-05:00",
-  "step": "synced",
-  "words": "Live updated to 8e22a33 (Runner unstuck: the batch runner and the ops tick pulled the test checkout in the same sec); restarted, health 200; rollback tag pre-sync-2026-12-06-1215; GitHub main pushed.",
+  "at": "2026-12-06T12:20:01-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on 8e22a33",
   "light": "success"
  },
  "ops_latest": [
