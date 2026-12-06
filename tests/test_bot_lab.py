@@ -212,3 +212,34 @@ def test_profit_factor_is_display_only_and_computed_from_the_stored_series(tmp_p
     assert pf_goal({"monthly_recent": 3.0, "spy_monthly": None}, 0.2, 0.1, -0.1)["not_in_data"] == ["above_spy_profit_factor"]
     assert not pf_goal({"monthly_recent": 2.6, "spy_monthly": 1.8}, 0.18, 0.143, -0.33)["meets"]
     assert g["with_series"] == 1 and g["without_series"] == 1 and g["above_1"] == 1 and g["order"] == [rows["mix_a"]["id"]]
+
+
+def test_lab_hide_and_stop_paper_are_undoable_view_choices(tmp_path):
+    b = tmp_path / "research" / "books"
+    b.mkdir(parents=True)
+    sc = {"recent_wf_sharpe": 1.493, "spy_recent_sharpe": 0.61, "full_wf_sharpe": 1.44, "alpha_t": 3.54, "recent_cagr": 0.1735, "full_max_dd": -0.16,
+          "from": "2017-01-03", "checks": {"recent_t": True}, "tier_v32": "kept"}
+    (b / "batch24.json").write_text(json.dumps({"batch": "batch24", "trials_after": 209, "ledger_t_bar": 3.674, "results": {"blend_v24": sc, "zz_low": {**sc, "full_wf_sharpe": -0.1, "recent_wf_sharpe": -0.2, "tier_v32": "below"}}}))
+    v = LB.view(tmp_path)
+    ids = {t["name"]: t["id"] for t in v["tests"]}
+    with pytest.raises(KeyError):
+        LB.set_hidden(tmp_path, "nope", True)
+    LB.set_hidden(tmp_path, ids["zz_low"], True, "T")
+    v = LB.view(tmp_path)
+    assert v["groups"]["hidden"] == [ids["zz_low"]] and ids["zz_low"] not in v["groups"]["failed"] and "1 hidden by you" in v["plain"]["line"]
+    assert {t["name"]: t for t in v["tests"]}["zz_low"]["verdict"] == "fails"            # the record is untouched
+    with pytest.raises(ValueError):
+        LB.set_hidden(tmp_path, ids["zz_low"], True)
+    LB.set_hidden(tmp_path, ids["zz_low"], False)
+    assert LB.view(tmp_path)["groups"]["hidden"] == []
+    with pytest.raises(ValueError):
+        LB.stop_paper(tmp_path, ids["blend_v24"], True)                                    # nothing on paper yet
+    LB.approve_paper(tmp_path, ids["blend_v24"], "T")
+    c = {t["name"]: t for t in LB.view(tmp_path)["tests"]}["blend_v24"]["card"]
+    assert c["can_stop"] and not c["can_resume"] and c["paper_stopped"] is None
+    LB.stop_paper(tmp_path, ids["blend_v24"], True, "T")
+    c = {t["name"]: t for t in LB.view(tmp_path)["tests"]}["blend_v24"]["card"]
+    assert c["paper_words"] == "Paper stopped" and c["can_resume"] and c["paper_stopped"]["by"] == "T"
+    LB.stop_paper(tmp_path, ids["blend_v24"], False)
+    c = {t["name"]: t for t in LB.view(tmp_path)["tests"]}["blend_v24"]["card"]
+    assert c["paper_words"] == "On paper: inside DAISY" and c["can_stop"]

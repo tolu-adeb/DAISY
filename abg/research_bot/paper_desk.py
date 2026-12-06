@@ -1,15 +1,20 @@
 """The paper trading tracker on the Lab page: which books are on paper, which of them are mirrored to the Alpaca PAPER
 account, what Alpaca was sent and holds, and how each account is doing against SPY on the same days.
 
-Read-only. It reads the files the nightly paper scripts already write under <data>/research/paper
+Read-only, except for the stop switch: an admin can stop a book's paper trading (and resume it) from the site, which
+appends one line to <data>/research/paper/paper_stops.jsonl. A stopped account keeps its history and its value is
+frozen at the last close before the stop; the Alpaca plan sets a stopped book's targets to zero. It reads the files the nightly paper scripts already write under <data>/research/paper
 (scripts/paper_track.py, scripts/paper_orders.py, scripts/paper_alpaca.py) and SPY's closes from the local bar store,
 opened read-only. Nothing is decided, ordered or written here. Research, not a signal. Research, not advice.
 """
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import paper_live as PL
 
@@ -43,6 +48,86 @@ def _jsonl(p: Path) -> list[dict]:
                 out.append(r)
     except OSError:
         pass
+    return out
+
+
+NY = ZoneInfo("America/New_York")
+STOPS = "paper_stops.jsonl"
+
+
+def _cut_day(at: str) -> str:
+    """The last session a stop (or resume) at time ``at`` leaves in: that day's close once it is past 16:00 ET, else the
+    day before (an unfinished session never counts)."""
+    t = datetime.fromisoformat(at).astimezone(NY)
+    d = t.date()
+    if t.hour < 16:
+        from datetime import timedelta
+        d = d - timedelta(days=1)
+    return d.isoformat()
+
+
+def stop_log(data_dir: Path) -> dict[str, list[dict]]:
+    """Every stop and resume line per book, oldest first."""
+    out: dict[str, list[dict]] = {}
+    for r in _jsonl(Path(data_dir) / "research" / "paper" / STOPS):
+        if r.get("book") and r.get("action") in ("stop", "resume") and r.get("at"):
+            out.setdefault(r["book"], []).append(r)
+    return out
+
+
+def stopped(data_dir: Path) -> dict[str, dict]:
+    """Books whose latest line is a stop: {book: that line}."""
+    return {b: rs[-1] for b, rs in stop_log(data_dir).items() if rs[-1]["action"] == "stop"}
+
+
+def paused_spans(lines: list[dict]) -> list[tuple[str, str | None]]:
+    """(after this session, up to and including this session or None for still stopped): the sessions a book sat out."""
+    spans, start = [], None
+    for r in lines:
+        if r["action"] == "stop" and start is None:
+            start = _cut_day(r["at"])
+        elif r["action"] == "resume" and start is not None:
+            spans.append((start, _cut_day(r["at"])))
+            start = None
+    if start is not None:
+        spans.append((start, None))
+    return spans
+
+
+def sat_out(day: str, spans: list[tuple[str, str | None]]) -> bool:
+    return any(day > a and (b is None or day <= b) for a, b in spans)
+
+
+def set_stop(data_dir: Path, book: str, stop: bool, by: str = "", known: set | None = None) -> dict:
+    """Stop (or resume) one book's paper trading. Paper only: one log line, never an order. History is kept."""
+    if not re.fullmatch(r"[\w.-]{1,80}", book or ""):
+        raise ValueError("not a book name")
+    if known is not None and book not in known:
+        raise KeyError(book)
+    now_stopped = book in stopped(data_dir)
+    if stop == now_stopped:
+        raise ValueError("This book's paper trading is already stopped." if stop else "This book's paper trading is not stopped.")
+    row = {"book": book, "action": "stop" if stop else "resume", "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "by": " ".join(str(by or "").split())[:40] or "admin", "paper_only": True}
+    row["last_session_in" if stop else "back_from_after"] = _cut_day(row["at"])
+    f = Path(data_dir) / "research" / "paper" / STOPS
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with f.open("a") as fh:
+        fh.write(json.dumps(row) + "\n")
+    return row
+
+
+def regrow(curve: list, spans: list, start: float = 100_000.0) -> list:
+    """The $ curve with the sessions a book sat out taken out: it holds cash then, so its value stays flat."""
+    if not spans or not curve:
+        return curve
+    out, prev_raw, eq = [], start, start
+    for d, v in curve:
+        r = v / prev_raw if prev_raw else 1.0
+        prev_raw = v
+        if not sat_out(d, spans):
+            eq *= r
+        out.append([d, round(eq, 2)])
     return out
 
 
@@ -110,9 +195,12 @@ def view(data_dir: Path) -> dict:
     if spy and starts:                                   # one close before the first tracked day for the anchor
         spy = {**spy_closes(data_dir, _day_before(min(starts))), **spy}
     al = alpaca(paper)
-    books = []
+    books, log = [], stop_log(data_dir)
     for bid, a in accts.items():
-        curve = a.get("curve") or []
+        spans = paused_spans(log.get(bid, []))
+        curve = regrow(a.get("curve") or [], spans)
+        if spans and curve:
+            a = {**a, "equity": curve[-1][1], "pnl": round(curve[-1][1] - 100_000.0, 2), "total_return": round(curve[-1][1] / 100_000.0 - 1, 5)}
         spy_curve, spy_ret = _vs_spy(curve, spy)
         on_alpaca = bid in ALPACA_BOOKS
         books.append({
@@ -125,7 +213,9 @@ def view(data_dir: Path) -> dict:
             "positions": a.get("positions"), "orders": (a.get("orders") or [])[-8:][::-1], "n_orders": len(a.get("orders") or []),
             "alpaca_slice": (al["slices"] or {}).get(bid) if on_alpaca else None,
             "alpaca_plan": ((al["plan"] or {}).get("books") or {}).get(bid) if on_alpaca and al["plan"] else None,
-            "flags": a.get("flags") or []})
+            "flags": a.get("flags") or [],
+            "stopped": None if not spans or spans[-1][1] is not None else {"at": log[bid][-1]["at"], "by": log[bid][-1].get("by"), "last_session_in": spans[-1][0]},
+            "sat_out": [list(x) for x in spans]})
     books.sort(key=lambda b: (not b["on_alpaca"], -(b["total_return"] if b["total_return"] is not None else -9)))
     return {"label": "Research, not a signal. Research, not advice.", "note": NOTE, "available": bool(books),
             "why": None if books else "not in data yet: the paper accounts fill in after the next nightly paper run (10:40 PM ET on weekdays)",

@@ -354,3 +354,50 @@ button.lab-pick.on { color: var(--accent); }
 .live-line { margin-top: 14px; } .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--up); margin-right: 8px; animation: live-pulse 2s ease-in-out infinite; }
 @keyframes live-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* ---- Lab round 2 (Dec 5 evening, Toluwani's "do all"): tabs, search and filters, a full page per strategy, admin hide
+   and stop, larger text and tap targets, a freshness line; the top menu fits laptop widths */
+.lab-fresh { margin: 10px 0 0; }
+.lab-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 18px; border-bottom: var(--hair) solid var(--stroke); }
+.lab-tabs a { font: 500 var(--t-nav)/1 var(--wide); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 13px 14px; min-height: 44px; display: inline-flex; align-items: center; border-bottom: 2px solid transparent; }
+.lab-tabs a:hover { color: var(--text); } .lab-tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.lab-tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.lab-tools input[type=search] { flex: 1 1 260px; max-width: 520px; height: 44px; padding: 0 16px; border-radius: var(--r-pill); font-size: var(--t-body); }
+.lab-sort { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); } .lab-sort select { height: 44px; padding: 0 12px; border-radius: var(--r-md); }
+.lab-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+.lab-chip { min-height: 40px; padding: 8px 14px; border-radius: var(--r-pill); border: var(--hair) solid var(--stroke-strong); background: none; color: var(--text); cursor: pointer; font: inherit; }
+.lab-chip.on { border-color: var(--accent); color: var(--accent); }
+.lab-goals-wrap { margin: 4px 0 16px; } .lab-goals-wrap > summary { cursor: pointer; min-height: 40px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lab-card .small, .lab-page .small, #lab-pf .small, #pt-box .small { font-size: 0.875rem; }
+.lab-card { font-size: 0.95rem; }
+a.lab-open { color: var(--text); font-weight: 650; text-underline-offset: 3px; display: inline-block; padding: 4px 0; }
+a.lab-open:hover { color: var(--accent); }
+.lab-card .link-caps { display: inline-block; padding: 10px 0 4px; }
+.lab-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
+.lab-actions .btn.small, .lab-actions .btn { min-height: 40px; }
+.btn.quiet { color: var(--muted); border-color: var(--stroke); }
+.lab-paper-stopped { border-color: var(--down); color: var(--down); }
+.lab-group-hidden { border-left-color: var(--stroke-strong); }
+.lab-page { max-width: 1180px; padding-top: 140px; }
+@media (max-width: 860px) { .lab-page { padding-top: 96px; } }
+.lab-page h1 { margin-bottom: 14px; }
+.lab-tiles { margin: 22px 0 18px; } .lab-tiles .v { font-size: 2rem; }
+button.lab-pick { min-height: 36px; }
+/* the top menu: tighter between 861px and 1440px so every item fits, and it scrolls rather than spilling past the edge */
+/* 861px to 1100px: the full list does not fit, so the menu button shows it (as on phones) */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .nav-menu { display: block; margin-left: auto; }
+  .nav nav { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; gap: 0; padding: 8px 18px; border-radius: var(--r-lg);
+    background: var(--surface); border: var(--hair) solid var(--stroke); }
+  .nav nav.open { display: flex; } .nav nav a.roll { height: auto; padding: 14px 0; border-top: var(--hair) solid var(--stroke); box-shadow: none; } .nav nav a.roll:first-child { border-top: 0; }
+  .nav nav a.roll > span::after { content: none; } .nav nav a.roll:hover > span { transform: none; }
+}
+@media (min-width: 1101px) and (max-width: 1440px) {
+  .nav { padding: 0 16px; gap: 10px; }
+  .nav nav { gap: 11px; overflow-x: auto; scrollbar-width: none; min-width: 0; justify-content: flex-start; }
+  .nav nav::-webkit-scrollbar { display: none; }
+  .nav nav a.roll { flex: 0 0 auto; letter-spacing: .02em; font-size: 0.625rem; }
+  .go input[type="search"] { width: 84px; }
+}
+@media (max-width: 600px) { .lab-tiles .v { font-size: 1.5rem; } .lab-tabs a { padding: 12px 10px; } }

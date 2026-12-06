@@ -94,6 +94,46 @@ async def lab_paper(request: Request, body: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
+@router.post("/lab/hide")
+async def lab_hide(request: Request, body: dict = Body(...)):
+    """Hide a test from the Lab's lists, or show it again (admin only by the write rule). A view choice: the record,
+    verdict and trial count are unchanged."""
+    from . import lab as LB
+    try:
+        return LB.set_hidden(Path(request.app.state.settings.data_dir).expanduser(), str(body.get("id") or ""), bool(body.get("hide", True)), body.get("by") or "")
+    except KeyError:
+        raise HTTPException(404, "no such test")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/lab/stop-paper")
+async def lab_stop_paper(request: Request, body: dict = Body(...)):
+    """Stop or resume one book's paper trading (admin only by the write rule). One log line, history kept, never an
+    order; the Alpaca plan sets a stopped book's targets to zero."""
+    from . import lab as LB
+    try:
+        return LB.stop_paper(Path(request.app.state.settings.data_dir).expanduser(), str(body.get("id") or ""), bool(body.get("stop", True)), body.get("by") or "")
+    except KeyError:
+        raise HTTPException(404, "no such test")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/paper/stop")
+async def paper_stop(request: Request, body: dict = Body(...)):
+    """Stop or resume one paper account by its book id, from the paper tracker (admin only by the write rule)."""
+    from . import paper_desk as PD
+    from . import paper_live as PL
+    d = Path(request.app.state.settings.data_dir).expanduser()
+    try:
+        return PD.set_stop(d, str(body.get("book") or ""), bool(body.get("stop", True)), body.get("by") or "", known=set(PL.accounts(d)))
+    except KeyError:
+        raise HTTPException(404, "no such paper account")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.get("/runner")
 async def runner(request: Request):
     """The batch auto-runner's queue, statuses and log tails on this site (admin only). Read-only: it starts nothing."""

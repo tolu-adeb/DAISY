@@ -23,6 +23,7 @@ from pathlib import Path
 from statistics import NormalDist
 
 from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, PF_NOTE, PF_RULE, PF_RULE_WORDS, WATCH_NAMES, _load, _num, fan, growth_curve, pf_goal, profit_factor
+from . import paper_desk as PD
 
 DD_LIMIT = -0.20                      # the default worst-drop goal on the page (a view setting, not a pass bar)
 HOLDOUT_PARTS = ("blend_v6", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x")
@@ -336,7 +337,8 @@ PLAIN = {**WATCH_NAMES, **{k[0]: k[1] for k in KEPT}, "blend_v22": "Kept mix + l
 PAPER_ALIAS = {"batch21:tests/stock6/own_verdict/blend": "blend_v6_clean"}       # a result stored under a short key that the paper tracker follows by another id
 GROUP_WORDS = {"proven": "Proven on the back-test", "hindsight": "Passed, but picked with hindsight",
                "promising": "Promising, not passing", "failed": "Failed"}
-GROUP_MEANING = {"proven": "Cleared every bar set before it ran, at both goals, with no warning. Paper trading is still its final exam.",
+GROUP_WORDS_HIDDEN = "Hidden by you"
+GROUP_MEANING = {"hidden": "Taken off the lists above by an admin. The record and verdict are unchanged; show one again from its page.","proven": "Cleared every bar set before it ran, at both goals, with no warning. Paper trading is still its final exam.",
                  "hindsight": "Cleared the bars, but part of it was chosen after its result was known, so the pass is not counted. Paper trading decides.",
                  "promising": "Good enough to keep watching (a Sharpe of 1.0 or better, or on paper), but short of a bar. Each card says which.",
                  "failed": "Failed its own bars, fell short of the keeping floor, or was marked down by a final exam."}
@@ -381,7 +383,7 @@ def paper_approvals(data_dir: Path) -> dict:
     return {"books": books, "chain_ok": ok, "head": prev or None}
 
 
-def under_test_value(data_dir: Path, bid: str, approved_at: str) -> dict:
+def under_test_value(data_dir: Path, bid: str, approved_at: str, spans: list | None = None) -> dict:
     """The under-test account's value: $100,000 grown by the tracker's daily returns for sessions after the approval day.
     Computed from research/paper/<id>.csv; "not in data" (None) until the tracker stores a session after that day."""
     out = {"start_equity": PAPER_START, "since": approved_at[:10], "sessions": 0, "value": None, "total_return": None, "as_of": None}
@@ -391,7 +393,7 @@ def under_test_value(data_dir: Path, bid: str, approved_at: str) -> dict:
     v = 1.0
     with f.open() as fh:
         for row in _csv.reader(fh):
-            if len(row) < 2 or row[0][:10] <= approved_at[:10]:
+            if len(row) < 2 or row[0][:10] <= approved_at[:10] or (spans and PD.sat_out(row[0][:10], spans)):
                 continue
             try:
                 v *= 1.0 + float(row[1])
@@ -425,6 +427,52 @@ def approve_paper(data_dir: Path, test_id: str, by: str = "") -> dict:
     return row
 
 
+def _hidden_file(data_dir: Path) -> Path:
+    return Path(data_dir) / "research_bot" / "lab_hidden.jsonl"
+
+
+def hidden(data_dir: Path) -> dict:
+    """Tests an admin hid from the Lab's lists, {test id: the hide line}. Hiding is a view choice: the record, the
+    verdict and the trial count are untouched, and a hidden test can be shown again."""
+    out: dict = {}
+    f = _hidden_file(data_dir)
+    for line in (f.read_text().splitlines() if f.exists() else []):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if r.get("id") and r.get("action") == "hide":
+            out[r["id"]] = r
+        elif r.get("id") and r.get("action") == "show":
+            out.pop(r["id"], None)
+    return out
+
+
+def set_hidden(data_dir: Path, test_id: str, hide: bool, by: str = "") -> dict:
+    if test_id not in {t["id"] for t in tests(data_dir)}:
+        raise KeyError(test_id)
+    if (test_id in hidden(data_dir)) == hide:
+        raise ValueError("This test is already hidden." if hide else "This test is not hidden.")
+    row = {"id": test_id, "action": "hide" if hide else "show", "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+           "by": " ".join(str(by or "").split())[:40] or "admin"}
+    f = _hidden_file(data_dir)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with f.open("a") as fh:
+        fh.write(json.dumps(row) + "\n")
+    return row
+
+
+def stop_paper(data_dir: Path, test_id: str, stop: bool, by: str = "") -> dict:
+    """Stop or resume the paper trading of the book behind one listed test. History is kept; nothing is ordered."""
+    t = next((x for x in view(data_dir)["tests"] if x["id"] == test_id), None)
+    if t is None:
+        raise KeyError(test_id)
+    c = t["card"]
+    if c["paper_status"] == "none":
+        raise ValueError("This test has no paper account to stop.")
+    return PD.set_stop(data_dir, c["paper_id"], stop, by)
+
+
 PF_PART_WORDS = {"monthly_at_least_2": "monthly profit factor under 2.0", "above_spy_profit_factor": "profit factor not above SPY's",
                  "return_above_spy": "return a year not above SPY's", "drop_within_20": "worst drop deeper than 20%"}
 
@@ -456,8 +504,11 @@ def _why_not(t: dict, goal: float) -> str:
     return ("It did not pass: " + "; ".join(bad[:2]) + ".") if bad else "It did not pass its own bars."
 
 
-def _card(data_dir: Path, t: dict, goal: float, approved: dict) -> dict:
+def _card(data_dir: Path, t: dict, goal: float, approved: dict, stops: dict | None = None, hid: dict | None = None) -> dict:
     bid = _paper_id(t)
+    stops, hid = stops or {}, hid or {}
+    spans = PD.paused_spans(stops.get(bid, []))
+    halted = bool(spans) and spans[-1][1] is None
     rec, r = paper_record(data_dir, bid), t["rating"]
     head = t["headline"]
     ok = t["verdict"] in ("passes", "candidate, not a pass") and not r["capped_by_holdout"]
@@ -473,9 +524,12 @@ def _card(data_dir: Path, t: dict, goal: float, approved: dict) -> dict:
     paper = ("alpaca" if bid in ALPACA_BOOKS else "internal") if (rec is not None or ap is not None) else "none"
     return {"paper_id": bid, "plain_name": PLAIN.get(bid, t["name"].replace("_", " ")), "group": group, "badge": badge,
             "why_not": _why_not(t, goal), "paper": rec,
-            "under_test": None if ap is None else {**{k: ap.get(k) for k in ("at", "by", "label", "tracked")}, **under_test_value(data_dir, bid, ap["at"])},
-            "paper_status": paper, "paper_words": {"alpaca": "On paper: Alpaca and DAISY", "internal": "On paper: inside DAISY",
-                                                   "none": "Not on paper"}[paper],
+            "under_test": None if ap is None else {**{k: ap.get(k) for k in ("at", "by", "label", "tracked")}, **under_test_value(data_dir, bid, ap["at"], spans)},
+            "paper_status": paper, "paper_words": ("Paper stopped" if halted and paper != "none" else
+                                                   {"alpaca": "On paper: Alpaca and DAISY", "internal": "On paper: inside DAISY", "none": "Not on paper"}[paper]),
+            "paper_stopped": None if not (halted and paper != "none") else {"at": stops[bid][-1]["at"], "by": stops[bid][-1].get("by"), "last_session_in": spans[-1][0]},
+            "can_stop": paper != "none" and not halted, "can_resume": paper != "none" and halted,
+            "hidden": None if t["id"] not in hid else {"at": hid[t["id"]].get("at"), "by": hid[t["id"]].get("by")},
             "can_approve": old == "close" and ap is None}
 
 
@@ -527,15 +581,17 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     rows.sort(key=lambda t: ("ABCDF".index(t["rating"]["grade"]), -t["rating"]["score"], -(t["sharpe"] or -9)))
     ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)
     approved = paper_approvals(data_dir)
+    stops, hid = PD.stop_log(data_dir), hidden(data_dir)
     for i, t in enumerate(rows, 1):
         t["rank"] = i
         rec_s = (t.get("recent") or {}).get("recent_wf_sharpe")
         t["headline"], t["ledger"] = (rec_s if rec_s is not None else t["sharpe"]), ledger
-        t["card"] = _card(data_dir, t, goal, approved["books"])
+        t["card"] = _card(data_dir, t, goal, approved["books"], stops, hid)
     order = {"proven": 0, "hindsight": 1, "promising": 2, "failed": 3}
     cards = sorted(rows, key=lambda t: (order[t["card"]["group"]], -(t["headline"] if t["headline"] is not None else -9)))
-    groups = {g: [t["id"] for t in cards if t["card"]["group"] == g] for g in order}
-    lead = next((t for t in cards if t["card"]["group"] != "failed"), None)
+    groups = {g: [t["id"] for t in cards if t["card"]["group"] == g and not t["card"]["hidden"]] for g in order}
+    groups["hidden"] = [t["id"] for t in cards if t["card"]["hidden"]]
+    lead = next((t for t in cards if t["card"]["group"] != "failed" and not t["card"]["hidden"]), None)
     at_goal = sum(1 for t in rows if t["card"]["badge"] == "pass")
     one = None
     if detail:
@@ -567,11 +623,12 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
                                  for t in sorted(by_pf, key=lambda t: -abs(t["pf_rank"] - t["sharpe_rank"]))[:5]]}
     return {"label": "Research, not a signal. Research, not advice.", "goals": {"sharpe": goal, "max_dd": dd_limit, "beat_spy": bool(beat_spy)},
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
-            "tests": rows, "detail": one, "pf_regrade": regrade, "queue": queue(data_dir), "groups": groups, "group_words": GROUP_WORDS, "group_meaning": GROUP_MEANING,
+            "tests": rows, "detail": one, "pf_regrade": regrade, "queue": queue(data_dir), "groups": groups, "group_words": {**GROUP_WORDS, "hidden": GROUP_WORDS_HIDDEN}, "group_meaning": GROUP_MEANING,
             "paper_log": {"chain_ok": approved["chain_ok"], "accounts": len(approved["books"]), "start_equity": PAPER_START},
             "plain": {"line": (f"{ledger if ledger else n} trials counted, {n} results listed. {at_goal} passed every bar at both goals (Sharpe {goal:.1f} and the profit factor goal). "
                                f"{len(both)} reach both goal lines on the back-test but still need the evidence bar or carry a warning. "
-                               f"{len(groups['proven'])} proven, {len(groups['hindsight'])} passed with hindsight, {len(groups['promising'])} promising, {len(groups['failed'])} failed."),
+                               f"{len(groups['proven'])} proven, {len(groups['hindsight'])} passed with hindsight, {len(groups['promising'])} promising, {len(groups['failed'])} failed"
+                               + (f", {len(groups['hidden'])} hidden by you." if groups["hidden"] else ".")),
                       "passed_at_goal": at_goal, "reach_both_goals": [t["card"]["plain_name"] for t in both], "pf_goal_words": PF_RULE_WORDS,
                       "best": None if lead is None else {"id": lead["id"], "name": lead["card"]["plain_name"], "sharpe": lead["headline"],
                                                            "basis": lead["rating"]["basis"], "spy": (lead.get("recent") or {}).get("spy_recent_sharpe") if (lead.get("recent") or {}).get("recent_wf_sharpe") is not None else lead["spy_sharpe"]},

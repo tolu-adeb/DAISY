@@ -89,3 +89,49 @@ def test_projection_gets_a_realistic_line_and_spy(tmp_path):
     assert len(f["realistic_p50"]) == len(f["p50"]) == len(f["spy_p50"]) == 13 and f["realistic_keep"] == REALISTIC_KEEP
     assert f["realistic_p50"][-1] < f["p50"][-1]                        # keeping part of the edge ends lower
     assert "spy_p50" not in fan_extras(r.to_numpy(), None)             # no SPY bars: no SPY line, never a made-up one
+
+
+def test_stop_freezes_the_value_keeps_history_and_resume_restarts(tmp_path):
+    import pytest
+    d = make(tmp_path)
+    log = tmp_path / "research" / "paper" / PD.STOPS
+    with pytest.raises(KeyError):
+        PD.set_stop(d, "nope", True, known={"zz_mix"})
+    with pytest.raises(ValueError):
+        PD.set_stop(d, "zz_mix", False)                      # not stopped yet
+    # stopped after the Dec 2 close (8 PM ET): Dec 3 and Dec 4 are sat out, the curve stays flat, the days stay listed
+    log.write_text(json.dumps({"book": "zz_mix", "action": "stop", "at": "2026-12-03T01:00:00+00:00", "by": "T"}) + "\n")
+    v = {b["id"]: b for b in PD.view(d)["books"]}
+    z = v["zz_mix"]
+    assert z["stopped"]["last_session_in"] == "2026-12-02" and len(z["curve"]) == 4
+    assert z["curve"][-1][1] == z["curve"][-2][1] and z["equity"] == round(100000 * 0.998 * 0.998, 2)
+    assert v["tlt_month_end"]["stopped"] is None and PD.stopped(d) == {"zz_mix": PD.stop_log(d)["zz_mix"][-1]}
+    # a stop placed during the session leaves that day out too
+    assert PD._cut_day("2026-12-04T15:00:00+00:00") == "2026-12-03" and PD._cut_day("2026-12-04T22:00:00+00:00") == "2026-12-04"
+    with pytest.raises(ValueError):
+        PD.set_stop(d, "zz_mix", True)                       # already stopped
+    with log.open("a") as fh:                                # resumed after the Dec 3 close: Dec 4 counts again
+        fh.write(json.dumps({"book": "zz_mix", "action": "resume", "at": "2026-12-04T01:00:00+00:00"}) + "\n")
+    z = {b["id"]: b for b in PD.view(d)["books"]}["zz_mix"]
+    assert z["stopped"] is None and z["sat_out"] == [["2026-12-02", "2026-12-03"]] and z["equity"] == round(100000 * 0.998 ** 3, 2)
+    row = PD.set_stop(d, "zz_mix", True, "T", known={"zz_mix"})
+    assert row["paper_only"] is True and row["action"] == "stop" and "zz_mix" in PD.stopped(d)
+
+
+def test_alpaca_plan_zeroes_a_stopped_book():
+    import importlib.util
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "scripts"))
+    spec = importlib.util.spec_from_file_location("paper_alpaca_t", root / "scripts" / "paper_alpaca.py")
+    PA = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(PA)
+    acct = {"equity": 100000.0, "start_equity": 100000.0}
+    ahead = {"decided_on_close": "2026-12-04", "trade_close": "2026-12-07", "for_session": "2026-12-08", "closes": {c: 100.0 for c in PA.SYMS},
+             "weights": {b: {c: 0.5 for c in PA.SYMS} for b in PA.PO.BOOKS}}
+    slices = {b: {c: 100 for c in PA.SYMS} for b in PA.PO.BOOKS}
+    p = PA.plan(ahead, {b: acct for b in PA.PO.BOOKS}, slices, 0.25, {"tlt_month_end"})
+    rows = {r["symbol"]: r for r in p["books"]["tlt_month_end"]["rows"]}
+    assert p["books"]["tlt_month_end"]["reduce_only"] and all(r["target_shares"] == 0 for r in rows.values())
+    assert not p["books"]["rebal_flow_ls"]["reduce_only"] and any("stopped from the site" in f for f in p["flags"])

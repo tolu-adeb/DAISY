@@ -1,4 +1,4 @@
-// DAISY dashboard - the Lab (test site): every stored test with a rating against goals the reader sets, a plain-words
+// DAISY dashboard - the Lab: every stored test with a rating against goals the reader sets, a plain-words
 // explanation, projections, and a queue of test ideas that wait for an admin's yes. The goals change the view only.
 // Every number comes from /api/research-bot/lab (computed in Python). Research, not a signal. Research, not advice.
 import { $, api, post, esc, state, toast, num, pct, hero, section, table, empty, pill } from "./ui.js";
@@ -11,7 +11,8 @@ export function afterRender(view, box) { const f = after; after = null; if (f) f
 const isAdmin = () => state.role === "admin";
 const nd = (x, f) => (x == null ? "not in data" : f(x));
 const G = { sharpe: 1.2, max_dd: -0.2, beat_spy: true }, DEF = { ...G };
-let picked = null, data = null, timer = 0;
+let data = null, timer = 0;
+const picked = null;                                     // the picked test now opens on its own page (#/labtest/<id>)
 const q = () => `/api/research-bot/lab?sharpe=${G.sharpe}&max_dd=${G.max_dd}&beat_spy=${G.beat_spy}${picked ? `&detail=${encodeURIComponent(picked)}` : ""}`;
 const grade = (r) => `<span class="lab-grade lab-${esc(r.grade)}" title="Score ${num(r.score, 0)} of 100${r.capped_by_holdout ? ", capped because its final exam failed" : ""}">${esc(r.grade)}</span>`;
 const yes = (v) => (v == null ? `<span class="muted">not in data</span>` : v ? `<span class="up">yes</span>` : `<span class="down">no</span>`);
@@ -70,7 +71,7 @@ const goalCell = (g) => (g.meets ? `<span class="pill desk-ok">meets</span>` : e
 function regrade(d) {
   const g = d.pf_regrade, by = Object.fromEntries(d.tests.map((t) => [t.id, t]));
   if (!g || !g.order.length) return empty("No stored daily series on this server, so profit factor is not in data.");
-  const row = (id) => { const t = by[id], p = t.pf, q = t.pf_goal, mv = t.sharpe_rank - t.pf_rank; return [`${t.pf_rank}`, `<b>${esc(t.card.plain_name)}</b><br><span class="small muted">${esc(t.batch)}</span>`, `<b>${num(q.monthly, 2)}</b>`, nd(q.spy_monthly, (x) => num(x, 2)), nd(pfDay(p), (x) => num(x, 2)),
+  const row = (id) => { const t = by[id], p = t.pf, q = t.pf_goal, mv = t.sharpe_rank - t.pf_rank; return [`${t.pf_rank}`, `<b>${open(t, t.card.plain_name)}</b><br><span class="small muted">${esc(t.batch)}</span>`, `<b>${num(q.monthly, 2)}</b>`, nd(q.spy_monthly, (x) => num(x, 2)), nd(pfDay(p), (x) => num(x, 2)),
     nd(t.headline, (x) => num(x, 2)), `${nd(t.cagr, (x) => pct(x, 1))} <span class="muted small">SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}</span>`, nd(t.max_dd, (x) => pct(x, 1)), goalCell(q), `${t.sharpe_rank}${mv ? ` <span class="muted small">${mv > 0 ? "up" : "down"} ${Math.abs(mv)}</span>` : ""}`, esc(t.verdict)]; };
   const head = ["Rank", "Strategy", "Profit factor, by month", "SPY, same days", "By day", "Sharpe", "Return a year", "Worst drop", "Profit factor goal", "Rank by Sharpe", "Verdict"];
   const opt = { numeric: [0, 2, 3, 4, 5, 6, 7, 9] };
@@ -80,50 +81,84 @@ function regrade(d) {
     + (rest.length ? `<details><summary><b>The other ${rest.length}</b></summary>${table("The rest, ranked by profit factor", head, rest, opt)}</details>` : "")
     + `<p class="small muted">${esc(g.note)} "By month" is the same sum over calendar months, since 2020 where the series reaches back. ${g.without_series ? `${g.without_series} older results have no stored series and read "not in data". ` : ""}A book can rank high here with a tiny return, which is why the goal also asks for a return above SPY's. "Up" or "down" is how far the rank moves against the rank by Sharpe.</p>`;
 }
+const open = (t, text) => `<a class="lab-open" href="#/labtest/${encodeURIComponent(t.id)}">${esc(text)}</a>`;
+const pillFor = (t) => { const c = t.card, b = BADGE[c.badge] || BADGE.closed;
+  return `<span class="pill" style="border-color:${b[1]};color:${b[1]}">${c.group === "hindsight" ? "Hindsight" : t.verdict === "passes" && c.badge === "candidate" ? "Passed, under goal" : b[0]}</span>`; };
+const paperBadge = (c) => `<span class="lab-paper lab-paper-${esc(c.paper_stopped ? "stopped" : c.paper_status || "none")}">${esc(c.paper_words || "Not on paper")}</span>`;
+// admin buttons: hide or show, stop or resume paper, approve for paper (each one log line on the server; never an order)
+function actions(t, big = false) {
+  if (!isAdmin()) return "";
+  const c = t.card, cls = big ? "btn" : "btn small", b = [];
+  if (c.can_stop) b.push(`<button class="${cls}" type="button" data-stop="${esc(t.id)}">Stop paper trading</button>`);
+  if (c.can_resume) b.push(`<button class="${cls}" type="button" data-resume="${esc(t.id)}">Resume paper trading</button>`);
+  b.push(c.hidden ? `<button class="${cls}" type="button" data-show="${esc(t.id)}">Show in the Lab again</button>` : `<button class="${cls} quiet" type="button" data-hide="${esc(t.id)}">Hide from the Lab</button>`);
+  return `<div class="lab-actions">${b.join("")}</div>`;
+}
 function card(t) {
   const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
-  const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe;
-  return `<article class="card sm" style="border-left:3px solid ${b[1]}">
-    <div class="card-top"><h3 style="margin:0"><button type="button" class="lab-pick${t.id === picked ? " on" : ""}" data-id="${esc(t.id)}">${esc(c.plain_name)}</button></h3><span class="pill" style="border-color:${b[1]};color:${b[1]}">${c.group === "hindsight" ? "Hindsight" : t.verdict === "passes" && c.badge === "candidate" ? "Passed, under goal" : b[0]}</span></div>
+  const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, spy = (v, f) => (v == null ? "" : ` <span class="muted">SPY ${f(v)}</span>`);
+  const rows = [];
+  if (t.headline != null) rows.push(line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${num(t.headline, 2)}</b>${spy(spyS, (x) => num(x, 2))}`));
+  if (t.cagr != null) rows.push(line("Return a year", `${pct(t.cagr, 1)}${spy(t.spy_cagr, (x) => pct(x, 1))}`));
+  if ((t.pf_goal || {}).monthly != null) rows.push(line(`${term("pf", "Profit factor")} (by month)`, pfCell(t)));
+  if (t.max_dd != null) rows.push(line(term("dd", "Worst drop"), pct(t.max_dd, 1)));
+  if (t.t != null) rows.push(line(term("bar", "Evidence bar"), `${num(t.t, 2)}${t.t_bar != null ? ` <span class="muted">needs ${num(t.t_bar, 2)}</span>` : ""}`));
+  return `<article class="card sm lab-card" style="border-left:3px solid ${b[1]}" data-card="${esc(t.id)}">
+    <div class="card-top"><h3 style="margin:0">${open(t, c.plain_name)}</h3>${pillFor(t)}</div>
     <p class="small muted" style="margin:0">${esc(t.name)} · ${esc(t.batch)}</p>
-    <p style="margin:2px 0 0"><span class="lab-paper lab-paper-${esc(c.paper_status || "none")}">${esc(c.paper_words || "Not on paper")}</span></p>
-    <div class="small">
-      ${line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${nd(t.headline, (x) => num(x, 2))}</b> <span class="muted">SPY ${nd(spyS, (x) => num(x, 2))}</span>`)}
-      ${line("Return a year", `${nd(t.cagr, (x) => pct(x, 1))} <span class="muted">SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}</span>`)}
-      ${line(`${term("pf", "Profit factor")} (by month)`, pfCell(t))}
-      ${line(term("dd", "Worst drop"), nd(t.max_dd, (x) => pct(x, 1)))}
-      ${line(term("bar", "Evidence bar"), `${nd(t.t, (x) => num(x, 2))} <span class="muted">needs ${nd(t.t_bar, (x) => num(x, 2))}</span>`)}
-    </div>
-    <p class="small" style="margin:0">${esc(c.why_not)}</p>${paperLine(t)}</article>`;
+    <p style="margin:2px 0 0">${paperBadge(c)}</p>
+    <div class="small">${rows.join("")}</div>
+    <p class="small" style="margin:0">${esc(c.why_not)}</p>${paperLine(t)}
+    <p class="small" style="margin:0"><a class="link-caps" href="#/labtest/${encodeURIComponent(t.id)}">Open full page →</a></p>${actions(t)}</article>`;
+}
+// search, sort and filter (kept while the page refreshes)
+const F = { q: "", sort: "default", show: "all" };
+const SORTS = { default: "Suggested order", sharpe: "Sharpe", pf: "Profit factor", ret: "Return a year", dd: "Smallest worst drop", recent: "Newest first" };
+const SHOWS = { all: "All", paper: "On paper", proven: "Proven", hindsight: "Hindsight", promising: "Promising", failed: "Failed", hidden: "Hidden" };
+const key = { sharpe: (t) => t.headline, pf: (t) => (t.pf_goal || {}).monthly, ret: (t) => t.cagr, dd: (t) => t.max_dd, recent: (t) => Date.parse(t.ran || "") || null };
+function toolbar(d) {
+  const n = (k) => (k === "all" ? d.tests.length - d.groups.hidden.length : k === "paper" ? d.tests.filter((t) => t.card.paper_status !== "none" && !t.card.hidden).length : (d.groups[k] || []).length);
+  return `<div class="lab-tools"><input type="search" id="lab-q" placeholder="Search by name, batch or idea" value="${esc(F.q)}" aria-label="Search the strategies">
+    <label class="lab-sort">Sort <select id="lab-sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${F.sort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
+    <div class="lab-chips" role="group" aria-label="Show">${Object.entries(SHOWS).filter(([k]) => k !== "hidden" || n("hidden")).map(([k, v]) => `<button type="button" class="lab-chip${F.show === k ? " on" : ""}" data-show-only="${k}" aria-pressed="${F.show === k}">${v} <span class="lab-count">${n(k)}</span></button>`).join("")}</div>`;
 }
 function labCards(d) {
   if (!d.tests.length) return empty("No test result file is on this server yet.");
   if (!d.groups) return "";
   const by = Object.fromEntries(d.tests.map((t) => [t.id, t]));
   const grp = (g) => (d.groups[g] || []).map((id) => by[id]).filter(Boolean);
+  const words = (t) => `${t.name} ${t.batch} ${t.card.plain_name} ${t.card.why_not}`.toLowerCase();
+  const plainView = !F.q && F.sort === "default" && F.show === "all";
+  if (!plainView) {
+    let xs = F.show === "all" ? d.tests.filter((t) => !t.card.hidden) : F.show === "paper" ? d.tests.filter((t) => t.card.paper_status !== "none" && !t.card.hidden) : grp(F.show);
+    if (F.q) { const w = F.q.toLowerCase().split(/\s+/).filter(Boolean); xs = xs.filter((t) => w.every((x) => words(t).includes(x))); }
+    if (F.sort !== "default") { const k = key[F.sort], s = -1;   // high first: the smallest fall for worst drop, the newest for dates
+      xs = [...xs].sort((a, b) => { const x = k(a), y = k(b); return x == null ? 1 : y == null ? -1 : s * (x - y); }); }
+    else { const order = ["proven", "hindsight", "promising", "failed", "hidden"].flatMap((g) => d.groups[g] || []); xs = [...xs].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); }
+    return `<p class="small muted" aria-live="polite">${xs.length} strateg${xs.length === 1 ? "y" : "ies"} shown${F.q ? ` for "${esc(F.q)}"` : ""}.${F.sort !== "default" ? ` Sorted by ${esc(SORTS[F.sort].toLowerCase())}; ones without that number go last.` : ""}</p>`
+      + (xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">Nothing matches. Clear the search or pick All.</p>`);
+  }
   const block = (g, note) => { const xs = grp(g); return `<section class="lab-group lab-group-${g}"><header class="lab-group-head"><h3>${esc(d.group_words[g])} <span class="lab-count">${xs.length}</span></h3><p class="muted small">${note}</p></header>${xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">None.</p>`}</section>`; };
   const shut = grp("failed"), M = d.group_meaning || {};
   return block("proven", M.proven || "") + block("hindsight", M.hindsight || "") + block("promising", M.promising || "")
     + `<details class="lab-group lab-group-failed"><summary class="lab-group-head"><h3>${esc(d.group_words.failed)} <span class="lab-count">${shut.length}</span></h3><p class="muted small">${esc(M.failed || "")} Open to see them.</p></summary><div class="cards">${shut.map(card).join("")}</div></details>`
-    + `<p class="muted small">Click a name to open its full explanation below. Move over an underlined word for what it means.${d.paper_log && !d.paper_log.chain_ok ? ` <span class="warn">The under-test paper log failed its integrity check.</span>` : ""}</p>`;
+    + (d.groups.hidden.length ? `<details class="lab-group lab-group-hidden"><summary class="lab-group-head"><h3>${esc(d.group_words.hidden)} <span class="lab-count">${d.groups.hidden.length}</span></h3><p class="muted small">${esc(M.hidden || "")}</p></summary><div class="cards">${grp("hidden").map(card).join("")}</div></details>` : "")
+    + `<p class="muted small">Click a name to open its full page. Move over an underlined word for what it means.${d.paper_log && !d.paper_log.chain_ok ? ` <span class="warn">The under-test paper log failed its integrity check.</span>` : ""}</p>`;
 }
 function results(d) {
   if (!d.tests.length) return empty("No test result file is on this server yet.");
-  const rows = d.tests.map((t) => [String(t.rank), grade(t.rating), `<button type="button" class="lab-pick${t.id === picked ? " on" : ""}" data-id="${esc(t.id)}">${esc(t.name)}</button><br><span class="small muted">${esc(t.batch)} · ran ${esc(t.ran)}</span>`,
+  const rows = d.tests.map((t) => [String(t.rank), grade(t.rating), `${open(t, t.name)}<br><span class="small muted">${esc(t.batch)} · ran ${esc(t.ran)}</span>`,
     recentCell(t.recent), nd(t.sharpe, (x) => num(x, 2)), nd(t.spy_sharpe, (x) => num(x, 2)), nd(t.cagr, (x) => pct(x, 1)), nd(t.max_dd, (x) => pct(x, 1)),
     t.odds ? pct(t.odds.p_goal, 0) : "not in data", esc(t.verdict || "not in data"), t.rating.meets_all ? `<span class="pill desk-ok">meets your goals</span>` : `<span class="pill">short</span>`,
     t.holdout === "spent" ? pill("final exam spent") : t.holdout === "parts spent" ? pill(t.rating.weak_parts.length ? "parts failed the final exam" : "parts in the final exam") : t.twin_caveat ? `<span class="small" title="${esc(t.twin_caveat)}">sealed, kin failed</span>` : `<span class="muted small">sealed</span>`]);
   return table("Every stored test, best rating first", ["#", "Rating", "Test", "Since 2020, walk-forward", "Full-history Sharpe", "SPY, same years", "Return a year", "Worst drop", "Odds of the goal", "Registered verdict", "Your goals", "Final exam"], rows, { numeric: [0, 3, 4, 5, 6, 7, 8] })
-    + `<p class="muted small">Click a test's name to open it. The rating (A to F) is a reading aid, untested as a predictor.</p>`;
+    + `<p class="muted small">Click a test's name to open its page. The rating (A to F) is a reading aid, untested as a predictor.</p>`;
 }
-function detail(d) {
-  const o = d.detail, t = o && d.tests.find((x) => x.id === o.id);
-  if (!t) return `<p class="muted">Pick a test from the list to see why it worked or did not, its rating in detail and its projection.</p>`;
-  const r = t.rating, od = t.odds;
+function explainBlock(d, t) {
+  const o = d.detail, r = t.rating, od = t.odds;
   const bars = r.parts.map((p) => `<li><span>${esc(p.what)}</span><span class="lab-meter"><i style="width:${Math.round((p.points / p.of) * 100)}%"></i></span><span class="num">${num(p.points, 0)} of ${p.of}</span></li>`).join("");
-  return `<h3>${grade(r)} ${esc(t.name)} <span class="muted small">${esc(t.batch)}${t.fingerprint ? ` · fingerprint ${esc(t.fingerprint)}` : ""}</span></h3>
-    <div class="two"><div><h3>Why it worked, or did not</h3><ul class="feed">${o.why.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-      <div><h3>Rating: ${num(r.score, 0)} of 100</h3><p class="small muted">Rated on its Sharpe ${esc(r.basis || "full history")}${t.tier ? `. Tier from its own test: <b>${esc(t.tier)}</b>` : ""}.</p><ul class="lab-parts">${bars}</ul>
+  return `<div class="present-grid"><div><h3>Why it worked, or did not</h3><ul class="feed">${o.why.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div><h3>Rating ${grade(r)} ${num(r.score, 0)} of 100</h3><p class="small muted">Rated on its Sharpe ${esc(r.basis || "full history")}${t.tier ? `. Tier from its own test: <b>${esc(t.tier)}</b>` : ""}. A reading aid, untested as a predictor.</p><ul class="lab-parts">${bars}</ul>
         ${r.missing.length ? `<p class="muted small">Not in data, so scored 0: ${esc(r.missing.join(", "))}.</p>` : ""}${r.capped_by_holdout ? `<p class="warn small">Capped at D: ${r.weak_parts.length ? `its part${r.weak_parts.length > 1 ? "s" : ""} ${esc(r.weak_parts.join(", "))} did badly in the final exam on unseen data` : "its final exam on unseen data failed"}.</p>` : ""}${r.capped_by_goals ? `<p class="muted small">Held at B: an A is only for a test that meets every goal you set.</p>` : ""}
         <p class="small">Against your goals: Sharpe ${yes(r.meets.sharpe)}, worst drop ${yes(r.meets.max_dd)}, beats SPY ${yes(r.meets.beat_spy)}.</p></div></div>
     <h3>Projection</h3>${od ? `<p>Measured Sharpe ${num(t.sharpe, 2)}, give or take ${num(od.std_error, 2)}: the true figure is probably between ${num(od.range_95[0], 2)} and ${num(od.range_95[1], 2)}. Rough odds that it is really at least ${num(d.goals.sharpe, 2)}: <b>${pct(od.p_goal, 0)}</b>. Odds that it is above zero: ${pct(od.p_positive, 0)}. <span class="muted small">These use this one back-test and ignore how many ideas were tried, so they read too high for the best ones.</span></p>` : `<p class="muted">Odds: not in data (the test stores no length of history).</p>`}
@@ -156,53 +191,156 @@ function queueBox(d) {
       <div><label for="li-t">Describe a strategy to test, in plain words</label><textarea id="li-t" name="idea" maxlength="600" required placeholder="Example: each month hold the three sectors with the best six-month return, and move to Treasuries when SPY is under its 200-day average."></textarea></div>
       <div><label for="li-n">Your name</label><input id="li-n" name="by" type="text" maxlength="40"></div>
       <div><button class="btn">Add to the queue</button></div></form>
-    <p class="muted small">An idea does not run from here. It waits for an admin's yes, is then written as a rule with its pass bars, registered with a fingerprint and counted as a trial, and only then run. Your goals above are saved with it.</p>
+    <p class="muted small">An idea does not run from here. It waits for an admin's yes, is then written as a rule with its pass bars, registered with a fingerprint and counted as a trial, and only then run. Your goals are saved with it.</p>
     <h3>Waiting on your approval</h3>${rows.length ? table("Test ideas and their status", ["Asked", "By", "Idea", "Status", ""], rows) : empty("No idea is queued.")}`;
 }
+// how fresh the page is: when this page last read the server, the newest result file and the last paper close
+const etNow = () => new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+function fresh(d) {
+  const ran = d.tests.map((t) => String(t.ran || "")).filter(Boolean).sort().pop();
+  const paper = d.tests.map((t) => (t.card.paper || {}).as_of || (t.card.under_test || {}).as_of).filter(Boolean).sort().pop();
+  return `<span class="live-dot"></span> Checked ${etNow()} ET, and again every minute while this page is open. Newest test result: ${esc(ran ? ran.slice(0, 10) : "not in data")}. Last paper close: ${esc(paper || "not in data")} (paper accounts update after the 10:40 PM ET run on weekdays).`;
+}
+// admin writes from cards, the full page and the tracker: one log line each, then a reload
+async function act(e, after) {
+  const el = e.target.closest("[data-paper], [data-hide], [data-show], [data-stop], [data-resume]");
+  if (!el) return false;
+  const ds = el.dataset;
+  if (ds.stop && !confirmStop(el)) return true;
+  el.disabled = true;
+  try {
+    if (ds.paper) { await post("/api/research-bot/lab/paper", { id: ds.paper }); toast("Paper account started, labelled under test. No order is placed."); }
+    else if (ds.hide) { await post("/api/research-bot/lab/hide", { id: ds.hide, hide: true }); toast("Hidden from the Lab. Open Hidden to show it again."); }
+    else if (ds.show) { await post("/api/research-bot/lab/hide", { id: ds.show, hide: false }); toast("Back in the Lab's lists."); }
+    else if (ds.stop) { await post("/api/research-bot/lab/stop-paper", { id: ds.stop, stop: true }); toast("Paper trading stopped. Its history is kept and its value is frozen at the last close."); }
+    else if (ds.resume) { await post("/api/research-bot/lab/stop-paper", { id: ds.resume, stop: false }); toast("Paper trading resumes from the next close."); }
+    await after();
+  } catch (x) { el.disabled = false; toast(x.message); }
+  return true;
+}
+// a two-step stop: the first press asks, the second within 6 seconds does it (no browser dialog)
+function confirmStop(el) {
+  if (el.dataset.armed) return true;
+  el.dataset.armed = "1"; const was = el.textContent; el.textContent = "Press again to stop";
+  setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = was; } }, 6000);
+  return false;
+}
+const TABS = [["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Try an idea"]];
+let tab = "", seen = "";
 function paint(box) {
-  const d = data;
-  $("#lab-sum", box).innerHTML = summary(d);
-  $("#lab-cards", box).innerHTML = labCards(d);
-  $("#lab-pf", box).innerHTML = regrade(d);
-  $("#lab-results", box).innerHTML = results(d);
-  $("#lab-detail", box).innerHTML = detail(d);
-  $("#lab-queue", box).innerHTML = queueBox(d);
+  const d = data, set = (sel, html) => { const el = $(sel, box); if (el) el.innerHTML = html; };
+  set("#lab-sum", summary(d));
+  set("#lab-fresh", fresh(d));
+  set("#lab-cards", labCards(d));
+  set("#lab-pf", regrade(d));
+  set("#lab-results", results(d));
+  set("#lab-queue", queueBox(d));
+  const tb = $("#lab-tools", box); if (tb && !tb.contains(document.activeElement)) tb.innerHTML = toolbar(d);
 }
-async function load(box) {
-  try { data = await api(q()); paint(box); } catch (e) { toast(e.message); }
+async function load(box, quiet = false) {
+  try {
+    const d = await api(q()), sig = JSON.stringify(d);
+    if (quiet && sig === seen) { const f = $("#lab-fresh", box); if (f) f.innerHTML = fresh(d); return; }
+    seen = sig; data = d;
+    if (quiet && box.querySelector("figure.ic:hover, input:focus, textarea:focus, select:focus")) { const f = $("#lab-fresh", box); if (f) f.innerHTML = fresh(d); return; }
+    paint(box);
+  } catch (e) { if (!quiet) toast(e.message); }
 }
-export async function lab() {
-  data = await api(q());
+// #view is one element for every page, so each listener is added once and calls the current page's handler
+function bind(box, kind, fn) {
+  box._lab = box._lab || {};
+  if (!box._lab[kind]) box.addEventListener(kind, (e) => { const h = box._lab[kind]; if (h && /^#\/lab/.test(location.hash)) h(e); });
+  box._lab[kind] = fn;
+}
+let tickRun = 0;
+function everyMinute(box, fn) {
+  const mine = ++tickRun;
+  const id = setInterval(() => { if (mine !== tickRun || !document.body.contains(box)) return clearInterval(id); if (!document.hidden) fn(); }, 60000);
+}
+export async function lab([t0] = []) {
+  tab = TABS.some(([k]) => k === (t0 || "")) ? (t0 || "") : "";
+  data = await api(q()); seen = JSON.stringify(data);
   after = (box) => {
-    wire(box); wireIcharts(box); paint(box); loadPaper(box);
+    wire(box); wireIcharts(box); paint(box);
+    if (tab === "paper") loadPaper(box);
+    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); });
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
-    box.addEventListener("input", (e) => {
+    bind(box, "input", (e) => {
       if (e.target.id === "lg-s") { G.sharpe = Number(e.target.value); $("#lg-s-v", box).textContent = num(G.sharpe, 2); later(); }
       if (e.target.id === "lg-d") { G.max_dd = -Number(e.target.value) / 100; $("#lg-d-v", box).textContent = pct(-G.max_dd, 0); later(); }
       if (e.target.id === "lg-b") { G.beat_spy = e.target.checked; later(); }
+      if (e.target.id === "lab-q") { F.q = e.target.value.trim(); $("#lab-cards", box).innerHTML = labCards(data); }
+      if (e.target.id === "lab-sort") { F.sort = e.target.value; $("#lab-cards", box).innerHTML = labCards(data); }
     });
-    box.addEventListener("click", async (e) => {
-      const pick = e.target.closest(".lab-pick"), dec = e.target.closest("[data-decide]"), pap = e.target.closest("[data-paper]");
-      if (pap) { pap.disabled = true; try { await post("/api/research-bot/lab/paper", { id: pap.dataset.paper }); toast("Paper account started, labelled under test. No order is placed."); load(box); } catch (x) { pap.disabled = false; toast(x.message); } return; }
+    bind(box, "click", async (e) => {
+      if (await act(e, () => load(box))) return;
+      const dec = e.target.closest("[data-decide]"), chip = e.target.closest("[data-show-only]");
+      if (chip) { F.show = chip.dataset.showOnly; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }
       if (e.target.id === "lg-reset") { Object.assign(G, DEF); $("#lab-goals-box", box).innerHTML = goalsBox(); load(box); }
-      if (pick) { picked = pick.dataset.id; await load(box); $("#lab-detail", box).scrollIntoView({ behavior: "smooth", block: "start" }); }
       if (dec) { try { await post("/api/research-bot/lab/decide", { id: dec.dataset.id, decision: dec.dataset.decide }); toast(dec.dataset.decide === "approved" ? "Approved. It still has to be registered before it runs." : "Denied."); load(box); } catch (x) { toast(x.message); } }
     });
-    box.addEventListener("submit", async (e) => {
+    bind(box, "submit", async (e) => {
       if (e.target.id !== "lab-idea") return;
       e.preventDefault();
       const f = new FormData(e.target);
       try { await post("/api/research-bot/lab/request", { idea: f.get("idea"), by: f.get("by"), goals: { ...G } }); toast("Queued. It waits for approval."); load(box); } catch (x) { toast(x.message); }
     });
   };
-  return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what to try next. Set your own goals and the list re-rates itself.", { short: true, extra: botTabs("lab") })
-    + section("At a glance", `<div id="lab-sum"></div>`, { wide: true })
-    + section("Paper trading", paperSection(), { wide: true })
-    + section("Your goals", `<div id="lab-goals-box">${goalsBox()}</div>`, { wide: true })
-    + section("Strategies", `<div id="lab-cards"></div>`, { wide: true })
-    + section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true })
-    + section("Full table", `<details><summary><b>Every stored test in one table</b> <span class="muted small">open for the ratings and every column</span></summary><div id="lab-results"></div></details>`, { wide: true })
-    + section("The test you picked", `<div id="lab-detail"></div>`, { wide: true })
-    + section("Try an idea", `<div id="lab-queue"></div>`, { wide: true })
+  const tabs = `<nav class="lab-tabs" aria-label="Lab sections">${TABS.map(([k, v]) => `<a href="#/lab${k ? "/" + k : ""}"${k === tab ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`;
+  const body = {
+    "": section("Strategies", `<div id="lab-tools"></div><details class="lab-goals-wrap"><summary><b>Your goals</b> <span class="muted small">Sharpe, worst drop and SPY: they re-rate and re-order the list</span></summary><div id="lab-goals-box">${goalsBox()}</div></details><div id="lab-cards"></div>`, { wide: true }),
+    paper: section("Paper trading", paperSection(), { wide: true }),
+    pf: section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true }),
+    table: section("Full table", `<div id="lab-results"></div>`, { wide: true }),
+    ideas: section("Try an idea", `<div id="lab-queue"></div>`, { wide: true }),
+  }[tab];
+  return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what is on paper now.", { short: true, extra: botTabs("lab") + tabs + `<p class="small muted lab-fresh" id="lab-fresh"></p>` })
+    + (tab === "" ? section("At a glance", `<div id="lab-sum"></div>`, { wide: true }) : "")
+    + body
     + `<section><div class="wrap">${data.notes.map((n) => `<p class="muted small">${esc(n)}</p>`).join("")}<p class="muted small">Research, not a signal. Research, not advice. Past results do not predict the next trade.</p></div></section>`;
+}
+// one strategy on its own page, like present mode: big numbers first, then why, the rating, the projection and history
+let labKeys = null;
+export async function labtest([id] = []) {
+  const d = await api(`/api/research-bot/lab?sharpe=${G.sharpe}&max_dd=${G.max_dd}&beat_spy=${G.beat_spy}&detail=${encodeURIComponent(id || "")}`);
+  data = d;
+  const t = d.tests.find((x) => x.id === id);
+  if (!t || !d.detail) return hero("Lab", "Strategy not found.", "It may have been renamed or its result file is not on this server.", { short: true, extra: `<a class="link-caps" href="#/lab">Back to the Lab</a>` });
+  const list = ["proven", "hindsight", "promising", "failed"].flatMap((g) => d.groups[g] || []).concat(t.card.hidden ? [t.id] : []);
+  const i = Math.max(0, list.indexOf(t.id)), by = Object.fromEntries(d.tests.map((x) => [x.id, x]));
+  const prev = by[list[(i - 1 + list.length) % list.length]], next = by[list[(i + 1) % list.length]];
+  const go = (x) => `#/labtest/${encodeURIComponent(x.id)}`;
+  after = (box) => {
+    wireIcharts(box);
+    bind(box, "input", null); bind(box, "submit", null);
+    bind(box, "click", (e) => act(e, async () => window.dispatchEvent(new HashChangeEvent("hashchange"))));
+    if (labKeys) document.removeEventListener("keydown", labKeys);
+    labKeys = (e) => { if (!location.hash.startsWith("#/labtest")) { document.removeEventListener("keydown", labKeys); labKeys = null; return; }
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;
+      if (e.key === "ArrowRight") location.hash = go(next);
+      if (e.key === "ArrowLeft") location.hash = go(prev);
+      if (e.key === "Escape") location.hash = "#/lab"; };
+    document.addEventListener("keydown", labKeys);
+  };
+  const c = t.card, rec = t.recent && t.recent.recent_wf_sharpe != null, spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, g = t.pf_goal || {};
+  const tile = (k, v, sub) => `<div class="stat"><span class="caps muted">${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
+  const tiles = [
+    tile(rec ? "Sharpe since 2020" : "Sharpe, full history", nd(t.headline, (x) => num(x, 2)), `SPY ${nd(spyS, (x) => num(x, 2))} · goal ${num(d.goals.sharpe, 1)}`),
+    tile("Return a year", nd(t.cagr, (x) => pct(x, 1)), `SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}`),
+    tile("Profit factor, by month", nd(g.monthly, (x) => num(x, 2)), `SPY ${nd(g.spy_monthly, (x) => num(x, 2))} · goal 2.0`),
+    tile("Worst drop", nd(t.max_dd, (x) => pct(x, 1)), "limit −20%"),
+    tile("Evidence bar", nd(t.t, (x) => num(x, 2)), `needs ${nd(t.t_bar, (x) => num(x, 2))}`)].join("");
+  const stopLine = c.paper_stopped ? `<p class="warn small">Paper trading stopped ${esc(String(c.paper_stopped.at).slice(0, 16).replace("T", " "))} UTC by ${esc(c.paper_stopped.by || "admin")}. Its value is frozen after the ${esc(c.paper_stopped.last_session_in)} close; the history is kept.</p>` : "";
+  const hidLine = c.hidden ? `<p class="muted small">Hidden from the Lab's lists by ${esc(c.hidden.by || "admin")}. The record and verdict are unchanged.</p>` : "";
+  return `<section class="present lab-page"><div class="present-top"><a class="link-caps" href="#/lab">← Lab</a><span class="caps muted">${i + 1} of ${list.length} · ${esc(d.group_words[c.hidden ? "hidden" : c.group])}</span> ${pillFor(t)} ${paperBadge(c)}</div>
+    <h1>${esc(c.plain_name)}</h1>
+    <p class="lede">${esc(c.why_not)}</p>
+    <p class="small muted">${esc(t.name)} · ${esc(t.batch)} · ran ${esc(t.ran || "not in data")}${t.fingerprint ? ` · fingerprint ${esc(t.fingerprint)}` : ""} · verdict: ${esc(t.verdict || "not in data")}</p>
+    <div class="stats lab-tiles">${tiles}</div>
+    ${stopLine}${hidLine}${paperLine(t)}${actions(t, true)}
+    ${explainBlock(d, t)}
+    <nav class="present-nav" aria-label="Move between strategies"><a class="btn" href="${go(prev)}">← ${esc(prev.card.plain_name)}</a>
+      <a class="link-caps" href="#/lab">Back to the Lab</a>
+      <a class="btn" href="${go(next)}">${esc(next.card.plain_name)} →</a></nav>
+    <p class="muted small">Left and right arrow keys move between strategies; Esc goes back. Research, not a signal. Research, not advice.</p></section>`;
 }

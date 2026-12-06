@@ -16,6 +16,7 @@ account; scale 1 needs about $400,000 of paper balance). Whole shares only (clos
 
 Safety, in the order they are checked before a send:
   kill switch     a file named ALPACA_STOP in <data>/research/paper stops every send
+  one book        a book stopped from the site (<data>/research/paper/paper_stops.jsonl) gets zero targets
   paper key       the key id must start with "PK"; the account must be ACTIVE and not blocked
   day loss        no send when the Alpaca account is down more than 3% on the day
   book loss       a book down more than 8% since its start only reduces: its targets go to zero
@@ -72,7 +73,7 @@ def ahead_weights(close: pd.DataFrame, rf: pd.Series, ctx: dict) -> dict | None:
             "weights": {"tlt_month_end": {"SPY": 0.0, "TLT": on}, "rebal_flow_ls": flow, "blend_flow_long": mix}}
 
 
-def plan(ahead: dict, accounts: dict, slices: dict, scale: float) -> dict:
+def plan(ahead: dict, accounts: dict, slices: dict, scale: float, stopped: frozenset | set = frozenset()) -> dict:
     """The orders for the next close: per book, target whole shares against the book's slice; then one net order per
     symbol for the Alpaca account. ``accounts``: book -> the internal account (paper_orders); ``slices``: book -> {symbol: shares}."""
     books, net, flags = {}, {c: 0 for c in SYMS}, []
@@ -80,8 +81,10 @@ def plan(ahead: dict, accounts: dict, slices: dict, scale: float) -> dict:
         a = accounts[book]
         eq = float(a["equity"]) * scale
         down = float(a["equity"]) / float(a["start_equity"]) - 1
-        reduce_only = down < LIMITS["book_loss"]
-        if reduce_only:
+        reduce_only = down < LIMITS["book_loss"] or book in stopped
+        if book in stopped:
+            flags.append(f"{book}'s paper trading was stopped from the site: its targets are set to zero")
+        elif reduce_only:
             flags.append(f"{book} is down {down:.1%} since its start: its targets are set to zero (loss limit {LIMITS['book_loss']:.0%})")
         rows = []
         for c in SYMS:
@@ -314,7 +317,8 @@ def main(argv=None) -> None:
             slices, recon = reconcile(api, folder, slices, accounts)
             (folder / name).write_text(json.dumps(slices, indent=1))
             (folder / "alpaca_reconcile.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), "rows": recon}, indent=1))
-        p = plan(ahead, accounts, slices, scale)
+        from abg.research_bot.paper_desk import stopped as _stopped
+        p = plan(ahead, accounts, slices, scale, set(_stopped(data)))
         already = _json(folder / "alpaca_plan.json", {})
         if not want_send and already.get("trade_close") == p["trade_close"] and already.get("mode") == "dry run":
             p = {**already, "note_rerun": "this close was already planned in an earlier dry run; nothing changed"}

@@ -11,12 +11,12 @@ import * as ML from "./ml.js";
 const ROUTES = {
   today: V.today, watchlist: V.watchlist, pitches: V.pitches, pitch: V.pitch, portfolio: V2.portfolio, scorecard: V.scorecard,
   explore: V2.explore, news: V2.news, research: V2.research, settings: V.settings, glossary: V.glossary,
-  station: V2.station, thesis: V2.thesis, present: V2.present, bots: B.bots, bot: B.bot, testpitch: PL.testpitch, signals: PL.signals, ml: ML.ml, lab: LAB.lab,
+  station: V2.station, thesis: V2.thesis, present: V2.present, bots: B.bots, bot: B.bot, testpitch: PL.testpitch, signals: PL.signals, ml: ML.ml, lab: LAB.lab, labtest: LAB.labtest,
 };
-const NAV = { pitches: "pitch", pitch: "pitch", glossary: "settings", station: "station", thesis: "station", present: "station", bots: "research", bot: "research", testpitch: "pitch", signals: "signals", ml: "research", lab: "research" };
+const NAV = { pitches: "pitch", pitch: "pitch", glossary: "settings", station: "station", thesis: "station", present: "station", bots: "research", bot: "research", testpitch: "pitch", signals: "signals", ml: "research", lab: "research", labtest: "research" };
 const TITLES = { today: "Today", watchlist: "Watchlist", pitches: "Pitches", pitch: "Pitch", portfolio: "Portfolio", scorecard: "Scorecard",
   explore: "Explore", news: "News", research: "Strategy and research", settings: "Settings", glossary: "Glossary",
-  station: "Thesis Station", thesis: "Thesis", present: "Present", bots: "Research bot", bot: "Research bot", testpitch: "Test pitch", signals: "Signals", ml: "The ML layer", lab: "Lab" };
+  station: "Thesis Station", thesis: "Thesis", present: "Present", bots: "Research bot", bot: "Research bot", testpitch: "Test pitch", signals: "Signals", ml: "The ML layer", lab: "Lab", labtest: "Strategy" };
 let seq = 0;
 
 async function render() {
