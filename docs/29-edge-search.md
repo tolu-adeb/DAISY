@@ -2175,6 +2175,32 @@ clean pool's close and volume, bars before 2025-07-01, no fetch. Trials 5 (258 -
 
 Batch 34 fingerprint: `717e128657e47c9b`
 
+### Batch 34 result (batch runner on the test copy, Dec 6 2026 12:50 PM ET; ledger 263, bar 3.732, provenance c67e8ea9def9879e; row committed by the runner)
+
+Trials 258 -> 263. **All four calendar-flow books lose money and are closed; blend_v34 (1.74, hindsight) is blend_v32 made
+worse by a dead leg.** Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80, per-year PF x1.21):
+
+| Book | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.732) | DSR | Regime robust | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|
+| me_loser5_long (month-end bottom decile, 5 sessions; 32,089 events) | -0.48 +/- 0.45 | -4.1% | 0.84 / 0.92 | x0.93, worst x0.68 | -28% | -1.29 | 0.00 | no | below (closed) |
+| me_winner5_short (top decile, short) | -0.65 +/- 0.47 | -0.4% | 0.95 / 0.98 | x1.04, worst x0.70 | -15% | -1.46 | 0.00 | no | below (closed) |
+| qe_loser5_long (quarter ends only) | -0.54 +/- 0.46 | -2.0% | 0.85 / 0.90 | x1.01, worst x0.48 | -18% | -0.82 | 0.00 | no | below (closed) |
+| june_recon20_long (small-name 12-month winners from May's close) | -0.63 +/- 0.47 | -1.4% | 0.74 / 0.91 | x1.10, worst x0.53 | -20% | -1.30 | 0.00 | no | below (closed) |
+| blend_v34 (v32 parts + me_loser5_long), HINDSIGHT | 1.74 +/- 0.68 | 18.2% | 4.29 / 1.43 | x1.52, worst x1.02 | -14.1% | 4.56 | 0.9997 | yes | passes (hindsight), below blend_v32 |
+
+Stretch line (Sharpe 2.0): none at or above 1.8.
+
+Reading. The month-end loser bounce and the winner fade do not exist on this pool after costs: the loser book loses
+4%/yr with a -28% drop (its worst windows are the 2020-21 recovery, when last month's losers kept falling), the winner
+short loses too, and both are worse at quarter ends. The June reconstitution proxy (dollar volume for size, 12-month
+return for likely additions) is negative in five of six years; without real index membership the "addition" guess is
+mostly noise. Turnover is the killer for all four: 5-session holds on a decile of 300 names cost 20-25 bps a round
+trip, and the raw effect, where it exists, is smaller than that. blend_v34 drops to 1.74 from blend_v32's 1.94 by
+carrying a losing leg at inverse-vol weight, which is the expected cost of adding a book with no edge: another reason
+the blends are fixed before a batch runs and never re-weighted after. Stock calendar flows on free prices are closed, as
+ETF calendar effects were in batch 17. Chart /mnt/project-files/research/sharpe-search/batch34-flows.png. Next: batch 35
+returns to the SEC store with items no batch has used (5.03 reverse splits, 1.03 bankruptcy, 5.01 change in control).
+
 ## Batch 33: resale and small-cap share registrations (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
 
 The family that works is announced new share supply at small companies (late filers, 8-K 3.02 private sales, Form D
