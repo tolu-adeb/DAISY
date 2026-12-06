@@ -60,6 +60,14 @@ async def lab(request: Request, sharpe: float = 1.2, max_dd: float = -0.20, beat
     return LB.view(Path(request.app.state.settings.data_dir).expanduser(), sharpe, max_dd, beat_spy, detail)
 
 
+@router.get("/lab/new")
+async def lab_new(request: Request, days: int = 14):
+    """The Lab's "What's new" debrief: batches, builds, exams, paper, reports and data, newest first. Read-only."""
+    import asyncio
+    from . import whatsnew as WN
+    return await asyncio.to_thread(WN.view, Path(request.app.state.settings.data_dir).expanduser(), days)
+
+
 @router.get("/lab/draft")
 async def lab_draft(idea: str = "", variants: int = 1):
     """Ask the Lab, read-only: the family an idea looks like, its data, the trials it would add and the bar after."""

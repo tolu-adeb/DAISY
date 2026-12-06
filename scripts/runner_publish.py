@@ -123,6 +123,9 @@ def publish_results(rd: Path, name: str, st: dict) -> str:
     g = rd / f"{name}.grade.json"
     if g.exists():
         (out / "grade.json").write_text(g.read_text())
+    b = rd.parents[1] / "research_bot" / "lab_builds" / f"{name[4:]}.json"
+    if name.startswith("lab_") and b.exists():                  # a Lab build: its card and parameters, for the hand check
+        (out / "build.json").write_text(b.read_text())
     log = rd / f"{name}.log"
     lines = log.read_text(errors="replace").splitlines() if log.exists() else []
     (out / "log_head.txt").write_text(scrub("\n".join(lines[:120])) + "\n")

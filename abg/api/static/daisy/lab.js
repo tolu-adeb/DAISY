@@ -343,7 +343,83 @@ function confirmStop(el) {
   setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.textContent = was; } }, 6000);
   return false;
 }
-const TABS = [["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["status", "Status"]];
+// "What's new": a debrief of everything lately (batches, builds, exams, paper, reports, data), newest first, key numbers picked out
+const NEW = { kind: "all", days: 14, o: null };
+const TONE = { pass: ["var(--up)", "Pass"], watch: ["var(--warn)", "Worth watching"], fail: ["var(--down)", "Failed"], info: ["var(--muted)", "Update"] };
+const sw = (k) => `<i class="nw-sw" style="background:${TONE[k][0]}"></i>`;
+const KIND = { batch: "Batch", build: "Lab build", exam: "Exam", paper: "Paper", report: "Report", data: "Data" };
+const GROUPTONE = { proven: "pass", hindsight: "watch", promising: "watch", failed: "fail" };
+const lastSeen = () => { try { return localStorage.getItem("lab-new-seen") || ""; } catch (e) { return ""; } };
+const chip = (label, val, good) => `<span class="nw-chip${good === true ? " good" : good === false ? " bad" : ""}"><small>${label}</small><b>${val}</b></span>`;
+function keyChips(r) {
+  if (!r) return "";
+  return chip("Sharpe", nd(r.sharpe, (v) => num(v, 2)), r.sharpe == null ? null : r.sharpe >= 1.2)
+    + chip("A year", `${nd(r.cagr, (v) => pct(v, 1))} <span class="muted">vs SPY ${nd(r.spy_cagr, (v) => pct(v, 1))}</span>`, r.cagr == null || r.spy_cagr == null ? null : r.cagr > r.spy_cagr)
+    + chip("Profit factor", `${nd(r.pf, (v) => num(v, 2))} <span class="muted">vs SPY ${nd(r.spy_pf, (v) => num(v, 2))}</span>`, r.pf == null ? null : r.pf >= 2 && (r.spy_pf == null || r.pf > r.spy_pf))
+    + chip("Worst drop", nd(r.max_dd, (v) => pct(v, 1)), r.max_dd == null ? null : r.max_dd >= -0.2)
+    + chip("Evidence", `${nd(r.t, (v) => num(v, 2))} <span class="muted">bar ${nd(r.bar, (v) => num(v, 2))}</span>`, r.t == null || r.bar == null ? null : r.t >= r.bar);
+}
+function sharpeBars(rows) {
+  const rs = rows.filter((r) => r.sharpe != null).slice(0, 12);
+  if (!rs.length) return "";
+  const W = 560, rowH = 22, H = rs.length * rowH + 26, L = 170, max = Math.max(2, ...rs.map((r) => r.sharpe)), min = Math.min(0, ...rs.map((r) => r.sharpe));
+  const x = (v) => L + ((v - min) / (max - min)) * (W - L - 40);
+  const bars = rs.map((r, i) => { const y = 8 + i * rowH, c = TONE[GROUPTONE[r.group] || "info"][0];
+    return `<text x="${L - 6}" y="${y + 13}" text-anchor="end" class="nw-svg-lbl">${esc(r.name.slice(0, 26))}</text><rect x="${Math.min(x(0), x(r.sharpe))}" y="${y}" width="${Math.abs(x(r.sharpe) - x(0)).toFixed(1)}" height="15" rx="3" fill="${c}" opacity=".85"><title>${esc(r.name)}: Sharpe ${num(r.sharpe, 2)}</title></rect><text x="${x(Math.max(r.sharpe, 0)) + 4}" y="${y + 12}" class="nw-svg-val">${num(r.sharpe, 2)}</text>`; }).join("");
+  const spy = rs.find((r) => r.spy_sharpe != null)?.spy_sharpe;
+  const line = (v, label, dash) => `<line x1="${x(v)}" x2="${x(v)}" y1="2" y2="${H - 16}" stroke="var(--text)" stroke-dasharray="${dash}" opacity=".55"/><text x="${x(v)}" y="${H - 4}" text-anchor="middle" class="nw-svg-lbl">${label}</text>`;
+  return `<figure class="nw-fig"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sharpe of each result against the 1.2 goal">${bars}${line(GOAL_LINE, "goal 1.2", "4 3")}${spy != null ? line(spy, `SPY ${num(spy, 2)}`, "2 4") : ""}</svg>
+    <figcaption class="small muted">Sharpe since 2020 for each result. Colours as in the key above. Dashed lines: the 1.2 goal and SPY over the same years.</figcaption></figure>`;
+}
+const GOAL_LINE = 1.2;
+function paperBars(books) {
+  const W = 560, rowH = 22, H = books.length * rowH + 10, L = 190, all = books.flatMap((b) => [b.ret, b.spy ?? 0]), m = Math.max(0.01, ...all.map(Math.abs));
+  const x = (v) => L + ((v + m) / (2 * m)) * (W - L - 50);
+  return `<figure class="nw-fig"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Paper return against SPY">${books.map((b, i) => { const y = 4 + i * rowH, c = b.ret >= (b.spy ?? 0) ? "var(--up)" : "var(--down)";
+    return `<text x="${L - 6}" y="${y + 13}" text-anchor="end" class="nw-svg-lbl">${esc(b.name.slice(0, 28))}</text><rect x="${Math.min(x(0), x(b.ret))}" y="${y}" width="${Math.abs(x(b.ret) - x(0)).toFixed(1)}" height="15" rx="3" fill="${c}" opacity=".85"><title>${esc(b.name)}: ${pct(b.ret, 2)}, SPY ${nd(b.spy, (v) => pct(v, 2))}</title></rect>${b.spy != null ? `<line x1="${x(b.spy)}" x2="${x(b.spy)}" y1="${y - 1}" y2="${y + 16}" stroke="var(--text)" stroke-width="2" opacity=".6"/>` : ""}<text x="${x(Math.max(b.ret, 0)) + 4}" y="${y + 12}" class="nw-svg-val">${pct(b.ret, 2)}</text>`; }).join("")}
+    <line x1="${x(0)}" x2="${x(0)}" y1="0" y2="${H}" stroke="var(--stroke)"/></svg><figcaption class="small muted">Return since each account started. In the pass colour: ahead of SPY over the same days; in the fail colour: behind. The small tick is SPY.</figcaption></figure>`;
+}
+function newItem(i, seenAt) {
+  const [col, word] = TONE[i.tone] || TONE.info, fresh = seenAt && i.at > seenAt;
+  const when = new Date(i.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  let body = `<p class="small muted">${esc(i.about || "")}</p>`;
+  if (i.rows) body += (i.trials ? `<p class="small">Added ${i.trials.added} trial${i.trials.added === 1 ? "" : "s"}; the ledger then read ${i.trials.after}.</p>` : "") + sharpeBars(i.rows)
+    + (i.rows.length ? `<div class="nw-rows">${i.rows.map((r) => `<div class="nw-row" style="border-left-color:${TONE[GROUPTONE[r.group] || "info"][0]}"><p><a class="lab-open" href="#/labtest/${encodeURIComponent(r.id)}"><b>${esc(r.name)}</b></a> <span class="pill">${esc(r.verdict)}</span>${r.hindsight ? ' <span class="pill">hindsight</span>' : ""}</p><div class="nw-chips">${keyChips(r)}</div>${r.why ? `<p class="small muted">${esc(r.why)}</p>` : ""}</div>`).join("")}</div>` : "");
+  if (i.books) body += paperBars(i.books);
+  if (i.checks) body += `<ul class="small">${Object.entries(i.checks).map(([k, v]) => `<li>${v ? "✓" : "✗"} ${esc(k.replace(/_/g, " "))}</li>`).join("")}</ul>`;
+  if (i.commit) body += `<p class="small"><a class="link-caps" href="https://github.com/tolu-adeb/DAISY/commit/${esc(i.commit)}" target="_blank" rel="noopener">Read it on GitHub →</a></p>`;
+  return `<details class="nw-item" data-kind="${esc(i.kind)}" style="border-left-color:${col}"><summary><span class="nw-dot" style="background:${col}"></span><span class="nw-kind">${esc(KIND[i.kind] || i.kind)}</span>${fresh ? '<span class="nw-fresh">new</span>' : ""}<b class="nw-title">${esc(i.title)}</b><span class="small muted nw-when">${esc(when)} ET</span>
+    ${i.headline ? `<span class="nw-head">${esc(i.headline)}</span>` : ""}${i.best ? `<span class="nw-chips">${keyChips(i.best)}</span>` : ""}<span class="small" style="color:${col}">${word}</span></summary>${body}</details>`;
+}
+function newBox(o) {
+  const seenAt = lastSeen(), items = o.items.filter((i) => NEW.kind === "all" || i.kind === NEW.kind), g = o.now.groups || {};
+  const fresh = seenAt ? o.items.filter((i) => i.at > seenAt).length : 0;
+  const tiles = [["Trials in the ledger", nd(o.now.trials, String), `evidence bar ${nd(o.now.bar, (v) => num(v, 2))}`], ["Proven on the back-test", g.proven ?? 0, "cleared every bar, no warning"],
+    ["Passed with hindsight", g.hindsight ?? 0, "not counted as a pass"], ["Worth watching", g.promising ?? 0, "short of a bar"], ["Failed", g.failed ?? 0, "closed"]];
+  let day = "", list = "";
+  for (const i of items) {
+    const d = new Date(i.at).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/New_York" });
+    if (d !== day) { list += `<h4 class="nw-day">${esc(d)}</h4>`; day = d; }
+    list += newItem(i, seenAt);
+  }
+  return `<div class="nw-tiles">${tiles.map(([a, b, c], k) => `<div class="nw-tile"${k ? ` style="border-top-color:${[null, TONE.pass[0], TONE.watch[0], TONE.watch[0], TONE.fail[0]][k]}"` : ""}><small>${a}</small><b>${b}</b><span class="small muted">${c}</span></div>`).join("")}</div>
+    <p class="small">${esc(o.now.line || "")}</p>
+    <div class="nw-tools"><span class="small">${!seenAt ? "Press Mark all as seen, and next time new items get a NEW tag." : fresh ? `<b>${fresh} new</b> since you last looked.` : "Nothing new since you last looked."}</span>
+      <span class="nw-filter">${["all", "batch", "build", "exam", "paper", "report", "data"].map((k) => `<button type="button" class="lab-chip${NEW.kind === k ? " on" : ""}" data-nw-kind="${k}">${k === "all" ? "All" : KIND[k]} ${k === "all" ? o.items.length : o.kinds[k] || 0}</button>`).join("")}</span>
+      <label class="small">Last <select id="nw-days">${[7, 14, 30].map((d) => `<option${d === NEW.days ? " selected" : ""}>${d}</option>`).join("")}</select> days</label>
+      <button type="button" class="btn small quiet" id="nw-seen">Mark all as seen</button></div>
+    <p class="small muted">How to read it: each line is one thing that happened; click it for the detail. ${sw("pass")} passed, ${sw("watch")} worth watching, ${sw("fail")} failed, ${sw("info")} an update. A number in the pass colour beats the goal or SPY; one in the fail colour misses it.</p>
+    ${list || empty("Nothing in this window.")}<p class="small muted">${esc(o.note)}</p>`;
+}
+async function loadNew(box, quiet = false) {
+  const host = $("#lab-new", box);
+  if (!host) return;
+  try { NEW.o = await api(`/api/research-bot/lab/new?days=${NEW.days}`); } catch (e) { if (!quiet) host.innerHTML = empty(`not in data: ${e.message}`); return; }
+  const open = [...host.querySelectorAll("details[open]")].map((d) => d.querySelector(".nw-title")?.textContent);
+  host.innerHTML = newBox(NEW.o);
+  host.querySelectorAll("details").forEach((d) => { if (open.includes(d.querySelector(".nw-title")?.textContent)) d.open = true; });
+}
+const TABS = [["new", "What's new"], ["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["status", "Status"]];
 // the hands-off status page: one light per job, the latest digest, batch grades, the policy and the ops queue's results
 const DOT = { success: "var(--up)", pending: "var(--muted)", running: "#4e9af1", error: "var(--warn)", failed: "var(--down)" };
 async function loadStatus(box) {
@@ -422,7 +498,8 @@ export async function lab([t0] = []) {
     wire(box); wireIcharts(box); paint(box);
     if (tab === "paper") loadPaper(box);
     if (tab === "status") loadStatus(box);
-    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); });
+    if (tab === "new") loadNew(box);
+    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); if (tab === "new") loadNew(box, true); });
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
     bind(box, "input", (e) => {
       if (e.target.id === "lg-s") { G.sharpe = Number(e.target.value); $("#lg-s-v", box).textContent = num(G.sharpe, 2); later(); }
@@ -432,10 +509,13 @@ export async function lab([t0] = []) {
       if (e.target.id === "lab-sort") { F.sort = e.target.value; $("#lab-cards", box).innerHTML = labCards(data); }
       if (e.target.id === "li-t" || e.target.id === "li-v") { ASK.text = $("#li-t", box).value; askLater(box); }
     });
-    bind(box, "change", (e) => { if (e.target.id === "li-v") askLater(box); });
+    bind(box, "change", (e) => { if (e.target.id === "li-v") askLater(box); if (e.target.id === "nw-days") { NEW.days = Number(e.target.value); loadNew(box); } });
     bind(box, "click", async (e) => {
       if (await act(e, () => load(box))) return;
       if (await buildClick(e, box)) return;
+      const nk = e.target.closest("[data-nw-kind]");
+      if (nk) { NEW.kind = nk.dataset.nwKind; $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
+      if (e.target.id === "nw-seen") { try { localStorage.setItem("lab-new-seen", new Date().toISOString()); } catch (x) { /* a convenience only */ } $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
       if (e.target.id === "li-unparent") { ASK.parent = null; ASK.parentName = ""; $("#lab-queue", box).innerHTML = queueBox(data); return; }
       const dec = e.target.closest("[data-decide]"), chip = e.target.closest("[data-show-only]");
       if (chip) { F.show = chip.dataset.showOnly; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }
@@ -456,6 +536,7 @@ export async function lab([t0] = []) {
     pf: section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true }),
     table: section("Full table", `<div id="lab-results"></div>`, { wide: true }),
     ideas: section("Ask the Lab", `<div id="lab-queue"></div>`, { wide: true }),
+    new: section("What's new", `<div id="lab-new"><p class="muted small">Loading what changed lately.</p></div>`, { wide: true }),
     status: section("Status", `<div id="lab-status"><p class="muted small">Loading the status lights.</p></div>`, { wide: true }),
   }[tab];
   return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what is on paper now.", { short: true, extra: botTabs("lab") + tabs + `<p class="small muted lab-fresh" id="lab-fresh"></p>` })
