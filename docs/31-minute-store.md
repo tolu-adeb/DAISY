@@ -37,7 +37,8 @@ roughly one raw file plus 2x your filtered bars (staging + bars). Stop any time 
 command to resume; names staged before a stop are finalized on the next run. Adding a later date
 range re-finalizes the affected tickers from staging, so splits are never applied twice. Adding
 *tickers* to a store does not re-read months already done (the run warns): build extra names into a
-separate `--out`. `--drop-staging` saves disk once you are done for good.
+separate `--out`. The run stops cleanly (and resumes later) when free disk drops below `--min-free-gb`
+(default 10), so a full disk can't take the sites down. `--drop-staging` saves disk once you are done for good.
 
 Universe options: `--tickers`, `--tickers-file`, `--universe sp500-current | sp500-history | all`;
 the core ETF list (SPY, QQQ, IWM, sector SPDRs, TLT, GLD...) is added unless `--no-etfs`.

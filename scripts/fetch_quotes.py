@@ -83,20 +83,31 @@ def _get(session: requests.Session, limiter: RateLimiter, url: str, **kw) -> dic
     raise RuntimeError(f"gave up on {url.split('?')[0]} after retries")
 
 
+ALPACA_COLS = ("t", "bp", "ap", "bs", "as")
+MASSIVE_COLS = ("sip_timestamp", "bid_price", "ask_price", "bid_size", "ask_size")
+
+
+def _page(rows, cols) -> pd.DataFrame:
+    """One API page -> a small frame with only the quote columns (a liquid name's day is millions of
+    ticks; holding them as Python dicts would take GBs per worker)."""
+    df = pd.DataFrame(rows or [])
+    return df[[c for c in cols if c in df]]
+
+
 def fetch_alpaca(session, limiter, ticker: str, day: date, s) -> pd.DataFrame:
     a, b = _window(day)
     url = f"https://data.alpaca.markets/v2/stocks/{ticker.replace('-', '.')}/quotes"
     params = {"start": a.isoformat(), "end": b.isoformat(), "limit": 10000, "feed": "sip", "sort": "asc"}
     headers = {"APCA-API-KEY-ID": s.alpaca_key_id, "APCA-API-SECRET-KEY": s.alpaca_secret_key}
-    rows: list[dict] = []
+    pages: list[pd.DataFrame] = []
     while True:
         js = _get(session, limiter, url, params=params, headers=headers)
-        rows += js.get("quotes") or []
+        pages.append(_page(js.get("quotes"), ALPACA_COLS))
         tok = js.get("next_page_token")
         if not tok:
             break
         params["page_token"] = tok
-    return pd.DataFrame(rows)
+    return pd.concat(pages, ignore_index=True)
 
 
 def fetch_massive(session, limiter, ticker: str, day: date, s) -> pd.DataFrame:
@@ -104,18 +115,18 @@ def fetch_massive(session, limiter, ticker: str, day: date, s) -> pd.DataFrame:
     base = (s.polygon_base_url or "https://api.polygon.io").rstrip("/")
     url = f"{base}/v3/quotes/{ticker.replace('-', '.')}"
     params = {"timestamp.gte": int(a.timestamp() * 1e9), "timestamp.lt": int(b.timestamp() * 1e9),
-              "limit": 50000, "order": "asc", "sort": "timestamp", "apiKey": s.polygon_api_key}
-    rows: list[dict] = []
+              "limit": 50000, "order": "asc", "sort": "timestamp"}
+    # key in a header, never in the URL: request errors print the URL into the run log
+    headers = {"Authorization": f"Bearer {s.polygon_api_key}"}
+    pages: list[pd.DataFrame] = []
     while True:
-        js = _get(session, limiter, url, params=params)
-        rows += js.get("results") or []
+        js = _get(session, limiter, url, params=params, headers=headers)
+        pages.append(_page(js.get("results"), MASSIVE_COLS))
         nxt = js.get("next_url")
         if not nxt:
             break
-        url, params = nxt, {"apiKey": s.polygon_api_key}
-    df = pd.DataFrame(rows)
-    keep = [c for c in ("sip_timestamp", "bid_price", "ask_price", "bid_size", "ask_size") if c in df]
-    return df[keep] if keep else df
+        url, params = nxt, None
+    return pd.concat(pages, ignore_index=True)
 
 
 FETCHERS = {"alpaca": fetch_alpaca, "massive": fetch_massive}
