@@ -135,7 +135,10 @@ python scripts/fetch_quotes.py --source massive --universe sp500-current --start
 **Size is the constraint, not money.** A liquid name prints 100k-5M quote updates a day, so every
 day of SPY is hundreds of API pages. Sample with `--days-per-month` (spreads move with regimes, not
 minute to minute) and fetch full days only for the names and windows a study really needs.
-`--dry-run` prints the ticker-day count first. Failed days are logged and retried on the next run.
+`--dry-run` prints the ticker-day count first. `--hours edges` downloads only 09:30-10:00 and 15:30-16:00 (when the tradebook
+fills; about a tenth of the calls) and `--hours rth` the regular session; a store keeps one hours mode
+(`_quote_hours.txt`). With `edges`, `quotes_qa.csv` medians describe the open and close, which are wider
+than midday: a conservative cost. Failed days are logged and retried on the next run.
 
 **What the builder does:** drops quotes with no bid/ask, crossed quotes (ask < bid), stubs wider than
 10% of mid (`--max-spread-pct`), weekend/holiday stamps and anything outside 04:00-20:00 ET; keeps
