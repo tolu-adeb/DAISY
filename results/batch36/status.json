@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "6c6c35009e2d2907",
+ "started": "2026-12-06T15:00:02-05:00",
+ "ledger_before": 267,
+ "commit": "4c22062",
+ "ledger_rows": [
+  "batch36,scripts/formd_anatomy_batch36.py,6c6c35009e2d2907,5,272,server,e94f2f5b42b2846e,ab22c9725af7320ae2626356cd51f4412a4515eac268429aed99c17ecca0b5ea,2026-12-06T20:00:44Z,docs/29 batch 36: Form D edge by company size and holding period"
+ ],
+ "ended": "2026-12-06T15:00:44-05:00"
+}
