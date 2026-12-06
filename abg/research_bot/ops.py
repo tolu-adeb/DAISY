@@ -157,6 +157,11 @@ def _job_rerun_batch(data, args):
     return 0, f"{name}: failed status set aside; the runner picks it up at its next tick if its gates pass"
 
 
+def _job_reconcile(data, args):
+    """Alpaca paper positions against DAISY's books (scripts/paper_reconcile.py). Read-only: it sends nothing."""
+    return _sh([str(ROOT / ".venv" / "bin" / "python"), str(ROOT / "scripts" / "paper_reconcile.py")], timeout=120)
+
+
 def _job_digest(data, args):
     d = digest(data, write=True)
     return 0, json.dumps({"lights": {k: v["light"] for k, v in d["lights"].items()}, "headline": d["headline"]})
@@ -182,6 +187,7 @@ JOBS = {
     "rerun_batch": (_job_rerun_batch, "Let the runner retry one FAILED batch (args: name); its gates still apply"),
     "grade": (_job_grade, "Grade one finished batch again (args: name)"),
     "digest": (_job_digest, "Build the daily digest now"),
+    "reconcile": (_job_reconcile, "Alpaca paper positions against the books (read-only)"),
 }
 
 
@@ -409,6 +415,11 @@ def digest(data: Path, now: dt.datetime | None = None, write: bool = False) -> d
     al = pv["alpaca"]
     rec = al.get("reconcile") or {}
     mism = [r for r in (rec.get("rows") or []) if isinstance(r, dict) and r.get("ok") is False]
+    try:                                                   # the nightly reconciliation (scripts/paper_reconcile.py), every account
+        nightly = json.loads((Path(data) / "research" / "paper" / "reconcile.json").read_text())
+        mism += [r for a in (nightly.get("accounts") or {}).values() for r in a.get("rows") or [] if r.get("ok") is False]
+    except (OSError, ValueError):
+        pass
     lights["alpaca"] = (_light("failed", f"{len(mism)} positions do not match the internal books") if mism else
                         _light("success" if al["mode"] in ("dry run", "sending") else "pending", al["words"]))
     pol = policy_state(data)

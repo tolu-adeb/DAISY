@@ -283,7 +283,23 @@ def main(argv=None) -> None:
         why, sent = [], []
         if want_send:
             why = checks(own, folder, p, positions, s.alpaca_key_id, key) if p["orders"] else []
-            sent = [] if why else send(own, folder, p)
+            if p["orders"] and not why:                       # the guardrail layer outside the strategy code (abg/research_bot/guard.py)
+                from abg.research_bot import guard as GD
+                acct = own.get("/v2/account")[1] or {}
+                last = float(acct.get("last_equity") or 0)
+                g = GD.pre_order(p["orders"], equity=equity, positions=positions, prices=closes,
+                                 latest=GD.latest_prices(cl, {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}, [o["symbol"] for o in p["orders"]]),
+                                 limits=GD.LIMITS[BOOK], day_change=(float(acct.get("equity") or 0) / last - 1) if last > 0 else None, kill=GD.kill_state(folder))
+                why = g["why"]
+                p["guard_held"] = g["held"]
+                p["orders"] = g["may_send"]                   # one held order (collar, size) waits; the rest go
+            if not why and p["orders"]:
+                from abg.research_bot import guard as GD
+                try:
+                    with GD.send_lock(folder):
+                        sent = send(own, folder, p)
+                except RuntimeError as e:
+                    why = [str(e)]
             if sent and any(r["event"] == "sent" for r in sent) and "start_equity" not in state:
                 (folder / f"{PFX}_state.json").write_text(json.dumps({"start_equity": equity, "first_send": now.isoformat(timespec="seconds")}, indent=1))
         else:

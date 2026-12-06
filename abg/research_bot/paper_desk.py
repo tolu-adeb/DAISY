@@ -174,6 +174,8 @@ def alpaca(paper: Path) -> dict:
     sent = _jsonl(paper / "alpaca_sent.jsonl")
     recon = _load(paper / "alpaca_reconcile.json")
     stop = (paper / "ALPACA_STOP").exists()
+    from .guard import kill_state, LIMITS as GUARD_LIMITS
+    nightly = _load(paper / "reconcile.json")
     mode = ("stopped" if stop else "sending" if (sent or live_slices) else "dry run" if plan else "not started")
     words = {"stopped": "Stopped: the kill switch file is on the server, so nothing is sent.",
              "sending": "Sending: the three books' close orders go to Alpaca's paper account (paper money).",
@@ -183,7 +185,9 @@ def alpaca(paper: Path) -> dict:
     return {"mode": mode, "words": words, "books": list(ALPACA_BOOKS),
             "plan": {k: (plan or {}).get(k) for k in ("decided_on_close", "trade_close", "for_session", "scale", "orders", "flags", "books", "held_now")} if plan else None,
             "slices": slices, "slices_are": "sent" if live_slices else "dry run" if dry_slices else None,
-            "sent": sent[-30:][::-1], "n_sent": len(sent), "reconcile": recon}
+            "sent": sent[-30:][::-1], "n_sent": len(sent), "reconcile": recon,
+            "kill": kill_state(paper), "nightly_reconcile": nightly, "guard_limits": GUARD_LIMITS,
+            "v25a": _load(paper / "alpaca_v25a_plan.json")}
 
 
 def view(data_dir: Path) -> dict:

@@ -324,7 +324,20 @@ def main(argv=None) -> None:
             p = {**already, "note_rerun": "this close was already planned in an earlier dry run; nothing changed"}
         elif want_send:
             why = checks(api, folder, p, slices) if p["orders"] else []
-            sent = [] if why else send(api, folder, p)
+            if p["orders"] and not why:                       # the guardrail layer outside the strategy code (abg/research_bot/guard.py)
+                from abg.research_bot import guard as GD
+                code, acct = api.get("/v2/account")
+                g = GD.pre_order(p["orders"], equity=float((acct or {}).get("equity") or 0), positions=api.positions(), prices=p["closes"],
+                                 latest=GD.latest_prices(cl, ah, [o["symbol"] for o in p["orders"]]), limits=GD.LIMITS["etf"],
+                                 kill=GD.kill_state(folder))
+                why = g["why"] + [f"{h['symbol']}: {h['why']}" for h in g["held"]]      # the three books share each order: one held holds all
+            if not why:
+                from abg.research_bot import guard as GD
+                try:
+                    with GD.send_lock(folder):
+                        sent = send(api, folder, p)
+                except RuntimeError as e:
+                    why = [str(e)]
         else:
             (folder / name).write_text(json.dumps(dry_fill(slices, p), indent=1))
         p = {**p, "mode": "sent to Alpaca paper" if want_send and not why else "held back" if want_send else "dry run", "not_sent_because": why, "sent": sent,

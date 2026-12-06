@@ -46,6 +46,22 @@ function bookBox(d, b) {
     ${b.flags.length ? b.flags.map((f) => `<p class="warn small">${esc(f)}</p>`).join("") : ""}</div>`;
 }
 
+// the guardrail layer (abg/research_bot/guard.py): one kill switch for every Alpaca paper sender, the limits every order
+// is checked against, and the nightly reconciliation of Alpaca's positions with the books
+function guardBox(a) {
+  const k = a.kill || { on: false }, n = a.nightly_reconcile, lim = a.guard_limits || {};
+  const btn = isAdmin() ? (k.on ? `<button class="btn small" type="button" data-pt-kill="off">Turn the kill switch off</button>`
+    : `<button class="btn small" type="button" data-pt-kill="on">Stop all Alpaca paper orders</button>`) : "";
+  const acc = n && n.accounts ? Object.entries(n.accounts).map(([id, x]) => `<li><b>${esc(id === "etf" ? "ETF books account" : "blend_v25a account")}</b>: ${esc(x.status)}${(x.rows || []).filter((r) => r.ok !== true).slice(0, 8).map((r) => ` <span class="small muted">${esc(r.symbol)} Alpaca ${num(r.alpaca, 0)} vs books ${num(r.books, 0)}</span>`).join(";")}</li>`).join("") : "";
+  const L = (x) => (x ? `order up to ${Math.round(x.max_order * 100)}% of the account, at most ${x.max_positions} positions, gross up to ${x.max_gross}x, price within ${Math.round(x.collar * 100)}% of the latest trade, no send after a ${Math.round(-x.day_loss * 100)}% day loss` : "not in data");
+  const v = a.v25a;
+  const v25 = v ? `<p class="small"><b>blend_v25a's own account:</b> ${esc(v.mode)} for the close of ${esc(v.trade_close)}, ${num((v.orders || []).length, 0)} orders, ${num(v.names, 0)} names${v.weight_left_out ? `, ${(v.weight_left_out * 100).toFixed(1)}% of its weight left out (shorts Alpaca cannot borrow)` : ""}.</p>` : "";
+  return `<div class="pt-guard${k.on ? " pt-guard-on" : ""}"><h3>Guardrails <span class="pill">${k.on ? "kill switch ON" : "armed"}</span></h3>
+    <p class="small">${k.on ? `<b class="down">Every Alpaca paper sender is stopped</b> (${esc(k.why || "")}${k.by ? `, by ${esc(k.by)}` : ""}${k.at ? `, ${esc(String(k.at).slice(0, 16).replace("T", " "))} UTC` : ""}). The paper accounts inside DAISY keep tracking.`
+      : "Every order to an Alpaca paper account passes one check outside the strategies first, and only one sender can send at a time."}</p>${btn}
+    <p class="small muted">ETF books: ${esc(L(lim.etf))}. blend_v25a: ${esc(L(lim.blend_v25a))}.</p>
+    <p class="small"><b>Nightly reconciliation</b> ${n ? `(${esc(String(n.at || "").slice(0, 16).replace("T", " "))} UTC)` : ""}: ${acc ? `<ul class="small">${acc}</ul>` : "not run yet. It runs each night at 11:15 PM ET on the test server."}</p>${v25}</div>`;
+}
 function alpacaBox(a, books) {
   const nm = (id) => (books.find((b) => b.id === id) || { name: id }).name;
   const p = a.plan;
@@ -76,7 +92,7 @@ function render(d) {
     <h3>Every paper account against SPY</h3>${allChart(d)}
     ${table("Paper accounts", ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"], rows, { numeric: [2, 3, 4, 5, 6, 7, 8] })}
     <p class="small muted">Click a book's name for its own chart, holdings and orders. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close.</p>
-    ${bookBox(d, b)}${alpacaBox(d.alpaca, d.books)}<p class="small muted">${esc(d.label)}</p>`;
+    ${bookBox(d, b)}${guardBox(d.alpaca)}${alpacaBox(d.alpaca, d.books)}<p class="small muted">${esc(d.label)}</p>`;
 }
 
 export function paperSection() { return `<div id="pt-box"><p class="muted small">Loading the paper accounts.</p></div>`; }
@@ -95,6 +111,15 @@ export async function loadPaper(box, quiet = false) {
   host.addEventListener("click", async (e) => {
     const p = e.target.closest("[data-pt]"), s = e.target.closest("[data-pt-stop], [data-pt-resume]");
     if (p) { pick = p.dataset.pt; host.innerHTML = render(D); }
+    const kb = e.target.closest("[data-pt-kill]");
+    if (kb) {
+      const on = kb.dataset.ptKill === "on";
+      if (on && !kb.dataset.armed) { kb.dataset.armed = "1"; kb.textContent = "Press again to stop every Alpaca paper order"; setTimeout(() => { if (kb.isConnected) { delete kb.dataset.armed; kb.textContent = "Stop all Alpaca paper orders"; } }, 6000); return; }
+      kb.disabled = true;
+      try { await post("/api/research-bot/paper/kill", { on, why: on ? "stopped from the site" : "" }); toast(on ? "Kill switch on: no Alpaca paper order goes until it is turned off." : "Kill switch off: Alpaca paper sending can resume at the next close."); seen = ""; await loadPaper(box); }
+      catch (x) { kb.disabled = false; toast(x.message); }
+      return;
+    }
     if (s) {
       const stop = !!s.dataset.ptStop, book = s.dataset.ptStop || s.dataset.ptResume;
       if (stop && !s.dataset.armed) { s.dataset.armed = "1"; s.textContent = "Press again to stop"; setTimeout(() => { if (s.isConnected) { delete s.dataset.armed; s.textContent = "Stop paper trading"; } }, 6000); return; }

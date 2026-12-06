@@ -134,6 +134,14 @@ async def paper_stop(request: Request, body: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
+@router.post("/paper/kill")
+async def paper_kill(request: Request, body: dict = Body(...)):
+    """Turn the Alpaca paper kill switch on or off (admin only by the write rule). Every Alpaca paper sender checks it
+    before it sends; the internal DAISY paper accounts keep tracking. Never an order."""
+    from . import guard as GD
+    return GD.set_kill(Path(request.app.state.settings.data_dir).expanduser(), bool(body.get("on", True)), body.get("by") or "", body.get("why") or "")
+
+
 @router.get("/runner")
 async def runner(request: Request):
     """The batch auto-runner's queue, statuses and log tails on this site (admin only). Read-only: it starts nothing."""

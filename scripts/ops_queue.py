@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 from abg.research_bot import ops as OPS  # noqa: E402
 
 DIGEST_AT = dt.time(7, 30)
+RECONCILE_AT = dt.time(23, 15)
 
 
 def settings():
@@ -90,6 +91,12 @@ def tick() -> dict:
                 post(g["line"], "Batch graded")
     res["graded"] = graded
     now = dt.datetime.now(OPS.NY)
+    rc = data / "research" / "paper" / "reconcile.json"            # nightly reconciliation, once the 22:40 paper run is done
+    if now.time() >= RECONCILE_AT and (not rc.exists() or dt.datetime.fromtimestamp(rc.stat().st_mtime, OPS.NY).date() < now.date()):
+        code, txt = OPS.JOBS["reconcile"][0](data, {})
+        res["reconcile"] = txt.strip()[-300:]
+        if post and ("do not match" in txt or code != 0):
+            post(f"Reconciliation: {txt.strip()[-1200:]}", "Alpaca paper does not match the books")
     if now.time() >= DIGEST_AT and not (od / "digest" / f"{now.date().isoformat()}.json").exists():
         d = OPS.digest(data, now, write=True)
         res["digest"] = d["headline"]
