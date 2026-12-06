@@ -137,7 +137,7 @@ def _run(source, out, extra=()):
     known = {"AAPL": [(date(2020, 8, 31), 4.0)]}
     mod.yfinance_splits = lambda: (lambda t: known.get(t, []))
     return mod.main(["--source-dir", str(source), "--out", str(out), "--tickers", "AAPL,XYZ,SPY",
-                     "--no-etfs", *extra])
+                     "--no-etfs", "--min-free-gb", "0", *extra])
 
 
 def test_script_end_to_end(source, tmp_path):
@@ -206,7 +206,7 @@ def test_dotted_class_shares_are_kept(tmp_path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.yfinance_splits = lambda: (lambda t: [])
-    assert mod.main(["--source-dir", str(src), "--out", str(tmp_path / "s2"), "--tickers", "BRK-B", "--no-etfs"]) == 0
+    assert mod.main(["--source-dir", str(src), "--out", str(tmp_path / "s2"), "--tickers", "BRK-B", "--no-etfs", "--min-free-gb", "0"]) == 0
     assert bars_path(tmp_path / "s2", "BRK-B").exists()
 
 
@@ -232,7 +232,7 @@ def test_growing_universe_warns(source, tmp_path, caplog):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.yfinance_splits = lambda: (lambda t: [])
-    mod.main(["--source-dir", str(source), "--out", str(out), "--tickers", "AAPL,XYZ,SPY,ZZZ", "--no-etfs"])
+    mod.main(["--source-dir", str(source), "--out", str(out), "--tickers", "AAPL,XYZ,SPY,ZZZ", "--no-etfs", "--min-free-gb", "0"])
     assert "will NOT be re-read" in caplog.text
 
 
@@ -246,6 +246,6 @@ def test_read_bars_accepts_tz_aware_bounds(source, tmp_path):
 
 def test_stops_when_disk_is_low(source, tmp_path):
     out = tmp_path / "store"
-    assert _run(source, out, ["--min-free-gb", "1e9"]) == 3          # more than any disk has
+    assert _run(source, out, ["--min-free-gb", "1e9"]) == 3          # more than any disk has (last flag wins)
     assert not (out / "bars").exists()
     assert _run(source, out) == 0 and bars_path(out, "SPY").exists()
