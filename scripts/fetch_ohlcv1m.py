@@ -266,7 +266,7 @@ def _summary(qa_path: Path) -> None:
     worst = qa.sort_values("pct_days_missing", ascending=False).head(10)
     print("  most gaps:", ", ".join(f"{r.ticker} {r.pct_days_missing:.0f}%" for r in worst.itertuples()))
     if "split_jumps_unexplained" in qa:
-        odd = qa[qa["split_jumps_unexplained"].fillna("") != ""]
+        odd = qa[qa["split_jumps_unexplained"].astype(object).fillna("") != ""]
         if len(odd):
             print(f"  {len(odd)} tickers have split-like jumps that were NOT adjusted - check them:",
                   ", ".join(odd["ticker"].head(15)))
