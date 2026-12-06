@@ -1,21 +1,17 @@
 {
- "checked": "2026-12-06T16:10:03-05:00",
- "summary": "running batch37 (None)",
+ "checked": "2026-12-06T16:15:06-05:00",
+ "summary": "runner ran: batch37",
  "runner_last_tick": {
-  "at": "2026-12-06T16:00:01-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-06T16:10:02-05:00",
+  "did": "ran",
+  "batch": "batch37",
+  "status": "done",
+  "why": null
  },
- "running": [
-  {
-   "name": "batch37",
-   "step": null,
-   "started": "2026-12-06T16:10:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T16:10:03-05:00",
+  "at": "2026-12-06T16:15:06-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on 1d6ef70",
   "light": "success"
