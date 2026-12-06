@@ -249,6 +249,7 @@ async def ops_view(request: Request):
     On a site where the queue never ran it shows a digest built now from its own folder."""
     import asyncio
     from ..ops import auth
+    from . import live_sync as LS
     from . import ops as OPS
     if auth.role(request.app.state.settings, request) != "admin":
         raise HTTPException(403, "admin only")
@@ -256,7 +257,8 @@ async def ops_view(request: Request):
     last = OPS.research_home(d) / "ops" / "last_tick.json"
     return {"places_orders": False, "jobs": {k: v[1] for k, v in OPS.JOBS.items()}, "results": OPS.results(d),
             "last_tick": json.loads(last.read_text()) if last.exists() else None, "grades": OPS.grades(d),
-            "policy": OPS.policy_state(d), "digest": OPS.latest_digest(d) or await asyncio.to_thread(OPS.digest, d)}
+            "policy": OPS.policy_state(d), "digest": OPS.latest_digest(d) or await asyncio.to_thread(OPS.digest, d),
+            "live_sync": LS.state(d)}
 
 
 @router.get("/desks")

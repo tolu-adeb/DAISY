@@ -5,7 +5,8 @@ A systemd timer runs ``tick`` every 5 minutes:
   2. pulls ``next`` (fast-forward only) so a newly committed ``docs/ops_queue.json`` is seen;
   3. runs each queue id once, from the allow-list only, output scrubbed of secrets;
   4. grades every runner batch that finished and has no grade yet;
-  5. builds the daily digest once a day from 7:30 AM New York time.
+  5. builds the daily digest once a day from 7:30 AM New York time;
+  6. with ABG_LIVE_SYNC=yes, moves live (~/abg) and GitHub main to what the test site serves (abg/research_bot/live_sync.py).
 With ABG_OPS_DISCORD=yes it posts one short line per job, grade and digest to the desk's (test) Discord channel.
 
     python scripts/ops_queue.py tick | status | digest | grade <batch> | jobs
@@ -102,6 +103,12 @@ def tick() -> dict:
         res["digest"] = d["headline"]
         if post:
             post(OPS.digest_text(d), "Daily digest")
+    if os.environ.get("ABG_LIVE_SYNC", "").lower() == "yes":   # live follows the test site (Toluwani, Dec 6 2026)
+        from abg.research_bot import live_sync as LS
+        try:
+            res["live_sync"] = LS.sync(data, post=post)
+        except Exception as e:                                                   # noqa: BLE001 - tried again next tick
+            res["live_sync"] = {"step": "error", "words": f"{type(e).__name__}: {e}"[:200]}
     (od / "last_tick.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), **res}))
     return res
 

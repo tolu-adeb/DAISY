@@ -436,12 +436,16 @@ async function loadStatus(box) {
       + `</details>`).join("") : `<p class="muted small">No batch has been graded on this server yet.</p>`;
   const p = o.policy || {};
   const runs = (o.results || []).slice(0, 12).map((r) => [esc(r.id), esc(r.job), `<span style="color:${DOT[r.status] || "inherit"}">${esc(r.status)}</span>`, esc(String(r.ended || "").slice(0, 16).replace("T", " ")), `<details><summary class="small">output</summary><pre>${esc(r.output || "")}</pre></details>`]);
+  const ls = (o.live_sync || {}).last;
+  const sync = ls ? `<p class="ops-light"><i style="background:${DOT[ls.light] || "var(--muted)"}"></i><b>Live follows the test site</b> <span class="small">${esc(ls.words)}</span> <span class="small muted">(checked ${esc(String(ls.at || "").slice(11, 16))} ET)</span></p>`
+    : `<p class="muted small">Live follows the test site: not switched on on this server yet.</p>`;
   host.innerHTML = `<p><b>${esc(d.headline || "No digest yet.")}</b> <span class="small muted">${d.at ? `Digest of ${esc(d.day)}, built ${esc(String(d.at).slice(11, 16))} ET.` : ""}</span></p>
+    ${sync}
     <ul class="ops-lights">${lights}</ul>
     <h3>Graded batches</h3>${grades}
     <h3>Automation policy</h3><p class="small">${esc(p.file || "")}: <b>${esc(p.state || "not in data")}</b>${p.hash ? ` (hash ${esc(p.hash)})` : ""}. ${esc(p.note || "")}</p>
     <h3>Ops queue on the test site</h3>${runs.length ? table("Latest ops jobs", ["Id", "Job", "Status", "Ended (ET)", ""], runs) : `<p class="muted small">No ops job has run yet.</p>`}
-    <p class="muted small">Allowed jobs: ${Object.keys(o.jobs || {}).map(esc).join(", ")}. Nothing here places an order or touches the live site.</p>`;
+    <p class="muted small">Allowed jobs: ${Object.keys(o.jobs || {}).map(esc).join(", ")}. Nothing here places an order. Only the live sync above moves the live site, and only to what the test site already serves.</p>`;
 }
 let tab = "", seen = "";
 function paint(box) {

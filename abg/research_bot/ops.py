@@ -9,7 +9,8 @@
    saved beside the runner's status (the rules are read, never changed);
 4. a daily digest with status lights (Numerai's words: pending, running, success, error, failed).
 
-It refuses the live site's folder, places no order, opens no holdout, changes no rule and never deploys to live.
+It refuses the live site's folder, places no order, opens no holdout and changes no rule. Moving live to the test site's
+version is live_sync.py's job (ABG_LIVE_SYNC=yes, Toluwani's standing ask of Dec 6 2026), not a queue job.
 Research, not a signal. Research, not advice.
 """
 from __future__ import annotations
@@ -437,6 +438,10 @@ def digest(data: Path, now: dt.datetime | None = None, write: bool = False) -> d
     ops = results(data, 10)
     lights["ops"] = (_light("error", f"last job {ops[0]['id']} ({ops[0]['job']}) ended {ops[0]['status']}") if ops and ops[0]["status"] != "success" else
                      _light("success", f"last job {ops[0]['id']} ({ops[0]['job']}) succeeded") if ops else _light("pending", "no ops job has run yet"))
+    from . import live_sync as LS
+    ls = LS.state(data)
+    if ls and ls.get("last"):
+        lights["live_sync"] = _light(ls["last"]["light"] if ls["last"].get("light") in LIGHTS else "pending", ls["last"]["words"])
     lab = LB.view(data)
     books = [{"name": b["name"], "total_return": b["total_return"], "spy_return": b["spy_return"], "vs_spy": b["vs_spy"], "sessions": b["sessions"],
               "stopped": bool(b.get("stopped"))} for b in pv["books"]]
