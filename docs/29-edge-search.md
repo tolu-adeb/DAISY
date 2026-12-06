@@ -2613,3 +2613,31 @@ counts. Data: form.idx rows for these forms 2015-2025 with the accession number 
 research/sec_index_holders2), bars before 2025-07-01. Trials 3 (278 -> 281), bar 3.7484. Queued on the runner.
 
 Batch 38 fingerprint: `50b08a8baf87572b`
+
+### Batch 38 result (batch runner on the test copy, Dec 6 2026 5:22 PM ET; ledger 281, bar 3.748, provenance in results/batch38; row committed by the runner; the row's note field says "batch 37" by a copy error in the script's note string, the script, fingerprint and result file are batch 38's)
+
+Trials 278 -> 281. **Nothing, and the form index is now fully mapped on the pool.** Pairing rows by accession number
+worked: 577,447 index rows, 173,273 holder rows on pool companies, 172,930 paired with a filer, 343 dropped as
+unpaired; 483 distinct filers made a 13G-to-13D switch. Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80,
+per-year PF x1.21):
+
+| Book | Events used | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.748) | DSR | Regime robust | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| g_new_acc20_long (a filer's first 13G) | 14,915 (3,519 names, gross 84%) | -0.56 +/- 0.46 | -9.6% | 0.74 / 0.93 | x0.92, worst x0.69 | -67% | 0.79 | 0.05 | no (29%, stress 0/3) | below (closed) |
+| g2d_acc20_long (13D after that filer's 13G within 365 days) | 341 | -0.42 +/- 0.45 | 1.5% | 1.64 / 1.11 | x1.18, worst x0.85 | -7.1% | -0.08 | 0.04 | no (29%, 0/3) | below (closed) |
+| s4_20_short (S-4 acquirers) | 1,106 | -0.19 +/- 0.43 | 1.8% | 1.37 / 1.09 | x1.27, worst x0.85 | -12.6% | -0.37 | 0.01 | no | below (closed) |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading. With the filer read correctly, new passive holders are a crowd signal with the wrong sign: 15,000 events, a
+long book at 84% gross that lost 9.6% a year since 2020 with a -67% drop, concentrated in the names that had already
+run; the February pile-up of annual 13G filings puts the book long the previous year's winners right as they fade.
+The passive-to-active switch, the cleanest version of the activist idea, is flat after costs (0.04 full-period
+Sharpe); the 13D announcement gain is in the price before the filing date reaches the index. S-4 acquirers do not
+drift over twenty sessions; whatever underperformance stock-financed acquirers have plays out over years, not weeks,
+and this frame cannot hold it. All three closed. Across batches 22-38 the EDGAR form index on the clean pool has now
+been tried form by form; the three edges it holds are NT late filers, 8-K 3.02 unregistered sales and Form D, and
+nothing in holders, exits, deals, insiders, resale or supply registrations adds to them. Chart
+/mnt/project-files/research/sharpe-search/batch38-holders-s4.png. Next: batch 39 opens the Form D documents
+themselves (structured XML: security type, amount sold, industry, issuer size) to learn what inside the filing drives
+the one clean edge, as registered variants.
