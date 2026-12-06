@@ -1916,6 +1916,22 @@ inverse-vol weight. No reweighting (that would be a new trial). Bad-news 8-K ite
 SEC edges that work remain the two already kept (late filers, unregistered share sales). Chart
 /mnt/project-files/research/sharpe-search/batch28-bad-news.png.
 
+## Batch 30: share-supply filings and IPO lockups (registered Dec 5 2026, protocol v3.3, server runner)
+
+Fresh SEC events from a part of EDGAR's full index no batch has used (scripts/sec_supply_batch30.py), joined to the
+clean pool, rules fixed here before any return is read. Every one is an announced or forced increase in the supply of a
+company's shares, the family the two kept SEC edges (NT late filers, 8-K 3.02 unregistered sales) belong to: S-3 and
+S-3ASR shelf registrations (shelf20_short); Form D exempt-offering notices (formd20_short); a company's 424B4 prospectus
+after its first one, a seasoned public offering (followon20_short); and the end of the IPO lockup, 180 calendar days
+after a company's first 424B4, shorted from 8 calendar days before it for 10 sessions (lockup10_short). Batch 22's
+sizing and costs (2% an event, short gross capped 50%, SPY hedge, borrow 5%, 10 bps a side). supply20_short = shelf +
+Form D + follow-on together; blend_v30 = blend_v25a's parts + supply20_short, fixed now before any of these is seen.
+Scoring v3.3 with profit factor and the 2.0 stretch flag beside Sharpe; every-regime test on all six (report only).
+Data: form.idx rows for these forms (fetch step, cached under research/sec_index_supply), bars before 2025-07-01.
+Trials 6 (239 -> 245, after the day desk's batch 29), bar 3.714. Runs on the batch runner (steps fetch, run).
+
+Batch 30 fingerprint: `0ec72944fb412aa1`
+
 ## Batch 26: machine-learning stock ranker on the clean pool (registered Dec 5 2026, protocol v3.2, server)
 
 Toluwani asked (Dec 5) whether machine learning could help and to start testing it. One cross-sectional model ranks

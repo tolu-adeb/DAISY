@@ -36,5 +36,24 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch30",
+  "script": "scripts/sec_supply_batch30.py",
+  "fingerprint": "0ec72944fb412aa1",
+  "ledger_before": 239,
+  "steps": [
+   "fetch",
+   "run"
+  ]
+ },
+ {
+  "name": "batch31",
+  "script": "scripts/mood_batch31.py",
+  "fingerprint": "80d3749ef9e90f00",
+  "ledger_before": 245,
+  "steps": [
+   "run"
+  ]
  }
 ]
