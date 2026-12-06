@@ -38,6 +38,8 @@ def test_keyword_reading_and_finish():
     assert card["kind"] == "calendar" and card["params"]["symbol"] == "TLT" and card["params"]["days_before_month_end"] == 4
     assert card["buildable"] and card["trials"] == 1 and len(card["fingerprint"]) == 16
     assert card["param_ranges"]["symbol"]["choices"] and card["param_ranges"]["days_before_month_end"] == {"min": 0, "max": 10}
+    rev = BD.read_summary("Buy the stocks with the biggest 5-day drop, the bottom 5% of liquid stocks, and hold them 5 days.")
+    assert rev["kind"] == "stock_reversal" and rev["params"]["lookback_days"] == 5 and rev["params"]["bottom_pct"] == 5
     opt = BD.read_summary("Sell weekly covered call options on SPY when implied vol is high.")
     assert "options prices" in opt["not_in_data"]
     with pytest.raises(ValueError):

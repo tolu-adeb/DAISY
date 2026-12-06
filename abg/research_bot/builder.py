@@ -192,7 +192,8 @@ def read_keywords(text: str) -> dict:
         params = {"universe": "styles" if any(w in t for w in ("asset class", "bond", "gold", "international")) else "sectors",
                   "lookback_days": look or 126, "top_n": int(top) if top else 3, "rebalance": "weekly" if "week" in t else "monthly",
                   "trend_filter_days": int(_num(t, [r"(\d+)[- ]day (?:moving )?average", r"(\d+)[- ]day sma", r"(\d+)[- ]dma"], 0))}
-    elif any(w in t for w in ("reversal", "mean reversion", "mean-reversion", "oversold", "biggest losers", "fell the most", "dip", "pullback")):
+    elif any(w in t for w in ("reversal", "mean reversion", "mean-reversion", "oversold", "biggest losers", "fell the most", "dip", "pullback",
+                                "biggest drop", "biggest decline", "fell most", "dropped the most", "worst performers", "-day drop", "-day decline")):
         kind = "stock_reversal"
         params = {"lookback_days": look or 5, "bottom_pct": int(pct) if pct else 5, "hold_days": hold or 5, "hedge_spy": "unhedged" not in t}
     elif any(w in t for w in ("momentum", "relative strength", "winners", "trend following", "rose the most", "best performing stocks", "52-week high")):
