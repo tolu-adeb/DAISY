@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "73c3d474501a3587",
+ "started": "2026-12-05T17:20:02-05:00",
+ "ledger_before": 227,
+ "commit": "7e737d2",
+ "ledger_rows": [
+  "batch28,scripts/sec_negative_batch28.py,73c3d474501a3587,6,233,server,df2f0624ab11661f,9a90040f0cf90c6e30db8fb71d25f34db09c0f88562cee6f18103d79ee53d5ff,2026-12-05T22:20:49Z,docs/29 batch 28: SEC bad-news items and distress clusters"
+ ],
+ "ended": "2026-12-05T17:20:50-05:00"
+}
