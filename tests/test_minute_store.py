@@ -242,3 +242,10 @@ def test_read_bars_accepts_tz_aware_bounds(source, tmp_path):
     a = read_bars(out, "SPY", pd.Timestamp("2020-08-03", tz="UTC"), pd.Timestamp("2020-08-03 12:00", tz=NY))
     b = read_bars(out, "SPY", "2020-08-03", "2020-08-03")
     assert len(a) == len(b) == 390
+
+
+def test_stops_when_disk_is_low(source, tmp_path):
+    out = tmp_path / "store"
+    assert _run(source, out, ["--min-free-gb", "1e9"]) == 3          # more than any disk has
+    assert not (out / "bars").exists()
+    assert _run(source, out) == 0 and bars_path(out, "SPY").exists()

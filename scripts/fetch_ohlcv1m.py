@@ -151,6 +151,8 @@ def main(argv=None) -> int:
                     help="confirmed: adjust only jumps that match a yfinance split (default)")
     ap.add_argument("--dry-run", action="store_true", help="list what would be processed and stop")
     ap.add_argument("--finalize-only", action="store_true", help="skip downloads; rebuild every ticker from staging")
+    ap.add_argument("--min-free-gb", type=float, default=10.0,
+                    help="stop cleanly (resumable) when free disk under --out drops below this (default 10)")
     ap.add_argument("--drop-staging", action="store_true",
                     help="delete the cleaned staging copy after finalizing (saves disk; later runs can't extend those tickers)")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -187,6 +189,12 @@ def main(argv=None) -> int:
             return 0
         total = CleanStats()
         for n, (lab, f) in enumerate(todo, 1):
+            free_gb = _free_gb(root)
+            if free_gb < args.min_free_gb:
+                log.error("only %.1f GB free under %s (limit %.0f GB): stopping before %s. Nothing is lost; "
+                          "free space or lower --min-free-gb, then re-run the same command.", free_gb, root,
+                          args.min_free_gb, lab)
+                return 3
             t0 = time.time()
             local = fetch(args, f)
             st = CleanStats()
@@ -224,6 +232,14 @@ def main(argv=None) -> int:
             log.info("renamed companies stored under both symbols (merge if you need one series): %s", ", ".join(both))
     _summary(qa)
     return 0
+
+
+def _free_gb(root: Path) -> float:
+    import shutil
+    p = Path(root)
+    while not p.exists():
+        p = p.parent
+    return shutil.disk_usage(p).free / 1e9
 
 
 def _delete_cached(local: Path) -> None:

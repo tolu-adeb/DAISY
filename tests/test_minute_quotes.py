@@ -94,7 +94,9 @@ def test_alpaca_and_massive_pagination():
                         {"results": [{"sip_timestamp": 2, "bid_price": 1, "ask_price": 2, "bid_size": 1, "ask_size": 1}]}])
     df = mod.fetch_massive(sess, lim, "AAPL", date(2024, 3, 5), s)
     assert len(df) == 2 and "x" not in df
-    assert sess.calls[1][0].endswith("cursor=abc") and sess.calls[1][1] == {"apiKey": "p"}
+    assert sess.calls[1][0].endswith("cursor=abc") and not sess.calls[1][1]
+    assert all("apiKey" not in c[0] + str(c[1]) for c in sess.calls)
+    assert sess.calls[0][2] == {"Authorization": "Bearer p"}
 
 
 def test_pick_days():

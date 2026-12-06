@@ -41,7 +41,7 @@ def stage_frame(df: pd.DataFrame, root: Path, label: str) -> int:
     for t, g in df.groupby("ticker", sort=False):
         d = stage / str(t)
         d.mkdir(parents=True, exist_ok=True)
-        g.drop(columns="ticker").to_parquet(d / f"{label}.parquet", index=False)
+        g.drop(columns="ticker").to_parquet(d / f"{label}.parquet", index=False, compression="zstd")
         n += 1
     return n
 

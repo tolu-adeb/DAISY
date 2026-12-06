@@ -27,6 +27,7 @@ import pandas as pd
 
 from .calendar import is_trading_day
 from .clean import NY, POST, PRE, RTH
+from .store import _et_day
 
 QUOTE_COLS = ["ts", "bid", "ask", "mid", "spread", "spread_twa", "spread_bps_twa", "bid_size", "ask_size",
               "n_quotes", "session"]
@@ -177,9 +178,9 @@ def read_quotes(root: Path, ticker: str, start=None, end=None, rth_only: bool = 
         raise FileNotFoundError(p)
     filters = []
     if start is not None:
-        filters.append(("ts", ">=", pd.Timestamp(start, tz=NY).tz_convert("UTC")))
+        filters.append(("ts", ">=", _et_day(start).tz_convert("UTC")))
     if end is not None:
-        filters.append(("ts", "<", (pd.Timestamp(end, tz=NY) + pd.Timedelta(days=1)).tz_convert("UTC")))
+        filters.append(("ts", "<", (_et_day(end) + pd.Timedelta(days=1)).tz_convert("UTC")))
     if rth_only:
         filters.append(("session", "==", RTH))
     df = pd.read_parquet(p, filters=filters or None)
