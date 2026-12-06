@@ -6,5 +6,6 @@
  {"id": "2026-12-05-crontab", "job": "crontab"},
  {"id": "2026-12-05-digest", "job": "digest"},
  {"id": "2026-12-06-restart-test", "job": "restart_test"},
- {"id": "2026-12-06-grade-batch30", "job": "grade", "args": {"name": "batch30"}}
+ {"id": "2026-12-06-grade-batch30", "job": "grade", "args": {"name": "batch30"}},
+ {"id": "2026-12-06-restart-test-whatsnew", "job": "restart_test"}
 ]
