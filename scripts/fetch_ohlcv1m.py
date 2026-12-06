@@ -173,7 +173,7 @@ def main(argv=None) -> int:
         if not re.fullmatch(r"\d{4}-\d{2}", getattr(args, flag)):
             raise SystemExit(f"--{flag} must look like 2000-01")
 
-    root = args.out
+    root = args.out = Path(args.out).expanduser()
     if args.resplit:
         return resplit_all(root, args)
     universe, renames = build_universe(args)
