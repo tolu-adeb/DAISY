@@ -12,8 +12,10 @@ Off unless ABG_RUNNER_PUBLISH=yes and the write key (default ~/.ssh/daisy_runner
 """
 from __future__ import annotations
 
+import contextlib
 import csv
 import datetime as dt
+import fcntl
 import io
 import json
 import os
@@ -65,6 +67,19 @@ def _clone() -> None:
             raise RuntimeError("clone failed: " + (p.stderr or p.stdout).strip()[-300:])
 
 
+@contextlib.contextmanager
+def locked():
+    """One writer at a time in the publish clone (the batch runner, the ops tick and the live sync share it)."""
+    d = _pub_dir()
+    d.parent.mkdir(parents=True, exist_ok=True)
+    with (d.parent / f".{d.name}.lock").open("w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
 def _rows(text: str) -> list[dict]:
     return list(csv.DictReader(io.StringIO(text)))
 
@@ -104,9 +119,7 @@ def publish_rows(name: str, rows: list[str]) -> str:
     raise RuntimeError("push to next failed three times")
 
 
-def publish_results(rd: Path, name: str, st: dict) -> str:
-    """Status, grade and log head/tail under results/<name>/ on the runner-results branch."""
-    from abg.research_bot.ops import scrub
+def _results_checkout() -> None:
     if _g("fetch", "-q", "origin", RESULTS_BRANCH).returncode == 0:
         _g("checkout", "-q", "-B", RESULTS_BRANCH, f"origin/{RESULTS_BRANCH}", check=True)
     else:
@@ -117,6 +130,38 @@ def publish_results(rd: Path, name: str, st: dict) -> str:
                 subprocess.run(["rm", "-rf", str(p)])
         (_pub_dir() / "README.md").write_text("# Batch runner results\n\nWritten by scripts/runner_publish.py on the test site after each batch: "
                                              "status, grade, log head and tail (secrets scrubbed). Never edited by hand.\n")
+
+
+def publish_state(payload: dict, key: dict, cache: Path) -> str:
+    """The server's state (runner, live sync, ops) as results/_server/state.json on runner-results, so the research
+    threads can see what the runner is doing without a paste. Written only when ``key`` (the parts that matter, no
+    clock times) changed since the last push. Scrubbed of secrets."""
+    from abg.research_bot.ops import scrub
+    k = json.dumps(key, sort_keys=True)
+    if cache.exists() and cache.read_text() == k:
+        return "unchanged"
+    if REMOTE.startswith("git@") and not _key().exists():
+        return f"no write key at {_key()}"
+    with locked():
+        _clone()
+        _results_checkout()
+        out = _pub_dir() / "results" / "_server"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "state.json").write_text(scrub(json.dumps(payload, indent=1)) + "\n")
+        _g("add", "-A", check=True)
+        if _g("diff", "--cached", "--quiet").returncode != 0:
+            _g("commit", "-q", "-m", "server state: " + str(payload.get("summary", ""))[:120], check=True)
+            p = _g("push", "-q", "origin", RESULTS_BRANCH)
+            if p.returncode != 0:
+                raise RuntimeError("push to runner-results failed: " + (p.stderr or p.stdout).strip()[-300:])
+    cache.write_text(k)
+    return "pushed"
+
+
+def publish_results(rd: Path, name: str, st: dict) -> str:
+    """Status, grade and log head/tail under results/<name>/ on the runner-results branch."""
+    from abg.research_bot.ops import scrub
+    _results_checkout()
     out = _pub_dir() / "results" / name
     out.mkdir(parents=True, exist_ok=True)
     (out / "status.json").write_text(json.dumps(st, indent=1))
@@ -145,6 +190,11 @@ def publish_pending(rd: Path) -> list[dict]:
     off = enabled()
     if off:
         return [{"publish": off}]
+    with locked():
+        return _publish_pending(rd)
+
+
+def _publish_pending(rd: Path) -> list[dict]:
     done = []
     for f in sorted(rd.glob("*.json")):
         if f.name.endswith(".grade.json") or f.name == "last_tick.json" or ".failed-" in f.name:

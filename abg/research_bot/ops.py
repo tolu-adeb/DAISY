@@ -249,6 +249,40 @@ def run_pending(data: Path, queue: list | None = None, post=None) -> list[dict]:
     return out
 
 
+def server_state(data: Path, now: dt.datetime | None = None) -> tuple[dict, dict]:
+    """What the runner, the live sync and the ops queue are doing, for results/_server/state.json on runner-results.
+    Returns (payload, key): the key holds only what matters for a change (no clock times), so a push happens on change."""
+    now = now or dt.datetime.now(NY)
+    rd = research_home(data) / "runner"
+    def _j(f):
+        try:
+            return json.loads(f.read_text())
+        except (OSError, ValueError):
+            return None
+    last = _j(rd / "last_tick.json") or {}
+    running = []
+    for f in sorted(rd.glob("*.json")) if rd.exists() else []:
+        if f.name.endswith(".grade.json") or f.name == "last_tick.json" or ".failed-" in f.name:
+            continue
+        st = _j(f) or {}
+        if st.get("status") == "running":
+            running.append({"name": f.stem, "step": st.get("step"), "started": st.get("started") or st.get("at")})
+    pause = rd / "PAUSE"
+    paused = (pause.read_text()[:300] or "paused") if pause.exists() else None
+    from . import live_sync as LS
+    ls = (LS.state(data) or {}).get("last") or {}
+    ops = [{k: r.get(k) for k in ("id", "job", "status", "ended")} for r in results(data, 3)]
+    runner = {k: last.get(k) for k in ("did", "why", "batch", "status")}
+    summary = (f"running {running[0]['name']} ({running[0]['step']})" if running else
+               f"paused: {paused[:60]}" if paused else f"runner {runner.get('did') or '?'}: {runner.get('why') or runner.get('batch') or ''}")
+    payload = {"checked": now.isoformat(timespec="seconds"), "summary": summary, "runner_last_tick": last, "running": running,
+               "paused": paused, "live_sync": ls, "ops_latest": ops,
+               "note": "Written by the test site's ops tick when something changes. Research, not advice."}
+    key = {"runner": runner, "running": [(r["name"], r["step"]) for r in running], "paused": paused,
+           "live_sync": (ls.get("step"), ls.get("light")), "ops": [(o["id"], o["status"]) for o in ops]}
+    return payload, key
+
+
 def results(data: Path, limit: int = 40) -> list[dict]:
     d = ops_dir(data) / "done"
     fs = sorted(d.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:limit] if d.exists() else []

@@ -93,12 +93,13 @@ def push_main(sha: str) -> str:
     import runner_publish as RP
     if RP.REMOTE.startswith("git@") and not RP._key().exists():
         return f"not pushed: no write key at {RP._key()}"
-    try:
-        RP._clone()
-        RP._g("fetch", "-q", "origin", "next", "main", check=True)
-    except Exception as e:  # noqa: BLE001
-        return f"not pushed: {e}"[:200]
-    p = RP._g("push", "-q", "origin", f"{sha}:refs/heads/main")
+    with RP.locked():
+        try:
+            RP._clone()
+            RP._g("fetch", "-q", "origin", "next", "main", check=True)
+        except Exception as e:  # noqa: BLE001
+            return f"not pushed: {e}"[:200]
+        p = RP._g("push", "-q", "origin", f"{sha}:refs/heads/main")
     return "pushed" if p.returncode == 0 else "not pushed: " + OPS.scrub((p.stderr or p.stdout).strip()[-200:])
 
 

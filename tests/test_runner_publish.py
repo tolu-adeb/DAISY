@@ -67,3 +67,20 @@ def test_off_without_the_switch(monkeypatch, tmp_path):
     import runner_publish as RP
     monkeypatch.delenv("ABG_RUNNER_PUBLISH", raising=False)
     assert "off" in RP.publish_pending(tmp_path)[0]["publish"]
+
+
+def test_server_state_pushes_only_on_change(remote, tmp_path):
+    import runner_publish as RP
+    from abg.research_bot import ops as OPS
+    data = tmp_path / "data"
+    rd = data / "research" / "runner"
+    rd.mkdir(parents=True)
+    (rd / "last_tick.json").write_text(json.dumps({"at": "x", "did": "nothing", "why": "a batch is still running"}))
+    (rd / "pf_by_period.json").write_text(json.dumps({"status": "running", "step": "run", "started": "2026-12-06T11:10"}))
+    cache = tmp_path / "key"
+    payload, key = OPS.server_state(data)
+    assert payload["summary"] == "running pf_by_period (run)"
+    assert RP.publish_state(payload, key, cache) == "pushed"
+    assert json.loads(_show(remote, "runner-results", "results/_server/state.json"))["running"][0]["name"] == "pf_by_period"
+    payload2, key2 = OPS.server_state(data)
+    assert RP.publish_state(payload2, key2, cache) == "unchanged"

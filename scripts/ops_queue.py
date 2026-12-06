@@ -109,6 +109,13 @@ def tick() -> dict:
             res["live_sync"] = LS.sync(data, post=post)
         except Exception as e:                                                   # noqa: BLE001 - tried again next tick
             res["live_sync"] = {"step": "error", "words": f"{type(e).__name__}: {e}"[:200]}
+    try:                                                   # what the server is doing, on runner-results (only on change)
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import runner_publish as RP
+        payload, key = OPS.server_state(data, now)
+        res["state"] = RP.publish_state(payload, key, od / "state_published.key")
+    except Exception as e:                                                       # noqa: BLE001 - tried again next tick
+        res["state"] = f"{type(e).__name__}: {e}"[:200]
     (od / "last_tick.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), **res}))
     return res
 
