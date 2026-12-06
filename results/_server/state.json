@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-06T16:30:03-05:00",
+ "checked": "2026-12-06T17:10:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-06T16:30:02-05:00",
+  "at": "2026-12-06T17:10:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T16:30:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 13504b9",
+  "at": "2026-12-06T17:10:03-05:00",
+  "step": "synced",
+  "words": "Live updated to dc0698b (docs/29: batch 37 result (holder, exit and tender filings all below; filer-from-path corre); no restart needed; rollback tag pre-sync-2026-12-06-1710; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
