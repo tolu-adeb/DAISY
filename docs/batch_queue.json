@@ -73,5 +73,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch32",
+  "script": "scripts/sec_insider_batch32.py",
+  "fingerprint": "e58b1e422c3d18df",
+  "ledger_before": 248,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

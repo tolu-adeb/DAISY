@@ -2156,6 +2156,26 @@ delays not modelled. Runs after batch 30 (refuses unless the ledger reads 245). 
 
 Batch 31 fingerprint: `80d3749ef9e90f00`
 
+## Batch 32: insider filings, completed deals and the Form D blend (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+First batch registered under the auto queue (Toluwani's yes, Dec 6 2026 9:42 AM ET: after each result the next batch is
+designed, registered here and queued without waiting). Fresh SEC events from parts of EDGAR no batch has used
+(scripts/sec_insider_batch32.py), joined to the clean pool, rules fixed here before any return is read:
+f144_20_short (Form 144, an insider's notice of a planned sale of restricted or control stock, under the issuer's CIK;
+short 20 sessions; electronic filing has been mandatory only since April 2023, so most events are 2023-04 on, and if fewer
+than 200 events map to the pool the book reads "not in data" while its trial still counts); ins_cluster20_long and
+ins_cluster20_short (three or more Form 4 insider-transaction filings under the issuer's CIK on distinct days within 7
+calendar days, dated at the third; the index does not say buy or sell, so both directions are separate trials);
+acq20_short (8-K item 2.01, completion of an acquisition or disposition: short the filer 20 sessions, the post-deal
+acquirer drift); blend_v32 = blend_v25a's parts + formd20_short, labelled HINDSIGHT whatever it scores because the leg
+was chosen after batch 30's result. Batch 22's sizing and costs (2% an event, short gross capped 50%, long 100%, SPY
+hedge, borrow 5%, 10 bps a side). Scoring v3.3 with profit factor and the 2.0 stretch flag beside Sharpe; every-regime
+test on all five (report only). Data: form.idx rows for forms 4 and 144 kept for pool CIKs only (fetch step, cached
+under research/sec_index_insider), the sec_8k store from 2015, bars before 2025-07-01. Trials 5 (248 -> 253, after the
+mood batch 31), bar 3.722. Queued on the runner after exam_v29 and exam_formd (steps fetch, run).
+
+Batch 32 fingerprint: `e58b1e422c3d18df`
+
 ## Exam of formd20_short (registered Dec 6 2026 before any number is read; report only, 0 trials)
 
 Batch 30's formd20_short passed every pre-registered bar with no hindsight label, so it takes protocol v3's own-exam
