@@ -2156,6 +2156,16 @@ delays not modelled. Runs after batch 30 (refuses unless the ledger reads 245). 
 
 Batch 31 fingerprint: `80d3749ef9e90f00`
 
+### Profit factor by period (report only, 0 trials; registered Dec 6 2026 11:00 AM ET)
+
+Toluwani asked for the average month-over-month and year-over-year profit factor of the best strategies, written like
+x1.5, and a goal to push to. scripts/pf_by_period.py (fingerprint `d2bedd452cd44b4e`) reports, since 2020, for formd20_short,
+blend_v32, blend_v30, blend_v29, blend_v25a, blend_v24, blend_v23, unreg_sale20_short, late_filer20_short, noise_lev_long
+and SPY on the same days: the per-month PF (gross daily gains over gross daily losses inside each month: mean, median,
+share of months at or above 1x, months with no losing day), the per-year PF (the same inside each calendar year, listed by
+year), and the whole-period PF on monthly and on daily returns (the v3.3 goal is the whole-period monthly one). Result
+recorded below when the runner forwards it.
+
 ## Batch 32: insider filings, completed deals and the Form D blend (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
 
 First batch registered under the auto queue (Toluwani's yes, Dec 6 2026 9:42 AM ET: after each result the next batch is
@@ -2176,6 +2186,35 @@ mood batch 31), bar 3.722. Queued on the runner after exam_v29 and exam_formd (s
 
 Batch 32 fingerprint: `e58b1e422c3d18df`
 
+### Batch 32 result (batch runner on the test copy, Dec 6 2026 10:12 AM ET; ledger 253, bar 3.722, provenance 8a767af16bdf765a; row committed by the runner)
+
+Trials 248 -> 253. **No new edge: Form 144 sales, Form 4 clusters (either way) and completed-deal acquirers are dead and
+closed. blend_v32 (blend_v25a's parts + formd20_short) is the strongest mix so far, 1.94, but it is a HINDSIGHT blend by
+construction.** Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80):
+
+| Book | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | 2020-on max dd | Alpha t (bar 3.722) | DSR | Regime robust | 3x costs | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|
+| f144_20_short (Form 144; 48,172 events, 95% from 2023-04 on) | 0.13 +/- 0.43 | 3.2% | 1.64 / 1.13 | -10% | 0.52 | 0.05 | no | -0.28 | below (closed) |
+| ins_cluster20_long (3+ Form 4 in 7 days; 70,335 events) | -0.23 +/- 0.43 | -1.3% | 0.98 / 1.00 | -47% | -1.13 | 0.01 | no | -0.71 | below (closed) |
+| ins_cluster20_short | -0.85 +/- 0.50 | -3.1% | 0.73 / 0.93 | -29% | -2.95 | 0.00 | no | -1.63 | below (closed) |
+| acq20_short (8-K 2.01; 3,308 events) | -0.15 +/- 0.43 | 0.7% | 1.10 / 1.02 | -30% | 0.63 | 0.07 | yes | -0.24 | below (closed) |
+| blend_v32 (v25a parts + formd20_short), HINDSIGHT | 1.94 +/- 0.73 | 22.4% | 5.12 / 1.46 | -14.9% | 4.96 | 0.9999 | yes (100%, stress 3/3, down beta 0.03) | not run | passes (hindsight) |
+
+Stretch line (Sharpe 2.0): blend_v32 1.94 is within 0.1 of the stretch mark (flag "near stretch"); nothing at 2.0.
+
+Reading. Form 144 notices carry no 20-day drift on this pool (the sale is usually small against float and often already
+executed under a 10b5-1 plan); the Form 4 cluster is a filing-intensity count with no direction and it loses both ways
+(the short loses hardest, -0.85: clusters of insider reports are mostly option exercises after good news); the
+completed-deal short is flat. All four are closed. The Form 144 book's history is really 2023-04 on (62,920 events, 95%
+after electronic filing became mandatory), so "dead" there means dead in the last two years. blend_v32 is blend_v25a
+with Form D added at inverse-vol weight: 1.94 +/- 0.73, 22.4%/yr, monthly PF 5.12, worst drop -14.9%, every regime
+positive, alpha t 4.96, DSR 0.9999. It passes every v3.3 condition but is labelled hindsight (registered as such before
+the run) because the Form D leg was chosen after batch 30 showed it; like blend_v29 it is a candidate to paper-track,
+not a pass at the goal. Its edge over blend_v25a (1.66) is one more independent short-dilution book (Form D's
+correlation with the 8-K 3.02 book is 0.50, exam above), which is also why the standard error widens to 0.73: five
+of the six parts are short-supply or flow bets that share bad weeks. The queue is empty after this batch, so the Lab's
+own builds may run before batch 33. Chart /mnt/project-files/research/sharpe-search/batch32-insider.png.
+
 ## Exam of formd20_short (registered Dec 6 2026 before any number is read; report only, 0 trials)
 
 Batch 30's formd20_short passed every pre-registered bar with no hindsight label, so it takes protocol v3's own-exam
@@ -2192,6 +2231,21 @@ data". Rebuild check: the rebuilt book must match batch 30's stored series withi
 Exam passed = every step with data passes. Queued on the runner after batch 31 and the day desk's exam of blend_v29.
 
 Exam formd fingerprint: `624c5f9c6b831f90`
+
+### Exam of formd20_short: result (batch runner, Dec 6 2026 10:00 AM ET; DSR at 248; provenance bceaea826d1e625f)
+
+**Every step with data passes; tier stays "passes"; forward paper is the final exam.** Rebuild matched batch 30's series
+exactly (2,386 days, max diff 0). (1) Halves: A (1,971 events, 653 names) 2020-on Sharpe 1.67 +/- 0.66, 11.3%/yr, PF 7.27,
+dd -4.4%, alpha t 4.84; B (2,111 events, 667 names) 0.87 +/- 0.50, 8.3%/yr, PF 2.49, dd -13.7%, alpha t 1.93; both over
+the 0.35 / 1.0 marks, but the edge is uneven across names (B is the weaker half and would be "close to goal" on its own).
+(2) Costs: 1.39 / 1.33 / 1.26 at 1x/2x/3x, excess positive: pass. (3) DSR 0.989 at 248: pass. (4) Regimes: 7 of 7
+windows positive, 3 of 3 stress, down beta -0.27: pass. (5) Overlap: 1,170 of 4,082 Form D events (29%) have an 8-K 3.02
+by the same company within 10 days; daily correlation since 2020 with unreg_sale20_short 0.50 and with late_filer20_short
+0.24; the ex-overlap book (2,912 events, 1,152 names) scores 1.25 +/- 0.57, 11.2%/yr, PF 3.34, dd -8.8%, alpha t 3.33,
+DSR 0.94: pass (marks 0.70 / 0.35 / 1.0). So Form D is mostly a different set of events from the 8-K 3.02 book (71%
+have no 3.02 nearby) and keeps its edge without them; the two books share about a quarter of their variance.
+(6) RSP not in data. Reading: the result is what a real, if modest, edge looks like after one look; its one weak spot is
+half B. Nothing changes in the book. Paper tracking starts Monday Dec 7 (scripts/paper_track.py 6d637fb).
 
 ## Exam of blend_v29 (registered Dec 5 2026 before any number is read; report only, 0 trials)
 

@@ -83,5 +83,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "pf_by_period",
+  "script": "scripts/pf_by_period.py",
+  "fingerprint": "d2bedd452cd44b4e",
+  "ledger_before": 253,
+  "steps": [
+   "run"
+  ]
  }
 ]
