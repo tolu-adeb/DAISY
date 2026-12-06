@@ -47,8 +47,16 @@ def scrub(text: str) -> str:
     return text
 
 
+def research_home(data: Path) -> Path:
+    """Where the batch runner and the ops queue keep their files. The live site's research/books is a symlink into the
+    test site's data folder (the runner and the ops timer run there only), so live reads the test site's runner and
+    ops files through it, read-only. Without the symlink: this site's own research folder."""
+    b = Path(data) / "research" / "books"
+    return b.resolve().parent if b.is_symlink() else Path(data) / "research"
+
+
 def ops_dir(data: Path) -> Path:
-    d = Path(data) / "research" / "ops"
+    d = research_home(data) / "ops"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -338,7 +346,7 @@ def grade_batch(data: Path, name: str, write: bool = False) -> dict:
 
 
 def grades(data: Path) -> dict:
-    d = Path(data) / "research" / "runner"
+    d = research_home(data) / "runner"
     out = {}
     for f in sorted(d.glob("*.grade.json")) if d.exists() else []:
         try:
@@ -393,7 +401,7 @@ def digest(data: Path, now: dt.datetime | None = None, write: bool = False) -> d
         lights["daily_pass"] = _light("success" if day.date().isoformat() >= want else "error", f"the desk's daily pass last wrote {day:%a %b %d, %I:%M %p} ET")
     else:
         lights["daily_pass"] = _light("pending", "no daily pass file on this server yet")
-    rd = data / "research" / "runner"
+    rd = research_home(data) / "runner"
     sts = {}
     for f in sorted(rd.glob("*.json")) if rd.exists() else []:
         if f.name.endswith(".grade.json") or f.name == "last_tick.json" or ".failed-" in f.name:
@@ -405,7 +413,7 @@ def digest(data: Path, now: dt.datetime | None = None, write: bool = False) -> d
     run = [k for k, s in sts.items() if s == "running"]
     bad = [k for k, s in sts.items() if s == "failed"]
     lights["batches"] = (_light("failed", f"failed: {', '.join(bad)}") if bad else _light("running", f"running: {', '.join(run)}") if run
-                         else _light("success", f"{sum(1 for s in sts.values() if s == 'done')} batches done, none running") if sts else _light("pending", "no batch has run on this server"))
+                         else _light("success", f"{sum(1 for s in sts.values() if s == 'done')} batches done, none running") if sts else _light("pending", "no batch has run on the test site's runner"))
     pv = PD.view(data)
     as_of = max((b["as_of"] for b in pv["books"] if b.get("as_of")), default=None)
     prev_session = _last_session(now - dt.timedelta(days=1)) if now.time() < dt.time(22, 50) else want

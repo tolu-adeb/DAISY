@@ -228,7 +228,8 @@ async def runner(request: Request):
     spec = importlib.util.spec_from_file_location("batch_runner", src)
     BR = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(BR)
-    rd = Path(request.app.state.settings.data_dir).expanduser() / "research" / "runner"
+    from .ops import research_home
+    rd = research_home(Path(request.app.state.settings.data_dir).expanduser()) / "runner"
     if not rd.exists():
         return {"paper_only": True, "places_orders": False, "queue": [], "last_tick": None, "paused": None, "note": "the runner has not run on this site"}
     return BR.status(rd)
@@ -244,7 +245,7 @@ async def ops_view(request: Request):
     if auth.role(request.app.state.settings, request) != "admin":
         raise HTTPException(403, "admin only")
     d = Path(request.app.state.settings.data_dir).expanduser()
-    last = d / "research" / "ops" / "last_tick.json"
+    last = OPS.research_home(d) / "ops" / "last_tick.json"
     return {"places_orders": False, "jobs": {k: v[1] for k, v in OPS.JOBS.items()}, "results": OPS.results(d),
             "last_tick": json.loads(last.read_text()) if last.exists() else None, "grades": OPS.grades(d),
             "policy": OPS.policy_state(d), "digest": OPS.latest_digest(d) or await asyncio.to_thread(OPS.digest, d)}
