@@ -1,0 +1,38 @@
+{
+ "checked": "2026-12-06T11:50:03-05:00",
+ "summary": "runner nothing: git pull failed: fatal: Cannot fast-forward to multiple branches.",
+ "runner_last_tick": {
+  "at": "2026-12-06T11:50:02-05:00",
+  "did": "nothing",
+  "why": "git pull failed: fatal: Cannot fast-forward to multiple branches."
+ },
+ "running": [],
+ "paused": null,
+ "live_sync": {
+  "at": "2026-12-06T11:50:03-05:00",
+  "step": "waiting",
+  "words": "test site has served 0807241 for 5 of 10 minutes",
+  "light": "running"
+ },
+ "ops_latest": [
+  {
+   "id": "2026-12-06-restart-test-whatsnew",
+   "job": "restart_test",
+   "status": "success",
+   "ended": "2026-12-06T09:50:10-05:00"
+  },
+  {
+   "id": "2026-12-06-grade-batch30",
+   "job": "grade",
+   "status": "success",
+   "ended": "2026-12-06T09:45:08-05:00"
+  },
+  {
+   "id": "2026-12-06-restart-test",
+   "job": "restart_test",
+   "status": "success",
+   "ended": "2026-12-06T09:45:07-05:00"
+  }
+ ],
+ "note": "Written by the test site's ops tick when something changes. Research, not advice."
+}
