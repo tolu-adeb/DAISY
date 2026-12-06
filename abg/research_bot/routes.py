@@ -128,6 +128,15 @@ async def paper_live(request: Request):
     return await asyncio.to_thread(PL.live, Path(request.app.state.settings.data_dir).expanduser(), request.app.state.settings)
 
 
+@router.get("/paper/desk")
+async def paper_desk(request: Request):
+    """The paper trading tracker on the Lab: which books are on paper, which are mirrored to Alpaca paper, Alpaca's plan,
+    sent orders and slices, and each account against SPY on the same days. Read-only."""
+    import asyncio
+    from . import paper_desk as PD
+    return await asyncio.to_thread(PD.view, Path(request.app.state.settings.data_dir).expanduser())
+
+
 @router.get("/paper/book/{bid}")
 async def paper_book(request: Request, bid: str):
     """One kept paper book in full: account, orders, rating and why. Read-only."""

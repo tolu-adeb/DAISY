@@ -3,6 +3,7 @@
 // Every number comes from /api/research-bot/lab (computed in Python). Research, not a signal. Research, not advice.
 import { $, api, post, esc, state, toast, num, pct, hero, section, table, empty, pill } from "./ui.js";
 import { growthLines, fanChart, wire, botTabs } from "./bots.js";
+import { paperSection, loadPaper } from "./papertrack.js";
 
 let after = null;
 export function afterRender(view, box) { const f = after; after = null; if (f) f(box); }
@@ -154,7 +155,7 @@ async function load(box) {
 export async function lab() {
   data = await api(q());
   after = (box) => {
-    wire(box); paint(box);
+    wire(box); paint(box); loadPaper(box);
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
     box.addEventListener("input", (e) => {
       if (e.target.id === "lg-s") { G.sharpe = Number(e.target.value); $("#lg-s-v", box).textContent = num(G.sharpe, 2); later(); }
@@ -177,6 +178,7 @@ export async function lab() {
   };
   return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what to try next. Set your own goals and the list re-rates itself.", { short: true, extra: botTabs("lab") })
     + section("At a glance", `<div id="lab-sum"></div>`, { wide: true })
+    + section("Paper trading", paperSection(), { wide: true })
     + section("Your goals", `<div id="lab-goals-box">${goalsBox()}</div>`, { wide: true })
     + section("Strategies", `<div id="lab-cards"></div>`, { wide: true })
     + section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true })
