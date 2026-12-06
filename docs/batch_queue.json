@@ -120,5 +120,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch36",
+  "script": "scripts/formd_anatomy_batch36.py",
+  "fingerprint": "6c6c35009e2d2907",
+  "ledger_before": 267,
+  "steps": [
+   "run"
+  ]
  }
 ]

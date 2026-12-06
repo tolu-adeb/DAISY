@@ -2471,3 +2471,23 @@ inherited, and stays labelled hindsight; it is not a new result. Buying extreme 
 almost never fired (1.7% of days) and is SPY with a 2008 drop of -51%. Like the single-gauge overlays (v1, v2,
 batch 10), the combined score describes the tape as it falls rather than ahead of it. The mood engine stays a
 display for pitches and meetings; no rule reads it. Chart docs/samples/batch31-results.png.
+
+## Batch 36: anatomy of the Form D edge, by company size and holding period (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+formd20_short (batch 30) is the one book that passed every bar set before it ran, with no hindsight. Before it can be
+sized for a live design we need to know whether the edge lives in the smallest names (little capacity, worst borrow)
+or across the pool, and whether 20 sessions is the right holding period. Five registered variants of the same Form D
+event list (scripts/formd_anatomy_batch36.py), same sizing and costs as batch 30 (2% an event, short gross capped 50%,
+SPY hedge, borrow 5%, 10 bps a side), rules fixed here before any return is read: formd_small20_short,
+formd_mid20_short, formd_large20_short (events split into thirds by the company's liquidity at decision time, the
+median 20-session dollar volume on the first session after the filing, terciles cut over all eligible Form D events
+from prices and volumes only); formd10_short (all events, held 10 sessions: is the edge front-loaded?); formd40_short
+(all events, held 40: does it keep going?). formd20_short is rebuilt from its stored series for the same-day comparison
+and the correlation of each variant with it (report only, not a trial). These are variants of an edge already seen, so
+every result is labelled "variant": a variant replaces formd20_short in the paper track or a blend only after its own
+exam, never on this batch's numbers. No blend. Scoring v3.3 with profit factor, the per-year PF line and the 2.0
+stretch flag; every-regime test on all five (report only); fewer than 200 events used reads "not in data" and the
+trial still counts. Data: research/sec_index_supply (batch 30's fetch), bars before 2025-07-01, no fetch. Trials 5
+(267 -> 272), bar 3.7404. Queued on the runner.
+
+Batch 36 fingerprint: `6c6c35009e2d2907`
