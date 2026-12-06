@@ -122,10 +122,10 @@ def test_lab_cards_group_plainly_and_paper_approval_is_append_only(tmp_path):
     v = LB.view(tmp_path)
     rows = {t["name"]: t for t in v["tests"]}
     top, shut = rows["blend_v24"]["card"], rows["officer_change20_short"]["card"]
-    assert top["group"] == "close" and top["badge"] == "candidate" and top["plain_name"] == "Kept mix + late-filer and dilution shorts" and top["can_approve"]
+    assert top["group"] == "promising" and top["badge"] == "candidate" and top["plain_name"] == "Kept mix + late-filer and dilution shorts" and top["can_approve"]
     assert "3.54" in top["why_not"] and "3.67" in top["why_not"] and "209" in top["why_not"]
-    assert shut["group"] == "closed" and shut["badge"] == "closed" and not shut["can_approve"]
-    assert v["groups"]["close"] == [rows["blend_v24"]["id"]] and v["plain"]["passed_at_goal"] == 0 and v["plain"]["best"]["sharpe"] == 1.493
+    assert shut["group"] == "failed" and shut["badge"] == "closed" and not shut["can_approve"]
+    assert v["groups"]["promising"][0] == rows["blend_v24"]["id"] and v["plain"]["passed_at_goal"] == 0 and v["plain"]["best"]["sharpe"] == 1.493
     assert "209 trials counted" in v["plain"]["line"] and "0 passed every bar" in v["plain"]["line"]
     with pytest.raises(ValueError):
         LB.approve_paper(tmp_path, rows["officer_change20_short"]["id"])
@@ -138,7 +138,8 @@ def test_lab_cards_group_plainly_and_paper_approval_is_append_only(tmp_path):
     log = LB.paper_approvals(tmp_path)
     assert log["chain_ok"] and list(log["books"]) == ["blend_v24"]
     ut = {t["name"]: t for t in LB.view(tmp_path)["tests"]}["blend_v24"]["card"]
-    assert ut["under_test"]["value"] is None and ut["under_test"]["sessions"] == 0 and not ut["can_approve"] and ut["group"] == "close"
+    assert ut["under_test"]["value"] is None and ut["under_test"]["sessions"] == 0 and not ut["can_approve"] and ut["group"] == "promising"
+    assert ut["paper_status"] == "internal" and shut["paper_status"] == "none"
     day = row["at"][:10]
     (pp / "blend_v24.csv").write_text(f",ret\n2020-01-02,0.5\n{day},0.5\n2099-01-04,0.01\n2099-01-05,-0.02\n")
     ut = {t["name"]: t for t in LB.view(tmp_path)["tests"]}["blend_v24"]["card"]["under_test"]
@@ -160,7 +161,7 @@ def test_lab_never_counts_a_hindsight_pass_as_passed_at_goal(tmp_path):
     v = LB.view(tmp_path)
     rows = {t["name"]: t for t in v["tests"]}
     h, c = rows["mix_h"]["card"], rows["mix_clean"]["card"]
-    assert h["badge"] == "candidate" and "hindsight" in h["why_not"] and h["group"] == "close"
+    assert h["badge"] == "candidate" and "hindsight" in h["why_not"] and h["group"] == "hindsight"
     assert c["badge"] == "candidate" and "profit factor goal" in c["why_not"] and v["plain"]["passed_at_goal"] == 0     # no stored series: not in data
     import pandas as pd
     idx = pd.bdate_range("2019-01-01", "2024-12-31")

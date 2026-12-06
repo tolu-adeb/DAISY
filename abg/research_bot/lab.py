@@ -334,7 +334,13 @@ def decide(data_dir: Path, rid: str, decision: str, by: str = "") -> dict:
 PLAIN = {**WATCH_NAMES, **{k[0]: k[1] for k in KEPT}, "blend_v22": "Kept mix + late-filer short (first version)",
          "ief_month_end": "Medium-term Treasuries at month end", "crisis_off": "Desk rules with crisis mode off"}
 PAPER_ALIAS = {"batch21:tests/stock6/own_verdict/blend": "blend_v6_clean"}       # a result stored under a short key that the paper tracker follows by another id
-GROUP_WORDS = {"close": "Close to the goal", "kept": "Kept and paper-tracking", "closed": "Tried and closed"}
+GROUP_WORDS = {"proven": "Proven on the back-test", "hindsight": "Passed, but picked with hindsight",
+               "promising": "Promising, not passing", "failed": "Failed"}
+GROUP_MEANING = {"proven": "Cleared every bar set before it ran, at both goals, with no warning. Paper trading is still its final exam.",
+                 "hindsight": "Cleared the bars, but part of it was chosen after its result was known, so the pass is not counted. Paper trading decides.",
+                 "promising": "Good enough to keep watching (a Sharpe of 1.0 or better, or on paper), but short of a bar. Each card says which.",
+                 "failed": "Failed its own bars, fell short of the keeping floor, or was marked down by a final exam."}
+ALPACA_BOOKS = ("tlt_month_end", "rebal_flow_ls", "blend_flow_long")     # scripts/paper_alpaca.py mirrors these three only
 PAPER_START = 100_000.0
 
 
@@ -455,16 +461,22 @@ def _card(data_dir: Path, t: dict, goal: float, approved: dict) -> dict:
     rec, r = paper_record(data_dir, bid), t["rating"]
     head = t["headline"]
     ok = t["verdict"] in ("passes", "candidate, not a pass") and not r["capped_by_holdout"]
-    group = ("close" if ok and head is not None and head >= KEEP_FLOOR else
-             "kept" if rec is not None or bid in approved or t["verdict"] == "passes" else "closed")
+    old = ("close" if ok and head is not None and head >= KEEP_FLOOR else
+           "kept" if rec is not None or bid in approved or t["verdict"] == "passes" else "closed")
     badge = ("pass" if t["verdict"] == "passes" and not t.get("hindsight") and not r["capped_by_holdout"] and head is not None and head >= goal
              and t["pf_goal"]["meets"] else
-             "closed" if group == "closed" else "candidate")
+             "closed" if old == "closed" else "candidate")
+    # four plain sections (Toluwani's yes, Dec 5 evening): wording and grouping only, the verdicts are unchanged
+    group = ("proven" if badge == "pass" else "hindsight" if t["verdict"] == "passes" and t.get("hindsight") else
+             "failed" if old == "closed" else "promising")
     ap = approved.get(bid)
+    paper = ("alpaca" if bid in ALPACA_BOOKS else "internal") if (rec is not None or ap is not None) else "none"
     return {"paper_id": bid, "plain_name": PLAIN.get(bid, t["name"].replace("_", " ")), "group": group, "badge": badge,
             "why_not": _why_not(t, goal), "paper": rec,
             "under_test": None if ap is None else {**{k: ap.get(k) for k in ("at", "by", "label", "tracked")}, **under_test_value(data_dir, bid, ap["at"])},
-            "can_approve": group == "close" and ap is None}
+            "paper_status": paper, "paper_words": {"alpaca": "On paper: Alpaca and DAISY", "internal": "On paper: inside DAISY",
+                                                   "none": "Not on paper"}[paper],
+            "can_approve": old == "close" and ap is None}
 
 
 # --------------------------------------------------------------------------- the page
@@ -520,10 +532,10 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         rec_s = (t.get("recent") or {}).get("recent_wf_sharpe")
         t["headline"], t["ledger"] = (rec_s if rec_s is not None else t["sharpe"]), ledger
         t["card"] = _card(data_dir, t, goal, approved["books"])
-    order = {"close": 0, "kept": 1, "closed": 2}
+    order = {"proven": 0, "hindsight": 1, "promising": 2, "failed": 3}
     cards = sorted(rows, key=lambda t: (order[t["card"]["group"]], -(t["headline"] if t["headline"] is not None else -9)))
     groups = {g: [t["id"] for t in cards if t["card"]["group"] == g] for g in order}
-    lead = next((t for t in cards if t["card"]["group"] == "close"), None)
+    lead = next((t for t in cards if t["card"]["group"] != "failed"), None)
     at_goal = sum(1 for t in rows if t["card"]["badge"] == "pass")
     one = None
     if detail:
@@ -555,11 +567,11 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
                                  for t in sorted(by_pf, key=lambda t: -abs(t["pf_rank"] - t["sharpe_rank"]))[:5]]}
     return {"label": "Research, not a signal. Research, not advice.", "goals": {"sharpe": goal, "max_dd": dd_limit, "beat_spy": bool(beat_spy)},
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
-            "tests": rows, "detail": one, "pf_regrade": regrade, "queue": queue(data_dir), "groups": groups, "group_words": GROUP_WORDS,
+            "tests": rows, "detail": one, "pf_regrade": regrade, "queue": queue(data_dir), "groups": groups, "group_words": GROUP_WORDS, "group_meaning": GROUP_MEANING,
             "paper_log": {"chain_ok": approved["chain_ok"], "accounts": len(approved["books"]), "start_equity": PAPER_START},
             "plain": {"line": (f"{ledger if ledger else n} trials counted, {n} results listed. {at_goal} passed every bar at both goals (Sharpe {goal:.1f} and the profit factor goal). "
                                f"{len(both)} reach both goal lines on the back-test but still need the evidence bar or carry a warning. "
-                               f"{len(groups['close'])} are close candidates, {len(groups['kept'])} are kept or paper-tracking, {len(groups['closed'])} are closed."),
+                               f"{len(groups['proven'])} proven, {len(groups['hindsight'])} passed with hindsight, {len(groups['promising'])} promising, {len(groups['failed'])} failed."),
                       "passed_at_goal": at_goal, "reach_both_goals": [t["card"]["plain_name"] for t in both], "pf_goal_words": PF_RULE_WORDS,
                       "best": None if lead is None else {"id": lead["id"], "name": lead["card"]["plain_name"], "sharpe": lead["headline"],
                                                            "basis": lead["rating"]["basis"], "spy": (lead.get("recent") or {}).get("spy_recent_sharpe") if (lead.get("recent") or {}).get("recent_wf_sharpe") is not None else lead["spy_sharpe"]},

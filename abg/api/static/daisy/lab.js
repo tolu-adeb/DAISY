@@ -84,8 +84,9 @@ function card(t) {
   const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
   const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe;
   return `<article class="card sm" style="border-left:3px solid ${b[1]}">
-    <div class="card-top"><h3 style="margin:0"><button type="button" class="lab-pick${t.id === picked ? " on" : ""}" data-id="${esc(t.id)}">${esc(c.plain_name)}</button></h3><span class="pill" style="border-color:${b[1]};color:${b[1]}">${t.verdict === "passes" && c.badge === "candidate" ? "Passed, under goal" : b[0]}</span></div>
+    <div class="card-top"><h3 style="margin:0"><button type="button" class="lab-pick${t.id === picked ? " on" : ""}" data-id="${esc(t.id)}">${esc(c.plain_name)}</button></h3><span class="pill" style="border-color:${b[1]};color:${b[1]}">${c.group === "hindsight" ? "Hindsight" : t.verdict === "passes" && c.badge === "candidate" ? "Passed, under goal" : b[0]}</span></div>
     <p class="small muted" style="margin:0">${esc(t.name)} · ${esc(t.batch)}</p>
+    <p style="margin:2px 0 0"><span class="lab-paper lab-paper-${esc(c.paper_status || "none")}">${esc(c.paper_words || "Not on paper")}</span></p>
     <div class="small">
       ${line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${nd(t.headline, (x) => num(x, 2))}</b> <span class="muted">SPY ${nd(spyS, (x) => num(x, 2))}</span>`)}
       ${line("Return a year", `${nd(t.cagr, (x) => pct(x, 1))} <span class="muted">SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}</span>`)}
@@ -101,10 +102,9 @@ function labCards(d) {
   const by = Object.fromEntries(d.tests.map((t) => [t.id, t]));
   const grp = (g) => (d.groups[g] || []).map((id) => by[id]).filter(Boolean);
   const block = (g, note) => { const xs = grp(g); return `<section class="lab-group lab-group-${g}"><header class="lab-group-head"><h3>${esc(d.group_words[g])} <span class="lab-count">${xs.length}</span></h3><p class="muted small">${note}</p></header>${xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">None.</p>`}</section>`; };
-  const shut = grp("closed");
-  return block("close", "A Sharpe of 1.0 or better and not marked down by a final exam. None of these is proven: each card says what is missing.")
-    + block("kept", "On the nightly paper tracker, started from here, or passed its own bars without reaching the goal.")
-    + `<details class="lab-group lab-group-closed"><summary class="lab-group-head"><h3>${esc(d.group_words.closed)} <span class="lab-count">${shut.length}</span></h3><p class="muted small">Failed its own bars, fell short of the keeping floor, or was marked down by a final exam. Open to see them.</p></summary><div class="cards">${shut.map(card).join("")}</div></details>`
+  const shut = grp("failed"), M = d.group_meaning || {};
+  return block("proven", M.proven || "") + block("hindsight", M.hindsight || "") + block("promising", M.promising || "")
+    + `<details class="lab-group lab-group-failed"><summary class="lab-group-head"><h3>${esc(d.group_words.failed)} <span class="lab-count">${shut.length}</span></h3><p class="muted small">${esc(M.failed || "")} Open to see them.</p></summary><div class="cards">${shut.map(card).join("")}</div></details>`
     + `<p class="muted small">Click a name to open its full explanation below. Move over an underlined word for what it means.${d.paper_log && !d.paper_log.chain_ok ? ` <span class="warn">The under-test paper log failed its integrity check.</span>` : ""}</p>`;
 }
 function results(d) {
