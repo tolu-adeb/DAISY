@@ -154,3 +154,33 @@ cost_bps = df["spread_bps_twa"] / 2      # half-spread paid crossing the market,
 Quote prices are as quoted (unadjusted): join them to trade bars only over windows without a split,
 or divide by the split factor yourself. Sampled days leave NaN quote columns on other days - fall
 back to a per-ticker median spread from `quotes_qa.csv` for those.
+
+## Measured costs in backtests (`abg/minute/costs.py`)
+
+`SpreadCosts` turns the quote bars into a cost per side: **half the time-weighted spread**
+(`spread_bps_twa / 2`). For each ticker-day it uses that day's quote bars ("measured"; by default the
+first 5 regular-hours minutes, because the tradebook fills at the open), else the ticker's median from
+`quotes_qa.csv` ("ticker_median", days that were not sampled), else the config's flat
+`slippage_bps` ("flat", no quotes at all). `extra_bps` adds market impact on top. A spread in bps is
+the same before and after a split, so unadjusted quotes are fine here.
+
+The stock tradebook uses it only when switched on (default off, so no rule changes):
+
+```yaml
+costs:
+  commission_bps: 1.0
+  slippage_bps: 5.0          # still the cost for names with no quotes
+  spread_model:
+    enabled: true
+    dir: data/minute         # or ABG_MINUTE_DIR
+    at: open                 # open | close | day
+    open_minutes: 5
+    extra_bps: 0.0
+```
+
+The run result gains `cost_sources` ({"measured": n, "ticker_median": n, "flat": n}): report how much
+of a backtest's cost was actually measured. Turning it on for a kept book or the pass rule is a rule
+change: before/after back-test and Toluwani's yes first.
+
+Other scripts (`scripts/*_batch*.py`, `alpha_study.py`...) use a flat `slippage_bps + commission_bps`;
+they can call `SpreadCosts(root).frac(ticker, day)` per fill instead.
