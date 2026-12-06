@@ -103,7 +103,8 @@ def fetch(args, path: str) -> Path:
     raise RuntimeError("unreachable")
 
 
-def process_file(local: Path, label: str, universe: set[str] | None, root: Path, stats: CleanStats) -> set[str]:
+def process_file(local: Path, label: str, universe: set[str] | None, root: Path, stats: CleanStats,
+                 rth_only: bool = False) -> set[str]:
     import pyarrow.compute as pc
     import pyarrow.dataset as ds
     dset = ds.dataset(str(local), format="parquet")
@@ -118,6 +119,11 @@ def process_file(local: Path, label: str, universe: set[str] | None, root: Path,
         if batch.num_rows == 0:
             continue
         df = clean_month(batch.to_pandas(), stats)
+        if rth_only:
+            n = len(df)
+            df = df[df["session"] == 1]
+            stats.add("outside_rth_dropped", n - len(df))
+            stats.rows_out -= n - len(df)
         stage_frame(df, root, f"{label}-{i:03d}")
         touched |= set(df["ticker"].unique())
     return touched
@@ -151,6 +157,8 @@ def main(argv=None) -> int:
                     help="confirmed: adjust only jumps that match a yfinance split (default)")
     ap.add_argument("--dry-run", action="store_true", help="list what would be processed and stop")
     ap.add_argument("--finalize-only", action="store_true", help="skip downloads; rebuild every ticker from staging")
+    ap.add_argument("--rth-only", action="store_true",
+                    help="keep 09:30-16:00 ET bars only (drops pre/post market; roughly halves recent years on disk)")
     ap.add_argument("--min-free-gb", type=float, default=10.0,
                     help="stop cleanly (resumable) when free disk under --out drops below this (default 10)")
     ap.add_argument("--drop-staging", action="store_true",
@@ -198,7 +206,7 @@ def main(argv=None) -> int:
             t0 = time.time()
             local = fetch(args, f)
             st = CleanStats()
-            got = process_file(local, lab, universe, root, st)
+            got = process_file(local, lab, universe, root, st, args.rth_only)
             touched |= got
             total.merge(st)
             if not args.source_dir and not args.keep_raw:
