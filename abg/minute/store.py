@@ -24,7 +24,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from .clean import (NY, RTH, CleanConfig, CleanStats, SplitEvent, apply_splits, clean_ticker,
+from .clean import (NY, RTH, CleanConfig, CleanStats, SplitEvent, apply_splits, clean_ticker, daily_open_close,
                     confirm_splits, coverage, detect_splits)
 
 STORE_COLS = ["ts", "open", "high", "low", "close", "volume", "session"]
@@ -67,9 +67,7 @@ def match_known_splits(df: pd.DataFrame, found: list[SplitEvent], known: list[tu
     """
     if df.empty:
         return found, ""
-    et = df["ts"].dt.tz_convert(NY)
-    g = df.assign(day=et.dt.date).groupby("day", sort=True)
-    daily = pd.DataFrame({"first_open": g["open"].first(), "last_close": g["close"].last()})
+    daily = daily_open_close(df)
     days = list(daily.index)
     notes = []
     for kd, kf in known:
@@ -84,7 +82,7 @@ def match_known_splits(df: pd.DataFrame, found: list[SplitEvent], known: list[tu
             found = [e for e in found if abs((e.day - days[j]).days) > 5]
             found.append(SplitEvent(day=days[j], factor=float(kf), confirmed=True))
         elif abs(np.log(r)) <= np.log1p(tol):
-            notes.append(f"{kd}x{kf:g} already adjusted in source")
+            notes.append(f"{kd}x{kf:g} already adjusted (source or earlier build)")
             found = [e for e in found if abs((e.day - days[j]).days) > 5]
         else:
             notes.append(f"{kd}x{kf:g} overnight ratio {r:.2f}: left alone")
@@ -135,6 +133,35 @@ def finalize_ticker(root: Path, ticker: str, cfg: CleanConfig | None = None, spl
           "split_jumps_unexplained": ";".join(f"{e.day}x{e.factor:g}" for e in found if not e.applied),
           "note": note}
     return qa
+
+
+def resplit_ticker(root: Path, ticker: str, known_splits: SplitLookup, cfg: CleanConfig | None = None,
+                   prior: dict | None = None) -> dict:
+    """Re-check splits on a finished bars file (no staging needed) and fix what the build missed.
+
+    Idempotent: a split already applied no longer shows a jump, so it is never applied twice.
+    Returns the QA split columns (cumulative with ``prior``, the ticker's existing QA row)."""
+    path = bars_path(root, ticker)
+    df = pd.read_parquet(path)
+    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    found = detect_splits(df, cfg)
+    try:
+        found, note = match_known_splits(df, found, known_splits(ticker))
+    except Exception as e:  # a lookup failure must not lose the ticker
+        note = f"split lookup failed: {e}"
+    new = [e for e in found if e.confirmed]
+    if new:
+        df = apply_splits(df, new)
+        tmp = path.with_suffix(".tmp")
+        df[STORE_COLS].sort_values("ts").to_parquet(tmp, index=False, compression="zstd")
+        tmp.replace(path)
+    before = str((prior or {}).get("splits_applied") or "")
+    before = "" if before == "nan" else before
+    applied = ";".join(x for x in [before, *(f"{e.day}x{e.factor:g}" for e in new)] if x)
+    return {"ticker": ticker, "split_jumps_found": ";".join(f"{e.day}x{e.factor:g}" for e in found),
+            "splits_applied": applied,
+            "split_jumps_unexplained": ";".join(f"{e.day}x{e.factor:g}" for e in found if not e.applied),
+            "note": note, "resplit_new": len(new)}
 
 
 def write_qa(root: Path, rows: list[dict]) -> Path:

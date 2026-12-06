@@ -191,21 +191,33 @@ def clean_ticker(df: pd.DataFrame, cfg: CleanConfig | None = None,
     return df
 
 
+def daily_open_close(df: pd.DataFrame) -> pd.DataFrame:
+    """Per ET day: first open, last close and close of the regular session (pre/post-market prints are
+    thin and often wild, so they are used only for a ticker with no regular-hours bars at all)."""
+    if "session" in df and (df["session"] == RTH).any():
+        df = df[df["session"] == RTH]
+    et = df["ts"].dt.tz_convert(NY)
+    g = df.assign(day=et.dt.date).groupby("day", sort=True)
+    return pd.DataFrame({"first_open": g["open"].first(), "last_close": g["close"].last()})
+
+
 def detect_splits(df: pd.DataFrame, cfg: CleanConfig | None = None) -> list[SplitEvent]:
-    """Overnight jumps that sit on a split ratio: last close of day D vs first open of the next day."""
+    """Overnight jumps that sit on a split ratio and stay there: last regular-hours close of day D vs
+    the next day's first open (within split_tol of a ratio) AND its close (within 15%, so a one-bar
+    bad print at the open is not taken for a split)."""
     cfg = cfg or CleanConfig()
     if df.empty:
         return []
-    et = df["ts"].dt.tz_convert(NY)
-    g = df.assign(day=et.dt.date).groupby("day", sort=True)
-    daily = pd.DataFrame({"first_open": g["open"].first(), "last_close": g["close"].last()})
-    ratio = daily["last_close"].shift(1) / daily["first_open"]       # old / new
+    daily = daily_open_close(df)
+    prev = daily["last_close"].shift(1)
+    ratio = prev / daily["first_open"]                                   # old / new
+    ratio_close = prev / daily["last_close"]
     out = []
     for d, r in ratio.dropna().items():
         if abs(np.log(r)) < np.log1p(cfg.split_min_move):
             continue
         f = min(SPLIT_FACTORS, key=lambda s: abs(np.log(r / s)))
-        if abs(r / f - 1) <= cfg.split_tol:
+        if abs(r / f - 1) <= cfg.split_tol and abs(np.log(ratio_close[d] / f)) <= np.log1p(0.15):
             out.append(SplitEvent(day=d, factor=float(f)))
     return out
 
