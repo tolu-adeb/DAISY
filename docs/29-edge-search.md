@@ -2111,3 +2111,23 @@ batch 10 vix_term_spy) did not pass, so the prior is weak. Limits: breadth leans
 delays not modelled. Runs after batch 30 (refuses unless the ledger reads 245). Trials 245 -> 248, bar 3.717.
 
 Batch 31 fingerprint: `80d3749ef9e90f00`
+
+## Exam of blend_v29 (registered Dec 5 2026 before any number is read; report only, 0 trials)
+
+blend_v29 passed batch 29's bars as a hindsight variant: its day leg was designed after batch 27 showed the noise
+band's edge before costs, and it sits on blend_v25a, whose share-sale leg was itself picked in hindsight. This exam
+(scripts/exam_v29.py) checks the two weak points, with pass marks fixed here first. Nothing is selected or tuned, no
+tier can rise, and no series built here can receive a tier or a paper account without its own registration.
+Assumptions stated: 1x costs are 2.0 bps a side on TQQQ and 2.5 on UPRO (not measured: "untested"); a signal read at
+a 5-minute bar's close fills at the next bar's open.
+1. Costs: blend_v29 with the day leg's costs at 1x, 2x, 3x, 4x. Marks: at 2x the blend's 2020-on Sharpe is 1.2 or more
+   AND above blend_v25a's on the same days (the day leg still helps); at 3x it is 1.0 or more.
+2. No hindsight: blend_v23's parts + noise_lev_long (v23n) and blend_v24's parts + noise_lev_long (v24n), beside those
+   mixes without the day leg on the same days. Mark: v23n 2020-on Sharpe 1.2 or more and above blend_v23's on the
+   same days. These are reference series ("report, not a trial").
+3. Halves: the day leg on the SPY signal alone and the QQQ signal alone. Mark: each 2020-on Sharpe 0.6 or more.
+4. Report: calendar years, and the day leg's correlation with each other part.
+Exam passed = steps 1 to 3 all pass. The tier stays "passes (hindsight variant)"; the final exam is forward paper
+with intraday fills and measured spreads. Data before 2025-07-01; the holdout stays sealed.
+
+Exam v29 fingerprint: `00babcd691b84e60`

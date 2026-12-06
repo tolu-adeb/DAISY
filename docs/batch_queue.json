@@ -55,5 +55,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "exam_v29",
+  "script": "scripts/exam_v29.py",
+  "fingerprint": "00babcd691b84e60",
+  "ledger_before": 248,
+  "steps": [
+   "run"
+  ]
  }
 ]
