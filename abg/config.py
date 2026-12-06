@@ -217,6 +217,8 @@ class Settings(BaseSettings):
     alpaca_key_id: str | None = None
     alpaca_secret_key: str | None = None
     alpaca_live: bool = False                   # never on unless you explicitly set it
+    alpaca_v25a_key_id: str | None = None       # a SECOND Alpaca paper account for blend_v25a only (scripts/paper_alpaca_v25a.py)
+    alpaca_v25a_secret_key: str | None = None
 
     # ---------------------------------------------------------------- MNQ alpha bot (docs/14)
     alpha_enabled: bool = False                 # run the MNQ signal bot inside the monitor
