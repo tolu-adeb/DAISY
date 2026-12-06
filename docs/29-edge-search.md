@@ -2212,3 +2212,21 @@ Exam passed = steps 1 to 3 all pass. The tier stays "passes (hindsight variant)"
 with intraday fills and measured spreads. Data before 2025-07-01; the holdout stays sealed.
 
 Exam v29 fingerprint: `00babcd691b84e60`
+
+### Batch 31 result (server runner, Dec 6 2026 9:48 AM ET, ledger 248, bar 3.717): the mood engine adds no decision value
+
+| Book | Sharpe since 2020 | Return/yr | Monthly PF | Worst drop since 2020 | Alpha t | Tier |
+| --- | --- | --- | --- | --- | --- | --- |
+| blend_v25a as is (reference) | 1.663 | 20.0% | 4.20 | -15.2% | | passes (hindsight) |
+| mood_overlay | 1.656 +/- 0.66 | 19.0% | 4.10 | -12.9% | 4.28 | passes (hindsight, inherited) |
+| SPY (reference) | 0.61 | 14.3% | 1.80 | -33.7% | | |
+| mood_contrarian | 0.219 | 4.8% | 3.23 | -28.3% | -0.52 | below |
+| mood_split | 0.581 | 13.6% | 1.75 | -33.7% | 0.04 | below |
+
+What it says: the overlay cut blend_v25a to half size on 2.4% of days (40 switches) and changed the Sharpe from 1.663
+to 1.656: no gain, a 2.3-point softer worst drop, 1 point a year less return. Its "passes" tier is blend_v25a's,
+inherited, and stays labelled hindsight; it is not a new result. Buying extreme fear lost 25.6% in 2008 and 28.3% in
+2020 (the score sat at 5 or below while prices kept falling) and fails every check. The "crowds disagree" rule
+almost never fired (1.7% of days) and is SPY with a 2008 drop of -51%. Like the single-gauge overlays (v1, v2,
+batch 10), the combined score describes the tape as it falls rather than ahead of it. The mood engine stays a
+display for pitches and meetings; no rule reads it. Chart docs/samples/batch31-results.png.
