@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "6d6873942c2d90ba",
+ "started": "2026-12-06T12:20:00-05:00",
+ "ledger_before": 253,
+ "commit": "8e22a33",
+ "ledger_rows": [
+  "batch33,scripts/sec_resale_batch33.py,6d6873942c2d90ba,5,258,server,c781c18b3006e777,e76902d13f033d26b71df6eac8453841da70da5ddd98a0111d95bceade6588e4,2026-12-06T17:21:44Z,docs/29 batch 33: resale and small-cap share registrations"
+ ],
+ "ended": "2026-12-06T12:21:44-05:00"
+}
