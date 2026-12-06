@@ -2554,3 +2554,42 @@ cached under research/sec_index_holders with the filer's CIK), bars before 2025-
 3.7457. Queued on the runner.
 
 Batch 37 fingerprint: `f3bb48510ba84731`
+
+### Batch 37 result (batch runner on the test copy, Dec 6 2026 4:12 PM ET; ledger 278, bar 3.746, provenance in results/batch37; row committed by the runner)
+
+Trials 272 -> 278. **Nothing: long books after holder filings and tender offers lose money, going-dark and delisting
+shorts earn 2-4% a year, and the third-party tender book has too few events to read.** 176,348 index rows mapped to
+pool companies. Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80, per-year PF x1.21):
+
+| Book | Events used | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.746) | DSR | Regime robust | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| g_new20_long (first 13G on the company) | 801 | -0.53 +/- 0.46 | -2.1% | 0.82 / 0.95 | x1.00, worst x0.76 | -34% | 0.93 | 0.05 | no (29%, stress 0/3) | below (closed) |
+| g2d20_long (13D within 365 days of a 13G) | 2,083 | -0.92 +/- 0.51 | -8.1% | 0.56 / 0.89 | x0.87, worst x0.67 | -44% | -2.26 | 0.00 | no (14%, 0/3) | below (closed) |
+| form15_20_short (going dark) | 230 | -0.14 +/- 0.43 | 2.4% | 2.74 / 1.40 | x1.75, worst x0.91 | -5.4% | 0.05 | 0.02 | no | below (closed) |
+| form25_20_short (delisting notice) | 1,454 | 0.19 +/- 0.43 | 3.7% | 1.60 / 1.13 | x1.23, worst x0.90 | -15% | 0.46 | 0.08 | no | below (closed) |
+| to_t20_long (third-party tender) | 172 | -0.88 +/- 0.50 | 1.9% | 3.73 / 1.55 (172 events) | x1.70 | -1.5% | -1.93 | 0.00 | no | not in data |
+| to_i20_long (self-tender) | 223 | -1.37 +/- 0.59 | 0.3% | 1.14 / 1.04 | x1.11, worst x0.69 | -3.5% | -2.70 | 0.00 | no (14%, 0/3) | below (closed) |
+
+Stretch line (Sharpe 2.0): none.
+
+A correction on what the two holder books measured. The registration said the filer would be read from the accession
+path of each form.idx row. The run shows that path carries the row's own CIK, not the filer's (every Form 25 row read
+as "filed by the company", every company had exactly one "first 13G"), so g_new20_long became "the company's first 13G
+in the window since 2016" and g2d20_long "a 13D within 365 days of any 13G on the company", by any filer. Both are
+weaker definitions than the ones registered; both trials count as run. The filer-specific versions can be built by
+pairing the rows that share an accession number (the filer's row and the subject company's row), and batch 38
+registers them that way so that the switch idea is tested as designed rather than left half-read.
+
+Reading. Both holder books lose heavily (-2% and -8% a year with 34-44% drops): the pool's 13G and 13D events cluster
+in the names that rose most into the filing, and the twenty sessions after are give-back, not drift. The two tender
+books show a design effect worth writing down: a long book's SPY hedge shorts the market at the book's full weight, so
+a target stock that stops moving with the market after a tender (its return is now the deal spread) pays the hedge's
+cost in a rising market and earns almost nothing; monthly PF 3.7 on 1.9%/yr with a -1.5% worst drop is the profit-
+factor trap again, on a book that cannot be scaled because the names are pinned to the deal price. Merger arbitrage
+is a strategy of its own with its own hedge, not an event book in this frame. Going dark (Form 15) and delisting
+notices (Form 25, all filed by the company as mapped here) are known to the market before the form: the shorts earn
+2-4%/yr with no regime record. With this batch the EDGAR form index is mapped on the clean pool: forms tested across
+batches 22-37 are NT 10-K/Q, 13D, 13G, 8-K items 1.03 to 5.03, 424B3/B4/B5, S-1, S-3, F-1/F-3, Form D, Form 4, Form
+144, Form 15, Form 25, SC TO-T/TO-I; edges found: NT late filers, 8-K 3.02 unregistered sales, Form D. Chart
+/mnt/project-files/research/sharpe-search/batch37-holders.png. Next: batch 38 = the two holder books as designed (filer
+paired by accession number) plus S-4 acquirers (companies registering shares to pay for a deal), the last unused form.
