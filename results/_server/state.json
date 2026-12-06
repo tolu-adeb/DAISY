@@ -1,19 +1,24 @@
 {
- "checked": "2026-12-06T15:05:05-05:00",
- "summary": "runner ran: batch36",
+ "checked": "2026-12-06T15:15:02-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-06T15:00:02-05:00",
-  "did": "ran",
-  "batch": "batch36",
-  "status": "done",
-  "why": null
+  "at": "2026-12-06T15:10:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "batch36",
+    "ledger": "pushed",
+    "results": "pushed"
+   }
+  ]
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T15:05:05-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 4c22062",
+  "at": "2026-12-06T15:15:02-05:00",
+  "step": "synced",
+  "words": "Live updated to 903e783 (Ledger: batch36 row, trials 272 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-06-1515; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
