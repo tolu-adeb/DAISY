@@ -1,0 +1,165 @@
+"""On-disk minute store: ``<root>/bars/<TICKER>.parquet`` plus ``<root>/qa_report.csv``.
+
+Build flow (see scripts/fetch_ohlcv1m.py):
+    raw file -> clean_month -> stage_frame  (<root>/_staging/<TICKER>/<label>.parquet)
+    all files staged -> finalize_ticker per ticker -> bars/<TICKER>.parquet + one QA row
+
+The staging copy (row-cleaned, never split-adjusted) is kept by default and is the source of truth:
+bars/ is always rebuilt from it, so a later run that adds more months re-finalizes a ticker from all
+of its staged months and can never double-adjust a split.
+
+Stored schema: ts (timestamp, UTC), open, high, low, close, volume (float64), session (int8: 0 pre,
+1 RTH, 2 post). Rows sorted by ts, zstd-compressed. Prices are whatever the source gave, back-adjusted
+for splits only where the build confirmed one (see the QA ``splits_applied`` column); never
+dividend-adjusted.
+"""
+from __future__ import annotations
+
+import json
+import shutil
+from datetime import date
+from pathlib import Path
+from typing import Callable
+
+import pandas as pd
+
+from .clean import (NY, RTH, CleanConfig, CleanStats, SplitEvent, apply_splits, clean_ticker,
+                    confirm_splits, coverage, detect_splits)
+
+STORE_COLS = ["ts", "open", "high", "low", "close", "volume", "session"]
+
+
+def bars_path(root: Path, ticker: str) -> Path:
+    return Path(root) / "bars" / f"{ticker.upper().replace('.', '-')}.parquet"
+
+
+# --------------------------------------------------------------------------- build
+def stage_frame(df: pd.DataFrame, root: Path, label: str) -> int:
+    """Write each ticker's rows of a cleaned frame to the staging area. Returns tickers written."""
+    stage = Path(root) / "_staging"
+    n = 0
+    for t, g in df.groupby("ticker", sort=False):
+        d = stage / str(t)
+        d.mkdir(parents=True, exist_ok=True)
+        g.drop(columns="ticker").to_parquet(d / f"{label}.parquet", index=False)
+        n += 1
+    return n
+
+
+def staged_tickers(root: Path) -> list[str]:
+    stage = Path(root) / "_staging"
+    return sorted(p.name for p in stage.iterdir() if p.is_dir()) if stage.is_dir() else []
+
+
+SplitLookup = Callable[[str], list[tuple[date, float]]]
+
+
+def finalize_ticker(root: Path, ticker: str, cfg: CleanConfig | None = None, split_mode: str = "report",
+                    known_splits: SplitLookup | None = None, keep_staging: bool = True) -> dict:
+    """Merge a ticker's staged files, run full-history cleaning, write bars/<TICKER>.parquet.
+
+    split_mode: "off" (skip), "report" (detect, don't touch prices), "confirmed" (adjust only jumps
+    that match a split from ``known_splits``), "auto" (adjust every detected jump - risky).
+    """
+    root = Path(root)
+    d = root / "_staging" / ticker
+    files = sorted(d.glob("*.parquet"))
+    if not files:
+        return {"ticker": ticker, "rows": 0, "status": "no data"}
+    raw = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    stats = CleanStats()
+    df = clean_ticker(raw, cfg, stats)
+
+    found: list[SplitEvent] = [] if split_mode == "off" else detect_splits(df, cfg)
+    note = ""
+    if split_mode == "confirmed":
+        if known_splits is None:
+            note = "no split source; nothing adjusted"
+        else:
+            try:
+                confirm_splits(found, known_splits(ticker))
+            except Exception as e:  # a lookup failure must not lose the ticker
+                note = f"split lookup failed: {e}"
+        df = apply_splits(df, [e for e in found if e.confirmed])
+    elif split_mode == "auto":
+        df = apply_splits(df, found)
+
+    out = bars_path(root, ticker)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df = df[STORE_COLS].sort_values("ts").reset_index(drop=True)
+    df.to_parquet(out, index=False, compression="zstd")
+    if not keep_staging:
+        shutil.rmtree(d, ignore_errors=True)
+
+    qa = {"ticker": ticker, "status": "ok", **coverage(df),
+          "rows_raw": stats.rows_in, **{f"fix_{k}": v for k, v in sorted(stats.reasons.items())},
+          "split_jumps_found": ";".join(f"{e.day}x{e.factor:g}" for e in found),
+          "splits_applied": ";".join(f"{e.day}x{e.factor:g}" for e in found if e.applied),
+          "split_jumps_unexplained": ";".join(f"{e.day}x{e.factor:g}" for e in found if not e.applied),
+          "note": note}
+    return qa
+
+
+def write_qa(root: Path, rows: list[dict]) -> Path:
+    """Merge new QA rows into qa_report.csv (one row per ticker, newest wins)."""
+    path = Path(root) / "qa_report.csv"
+    if not rows:
+        return path
+    new = pd.DataFrame(rows)
+    if path.exists():
+        old = pd.read_csv(path)
+        new = pd.concat([old[~old["ticker"].isin(new["ticker"])], new], ignore_index=True)
+    new.sort_values("ticker").to_csv(path, index=False)
+    return path
+
+
+def load_state(root: Path) -> dict:
+    p = Path(root) / "_state.json"
+    return json.loads(p.read_text()) if p.exists() else {"done": []}
+
+
+def save_state(root: Path, state: dict) -> None:
+    p = Path(root) / "_state.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(state, indent=1))
+
+
+# --------------------------------------------------------------------------- read
+_RULES = {"1m": None, "5m": "5min", "15m": "15min", "30m": "30min", "1h": "60min"}
+
+
+def read_bars(root: Path, ticker: str, start=None, end=None, rth_only: bool = True) -> pd.DataFrame:
+    """Stored bars as a frame indexed by tz-aware ET timestamps (bar start)."""
+    path = bars_path(root, ticker)
+    if not path.exists():
+        raise FileNotFoundError(path)
+    filters = []
+    if start is not None:
+        filters.append(("ts", ">=", pd.Timestamp(start, tz=NY).tz_convert("UTC")))
+    if end is not None:
+        filters.append(("ts", "<", (pd.Timestamp(end, tz=NY) + pd.Timedelta(days=1)).tz_convert("UTC")))
+    if rth_only:
+        filters.append(("session", "==", RTH))
+    df = pd.read_parquet(path, filters=filters or None)
+    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    return df.set_index(df["ts"].dt.tz_convert(NY)).drop(columns="ts").sort_index()
+
+
+def resample(df: pd.DataFrame, interval: str) -> pd.DataFrame:
+    """1-minute ET bars -> 1m/5m/15m/30m/1h (bins start on the half hour) or 1d/1wk/1mo."""
+    agg = {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}
+    cols = list(agg)
+    if df.empty or interval == "1m":
+        return df[cols]
+    if interval in _RULES:
+        out = df[cols].resample(_RULES[interval], origin="start_day", offset="30min" if interval == "1h" else None,
+                                label="left", closed="left").agg(agg)
+        return out.dropna(subset=["close"])
+    daily = df[cols].groupby(df.index.tz_localize(None).normalize()).agg(agg)
+    daily.index.name = "date"
+    if interval == "1d":
+        return daily
+    rule = {"1wk": "W-FRI", "1mo": "ME"}.get(interval)
+    if rule is None:
+        raise ValueError(f"unsupported interval {interval!r}")
+    return daily.resample(rule).agg(agg).dropna(subset=["close"])
