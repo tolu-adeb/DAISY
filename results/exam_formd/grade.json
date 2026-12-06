@@ -1,0 +1,24 @@
+{
+ "batch": "exam_formd",
+ "graded": "2026-12-06T10:05:03-05:00",
+ "rows": [],
+ "exam": {
+  "exam_passed": true,
+  "keys": [
+   "dsr_trials",
+   "exam",
+   "exam_passed",
+   "fingerprint",
+   "formd20_short",
+   "last_bar",
+   "ledger_t_bar",
+   "marks",
+   "provenance",
+   "rebuild_check",
+   "steps",
+   "tier",
+   "trials"
+  ]
+ },
+ "line": "exam_formd: exam_passed True"
+}
