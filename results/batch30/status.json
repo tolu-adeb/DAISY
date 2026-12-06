@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "0ec72944fb412aa1",
+ "started": "2026-12-05T19:30:02-05:00",
+ "ledger_before": 239,
+ "commit": "cb35c67",
+ "ledger_rows": [
+  "batch30,scripts/sec_supply_batch30.py,0ec72944fb412aa1,6,245,server,8fffe7037bbf5382,7253cb870e48cb9bec0b8c10ea4bc7ef90c27fe6398bb7072403ed45bf42b69c,2026-12-06T00:32:10Z,docs/29 batch 30: share-supply filings and IPO lockups"
+ ],
+ "ended": "2026-12-05T19:32:11-05:00"
+}
