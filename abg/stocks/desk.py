@@ -732,10 +732,17 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
         return await self._post_to(self._webhook(), embeds, content=content)
 
     async def _post_to(self, url: str | None, embeds: list[dict], content: str | None = None,
-                       username: str = "Stock Desk", files: list[Path] | None = None) -> str:
-        """Post embeds (and optional PNGs, referenced from an embed as ``attachment://<name>``)."""
+                       username: str = "Stock Desk", files: list[Path] | None = None, kind: str | None = None,
+                       title: str | None = None) -> str:
+        """Post embeds (and optional PNGs, referenced from an embed as ``attachment://<name>``). With ``kind`` (picks,
+        signals, paper, ops) the post opens with the shared header line and its embeds take the kind's colour and footer."""
         if not url:
             return "dashboard"
+        if kind:
+            from . import discord_style as DS
+            head = DS.header(kind, title or "", tag=getattr(self.s, "stocks_tag", "") or "")
+            content = head + (("\n" + content) if content else "")
+            embeds = DS.style(kind, embeds, getattr(self.s, "stocks_dashboard_url", None))
         body = {"username": username, "allowed_mentions": {"parse": []},
                 "embeds": embeds[:MAX_EMBEDS_PER_POST]}
         if content:
@@ -779,12 +786,12 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                 e["image"] = {"url": f"attachment://{png}"}
                 files.append(self._p("memos") / png)
             embeds.append(e)
-        res = await self._post_to(self._webhook(), embeds, files=files)
+        res = await self._post_to(self._webhook(), embeds, files=files, kind="picks", title=f"Daily pitches ({len(embeds)})")
         if res == "posted" and board is not None and board["picks"]:
             await self._post_decks(board, [b["id"] for b in board["picks"]], "after the close")
         closes = [p for p in packs if _rating(p) in ("SELL", "TRIM") and (p.get("rec") or {}).get("open_pitch")]
         if closes and res == "posted" and len(embeds) >= MAX_EMBEDS_PER_POST:
-            await self._post([T.embed(p) for p in closes[:MAX_EMBEDS_PER_POST]])
+            await self._post_to(self._webhook(), [T.embed(p) for p in closes[:MAX_EMBEDS_PER_POST]], kind="picks", title="Sells and trims")
         return res
 
     # ------------------------------------------------------------------ the day's top picks (docs/21.7)
@@ -813,7 +820,7 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
         if not decks:
             return "no decks"
         names = ", ".join(b["symbol"] for b in board["picks"] + board.get("reserves", []) if b["id"] in set(ids))
-        res = await self._post_to(self._webhook(), [], content=f"Pitch decks ({when}): {names}", files=decks)
+        res = await self._post_to(self._webhook(), [], content=f"Pitch decks ({when}): {names}", files=decks, kind="picks", title="Pitch decks")
         if res == "posted":
             board["decks_sent"] = sorted(set(board.get("decks_sent") or []) | {d.stem for d in decks})
         return res
@@ -852,7 +859,8 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
             board, swapped = B.check_in(board, await self._quotes(syms))
         board.setdefault("posts", {})[slot] = {"at": now.isoformat(timespec="seconds"), "result": "pending"}
         self._save("board.json", board)                     # mark first: a failed post is not retried in a loop
-        res = await self._post_to(self._webhook(), [B.board_embed(board, kind, now, tag)])
+        res = await self._post_to(self._webhook(), [B.board_embed(board, kind, now, tag)], kind="picks",
+                                  title="Open board" if kind == "open" else f"Check-in{f' · {len(swapped)} swapped' if swapped else ''}")
         ids = [p["id"] for p in board["picks"]] if kind == "open" else swapped
         if res == "posted" and ids:
             await self._post_decks(board, ids, f"{slot} ET")

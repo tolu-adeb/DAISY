@@ -36,15 +36,17 @@ def settings():
 def poster(s):
     if os.environ.get("ABG_OPS_DISCORD", "").lower() != "yes":
         return None
-    url = getattr(s, "stocks_webhook_url", None) or getattr(s, "pitch_webhook_url", None)
+    from abg.stocks import discord_style as DS
+    url = DS.channel(s, "ops")
     if not url:
         return None
     tag = getattr(s, "stocks_tag", "RESEARCH")
 
-    def post(text: str) -> None:
+    def post(text: str, title: str = "Ops") -> None:
         import httpx
         try:
-            r = httpx.post(url, json={"username": "DAISY ops", "allowed_mentions": {"parse": []}, "content": f"[{tag}] {text}"[:1990]}, timeout=20)
+            r = httpx.post(url, json={"username": "DAISY ops", "allowed_mentions": {"parse": []},
+                                      "content": (DS.header("ops", title, tag=tag) + "\n" + text)[:1990]}, timeout=20)
             if r.status_code >= 400:
                 print(json.dumps({"discord": f"HTTP {r.status_code}"}))          # the status only: the URL holds a token
         except Exception as e:                                                   # noqa: BLE001
@@ -67,7 +69,11 @@ def tick() -> dict:
     pull = subprocess.run(["git", "-C", str(ROOT), "pull", "--ff-only", "-q", "origin", "next"], capture_output=True, text=True)
     post = poster(s)
     res = {"pull": "ok" if pull.returncode == 0 else "failed: " + (pull.stderr or pull.stdout).strip()[-200:]}
-    res["jobs"] = [{k: r.get(k) for k in ("id", "job", "status")} for r in OPS.run_pending(data, post=post)]
+    jobs = OPS.run_pending(data)
+    res["jobs"] = [{k: r.get(k) for k in ("id", "job", "status")} for r in jobs]
+    for r in jobs:                                         # the ops channel hears about a job only when it did not succeed
+        if post and r.get("status") != "success":
+            post(f"{r.get('id')} · {r.get('job', '?')} · {r['status']}\n{(r.get('output') or r.get('why') or '')[:1400]}", "Job needs a look")
     graded = []
     rd = data / "research" / "runner"
     for f in sorted(rd.glob("*.json")) if rd.exists() else []:
@@ -80,15 +86,15 @@ def tick() -> dict:
         if st.get("status") == "done" and not (rd / f"{f.stem}.grade.json").exists():
             g = OPS.grade_batch(data, f.stem, write=True)
             graded.append(g["line"])
-            if post:
-                post("graded " + g["line"])
+            if post and any(x["group"] in ("proven", "hindsight") for x in g["rows"]) or post and g["exam"]:
+                post(g["line"], "Batch graded")
     res["graded"] = graded
     now = dt.datetime.now(OPS.NY)
     if now.time() >= DIGEST_AT and not (od / "digest" / f"{now.date().isoformat()}.json").exists():
         d = OPS.digest(data, now, write=True)
         res["digest"] = d["headline"]
         if post:
-            post(OPS.digest_text(d))
+            post(OPS.digest_text(d), "Daily digest")
     (od / "last_tick.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), **res}))
     return res
 

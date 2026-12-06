@@ -493,7 +493,7 @@ class DayMixin:
                      sm.get("day"), sm, (getattr(self.s, "stocks_tag", "") or "").strip(), WL.watch_cfg(self.cfg)["post"])
         meta["posted"] = "pending"
         self.db.kv_set("watch_meta", meta)                       # mark first: a failed post is not retried in a loop
-        res = await self._post_to(self._webhook(), [e])
+        res = await self._post_to(self._webhook(), [e], kind="picks", title="Morning watchlist")
         meta["posted"] = res
         self.db.kv_set("watch_meta", meta)
         return res
@@ -606,8 +606,10 @@ class DayMixin:
         quiet = ac.get("quiet", True) and not AL.in_session(now)
         posted = "dashboard"
         if out and want and not quiet:
-            posted = await self._post_to(self._webhook(), [AL.embed(out, now, held, getattr(self.s, "stocks_dashboard_url", None),
-                                                                    (getattr(self.s, "stocks_tag", "") or "").strip(), degraded)])
+            from . import discord_style as DS
+            posted = await self._post_to(DS.channel(self.s, "signals"), [AL.embed(out, now, held, getattr(self.s, "stocks_dashboard_url", None),
+                                                                    (getattr(self.s, "stocks_tag", "") or "").strip(), degraded)],
+                                         kind="signals", title=f"Live alert · {len(out)}")
         elif degraded and want and not quiet and getattr(self, "_live_misses", 0) == 3:
             posted = await self._post_to(self._webhook(), [], content=f"Stock desk live check: {degraded}. Plans are unchanged; "
                                                                          "levels are not being watched until quotes return.")
@@ -852,4 +854,5 @@ class DayMixin:
         self.db.kv_set("recap_posted", now.date().isoformat())
         rec = await asyncio.to_thread(self.recap, now)
         self.db.kv_set("recap_last", rec)
-        return await self._post_to(self._webhook(), [self.recap_embed(rec)])
+        from . import discord_style as DS
+        return await self._post_to(DS.channel(self.s, "paper"), [self.recap_embed(rec)], kind="paper", title="Weekly recap")

@@ -52,6 +52,7 @@ LIVE_LABEL = ("A live look at the same levels during the session. It changes no 
               "acts on the close. Untested as a rule; the table here counts how often the close agreed.")
 KV_LIVE, KV_LIVE_STATE = "signals_live_check", "signals_live_state"
 KV_BOTS_POSTED = "signals_bots_posted"    # keys of bot signals already posted to Discord, so none is posted twice
+KV_ROLLUP = "signals_live_rollup"     # the live look's waiting crossings and when the last roll-up posted
 BOTS_LABEL = ("Paper signals from research books. A book marked untested has not passed its tests. No order is placed. "
               "Research, not advice.")
 SNAP_URL = "https://data.alpaca.markets/v2/stocks/snapshots"
@@ -574,8 +575,13 @@ class SignalsMixin:
         return {k: {**v, "source": "desk quote feed"} for k, v in q.items() if v.get("price")}, "desk quote feed", None
 
     def _signals_webhook(self) -> str | None:
-        """Where signals-log and bot posts go: their own channel when one is set, else the desk's."""
+        """Where signals-log and live-look posts go: their own channel when one is set, else the desk's."""
         return getattr(self.s, "stocks_signals_webhook_url", None) or self._webhook()
+
+    def _paper_webhook(self) -> str | None:
+        """Where the bots' paper signals go: the paper channel when one is set, else the desk's."""
+        from . import discord_style as DS
+        return DS.channel(self.s, "paper")
 
     def _post_title(self, what: str) -> str:
         tag = (getattr(self.s, "stocks_tag", "") or "").strip()
@@ -585,7 +591,7 @@ class SignalsMixin:
         """Post the bots' paper signals dated today that have not been posted yet (one message, at most 15 lines).
         Off unless ABG_STOCKS_POST_BOTS is on and a channel is set. Never raises."""
         import asyncio
-        url = self._signals_webhook()
+        url = self._paper_webhook()
         if not getattr(self.s, "stocks_post_bots", False) or not url:
             return {"posted": "off"}
         today = today or datetime.now(NY).date().isoformat()
@@ -611,7 +617,7 @@ class SignalsMixin:
                      for r in new[:15]]
             more = f"\nand {len(new) - 15} more on the Signals page" if len(new) > 15 else ""
             e = {"title": self._post_title(f"Bot paper signals, {today}"), "description": ("\n".join(lines) + more + f"\n\n{BOTS_LABEL}")[:4000]}
-            res = await self._post_to(url, [e], username="Research bots")
+            res = await self._post_to(url, [e], username="Research bots", kind="paper", title=f"Bot paper signals · {len(new)}")
             if res == "posted":
                 self.db.kv_set(KV_BOTS_POSTED, (seen + [key(r) for r in new])[-2000:])
             return {"posted": res, "new": len(new)}
@@ -649,12 +655,35 @@ class SignalsMixin:
                 self._broadcast("stocks_signals_live", {"new": new})
             except Exception:
                 pass
-            if getattr(self.s, "stocks_post_signals", False) and self._signals_webhook():   # each line is new once a day per tag and level
-                lines = [f"**{ACTIONS.get(s['action'], s['action'])}** {s['text']}" for s in new][:15]
-                e = {"title": self._post_title(f"Live look, {today} {clock} ET"), "description": ("\n".join(lines) + f"\n\n{LIVE_LABEL}")[:4000]}
-                posted = await self._post_to(self._signals_webhook(), [e])
-        bots = await self.post_bot_signals(today)
-        return {**state, "list": new, "posted": posted, "bots": bots}
+        posted = await self._live_rollup(new, now)
+        return {**state, "list": new, "posted": posted}
+
+    async def _live_rollup(self, new: list[dict], now: datetime) -> str:
+        """The live look's Discord post: new crossings wait in a roll-up that posts at most every
+        stocks_signals_live_rollup_minutes (30), and once more from 15:45 so the day's last ones are not held overnight."""
+        if not (getattr(self.s, "stocks_post_signals", False) and self._signals_webhook()):
+            return "dashboard"
+        today = now.date().isoformat()
+        box = self.db.kv_get(KV_ROLLUP) or {}
+        if box.get("day") != today:
+            box = {"day": today, "pending": [], "last": None, "since": None}
+        for s_ in new:                                    # each line is new once a day per tag and level
+            box["pending"].append(f"**{ACTIONS.get(s_['action'], s_['action'])}** {s_['text']}")
+            box["since"] = box["since"] or now.strftime("%H:%M")
+        every = max(5, int(getattr(self.s, "stocks_signals_live_rollup_minutes", 30) or 30))
+        last = datetime.fromisoformat(box["last"]) if box.get("last") else None
+        due = box["pending"] and (last is None and (now.hour, now.minute) >= (10, 0) or last is not None and (now - last).total_seconds() >= every * 60
+                                  or (now.hour, now.minute) >= (15, 45))
+        if not due:
+            self.db.kv_set(KV_ROLLUP, box)
+            return f"waiting for the roll-up ({len(box['pending'])})" if box["pending"] else "nothing new"
+        lines, n = box["pending"][:20], len(box["pending"])
+        more = f"\nand {n - 20} more on the Signals page" if n > 20 else ""
+        e = {"title": self._post_title(f"Live look, {box['since']} to {now:%H:%M} ET"), "description": ("\n".join(lines) + more + f"\n\n{LIVE_LABEL}")[:4000]}
+        res = await self._post_to(self._signals_webhook(), [e], kind="signals", title=f"Live look roll-up · {n} crossing{'s' if n != 1 else ''}")
+        box.update(pending=[] if res == "posted" else box["pending"], last=now.isoformat(timespec="seconds"), since=None if res == "posted" else box["since"])
+        self.db.kv_set(KV_ROLLUP, box)
+        return res
 
     def _options_for(self, sym: str, call: str, h: int | None, levels: dict, as_of: str) -> dict | None:
         f = self.dir / "options" / f"{sym.replace('^', '_')}.json"
@@ -722,7 +751,7 @@ class SignalsMixin:
             tag = (getattr(self.s, "stocks_tag", "") or "").strip()
             e = {"title": ((f"[{tag}] " if tag else "") + f"Signals log, {out['day']}")[:256],
                  "description": ("\n".join(lines) + f"\n\n{LABEL}")[:4000]}
-            out["posted"] = await self._post_to(self._signals_webhook(), [e])
+            out["posted"] = await self._post_to(self._signals_webhook(), [e], kind="signals", title=f"Signals log · {len(out['new'])} new")
         if post is None or post:
             out["bots"] = await self.post_bot_signals()
         return out

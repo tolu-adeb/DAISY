@@ -399,6 +399,9 @@ class Settings(BaseSettings):
     stocks_post_analyst: bool = False              # post a member's analyst pitch to Discord when it is filed (off by default)
     stocks_signals_webhook_url: str | None = None  # Discord channel for signals-log and bot posts only (keep it in .env); unset = the desk's channel
     stocks_post_bots: bool = False                 # post the bots' new paper signals and the nightly paper orders there (off by default)
+    stocks_paper_webhook_url: str | None = None    # Discord channel for bot paper signals, nightly paper accounts and the recap (.env only); unset = the desk's
+    ops_webhook_url: str | None = None             # Discord channel for the test site's ops digest, failures and grades (.env only); unset = the desk's
+    stocks_signals_live_rollup_minutes: int = 30   # the live look posts one roll-up of its new crossings at most this often
     stocks_post_signals: bool = False              # post new signals-log lines to Discord after the daily pass (off by default)
     stocks_signals_auto_portfolio: bool = True     # portfolio mode: open holdings tag themselves in the signals list (the Signals page can switch it)
     stocks_signals_live: bool = False              # the live look at tagged names' levels during the session (the Signals page can switch it)

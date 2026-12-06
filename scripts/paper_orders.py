@@ -380,7 +380,8 @@ def commit_now() -> str | None:
 def post_summary(s, res: dict, as_of: str) -> str:
     """One Discord message with tonight's paper accounts and orders, when ABG_STOCKS_POST_BOTS is on and a channel is
     set. Prints only a status word: the address carries a token."""
-    url = getattr(s, "stocks_signals_webhook_url", None) or getattr(s, "stocks_webhook_url", None)
+    from abg.stocks import discord_style as DS
+    url = DS.channel(s, "paper")
     if not getattr(s, "stocks_post_bots", False) or not url:
         return "off"
     import httpx
@@ -391,10 +392,12 @@ def post_summary(s, res: dict, as_of: str) -> str:
         flags = f" Flags: {'; '.join(r['flags'])}." if r.get("flags") else ""
         lines.append(f"**{name}**: ${r['equity']:,.0f} ({r['total_return']:+.2%} since {r['track_from']}). Close of {r['as_of']}: {orders}.{flags}")
     tag = (getattr(s, "stocks_tag", "") or "").strip()
+    ahead = sum(1 for r in res.values() if (r.get("total_return") or 0) > 0)
     body = {"username": "Research bots", "allowed_mentions": {"parse": []},
-            "embeds": [{"title": ((f"[{tag}] " if tag else "") + f"Paper accounts, {as_of}")[:256],
+            "content": DS.header("paper", f"Paper accounts at the close of {as_of} · {ahead} of {len(res)} up", tag=tag),
+            "embeds": DS.style("paper", [{"title": ((f"[{tag}] " if tag else "") + f"Paper accounts, {as_of}")[:256],
                         "description": ("\n".join(lines) + "\n\nInternal paper accounts. Nothing is sent to a broker. Candidates being "
-                                        "watched, not strategies shown to work. Research, not advice.")[:4000]}]}
+                                        "watched, not strategies shown to work. Research, not advice.")[:4000]}], getattr(s, "stocks_dashboard_url", None))}
     try:
         r = httpx.post(url, json=body, timeout=20.0)
         return "posted" if r.status_code < 300 else f"post failed (http {r.status_code})"

@@ -76,7 +76,7 @@ def test_daily_board_then_open_post_and_check_in(tmp_path):
 
     posts = []
 
-    async def fake_post(url, embeds, content=None, username="Stock Desk", files=None):
+    async def fake_post(url, embeds, content=None, username="Stock Desk", files=None, **kw):
         posts.append({"embeds": embeds, "content": content, "files": [f.name for f in files or []]})
         return "posted"
     d._post_to = fake_post

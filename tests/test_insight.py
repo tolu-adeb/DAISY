@@ -69,7 +69,7 @@ def test_an_analyst_pitch_is_filed_labelled_and_scored_apart(desk):
             "direction": "buy", "stop": px * 0.94, "t1": px * 1.10, "t2": px * 1.2, "horizon_days": 30}
     posts = []
 
-    async def fake_post(url, embeds, content=None, username="Stock Desk", files=None):
+    async def fake_post(url, embeds, content=None, username="Stock Desk", files=None, **kw):
         posts.append(embeds)
         return "posted"
     desk._post_to = fake_post
@@ -269,7 +269,7 @@ def test_api_for_the_new_pages(desk, monkeypatch, tmp_path):
             assert c.get(f"/api/stocks/pitch/{r.json()['id']}").json()["pack"]["book_label"] == "Analyst pitch"
             sent = []                                                             # the setting posts every analyst pitch; the box posts one
 
-            async def fake_post(url, embeds, content=None, username="Stock Desk", files=None):
+            async def fake_post(url, embeds, content=None, username="Stock Desk", files=None, **kw):
                 sent.append(embeds[0]["title"])
                 return "posted"
             desk._post_to, desk.s.stocks_webhook_url, desk.s.stocks_post_analyst = fake_post, "https://x.test/hook", True

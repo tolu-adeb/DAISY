@@ -444,7 +444,7 @@ def test_morning_scan_news_ipos_and_a_post_within_limits(desk):
     desk._news_feeds = FakeFeeds(near)
     posts = []
 
-    async def fake_post(url, embeds, content=None, username="Stock Desk", files=None):
+    async def fake_post(url, embeds, content=None, username="Stock Desk", files=None, **kw):
         posts.append(embeds)
         return "posted"
     desk._post_to = fake_post
@@ -484,7 +484,7 @@ def test_live_tick_reports_changes_once_and_posts_only_when_turned_on(desk):
     desk._quotes = quotes
     posts = []
 
-    async def fake_post(url, embeds, content=None, username="Stock Desk", files=None):
+    async def fake_post(url, embeds, content=None, username="Stock Desk", files=None, **kw):
         posts.append(embeds or content)
         return "posted"
     desk._post_to = fake_post

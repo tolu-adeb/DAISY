@@ -126,3 +126,46 @@ async def test_bot_signals_post_once_to_the_signals_channel_and_only_when_switch
     assert sent[0][0].endswith("/hook") and sent[0][1][0]["title"].startswith("[TEST SITE] Bot paper signals")
     assert "(untested)" in sent[0][1][0]["description"] and "Research, not advice" in sent[0][1][0]["description"]
     assert (await Desk(True).post_bot_signals("2026-12-04"))["posted"] == "nothing new" and len(sent) == 1
+
+
+async def test_live_look_rolls_crossings_up_every_30_minutes(tmp_path):
+    from datetime import datetime
+    from types import SimpleNamespace
+    kv, sent = {}, []
+
+    class Desk(SG.SignalsMixin):
+        def __init__(self):
+            self.s = SimpleNamespace(stocks_post_signals=True, stocks_signals_webhook_url="https://example.invalid/sig", stocks_tag="TEST SITE",
+                                     stocks_signals_live_rollup_minutes=30)
+            self.db = SimpleNamespace(kv_get=kv.get, kv_set=kv.__setitem__)
+
+        def _webhook(self):
+            return None
+
+        async def _post_to(self, url, embeds, **kw):
+            sent.append((url, embeds, kw))
+            return "posted"
+
+    d, at = Desk(), lambda h, m: datetime(2026, 12, 7, h, m, tzinfo=SG.NY)
+    line = lambda t: {"action": "live_stop", "text": t}                 # noqa: E731
+    assert await d._live_rollup([line("ZZA near its stop")], at(9, 45)) == "waiting for the roll-up (1)" and not sent
+    assert await d._live_rollup([line("ZZB crossed its trigger")], at(10, 0)) == "posted"
+    assert len(sent) == 1 and sent[0][2]["kind"] == "signals" and "2 crossings" in sent[0][2]["title"] and "ZZA" in sent[0][1][0]["description"]
+    assert await d._live_rollup([line("ZZC hit its target")], at(10, 15)) == "waiting for the roll-up (1)"
+    assert await d._live_rollup([], at(10, 30)) == "posted" and len(sent) == 2
+    assert await d._live_rollup([], at(11, 0)) == "nothing new"
+    assert await d._live_rollup([line("ZZD late")], at(15, 50)) == "posted" and len(sent) == 3          # the day's last ones are not held
+
+
+def test_every_post_kind_gets_one_header_colour_and_footer():
+    from datetime import datetime
+    from types import SimpleNamespace
+    from abg.stocks import discord_style as DS
+    h = DS.header("signals", "Live look roll-up · 3 crossings", datetime(2026, 12, 7, 10, 30, tzinfo=DS.NY), "TEST SITE")
+    assert h.startswith("🔔 **DAISY · SIGNALS** [TEST SITE] — Live look roll-up") and h.endswith("Mon Dec 7 · 10:30 AM ET")
+    e = DS.style("paper", [{"title": "x"}], "https://d.example")[0]
+    assert e["color"] == DS.KINDS["paper"][2] and "Research, not advice" in e["footer"]["text"] and e["url"].endswith("#/lab/paper")
+    s = SimpleNamespace(stocks_webhook_url="desk", stocks_signals_webhook_url="sig", stocks_paper_webhook_url=None, ops_webhook_url=None)
+    assert DS.channel(s, "picks") == "desk" and DS.channel(s, "signals") == "sig" and DS.channel(s, "paper") == "sig" and DS.channel(s, "ops") == "desk"
+    s.stocks_paper_webhook_url, s.ops_webhook_url = "paper", "ops"
+    assert DS.channel(s, "paper") == "paper" and DS.channel(s, "ops") == "ops"

@@ -315,7 +315,7 @@ class InsightMixin:
             e = T.embed(pack)
             tag = (getattr(self.s, "stocks_tag", "") or "").strip()
             e["title"] = ((f"[{tag}] " if tag else "") + f"Analyst pitch by {v['analyst']}: " + (e.get("title") or sym))[:256]
-            posted = await self._post_to(self._webhook(), [e])
+            posted = await self._post_to(self._webhook(), [e], kind="picks", title="Analyst pitch")
         return {"id": pid, "symbol": sym, "posted": posted, "checks": checks, "passed": sum(1 for x in checks if x["ok"]), "of": len(checks),
                 "rating": (pack.get("rec") or {}).get("rating"), "source": source}
 
