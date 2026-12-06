@@ -1,0 +1,23 @@
+{
+ "batch": "exam_v25a",
+ "graded": "2026-12-05T20:24:01-05:00",
+ "rows": [],
+ "exam": {
+  "exam_passed": true,
+  "keys": [
+   "blend_v25a",
+   "exam",
+   "exam_passed",
+   "fingerprint",
+   "last_bar",
+   "ledger_t_bar",
+   "marks",
+   "provenance",
+   "rebuild_check",
+   "steps",
+   "tier",
+   "trials"
+  ]
+ },
+ "line": "exam_v25a: exam_passed True"
+}
