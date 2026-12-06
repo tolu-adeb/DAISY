@@ -2046,3 +2046,22 @@ would be labelled "hindsight variant" and go to forward paper, not to a claim. R
 the ledger reads 233). Trials 233 -> 239, bar 3.708.
 
 Batch 29 fingerprint: `58ef1a8473e453a6`
+
+## Batch 31: market mood engine (registered Dec 5 2026, protocol v3.3, server runner)
+
+Toluwani asked (Dec 5, 6:48 PM ET) for a general market sentiment engine that combines different crowds, and chose
+(7:10 PM ET) to test whether it should drive any decision. The engine is scripts/market_mood.py: five layers scored
+daily from 2004 (fear: VIX, VIX/VIX3M, VVIX, SKEW; credit: HYG/IEF, LQD/IEF; breadth of index members; risk appetite:
+IWM/SPY, XLY/XLP, SPY/GLD; crowd: CFTC E-mini speculator net long), each a 252-session z-score, equal layer weights,
+score 0-100. Built and charted Dec 5 as a display only. Three arms, rules fixed here before any return is read
+(scripts/mood_batch31.py):
+- mood_overlay: blend_v25a at half size while the score is under 10 and below its value 5 sessions earlier, full
+  otherwise, the rest in T-bills, 12 bps per unit traded. Built on a hindsight mix, so a pass stays "hindsight".
+- mood_contrarian: SPY for 20 sessions after the score closes at 5 or below, T-bills otherwise.
+- mood_split: SPY, except T-bills while credit <= -1 and breadth <= -1 and fear >= 0 (the crowds disagree).
+Decided on the close of t, traded on the close of t+1; SPY switches 0.75 bps a side. Bars before 2025-07-01; SPY arms
+scored from 2006-01-01. The engine's source hash is in the fingerprint. Past single-gauge timing (overlays v1/v2,
+batch 10 vix_term_spy) did not pass, so the prior is weak. Limits: breadth leans to surviving names; CFTC release
+delays not modelled. Runs after batch 30 (refuses unless the ledger reads 245). Trials 245 -> 248, bar 3.717.
+
+Batch 31 fingerprint: `80d3749ef9e90f00`
