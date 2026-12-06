@@ -2491,3 +2491,46 @@ trial still counts. Data: research/sec_index_supply (batch 30's fetch), bars bef
 (267 -> 272), bar 3.7403. Queued on the runner.
 
 Batch 36 fingerprint: `6c6c35009e2d2907`
+
+### Batch 36 result (batch runner on the test copy, Dec 6 2026 3:00 PM ET; ledger 272, bar 3.740, provenance in results/batch36; row committed by the runner)
+
+Trials 267 -> 272. **The Form D edge is not a small-cap artefact and 20 sessions is the right hold: every size third
+carries part of it (middle third strongest, largest third next, smallest third weakest and the only one that fails the
+regime test); half the hold keeps most of the Sharpe on half the exposure, double the hold adds exposure and a -27%
+drop but no edge. No variant beats the whole book, so formd20_short stays as it is.** Eligible Form D events 1,031
+(of 4,082 index rows on pool companies); liquidity cuts at $1.7m and $10.2m a day of median dollar volume; thirds of
+344 / 344 / 343 events (249 / 247 / 228 names). Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80, per-year PF
+x1.21):
+
+| Book | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.740) | DSR | Regime robust | 3x costs | Corr with formd20 | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| formd20_short (reference, all events, hold 20; not a trial) | 1.51 +/- 0.63 | 17.2% | 3.45 / 1.38 | x1.42, worst x1.16 | -13.5% | 3.84 | 0.989 | yes | 1.26 | | passes (batch 30) |
+| formd_small20_short (median $0.9m/day) | 0.82 +/- 0.49 | 6.5% | 2.50 / 1.31 | x1.37, worst x0.94 | -8.8% | 2.02 | 0.63 | no (57%, stress 1/3) | 0.66 | 0.62 | below (variant) |
+| formd_mid20_short ($4.0m/day) | 1.18 +/- 0.56 | 8.9% | 4.11 / 1.41 | x1.53, worst x1.14 | -5.5% | 3.14 | 0.93 | yes (100%, 3/3) | 1.03 | 0.72 | kept (variant) |
+| formd_large20_short ($34m/day) | 0.97 +/- 0.52 | 6.8% | 3.55 / 1.40 | x1.48, worst x0.93 | -5.6% | 2.55 | 0.74 | yes (86%, 3/3) | 0.75 | 0.63 | close to goal (variant) |
+| formd10_short (all, hold 10) | 1.28 +/- 0.58 | 10.5% | 3.70 / 1.40 | x1.41, worst x1.17 | -9.2% | 3.60 | 0.96 | yes (100%, 3/3) | 1.05 | 0.82 | kept (variant) |
+| formd40_short (all, hold 40) | 1.19 +/- 0.56 | 18.4% | 2.59 / 1.26 | x1.31, worst x0.88 | -27.0% | 3.22 | 0.93 | yes (86%, 2/3) | 1.04 | 0.82 | kept (variant) |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading. Size: each third is a third of the events, so each has about a third of the whole book's return and a lower
+t by construction; what matters is the shape. The middle third (companies trading $1.7m to $10m a day) has the best
+Sharpe, profit factor and regime record; the largest third (median $34m a day, names a fund can actually borrow and
+trade in size) still beats SPY with a Sharpe near 1.0 and a 5.6% worst drop; the smallest third is the weakest and the
+only one that loses in a stress window (the 2020-21 recovery). So the edge survives in liquid names and the capacity
+question is answered in the right direction: dropping the smallest third would lose the least. That drop is not made
+here: it would be a selection on this result and goes through an exam if ever proposed. Average gross short in each
+third is 5.7% of the account (the whole book 17%), 7-9 names at a time.
+
+Hold: the drift is front-loaded. Ten sessions keep 85% of the Sharpe (1.28 vs 1.51) on half the exposure (gross 8.6%
+vs 17%) and the highest DSR of the batch, but earn 10.5%/yr instead of 17.2%: shorter holds mean less capital at work,
+not more edge per event. Forty sessions earn a point more a year (18.4%) at the price of a -27% drop, the weakest
+profit factors and two losing years by PF (2020 x0.88, 2021), so sessions 21-40 are mostly market noise on a bigger
+short book. Twenty sessions stays. Both hold variants are 0.82 correlated with the reference; the size thirds 0.62-0.72.
+
+What changes: nothing in the paper track or any blend. formd20_short keeps its batch 30 tier; the five variants are
+recorded, labelled "(variant)", and none becomes a candidate. The one design idea worth an exam later, once the paper
+track has months of its own data, is formd20_short without the smallest third. Chart
+/mnt/project-files/research/sharpe-search/batch36-formd-anatomy.png. Next: batch 37 returns to fresh SEC forms no
+batch has used (ownership and exit filings: SC 13G, 13G-to-13D switches, Form 15 deregistration, Form 25 delisting
+notices, tender offers), the last untested corner of the EDGAR index on this pool.
