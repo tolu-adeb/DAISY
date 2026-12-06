@@ -2267,6 +2267,26 @@ with intraday fills and measured spreads. Data before 2025-07-01; the holdout st
 
 Exam v29 fingerprint: `00babcd691b84e60`
 
+### Exam of blend_v29 result (batch runner, Dec 6 2026 9:50 AM ET, ledger 248; rebuild checks 0.0)
+
+**Exam passed on every step with data.** The tier stays "passes (hindsight variant)"; the final exam is forward
+paper with intraday fills. Costs stay the written assumption (2.0 bps a side TQQQ, 2.5 UPRO; fills at the next
+5-minute bar's open); measured 3x ETF spreads are being fetched by the minute-archive thread.
+
+| Step | Mark | Result | Pass |
+|---|---|---|---|
+| Costs 2x | blend >= 1.2 and above blend_v25a on the same days (1.66) | 1.81 (PF 4.97, 19.5%/yr) | yes |
+| Costs 3x | blend >= 1.0 | 1.64 (PF 4.37, 17.7%/yr); now just below v25a's 1.66 | yes |
+| Costs 4x (report) | | 1.47; day leg alone -0.15 | |
+| No hindsight: v23n | >= 1.2 and above blend_v23 on the same days | 1.75 vs 1.40 (PF 4.76, dd -8.7%) | yes |
+| No hindsight: v24n (report) | | 1.82 vs 1.49 | |
+| Halves | each signal alone >= 0.6 | SPY 0.86, QQQ 1.37 | yes |
+
+Day leg alone by cost: 1.26 / 0.79 / 0.32 / -0.15 at 1x-4x. It helps the mix up to about 3x the assumed cost and
+hurts beyond. Correlation of the day leg with the other parts since 2020: SPY 0.30, all others within +/-0.05.
+blend_v29 by year: 2017 10.1%, 2018 11.6%, 2019 17.6%, 2020 -0.1%, 2021 17.6%, 2022 16.9%, 2023 31.4%, 2024 36.4%,
+2025 (to June) 16.9%. The QQQ half carries more of the edge than the SPY half. Chart docs/samples/exam-v29.png.
+
 ### Batch 31 result (server runner, Dec 6 2026 9:48 AM ET, ledger 248, bar 3.717): the mood engine adds no decision value
 
 | Book | Sharpe since 2020 | Return/yr | Monthly PF | Worst drop since 2020 | Alpha t | Tier |
