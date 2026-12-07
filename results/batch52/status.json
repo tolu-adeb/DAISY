@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch52,scripts/fut_scalp_batch52.py,4368d4fa6bfd32c7,4,353,server,38ef1e2b79e8f70d,a0ce78b2618b8a7d56939b20b1800419ac92c13a2d9083258f7781a535c50f3c,2026-12-07T15:43:28Z,\"docs/29 batch 52: NQ scalps on 1-second bars (asset futures, scalp)\""
  ],
- "ended": "2026-12-07T10:43:28-05:00"
+ "ended": "2026-12-07T10:43:28-05:00",
+ "published": {
+  "batch": "batch52",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T15:43:33+00:00"
+ }
 }
