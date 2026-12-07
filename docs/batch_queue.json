@@ -464,5 +464,16 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch67",
+  "script": "scripts/fut_dir_batch67.py",
+  "fingerprint": "bba1f67f96fa4226",
+  "ledger_before": 373,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

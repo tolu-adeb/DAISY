@@ -4493,3 +4493,31 @@ Not done, by rule: no replacement of formd20_short, no exam queued, nothing pape
 cash-burn filter on the Form D short deserves its own exam (halves, DSR at the then count, overlap with the parent,
 costs) as a candidate beside the parent; the filter would cut the sleeve to half the events and 9% gross, and its lower
 drop (-9% vs -13.5%) and PF (6.1 vs 3.8) are the case for it, the small lift in Sharpe is the case against.
+
+## Batch 67: NQ entries with a directional reason, aimed at 30+ points (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures)
+
+Batch 66 showed that holding for hours or days makes NQ moves of 50-270 points, so the 2-point cost stops mattering,
+but its entries were close to a coin flip on direction (best: gap and go, +5 points a trade). Toluwani's goal is at
+least 30 points a trade. This round tests four entries with a stated reason for direction. Data, window (2020-01-02 to
+2026-03-31), fills, costs (1 point a side, 2x/3x stress), tiers and the `goal_30pts` report line are batch 66's.
+
+Rules, fixed first (scripts/fut_dir_batch67.py, helpers imported from scripts/fut_bigmove_batch66.py):
+- fut_dip_buy_3d (swing): after an NQ session down 2.0% or more (close to close), buy the next 09:30 open and hold 3
+  sessions, stop 4%, one position at a time, out on a contract roll. Reason: sharp selloffs were mostly bought within
+  days in 2020-26.
+- fut_true_gap_go (intraday): LABELLED VARIANT of batch 66's fut_gap_go, picked after its result: only gaps of 0.5%+
+  that open beyond the previous session's high or low, confirmed at 10:00, held to 15:59, stop at the previous close
+  (0.4%-1.2%).
+- fut_trend_day_pm (intraday): at 12:00, NQ is 0.8% or more from the 09:30 open and the 11:00 hour moved the same way:
+  follow it to 15:59, stop 0.6%. Correlation with noise_ref reported (0.7 or more = Cervo's edge, not a new one).
+- fut_selloff_overnight (overnight): after a cash session down 1.0% or more (open to close), long from 15:59 to the
+  next 09:29, no stop. Reason: the overnight rebound after a hard selloff (batch 50's unconditional overnight was 0.37).
+Minimum 200 days in the market (for the swing book every held day counts), else "not in data".
+
+Four trials, ledger 373 -> 377, bar 3.8215 (unrounded 3.82153). Script dry-run end to end on synthetic data first.
+
+Expectations written first: dip_buy_3d 0.2 to 0.8 with 50-150 points a trade (2022 is its test: dips kept falling);
+true_gap_go 0.2 to 0.7, a little above gap_go's +5 points; trend_day_pm -0.3 to 0.5, 20-40 points a trade if any edge;
+selloff_overnight 0 to 0.6, 20-50 points a trade. The likeliest to reach 30 points a trade is the dip buy.
+
+Batch 67 fingerprint: `bba1f67f96fa4226`
