@@ -1174,14 +1174,14 @@
     "supply12_ls",
     "supply6_sector_short"
    ],
-   "worked": null,
-   "untested": true,
+   "worked": false,
+   "untested": false,
    "by": "strategy search",
    "updated": "2026-12-07",
    "summary": [
     "Diversified 2 of 5: the Form D, 8-K 3.02 and late-filing signals that work one trade at a time, counted per name over 6 or 12 months and held as a broad monthly short book against SPY, a sector ETF, or the names with no such events.",
     "First batch on the extended sample (bars to Nov 2026).",
-    "Untested: queued on the runner."
+    "No version passed: none clears the evidence bar (alpha t 3.79) or the profit factor rule; the 6-month short books came closest, rated close to goal."
    ],
    "what": "At each month end, count a name's supply events in the trailing window; short every liquid name with two or more, equal weight, hedged; hold a month.",
    "why": "Breadth with information that has shown an edge: if the signal survives being held for months, it becomes a many-name companion to the event books; if not, it is an event signal, not a characteristic.",
@@ -1189,7 +1189,7 @@
     "Monthly, 10% volatility target, gross cap 2, 10 bps + 5%/yr borrow on stocks, 3 bps on ETFs.",
     "Under 30 shorts a month reads not in data."
    ],
-   "result": "Untested (registered Dec 7 2026, ledger 332 -> 336, bar 3.79).",
+   "result": "No pass (runner result Dec 7 2026, ledger 332 -> 336, bar 3.79). supply6_short Sharpe 0.93 since 2020 (SPY 0.63), 13.0% a year (SPY 14.2%), monthly PF 2.43, worst drop -25.0%, alpha t 2.62 against the bar 3.79, tier close to goal; supply12_short Sharpe 0.62 since 2020 (SPY 0.63), 9.3% a year (SPY 14.2%), monthly PF 1.94, worst drop -32.4%, alpha t 1.82 against the bar 3.79, tier below; supply12_ls Sharpe 0.53 since 2020 (SPY 0.63), 8.3% a year (SPY 14.2%), monthly PF 1.81, worst drop -27.8%, alpha t 1.49 against the bar 3.79, tier below; supply6_sector_short Sharpe 0.83 since 2020 (SPY 0.63), 11.8% a year (SPY 14.2%), monthly PF 2.22, worst drop -26.7%, alpha t 2.31 against the bar 3.79, tier close to goal.",
    "watch": [
     "Most of a monthly position's life is after the 20-session edge fades."
    ],
