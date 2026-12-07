@@ -1172,7 +1172,12 @@
     "supply6_short",
     "supply12_short",
     "supply12_ls",
-    "supply6_sector_short"
+    "supply6_sector_short",
+    "batch55",
+    "supply3_short",
+    "supply_decay_short",
+    "supply6_weekly_short",
+    "supply6_weighted_short"
    ],
    "worked": false,
    "untested": false,
@@ -1198,7 +1203,11 @@
    "variants": {
     "supply12_short": "batch 54: 12-month window 0.62, below.",
     "supply12_ls": "batch 54: against clean names long 0.53, below.",
-    "supply6_sector_short": "batch 54: sector-ETF hedge 0.83, close to goal."
+    "supply6_sector_short": "batch 54: sector-ETF hedge 0.83, close to goal.",
+    "supply3_short": "batch 55: any event in 3 months, monthly (untested, queued).",
+    "supply_decay_short": "batch 55: recency-weighted score (untested, queued).",
+    "supply6_weekly_short": "batch 55: weekly rebalance (untested, queued).",
+    "supply6_weighted_short": "batch 55: count-proportional weights (untested, queued)."
    }
   }
  ]

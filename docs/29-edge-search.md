@@ -3776,3 +3776,28 @@ factor above x1.0 every year, and a candidate companion to the event books if a 
 edge. Diversified count: 2 of 5, no improvement yet. Next (batch 55): speed, within the same engine, written as
 variants: a 3-month count, a recency-weighted count, a weekly rebalance, and count-proportional weights. Chart
 /mnt/project-files/research/sharpe-search/batch54-supply-count.png.
+
+## Batch 55: faster supply-count books (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; diversified 3 of 5; variants of batch 54)
+
+Batch 54's 6-month supply count is a real broad book (0.93 since 2020, profit factor above x1.0 every year, 39 names a
+month) but slow: a position decided at a month end can hold a name for up to six months after its last filing, long
+after the 20-session edge the event books live on. Four variants aimed at speed, same engine and sample as batch 54
+(scripts/supply_speed_batch55.py; per-leg costs 10 bps + 5%/yr borrow on stocks, 3 bps on SPY; 10% volatility target;
+gross cap 2; eligible $5 and $2m a day), all against SPY, each labelled "(variant)"; none replaces supply6_short
+without an exam. Four trials, ledger 336 -> 340, bar 3.7960 (unrounded). Under 30 shorts a period (median) or under 252
+sessions reads "not in data" and the trial counts. Each book's correlation with the batch 54 series is printed.
+
+- supply3_short: any supply event in the last 63 sessions, monthly rebalance.
+- supply_decay_short: score 3 x events in the last 21 sessions + 2 x events in sessions 22-63 + 1 x events in 64-126;
+  short names with score >= 3 (one fresh event, or two older ones), monthly.
+- supply6_weekly_short: batch 54's rule (>= 2 events in 126 sessions) rebalanced at every week's last session.
+- supply6_weighted_short: batch 54's rule with short weights proportional to the count.
+
+Expectations written first. The 3-month "any event" book sits between the event books and the 6-month count and
+should score 0.9-1.2 gross of the extra turnover, but it rotates more names and the 10 bps a side may take back the
+gain; the decay score is the most likely to keep the edge (it leans on the fresh events) and should beat 0.93 if the
+information is mostly in the recent filing; the weekly rebalance adds about four times the trading for a few sessions
+of speed and is expected to lose to costs; count weighting concentrates in serial issuers and should raise the Sharpe a
+little and the drop as well. A variant over 1.0 with a drop better than -20% would be a candidate for an exam.
+
+Batch 55 fingerprint: `304fdd4daf9d4139`

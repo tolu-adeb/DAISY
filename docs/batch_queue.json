@@ -346,5 +346,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch55",
+  "script": "scripts/supply_speed_batch55.py",
+  "fingerprint": "304fdd4daf9d4139",
+  "ledger_before": 336,
+  "steps": [
+   "run"
+  ]
  }
 ]
