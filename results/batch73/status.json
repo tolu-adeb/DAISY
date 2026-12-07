@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "21a3b27915a39f15",
+ "started": "2026-12-07T15:16:02-05:00",
+ "ledger_before": 405,
+ "commit": "62f0b88",
+ "ledger_rows": [
+  "batch73,scripts/price_state_batch73.py,21a3b27915a39f15,4,409,server,a5fcc340155fb642,90872effa52a2ce6d1ee60d617363ce6e2cf0ac30dfa123f67216630cf929fb4,2026-12-07T20:16:39Z,\"docs/29 batch 73: price state before the raise (prior 60-session return, fallen <= -20% / risen >= 0%) on the Form D and 8-K 3.02 shorts (variants); sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T15:16:39-05:00"
+}
