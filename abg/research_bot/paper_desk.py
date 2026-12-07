@@ -22,8 +22,8 @@ ALPACA_BOOKS = ("tlt_month_end", "rebal_flow_ls", "blend_flow_long")    # script
 PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebalancing flow", "blend_flow_long": "Flow mix (SPY + the two above)",
          "bond_me_ief_lqd": "Bond month end (IEF, LQD)", "late_filer20_short": "Late filer short", "unreg_sale20_short": "Share-sale short",
          "dilution20_short": "Dilution short", "blend_v23": "Blend v23", "blend_v24": "Blend v24", "blend_v25a": "Blend v25a",
-         "formd20_short": "Form D short", "blend_v32": "Blend v32", "formd_burn20_short": "Form D short, cash burners (variant, exam pending)",
-         "unreg_burn20_short": "Share-sale short, cash burners (variant, exam pending)",
+         "formd20_short": "Form D short", "blend_v32": "Blend v32", "formd_burn20_short": "Form D short, cash burners (variant, exam passed)", "formd_fastburn20_short": "Form D short, fast cash burners (variant, exam passed)",
+         "unreg_burn20_short": "Share-sale short, cash burners (variant, exam not passed)",
          "blend_v6": "Blend v6", "blend_v6_clean": "Blend v6 (clean)", "resid_rev_weekly_x": "Weekly reversal (stocks)",
          "resid_mom_monthly_x": "Monthly momentum (stocks)"}
 NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill at the close inside DAISY. The three Alpaca books also "

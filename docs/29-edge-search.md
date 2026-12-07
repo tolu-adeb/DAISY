@@ -4778,6 +4778,32 @@ fails at -0.30 alone, the reading is "speed matters but the cut is not sharp", a
 
 Exam fastburn fingerprint: `b9f4b8172893934f`
 
+### Exam of formd_fastburn20_short: result (runner, Dec 7 2026 2:10 PM ET; one look; DSR at 388; bar 3.8286; RSP not in data)
+
+Rebuilt and matched to batch 65's stored series exactly (max difference 0.0 over 2,743 sessions). States: 4,366 Form D
+events, 1,991 burning, 1,502 fast, 481 slow, 8 burning without a usable rate; median burn rate -0.63 of assets a year.
+
+| step | reading | mark | passes |
+|---|---|---|---|
+| book | 2020-on 1.75 (0.61), 14.5%/yr vs SPY 14.3%, PF monthly 6.20, drop -6.3%, alpha t 4.70, DSR 0.997 | (batch 65) | - |
+| 1 halves | A 1.39 (736 events, alpha t 4.30) / B 1.33 (766, alpha t 3.36) | >= 0.35 and alpha t >= 1.0 | yes |
+| 2 costs | 1x 1.52 / 2x 1.49 / 3x 1.45; halves at 22.9x | 3x >= 1.0, excess > 0 | yes |
+| 3 DSR | 0.997 at 388 trials | >= 0.95 | yes |
+| 4 regimes | 6/7 windows positive, stress 3/3, down beta -0.13 (worst calm_2016_17 -0.6%) | robust | yes |
+| 5 speed neighbours | fast <= -0.20: 1.83 (1,574 ev); fast <= -0.30: 1.86 (1,425); window 300 d: 1.60; window 500 d: 1.76 | every >= 1.0 | yes |
+| 6 drop | -6.3% | >= -20% | yes |
+| 7 parent | corr 0.89 with formd_burn20_short since 2020; slow-burner remainder 0.36 (481 events, 252 names, alpha t 1.54) | remainder < 0.8 | yes |
+| 8 equal weight | RSP not in data | - | not in data |
+| windows (info) | before 2025-07: 1.94; from 2025-07: seen for the grandparent, not a holdout | - | - |
+
+**Verdict: exam passed, every step with data.** The threshold is not a fitted peak: both neighbours (-0.20 and -0.30)
+read higher than -0.25, and the filing window barely moves it. Tier stays passes (variant). formd_fastburn20_short
+is a candidate beside formd_burn20_short and formd20_short, not a replacement; it joins paper_track (labelled variant,
+exam passed) from the next 22:40 ET run. Expectation check: halves, costs, DSR, regimes and drop held as written; step 5
+was the open question and held at every setting (written: -0.30 "may fall toward 1.60"; it read 1.86). Still a subset
+of a subset (0.75 of burning Form D events), so its pass is not independent evidence of a new edge; the forward paper
+record is the exam. Lab: Candidate (variant) beside the parent.
+
 ## Batch 69: the cash-burn insight pushed further, and three new Form D and filing patterns (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue)
 
 Toluwani, Dec 7 2026 1:50 PM ET: "more depth strategy searching and testing with the help of this new insight and still
@@ -4864,3 +4890,34 @@ lengths of 50-200 days and weaker ones at 20 (more whipsaw). So fut_trend_100d 0
 above probably fails on the 20-day book; none is expected to clear the alpha bar.
 
 Batch 70 fingerprint: `5edf6a7bad460cce`
+
+### Batch 69 result (runner, Dec 7 2026 2:12 PM ET; ledger 393, row by the runner; sample to 2026-11-30; bar 3.8318)
+
+States: Form D 4,366 events (1,991 burning, 762 not, 1,613 no filing in reach; 1,805 repeat raisers, 2,561 first or
+lone); 424B5 takedowns 17,434 (6,432 burning, 9,396 not, 1,606 no state); pool filings with both income and cash flow
+143,527 (3,802 names, 2009-04 to 2025-06; 34,078 burning, 17,215 fast, 32,135 cash generating).
+
+| book | events used (names) | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF by year mean / worst | worst drop | alpha t (3.83) | DSR | regimes | 3x costs | corr | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| takedown_burn20_short | 3,735 (879) | 0.48 (0.40) | 9.5% | 1.70 | 1.14 / 0.81 (2020) | -39.9% | 1.59 | 0.25 | not robust | 0.27 | 0.82 w/ takedown20 | +0.11 | below (variant) |
+| fastburn_filing20_short | 5,911 (921) | 0.38 (0.39) | 7.0% | 1.71 | 1.19 / 0.58 (2020) | -39.0% | 0.02 | 0.01 | not robust | -0.24 | 0.17 w/ formd_fastburn | - | below |
+| cashgen20_long | 20,460 (1,769) | -0.51 (0.40) | 0.5% | 1.11 | 1.02 / 0.92 | -8.3% | -1.85 | 0.00 | not robust | -1.55 | - | - | below |
+| formd_repeat20_short | 490 (238) | 1.61 (0.58) | 12.7% | 5.39 | 1.56 / 1.21 (2020) | -8.1% | 4.25 | 0.993 | robust 7/7, stress 3/3 | 1.33 | 0.75 w/ formd20 | +0.10 | kept (variant) |
+| formd_nostate20_short | 192 (118) | 0.37 (0.39) | 4.2% | 2.83 | 1.50 / 1.03 | -8.2% | 1.30 | 0.22 | not robust | 0.35 | 0.42 w/ formd20 | -1.14 | not in data (variant) |
+
+References (hindsight: true, 0 trials): takedown20_short 0.36 (to 2025-06), formd20_short 1.51 (to 2025-06),
+formd_fastburn20_short 1.75 (to 2026-11). Stretch line: nothing at or above 1.8.
+
+Reading. (A) The cash-burn state is not a signal on its own: at the filing itself fast burners read 0.38 and lose money
+at 1x costs over the full sample (a -36% 2019 window), so the Form D notice is what carries the edge and the burn state
+only sharpens it. The opposite side fails too (cash generators long -0.51), as every filing-day long has. The 424B5
+filter reads 0.48, a lift inside the noise over a parent that never worked. (B) formd_repeat20_short is the finding:
+a serial raiser (a second Form D within a year) reads 1.61 with PF 5.4, a -8% drop and every regime window positive,
+from behaviour alone, no financial statements needed; it misses the pass only on return (12.7% a year on 7% gross, under
+SPY's 14.3%), so it is kept (variant), no exam earned (lift +0.10 over formd20_short inside one SE, corr 0.75). It is
+the same cash-hunger reading as the burn filter from a second source. (C) Form D events with no financials in reach
+read 0.37 on 192 used events (not in data by the 200 minimum): the edge sits with the measured burners. Expectations
+check: takedown_burn 0.48 (written 0.4-0.9, met, low end); fastburn_filing 0.38 (0.2-0.6, met); cashgen -0.51 (-0.5 to
+0.3, at the floor); formd_repeat 1.61 (1.2-1.7, met); formd_nostate 0.37 (0.3-1.0, met, low end). Closed: the burn
+state as a standalone filing signal, filing-day cash-generation longs, the burn filter on 424B5 takedowns. Open: does
+"repeat AND fast burn" add up (a both-sources book), and does the repeat rule hold on the 8-K 3.02 raise (batch 71).

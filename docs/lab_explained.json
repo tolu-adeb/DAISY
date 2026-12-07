@@ -164,7 +164,11 @@
     "formd_fastburn20_short",
     "formd_noburn20_short",
     "formd_slowburn20_short",
-    "holdout_stock2025"
+    "holdout_stock2025",
+    "exam_fastburn",
+    "batch69",
+    "formd_repeat20_short",
+    "formd_nostate20_short"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -177,7 +181,7 @@
     "Filters: price at least $2 and median daily dollar volume at least $0.5m over 20 sessions.",
     "Costs: 10 basis points a side on the stock, 0.75 on SPY, 5% a year to borrow."
    ],
-   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met. Batch 62 (Dec 7): split by the seller's cash burn, the burning half carries the whole edge (1.60, PF 6.1, drop -9%, passes as a variant) and the non-burning half reads 0.36; formd20_short stays the tracked book because the Sharpe lift is inside one standard error. Batch 65 (Dec 7): among burners, speed is the signal: fast burners 1.75 with a -6% drop, slow 0.36. The burn filter lowered every other supply filing (late filers, resale, shelves, bursts), so it belongs to Form D alone.",
+   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met. Batch 62 (Dec 7): split by the seller's cash burn, the burning half carries the whole edge (1.60, PF 6.1, drop -9%, passes as a variant) and the non-burning half reads 0.36; formd20_short stays the tracked book because the Sharpe lift is inside one standard error. Batch 65 (Dec 7): among burners, speed is the signal: fast burners 1.75 with a -6% drop, slow 0.36. The burn filter lowered every other supply filing (late filers, resale, shelves, bursts), so it belongs to Form D alone. Exam of the fast-burner book passed every step (Dec 7): halves 1.39 and 1.33, 3x costs 1.45, DSR 0.997 at 388, 6 of 7 regimes, thresholds -0.20 and -0.30 and windows 300 and 500 days all above 1.6, slow burners 0.36; on paper from the next run as a variant. Batch 69 (Dec 7): a serial raiser (second Form D within a year) reads 1.61 with PF 5.4 and a -8% drop from behaviour alone, kept as a variant (return 12.7% a year under SPY's); Form D events with no financials in reach read 0.37 on 192 events (not in data).",
    "watch": [
     "The error band on the Sharpe is wide (0.63): the true number could be near 1.0.",
     "Half B of the names scored only 0.87, so the edge is uneven across companies.",
@@ -210,7 +214,9 @@
     "formd_burn20_short": "Form D sellers whose latest 10-K/10-Q showed a net loss and negative operating cash flow (72% of those with a filing): 1.60 +/- 0.57, 15.8%/yr, PF 6.1, drop -9%, alpha t 4.63, DSR 0.995, regimes 7/7: passes (variant, batch 62), half the parent's events, corr 0.87 with it; lift inside one SE so no exam earned, parent stays the book. EXAM PASSED Dec 7 (halves 1.46/1.08, 3x costs 1.37, DSR 0.994 at 382, regimes 7/7, state neighbours 1.46-1.65, drop -9%, remainder 0.36): candidate beside the parent, on paper.",
     "formd_noburn20_short": "Form D sellers that were not burning cash: 0.36, 3.9%/yr, below (batch 62). The edge sits with cash-hungry sellers.",
     "formd_fastburn20_short": "Burning Form D sellers whose operating cash outflow is a quarter or more of total assets a year: 1.75 +/- 0.61, 14.5%/yr, PF 6.2, drop -6.3%, alpha t 4.70, DSR 0.997, regimes robust: passes (variant, batch 65), exam earned and queued. Small sleeve (about 7% gross).",
-    "formd_slowburn20_short": "Slow-burning Form D sellers: 0.36 on 193 events, not in data (batch 65)."
+    "formd_slowburn20_short": "Slow-burning Form D sellers: 0.36 on 193 events, not in data (batch 65).",
+    "formd_repeat20_short": "second Form D within 365 days, 1.61, kept (variant)",
+    "formd_nostate20_short": "no 10-K/10-Q within 400 days, 0.37 on 192 events, not in data"
    }
   },
   {
@@ -1513,6 +1519,39 @@
     "Take away: the 30-point trades found so far come from holding NQ long for days or weeks, not from an entry edge the rules can confirm."
    ],
    "variants": {}
+  },
+  {
+   "key": "filing_state_books",
+   "title": "Cash burn and cash generation read at the filing itself (10-K/10-Q)",
+   "matches": [
+    "batch69",
+    "fastburn_filing20_short",
+    "cashgen20_long",
+    "takedown_burn20_short"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "worked": false,
+   "summary": [
+    "Batch 69 asked whether the cash-burn state that sharpens the Form D short is a signal on its own: short fast burners the day their 10-K or 10-Q is filed, buy strong cash generators, and filter 424B5 shelf takedowns by burn.",
+    "All three read below: fast burn at the filing 0.38 (loses money over the full sample), cash generators long -0.51, burning takedown sellers 0.48 over a parent that never worked.",
+    "Take away: the Form D notice carries the edge; the financial state only tells which Form D sellers to short. Closed."
+   ],
+   "what": "Events are pool filings (10-K, 10-Q, 10-KT, 10-QT, 20-F, 40-F) with both net income and operating cash flow reported, at the filed date; fast burn = net loss, negative operating cash flow and annualised burn at least a quarter of assets; cash generation = profit, positive cash flow and at least 10% of assets a year; the takedown book keeps 424B5 filings by burning issuers.",
+   "why": "If cash hunger alone moved prices, the statement that reveals it would be the event; if not, the capital raise is.",
+   "rules": [
+    "20 sessions from the close after the filing, 2% an event, gross capped at 50%, SPY hedge, 10 bps a side, 5%/yr borrow",
+    "Filing rows in data end June 2025, so the two filing books are flat after that",
+    "Scored on the sample to Nov 2026 (protocol v3.4); bar 3.83 at 393 trials"
+   ],
+   "result": "fastburn_filing20_short 0.38 (give or take 0.39), 7.0% a year, drop -39%, alpha t 0.02; cashgen20_long -0.51, 0.5% a year; takedown_burn20_short 0.48, 9.5% a year, drop -40%, corr 0.82 with the plain takedown book. Closed Dec 7 2026.",
+   "lesson": "A state is not an event: the same cash-burn reading is worth 1.75 after a Form D and nothing at the filing that reports it.",
+   "variants": {
+    "fastburn_filing20_short": "state alone at the filing, 0.38, below",
+    "cashgen20_long": "opposite side, -0.51, below",
+    "takedown_burn20_short": "424B5 burners, 0.48, below (variant)"
+   }
   }
  ]
 }

@@ -65,6 +65,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "formd20_short": 1.39,                                     # batch 30, 2016-07 to 2025-06 (2020-on 1.51 +/- 0.63)
                 "blend_v32": 1.96,                                         # batch 32, 2017-01 to 2025-06 (2020-on 1.94 +/- 0.73), hindsight
                 "formd_burn20_short": 1.45, "unreg_burn20_short": 1.15,    # batch 62, 2016-07 to 2026-11 (2020-on 1.60 +/- 0.57 / 1.23 +/- 0.50), variants
+                "formd_fastburn20_short": 1.52,                            # batch 65, 2016-07 to 2026-11 (2020-on 1.75 +/- 0.61), variant, exam passed
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V23_NOTE = ("batch 23: back-test 2017-01 to 2025-06 Sharpe 1.39 (2020-on 1.40, 17.3% a year vs SPY 14.4%), alpha t 3.37 under the "
             "3.67 bar; the late-filer part was picked after batch 22 showed it; 2025-07 on not read: this paper record is its exam")
@@ -88,6 +89,12 @@ V62_NOTE = ("batch 62 (Dec 7 2026): the parent's events kept only when the issue
             "unreg_burn20_short 1.23 +/- 0.50 (25.3% a year, worst drop -31%), kept (variant). Exam of both pending (Toluwani, Dec 7 1:48 PM ET); "
             "on paper at his ask (Dec 7 2:00 PM ET) while the research continues; the parents stay the tracked books; no sealed window: "
             "this paper record is the exam")
+V65_NOTE = ("batch 65 (Dec 7 2026): the Form D cash-burn short kept only for FAST burners: annualised operating cash burn at least a quarter of "
+            "total assets (rate = operating cash flow x 365.25 / period days / assets <= -0.25) in the latest 10-K/10-Q within 400 days. Back-test "
+            "2016-07 to 2026-11: 2020-on Sharpe 1.75 +/- 0.61 (14.5% a year vs SPY 14.3%, monthly profit factor 6.2, worst drop -6%), alpha t 4.70 "
+            "over the 3.829 bar, DSR 0.997, regime robust; a pre-registered VARIANT of formd_burn20_short (corr 0.89, 1,502 of its 1,991 events). "
+            "Exam passed Dec 7 2026 (halves 1.39 / 1.33, 3x costs 1.45, thresholds -0.20 / -0.30 and windows 300 / 500 days all above 1.0, slow "
+            "burners 0.36). No sealed window: this paper record is the exam; the parent books stay tracked")
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
 
 
@@ -150,8 +157,9 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v25a": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the share-sale short, sized by recent risk; passed every back-test bar after 227 trials, but its last leg was picked with hindsight and its cost and half checks are pending. Paper trading is its exam."},
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
     "blend_v32": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades and the late-filer, private-share-sale and Form D shorts, sized by recent risk; the strongest mix on paper (Sharpe 1.94), but its last leg was picked with hindsight. Paper trading is its exam."},
-    "formd_burn20_short": {"tier": "passes back-test (variant, exam pending)", "words": "The Form D short kept only for companies whose latest 10-K or 10-Q showed a net loss and negative operating cash flow; a pre-registered variant of the Form D short, passed every bar after 369 trials, exam pending. On paper at Toluwani's ask; the parent stays the tracked book."},
-    "unreg_burn20_short": {"tier": "kept (variant, exam pending)", "words": "The 8-K share-sale short kept only for cash-burning companies (net loss and negative operating cash flow in the latest filing); a variant of unreg_sale20_short, kept, not a pass (drop -31%), exam pending. On paper at Toluwani's ask."},
+    "formd_burn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D short kept only for companies whose latest 10-K or 10-Q showed a net loss and negative operating cash flow; a pre-registered variant of the Form D short, passed every bar after 369 trials and every exam step (Dec 7 2026). On paper at Toluwani's ask; the parent stays the tracked book."},
+    "unreg_burn20_short": {"tier": "kept (variant, exam not passed)", "words": "The 8-K share-sale short kept only for cash-burning companies (net loss and negative operating cash flow in the latest filing); a variant of unreg_sale20_short, kept, not a pass (drop -31%); its exam failed on deflated Sharpe, regimes and the drop (Dec 7 2026). On paper at Toluwani's ask."},
+    "formd_fastburn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D cash-burn short kept only for fast burners, companies burning at least a quarter of their assets a year; a pre-registered variant, passed every bar after 388 trials and every exam step (Dec 7 2026). Smallest of the Form D books (about 7% gross); the parents stay the tracked books."},
     "formd20_short": {"tier": "passes back-test (unverified)", "words": "Bets against companies for 20 days after they file a Form D, the SEC notice of a private share sale, hedged with SPY; passed every bar set before it ran, after 245 trials. Paper trading is its exam."},
 }
 
@@ -352,9 +360,10 @@ def formd_book(C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, rf_daily:
     return out, ev[["symbol", "date", "form"]]
 
 
-def burn_events(s, data: Path, ev: pd.DataFrame, sym_of: dict, last: pd.Timestamp, max_age_days: int = 7) -> tuple[pd.DataFrame, dict]:
+def burn_events(s, data: Path, ev: pd.DataFrame, sym_of: dict, last: pd.Timestamp, max_age_days: int = 7) -> tuple[pd.DataFrame, dict, pd.DataFrame]:
     """batch 62's cash-burn filter on an event table (symbol, date): keep events whose issuer's latest 10-K/10-Q filed on
-    or before the event (within 400 days) showed a net loss and negative operating cash flow. Facts come from SEC
+    or before the event (within 400 days) showed a net loss and negative operating cash flow; also returns the fast burners
+    (batch 65: annualised operating cash burn at least a quarter of total assets). Facts come from SEC
     companyfacts (batch 43's parser), cached per CIK under paper/xbrl and refreshed when older than ``max_age_days`` for
     the issuers with an event in the last 90 calendar days (the only ones that can hold a position). Rules frozen."""
     import httpx
@@ -410,10 +419,12 @@ def burn_events(s, data: Path, ev: pd.DataFrame, sym_of: dict, last: pd.Timestam
             df = df.dropna(subset=["end", "filed", "accn"])
             fresh_F = B43.filings(df[df["accn"].str.len() > 0].copy())
             F = pd.concat([F[~F["cik"].isin(set(fresh_F["cik"]))], fresh_F], ignore_index=True)
-    j, srep = B62.burn_state(ev[["symbol", "date"]], F, cik_of)
+    import burn_filters_batch65 as B65
+    j, srep = B65.state_join(ev[["symbol", "date"]], F, cik_of)     # batch 62's state plus batch 65's burn rate and speed
     rep.update(srep)
     keep = j[j["state"] == "burn"][["symbol", "date"]].sort_values("date")
-    return keep, rep
+    fast = j[j["speed"] == "fast"][["symbol", "date"]].sort_values("date")
+    return keep, rep, fast
 
 
 def items_8k_live(s, data: Path, ix: pd.DataFrame, last: pd.Timestamp, lookback_sessions: int = 21, symbols: set | None = None,
@@ -717,7 +728,7 @@ def main() -> None:
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
     bl6, bl6c, bl23, bl24, bl25, bl32, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, None, {}
-    fd_ev = fb_ev = ub_ev = None
+    fd_ev = fb_ev = ub_ev = ff_ev = None
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
         cache = data / "research" / "paper"
@@ -779,19 +790,23 @@ def main() -> None:
                     Cd = Cc[Cc.index <= bk.index[-1]]
                     spy_d = px["SPY"].reindex(Cd.index).ffill()
                     if fd_ev is not None:
-                        fb_ev, fb_rep = burn_events(s, data, fd_ev, sym_of, bk.index[-1])
+                        fb_ev, fb_rep, ff_ev = burn_events(s, data, fd_ev, sym_of, bk.index[-1])
                         fb, _ = B22.event_book(fb_ev, Cd, V.reindex_like(Cd), spy_d, rf, B62.SPEC["rule"], B22.SPEC["bps"], B62.SPEC["borrow_pa"])
                         bk = bk.join(fb.rename("formd_burn20_short"))
                         names.append("formd_burn20_short")
                         print(json.dumps({"formd_burn20_short": fb_rep}), flush=True)
+                        ff, _ = B22.event_book(ff_ev, Cd, V.reindex_like(Cd), spy_d, rf, B62.SPEC["rule"], B22.SPEC["bps"], B62.SPEC["borrow_pa"])
+                        bk = bk.join(ff.rename("formd_fastburn20_short"))       # batch 65's fast-burner variant, exam passed Dec 7 2026
+                        names.append("formd_fastburn20_short")
+                        print(json.dumps({"formd_fastburn20_short": {"events": int(len(ff_ev)), "issuers": int(ff_ev["symbol"].nunique())}}), flush=True)
                     if legs24 is not None and "unreg_sale20_short" in legs24:
-                        ub_ev, ub_rep = burn_events(s, data, legs24["unreg_sale20_short"], sym_of, bk.index[-1])
+                        ub_ev, ub_rep, _ = burn_events(s, data, legs24["unreg_sale20_short"], sym_of, bk.index[-1])
                         ub, _ = B22.event_book(ub_ev, Cd, V.reindex_like(Cd), spy_d, rf, B62.SPEC["rule"], B22.SPEC["bps"], B62.SPEC["borrow_pa"])
                         bk = bk.join(ub.rename("unreg_burn20_short"))
                         names.append("unreg_burn20_short")
                         print(json.dumps({"unreg_burn20_short": ub_rep}), flush=True)
                 except Exception as e:
-                    fb_ev = ub_ev = None
+                    fb_ev = ub_ev = ff_ev = None
                     print(json.dumps({"burn_books": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             except Exception as e:
                 print(json.dumps({"late_filer20_short": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
@@ -835,7 +850,7 @@ def main() -> None:
                     h1, h2 = holdings_single(fd_ev, B30.SPEC["books"]["formd20_short"]["rule"], "formd20_short", Cc, V, close, bk.index[-1])
                     logged += write_holdings(hf, h1, h2, close)
                 import burn_state_batch62 as B62
-                for bname, bev in (("formd_burn20_short", fb_ev), ("unreg_burn20_short", ub_ev)):
+                for bname, bev in (("formd_burn20_short", fb_ev), ("unreg_burn20_short", ub_ev), ("formd_fastburn20_short", ff_ev)):
                     if bev is not None:
                         h1, h2 = holdings_single(bev, B62.SPEC["rule"], bname, Cc, V, close, bk.index[-1])
                         logged += write_holdings(hf, h1, h2, close)
@@ -890,7 +905,12 @@ def main() -> None:
         if name in ("formd_burn20_short", "unreg_burn20_short"):
             rec["backtest_note"] = V62_NOTE
             rec["variant_of"] = "formd20_short" if name == "formd_burn20_short" else "unreg_sale20_short"
-            rec["exam"] = "pending (scripts/exam_burn.py, registered Dec 7 2026)"
+            rec["exam"] = ("passed every step (scripts/exam_burn.py, Dec 7 2026)" if name == "formd_burn20_short"
+                           else "not passed: deflated Sharpe 0.94, regimes, drop -31% (scripts/exam_burn.py, Dec 7 2026)")
+        if name == "formd_fastburn20_short":
+            rec["backtest_note"] = V65_NOTE
+            rec["variant_of"] = "formd_burn20_short"
+            rec["exam"] = "passed every step (scripts/exam_fastburn.py, Dec 7 2026)"
         if name == "blend_v32":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "formd20_short"]
             rec["gross_now"] = round(float(bl32["gross"].iloc[-1]), 3) if bl32 is not None and len(bl32) else None
