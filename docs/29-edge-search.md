@@ -4839,3 +4839,28 @@ Reading:
   trend filter +102), both by holding NQ long for days to weeks. Neither shows an entry edge the protocol can accept.
 
 Against the goals: no contribution; ledger 382. Futures exam stays sealed.
+
+## Batch 70: is the NQ trend filter broad or lucky? (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, swing)
+
+Batch 68's fut_trend_50d (long NQ while above its 50-session average) was the best NQ rule so far: Sharpe 0.79 against
+NQ buy and hold's 0.66, worst drop -22% against -35%, +102 points a trade; below the alpha bar. One length on one market
+is one sample, so this batch checks whether the effect is broad. All three are LABELLED VARIANTS of fut_trend_50d
+(designed after its result) and each is a counted trial. Rules, costs (NQ 1 point a side, ES 0.5; 2x/3x), window
+(2020-01-02 to 2026-03-31; exam from 2026-04-01 sealed) and report lines are batch 68's; the book logic is imported.
+
+Rules, fixed first (scripts/fut_trend2_batch70.py):
+- fut_trend_50d_es: the same 50-session rule on ES, against a roll-aware ES buy and hold.
+- fut_trend_20d: NQ, 20-session average.
+- fut_trend_100d: NQ, 100-session average.
+Reading written first: "broad" if all three are within 0.2 Sharpe of 0.79 AND each has a smaller worst drop than its
+own buy and hold; otherwise the 50-day NQ result was a lucky length. ES points are also given as dollars and NQ-point
+equivalents (30 NQ points = $600 = 12 ES points).
+
+Three trials, ledger 393 -> 396, bar 3.8336 (unrounded 3.83364). Dry-run end to end on synthetic data first.
+
+Expectations written first: published tests of moving-average timing on US index futures find similar results across
+lengths of 50-200 days and weaker ones at 20 (more whipsaw). So fut_trend_100d 0.6-0.9, fut_trend_50d_es 0.6-0.9
+(ES buy and hold ~0.6), fut_trend_20d 0.3-0.7. Likely reading: broad at 50-100 days, not at 20, so "broad" as defined
+above probably fails on the 20-day book; none is expected to clear the alpha bar.
+
+Batch 70 fingerprint: `5edf6a7bad460cce`

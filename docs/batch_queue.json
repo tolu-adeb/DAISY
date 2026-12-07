@@ -531,5 +531,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch70",
+  "script": "scripts/fut_trend2_batch70.py",
+  "fingerprint": "5edf6a7bad460cce",
+  "ledger_before": 393,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
