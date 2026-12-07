@@ -5305,3 +5305,28 @@ divomit 0.4-0.9 or not in data; divinit_long -0.2 to 0.5 (hedged longs on names 
 spinoff60_long 0.2-0.8 or not in data (a few dozen pool children in ten years).
 
 Batch 78 fingerprint: `5d43115395c0da9d`
+
+## Batch 80: a trained model on NQ 1-second data (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday)
+
+Why: after ten futures rounds with no pass, Toluwani wrote "also for futures train on seconds data" (Dec 7). This batch
+trains a model on the NQ 1-second windows batch 52 bought (09:30-11:30 and 15:00-16:00, 2020-01-02 to 2026-03-31; the
+sealed exam folder is never read) and trades its calls. Script `scripts/fut_1s_model_batch80.py` (selftest: features
+never read past the decision second, a quarter's own labels never change its predictions, a planted effect is found and
+beats 95% of shuffled-label models, no effect beats none; a fake-data dry run of the whole run step passed).
+2 trials, 421 -> 423, Bonferroni bar 3.850.
+
+- Model: logistic regression with an L2 penalty (numpy), refit at the start of every calendar quarter on all earlier days
+  only (walk-forward, at least 250 training days, so trading starts in 2021 and 2020 is training only). Features at the
+  30th minute of the window: return so far, last-5-minute return, 1-second volatility, late volume share, gap to VWAP,
+  position in the range, net side of heavy-volume seconds, and how straight the move was; the afternoon model adds the
+  morning's return and the day's move to 15:00. Label: up or down from the entry to the window's last close.
+- `fut_1s_model_am`: decide at 10:00:00; long if p >= 0.55, short if p <= 0.45; entry at the next second's open; stop
+  0.35% (one tick slip); exit by 11:29:59.
+- `fut_1s_model_pm`: decide at 15:30:00, same thresholds; stop 0.25%; exit by 15:59:59.
+- Batch 52's fill rules, 1x notional, cost 1 NQ point a side (2x/3x stress); points a trade against the 30-point goal.
+- Control (report only): the same walk-forward fitted on shuffled labels, 200 runs; the model must beat 95% of them on
+  mean points a trade to count as having learned something. Also: out-of-sample hit rate, last model's weights.
+- Expectations: hit rate 50-53%, Sharpe -0.3 to 0.4 each, beats 60-90% of shuffled runs; neither passes. Batch 52-64
+  showed the first minutes carry a little information (entries beat random) but not enough to pay 2 points.
+
+Batch 80 fingerprint: `f746cf87ce8746f4`

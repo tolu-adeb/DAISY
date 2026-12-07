@@ -622,5 +622,16 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch80",
+  "script": "scripts/fut_1s_model_batch80.py",
+  "fingerprint": "f746cf87ce8746f4",
+  "ledger_before": 421,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
