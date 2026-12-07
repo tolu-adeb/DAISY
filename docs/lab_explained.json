@@ -1174,14 +1174,14 @@
     "supply12_ls",
     "supply6_sector_short"
    ],
-   "worked": null,
-   "untested": true,
+   "worked": false,
+   "untested": false,
    "by": "strategy search",
    "updated": "2026-12-07",
    "summary": [
     "Diversified 2 of 5: the Form D, 8-K 3.02 and late-filing signals that work one trade at a time, counted per name over 6 or 12 months and held as a broad monthly short book against SPY, a sector ETF, or the names with no such events.",
-    "First batch on the extended sample (bars to Nov 2026).",
-    "Untested: queued on the runner."
+    "The 6-month count works at about two thirds of the event books' strength (0.93, profit factor 2.43, positive every year) on 39 names a month, but drops -25% in the 2020-21 squeeze and its edge is only twice its running cost; the 12-month window and the long side are weaker.",
+    "Take away: supply is partly a characteristic (serial issuers keep issuing), so a broad book is possible; a faster version (3-month count, weekly rebalance) is tested next as variants."
    ],
    "what": "At each month end, count a name's supply events in the trailing window; short every liquid name with two or more, equal weight, hedged; hold a month.",
    "why": "Breadth with information that has shown an edge: if the signal survives being held for months, it becomes a many-name companion to the event books; if not, it is an event signal, not a characteristic.",
@@ -1189,12 +1189,17 @@
     "Monthly, 10% volatility target, gross cap 2, 10 bps + 5%/yr borrow on stocks, 3 bps on ETFs.",
     "Under 30 shorts a month reads not in data."
    ],
-   "result": "Untested (registered Dec 7 2026, ledger 332 -> 336, bar 3.79).",
+   "result": "Close to goal, not kept (batch 54, ledger 336, bar 3.79; sample to Nov 2026): the 6-month count short against SPY scored Sharpe 0.93 since 2020 (give or take 0.46), 13.0% a year against SPY's 14.3%, monthly profit factor 2.43 against 1.89, profit factor above x1.0 every year, worst drop -25%, alpha t 2.62, deflated Sharpe 0.45, 39 names a month; sector hedge 0.83; 12-month count 0.62 and the clean-name long-short 0.53, both closed.",
    "watch": [
-    "Most of a monthly position's life is after the 20-session edge fades."
+    "Worst drop -25% in 2020-21: serial issuers were the squeeze names.",
+    "Sharpe halves at 2x the assumed costs."
    ],
-   "lesson": "",
-   "variants": {}
+   "lesson": "Breadth with information that has an edge beats breadth with published factors (batch 53: 0.47 at best), but holding a 20-session signal for months leaves most of each position's life after the edge has faded.",
+   "variants": {
+    "supply12_short": "batch 54: 12-month window 0.62, below.",
+    "supply12_ls": "batch 54: against clean names long 0.53, below.",
+    "supply6_sector_short": "batch 54: sector-ETF hedge 0.83, close to goal."
+   }
   }
  ]
 }

@@ -3737,3 +3737,42 @@ pass. If every book is below, the lesson is that the supply information is a sho
 characteristic, and the remaining diversified batches look elsewhere.
 
 Batch 54 fingerprint: `2eb25a25b943c579`
+
+### Fold-in: result (batch runner, Dec 7 2026 3:26 AM ET; data step, 0 trials)
+
+research/wide_clean26 built: 2,743 sessions 2016-01-04 to 2026-11-30 (357 added), 4,999 pool names of which 4,345 have
+bars in the new window; 3,219 names with new bars are not in the frozen pool (new listings and names never eligible
+before July 2025; said plainly, they enter at a future pool rebuild). Delisting bars: 670 in all, 16 in the new window.
+Check: zero cells differ from the old research/wide_clean close on any session to 2025-06-30. Events in the stores to
+2026-12-04: late filer 3,649 (475 in the new window), 8-K 3.02 share sales 12,240 (2,328), Form D 4,368 (502). ETF set
+research/etf26: 32 funds, 2016-01-04 to 2026-11-30. Batches from 54 on read these folders.
+
+### Batch 54 result (batch runner, Dec 7 2026 3:31 AM ET; ledger 336; bar 3.7930; provenance 47912b1de3dfa9fe; diversified 2 of 5; first on the sample to Nov 2026)
+
+**The supply information does work as a broad monthly book, at about two thirds of the event books' strength: the
+6-month count short against SPY scores 0.93 since 2020 with a monthly profit factor of 2.43 and a profit factor above
+x1.0 in every year, on 39 names a month (15 to 135). "Close to goal", not kept: its worst drop is -25% and costs halve it
+at 2x. The 12-month window and the clean-name long side are weaker; the sector hedge is a little weaker than SPY.**
+20,074 supply events in 2,611 names 2015-2026 (2,050 in 2026 to Nov); 2,310 eligible names a month (median). Since 2020
+to Nov 2026, 83 months (SPY: Sharpe 0.63, 14.3%/yr, monthly PF 1.89):
+
+| Book | Shorts a month (median, range) | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.7930) | DSR | Regime robust | 2x / 3x costs (full Sharpe) | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| supply6_short (>= 2 events in 126 sessions, SPY hedge) | 39 (15-135) | 0.93 +/- 0.46 | 13.0% | 2.43 / 1.22 | x1.23, worst x1.07 (2020) | -25% | 2.62 | 0.45 | no (57%, stress 3/3) | 0.30 / 0.00 | close to goal |
+| supply6_sector_short (sector ETF hedge) | 39 (15-135) | 0.83 +/- 0.44 | 11.8% | 2.22 / 1.20 | x1.21, worst x1.01 (2020) | -27% | 2.31 | 0.31 | no (57%, stress 3/3) | 0.17 / -0.14 | close to goal |
+| supply12_short (252 sessions) | 89 (33-242) | 0.62 +/- 0.42 | 9.3% | 1.94 / 1.15 | x1.17, worst x0.89 (2020) | -32% | 1.82 | 0.16 | no (57%) | 0.00 / -0.33 | below (closed) |
+| supply12_ls (vs 1,883 clean names long) | 89 (33-242) | 0.53 +/- 0.41 | 8.3% | 1.81 / 1.14 | x1.16, worst x0.78 (2020) | -28% | 1.49 | 0.08 | no (43%) | -0.21 / -0.64 | below (closed) |
+
+Stretch line (Sharpe 2.0): none. Per-year profit factor, supply6_short: 2020 x1.07, 2021 x1.12, 2022 x1.35, 2023 x1.46,
+2024 x1.15, 2025 x1.12, 2026 (to Nov) x1.32.
+
+Reading against the expectations written first: the 6-month count came in at the top of the 0.3-0.8 range expected and
+a little above it; the 12-month window is weaker, as expected; the clean-name long side lowered the Sharpe, as
+expected; the sector hedge did not help. The signal survives being held for months, so it is partly a characteristic
+(serial issuers keep issuing) and not only a 20-session event, but the slow book pays for that with a -25% drop in
+2020-21 (serial issuers were the squeeze names) and its edge is only about twice the cost of running it. Against the
+goal: not an improvement on the best kept (formd20_short 1.51 clean), but the first diversified book with a profit
+factor above x1.0 every year, and a candidate companion to the event books if a faster version keeps more of the
+edge. Diversified count: 2 of 5, no improvement yet. Next (batch 55): speed, within the same engine, written as
+variants: a 3-month count, a recency-weighted count, a weekly rebalance, and count-proportional weights. Chart
+/mnt/project-files/research/sharpe-search/batch54-supply-count.png.
