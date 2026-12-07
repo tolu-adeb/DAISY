@@ -1,25 +1,26 @@
 {
- "checked": "2026-12-07T01:00:06-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T01:10:06-05:00",
+ "summary": "running batch48 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T01:00:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "batch45",
-    "ledger": "pushed",
-    "results": "pushed"
-   }
-  ]
+  "at": "2026-12-07T01:08:02-05:00",
+  "did": "ran",
+  "batch": "batch46",
+  "status": "done",
+  "why": null
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch48",
+   "step": null,
+   "started": "2026-12-07T01:10:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T01:00:06-05:00",
-  "step": "synced",
-  "words": "Live updated to 54af25d (docs/29: Lab build 1 hand-check (engine conventions match the batches; five small gaps; re); restarted, health 200; rollback tag pre-sync-2026-12-07-0100; GitHub main pushed.",
-  "light": "success"
+  "at": "2026-12-07T01:10:06-05:00",
+  "step": "waiting",
+  "words": "test site has served 5f16f2c for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
