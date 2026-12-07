@@ -169,5 +169,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch41",
+  "script": "scripts/borrow_check_batch41.py",
+  "fingerprint": "7ec3358a7177c815",
+  "ledger_before": 290,
+  "steps": [
+   "run"
+  ]
  }
 ]

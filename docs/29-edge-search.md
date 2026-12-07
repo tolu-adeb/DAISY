@@ -2764,3 +2764,26 @@ not as news flow. Both tails are under the 200-event minimum and are recorded as
 formd20_short stays as it is. Chart /mnt/project-files/research/sharpe-search/batch40-ftd-formd-lag.png. Next:
 batch 41 asks the implementation question the fails data can actually answer, whether the three SEC short edges
 survive without the names that were hard to borrow at the time.
+
+## Batch 41: do the three SEC short edges survive without the hard-to-borrow names? (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+The search's three edges are shorts after SEC filings: NT 10-K/Q late filers (batch 22), 8-K 3.02 unregistered
+sales (batch 24) and Form D private placements (batch 30). All three assume a 5% a year borrow and that every name
+can be borrowed. Batch 40's fails-to-deliver files mark, twice a month, the names where the borrow was failing at the
+time. scripts/borrow_check_batch41.py rebuilds each book without the events in names that were in that state when
+the event happened, as registered trials, and adds the one-sleeve union a live desk would actually run:
+late_exhtb20_short, unreg_exhtb20_short, formd_exhtb20_short (each parent's events minus hard-to-borrow names at the
+event) and sec_short_union20_short (all three event lists as one book, one event per company per day, nothing
+removed; HINDSIGHT, since its parts were chosen after their results; the implementation sleeve, not a discovery).
+Hard to borrow at the event = in the latest fails file published on or before the event date (publication = the
+file's last settlement date + 16 calendar days, as in batch 40), the company's failed balance in dollars was in the
+top 2% of the pool for that file. Events before the first published file (mid-2017) cannot be judged and are kept;
+their share is reported. Sizing and costs as batch 22 (2% an event, short gross capped 50%, SPY hedge, borrow 5%, 10
+bps a side, 20 sessions). The three stored books are the references and the removed events' books are diagnostics
+(what the excluded names earned); none is a trial. The ex-HTB books are variants of seen edges and labelled so; a
+variant replaces its parent only after an exam. No blend. Scoring v3.3 with profit factor, the per-year PF line and
+the 2.0 stretch flag; every-regime test on all four (report only); fewer than 200 events used reads "not in data" and
+the trial still counts. Data: research/ftd (batch 40's fetch, 2017-06b on), research/sec_index, sec_8k,
+sec_index_supply, bars before 2025-07-01; no fetch. Trials 4 (290 -> 294), bar 3.7598. Queued on the runner.
+
+Batch 41 fingerprint: `7ec3358a7177c815`
