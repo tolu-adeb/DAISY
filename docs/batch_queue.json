@@ -612,5 +612,15 @@
    "run"
   ],
   "lab": "c4ddb74b2d"
+ },
+ {
+  "name": "batch78",
+  "script": "scripts/dividend_batch78.py",
+  "fingerprint": "5d43115395c0da9d",
+  "ledger_before": 417,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

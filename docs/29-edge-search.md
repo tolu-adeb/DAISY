@@ -5281,3 +5281,27 @@ Nothing kept.
 - Futures search total: ten rounds (batches 48-75), 35 rules, nothing kept. Both "new input" rounds done. Long-only
   timing filters (trend, rates) cut the 2022 loss but do not beat holding outside it; no rule has shown an edge in its
   entries that survives costs.
+
+## Batch 78: dividend cuts, omissions, initiations and spin-offs from Alpaca's corporate-actions feed (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; new data family)
+
+The feed proved clean in batch 76; this batch reads its cash-flow actions. Script scripts/dividend_batch78.py, four
+trials, ledger 417 -> 421, bar 3.8487, steps fetch + run. Fetch: types cash_dividend and spin_off, 2016-01-01 to the
+sample end, paged, yearly windows (90-day pieces if refused), pool symbols, written to research/alpaca_ca/dividends.csv
+and spinoffs.csv. Event day = ex-date (the feed carries no declaration date, so every dividend event is read after its
+announcement; written down now, not fixed later); entry at the close of the first session after it.
+- divcut20_short: a regular (not special, not foreign) cash dividend at least 25% under the issuer's previous regular
+  rate, previous ex-date within 400 days; one event per issuer per 90 days.
+- divomit20_short: an issuer with at least four regular dividends in the previous 400 days whose next ex-date did not
+  come within 1.5 times its median gap; event = last ex-date + 1.5 gaps, only where that day is before the sample end;
+  one per issuer per 365 days.
+- divinit20_long: an issuer's first regular dividend in the feed with no dividend of any kind before it, on or after
+  2017-01-01.
+- spinoff60_long: the spun-off child held 60 sessions from the ex-date, where the child is in the pool.
+Same event book, pool and costs as batches 62-76 (shorts pay 5%/yr borrow). Reference, 0 trials, hindsight: true:
+formd20_short for correlation. Under 200 events used reads "not in data" and the trial counts; an empty feed reads
+"not in data" for all four. A book earns an exam by passing.
+Expectations, written first: divcut 0.5-1.0 (old news by the ex-date; the documented drift after cuts is slow);
+divomit 0.4-0.9 or not in data; divinit_long -0.2 to 0.5 (hedged longs on names that have run read below so far);
+spinoff60_long 0.2-0.8 or not in data (a few dozen pool children in ten years).
+
+Batch 78 fingerprint: `5d43115395c0da9d`
