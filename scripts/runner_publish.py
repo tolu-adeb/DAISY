@@ -186,6 +186,14 @@ def publish_results(rd: Path, name: str, st: dict) -> str:
     return "pushed"
 
 
+def _graded(g: Path) -> str | None:
+    """The "graded" time inside a grade file, or None."""
+    try:
+        return json.loads(g.read_text()).get("graded") if g.exists() else None
+    except (ValueError, OSError, AttributeError):
+        return None
+
+
 def publish_pending(rd: Path) -> list[dict]:
     """Every finished batch not yet published: its rows to next, its results to runner-results. Never raises."""
     off = enabled()
@@ -204,6 +212,24 @@ def _publish_pending(rd: Path) -> list[dict]:
             st = json.loads(f.read_text())
         except ValueError:
             continue
+        g = rd / f"{f.stem}.grade.json"
+        pub = st.get("published") or {}
+        if "graded" not in pub and pub.get("at") and g.exists():    # published before this check existed: only a grade written after it counts
+            try:
+                newer = dt.datetime.fromtimestamp(g.stat().st_mtime, dt.timezone.utc) > dt.datetime.fromisoformat(pub["at"])
+            except (ValueError, OSError):
+                newer = False
+            if not newer:
+                pub["graded"] = _graded(g)
+        if pub and g.exists() and _graded(g) and _graded(g) != pub.get("graded"):
+            try:                                      # graded again after it was published (an ops "grade" job): results only, never the row
+                _clone()
+                done.append({"batch": f.stem, "regrade": publish_results(rd, f.stem, st)})
+                st["published"]["graded"] = _graded(g)
+                f.write_text(json.dumps(st, indent=1))
+            except Exception as e:  # noqa: BLE001 - tried again at the next tick
+                done.append({"batch": f.stem, "error": f"{type(e).__name__}: {e}"[:300]})
+            continue
         if st.get("status") not in ("done", "failed") or st.get("published") or st.get("publish_held"):
             continue
         name = f.stem
@@ -212,7 +238,7 @@ def _publish_pending(rd: Path) -> list[dict]:
             _clone()
             res["ledger"] = publish_rows(name, st.get("ledger_rows") or []) if st.get("status") == "done" else "failed run: no row"
             res["results"] = publish_results(rd, name, st)
-            st["published"] = {**res, "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+            st["published"] = {**res, "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "graded": _graded(rd / f"{name}.grade.json")}
         except ValueError as e:                       # a row that does not follow the ledger: a person decides
             st["publish_held"] = res["held"] = str(e)
         except Exception as e:  # noqa: BLE001 - tried again at the next tick

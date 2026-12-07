@@ -84,3 +84,29 @@ def test_server_state_pushes_only_on_change(remote, tmp_path):
     assert json.loads(_show(remote, "runner-results", "results/_server/state.json"))["running"][0]["name"] == "pf_by_period"
     payload2, key2 = OPS.server_state(data)
     assert RP.publish_state(payload2, key2, cache) == "unchanged"
+
+
+def test_a_regraded_batch_pushes_its_new_grade_once(remote, tmp_path):
+    """An ops "grade" job after publishing (for example a label fix) reaches runner-results; the ledger row is not sent again."""
+    import runner_publish as RP
+    rd = tmp_path / "runner"
+    rd.mkdir()
+    row = "batch30,scripts/b30.py,bbbb,6,245,server,p,s,2026-12-06T00:00:00Z,n"
+    (rd / "batch30.json").write_text(json.dumps({"status": "done", "fingerprint": "bbbb", "ledger_rows": [row]}))
+    (rd / "batch30.grade.json").write_text(json.dumps({"graded": "2026-12-06T10:00:00-05:00", "rows": [{"group": "proven"}]}))
+    RP.publish_pending(rd)
+    assert RP.publish_pending(rd) == []
+    (rd / "batch30.grade.json").write_text(json.dumps({"graded": "2026-12-07T11:05:00-05:00", "rows": [{"group": "hindsight"}]}))
+    out = RP.publish_pending(rd)
+    assert out == [{"batch": "batch30", "regrade": "pushed"}]
+    assert json.loads(_show(remote, "runner-results", "results/batch30/grade.json"))["rows"][0]["group"] == "hindsight"
+    assert _show(remote, "next", "docs/ledger.csv").count("batch30,") == 1 and RP.publish_pending(rd) == []
+
+
+def test_older_published_batches_are_not_pushed_again(remote, tmp_path):
+    import runner_publish as RP
+    rd = tmp_path / "runner"
+    rd.mkdir()
+    (rd / "batch31.grade.json").write_text(json.dumps({"graded": "2026-12-06T10:00:00-05:00", "rows": []}))
+    (rd / "batch31.json").write_text(json.dumps({"status": "done", "published": {"ledger": "pushed", "at": "2999-01-01T00:00:00+00:00"}}))
+    assert RP.publish_pending(rd) == []
