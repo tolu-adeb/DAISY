@@ -125,7 +125,7 @@ def view(data: Path, now: dt.datetime | None = None, queue: list | None = None) 
     except Exception:  # noqa: BLE001  the page still works without the Lab's builds
         builds = {}
     for b in builds.values():
-        titles[f"lab_{b.get('id')}"] = str(b.get("title") or b.get("name") or b.get("idea") or "")[:120]
+        titles[f"lab_{b.get('id')}"] = str(b.get("words") or "")[:240]
 
     entries = list(queue)
     names = {e["name"] for e in entries}
@@ -149,8 +149,8 @@ def view(data: Path, now: dt.datetime | None = None, queue: list | None = None) 
         led = _row(st)
         g = grades.get(e["name"]) or {}
         r = {"name": e["name"], "status": status, "kind": "Lab build" if e.get("lab_build") else "exam or report" if not led and status == "done" else "batch",
-             "title": titles.get(e["name"]) or (f"Lab idea: {e['lab']}" if e.get("lab") else ""),
-             "about": led.get("note") or _about(e.get("script")), "started": st.get("started"), "ended": st.get("ended"), "seconds": secs,
+             "title": "approved in the Lab" if e.get("lab_build") else (f"Lab idea: {e['lab']}" if e.get("lab") else ""),
+             "about": (titles.get(e["name"]) if e.get("lab_build") else None) or led.get("note") or _about(e.get("script")), "started": st.get("started"), "ended": st.get("ended"), "seconds": secs,
              "ledger_before": e.get("ledger_before", st.get("ledger_before")), "trials_added": led.get("trials_added"),
              "ledger_after": led.get("ledger_after"), "why": st.get("why"), "grade_line": g.get("line"),
              "published": bool(st.get("published")), "held": st.get("publish_held"), "_entry": e, "_st": st, "_graded": bool(g)}

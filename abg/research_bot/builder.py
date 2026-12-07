@@ -334,6 +334,27 @@ def save_build(data_dir: Path, rid: str, card: dict, by: str) -> dict:
     return b
 
 
+def adopt_live(data_dir: Path) -> list[str]:
+    """Called by the batch runner on the test site. A build approved on the live site is written in live's own data
+    folder when live cannot write into the test site's research folder; the runner then never saw it. This copies each
+    such approved build into the shared folder (the test site's own), once. It reads live's folder and never writes there."""
+    import os
+    live = Path(os.environ.get("ABG_LIVE_DATA", "~/abg-data")).expanduser()
+    src = _old_builds_dir(live)
+    if not src.exists() or live.resolve() == Path(data_dir).resolve():
+        return []
+    took, have = [], builds_dir(data_dir)
+    for f in sorted(src.glob("*.json")):
+        try:
+            b = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if b.get("status") == "approved" and re.fullmatch(r"[\w.-]{1,60}", f.stem) and not (have / f.name).exists():
+            (have / f.name).write_text(json.dumps(b, indent=1))
+            took.append(f.stem)
+    return took
+
+
 def builds(data_dir: Path) -> dict:
     out = {}
     old = _old_builds_dir(data_dir)
@@ -396,6 +417,18 @@ def _clock(v) -> str | None:
     if m.group(4):
         h = h % 12 + (12 if m.group(4).lower() == "pm" else 0)
     return f"{h:02d}:{mi:02d}:{se:02d}" if h < 24 and mi < 60 else None
+
+
+def split_both(text: str) -> tuple[str, str]:
+    """A text that holds a write-up AND a trade log (his "both" choice): returns (the write-up, the log). The log starts
+    at the first line that reads as a log header (a date and a ticker column); with none, the whole text is the write-up."""
+    lines = str(text or "").splitlines()
+    dates, tickers = set(LOG_COLS["date"]), set(LOG_COLS["ticker"])
+    for i, ln in enumerate(lines[:2000]):
+        cells = {c.strip().strip('"').lower() for c in ln.replace("\t", ",").split(",")}
+        if len(cells) >= 2 and cells & dates and cells & tickers:
+            return "\n".join(lines[:i]).strip(), "\n".join(lines[i:])
+    return str(text or "").strip(), ""
 
 
 def parse_log(text: str) -> tuple[list[dict], list[str]]:

@@ -265,6 +265,10 @@ def next_lab_build(rd: Path) -> dict | str | None:
             parts = row.split(",")
             if len(parts) > 4 and parts[4].strip().isdigit() and int(parts[4]) > have:
                 return f"{f.stem}'s ledger row ({parts[4]}) is not committed on next yet; Lab builds wait for it"
+    try:
+        BD.adopt_live(data)                           # builds approved on the live site, where live could not hand them over
+    except OSError:
+        pass
     waiting = [b for b in BD.builds(data).values() if b.get("status") == "approved"]
     waiting.sort(key=lambda b: b.get("approved_at") or "")
     for b in waiting:

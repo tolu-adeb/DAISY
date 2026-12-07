@@ -177,6 +177,21 @@ def _read_files(request: Request, files: list, mode: str = "") -> tuple[list[dic
         if up.get("could_not_read"):
             meta.append({**row, "kind": "not read"})
             continue
+        if mode == "both":                             # one file may hold a write-up and a log: each part is read its own way
+            words, log = BD.split_both(up["text"])
+            kinds = []
+            if log:
+                try:
+                    chk = _log_check(request, log)
+                    checks.append({"file": up["file"], "check": chk})
+                    kinds.append(("trade log", BD.log_line(chk)))
+                except ValueError:
+                    words = up["text"]
+            if words:
+                texts.append(f"[{up['file']}]\n{words}")
+                kinds.insert(0, ("document", None))
+            meta.append({**row, "kind": " and ".join(k for k, _ in kinds) or "not read", **({"summary": kinds[-1][1]} if kinds and kinds[-1][1] else {})})
+            continue
         is_log = mode == "tradelog" or up["file"].lower().endswith((".csv", ".tsv"))
         if not is_log and up["file"].lower().endswith(".txt") and mode != "summary":
             try:
@@ -206,7 +221,16 @@ async def lab_read_many(request: Request, body: dict = Body(...)):
     text, notes = str(body.get("text") or "").strip(), str(body.get("notes") or "").strip()[:4000]
     try:
         meta, checks, texts = _read_files(request, body.get("files") or [], mode)
-        if text and mode == "tradelog":
+        if text and mode == "both":
+            words, log = BD.split_both(text)
+            if log:
+                try:
+                    checks.append({"file": "pasted log", "check": _log_check(request, log)})
+                except ValueError:
+                    words = text
+            if words:
+                texts.insert(0, words)
+        elif text and mode == "tradelog":
             checks.append({"file": "pasted log", "check": _log_check(request, text)})
         elif text:
             texts.insert(0, text)

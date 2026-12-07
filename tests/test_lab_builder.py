@@ -239,6 +239,11 @@ def test_api_many_files_notes_and_attach(monkeypatch, tmp_path):
         assert row["status"] == "waiting for approval" and len(row["attachments"]) == 1 and row["attachments"][0]["notes"] == "More context."
         assert c.post("/api/research-bot/lab/attach", json={"id": "nope", "notes": "x"}).status_code == 404
         assert c.post("/api/research-bot/lab/read-many", json={}).status_code == 400
+        mixed = "Buy QQQ for the last 3 trading days of each month.\nThe calls so far:\n" + FUT_LOG      # his "both": a write-up with its log
+        both = c.post("/api/research-bot/lab/read-many", json={"mode": "both", "text": mixed, "files": [{"name": "all.txt", "b64": b(mixed)}, {"name": "rule.md", "b64": b("Hold SPY.")}]}).json()
+        assert [f["kind"] for f in both["files"]] == ["document and trade log", "document"] and "profit factor" in both["files"][0]["summary"]
+        assert len(both["checks"]) == 2 and both["checks"][0]["check"]["mode"] == "as_logged" and both["card"]["params"]["symbol"] == "QQQ"
+        assert BD.split_both("just words, no table") == ("just words, no table", "") and BD.split_both(FUT_LOG)[0] == ""
         only = c.post("/api/research-bot/lab/read-many", json={"files": [{"name": "calls.csv", "b64": b(FUT_LOG)}]}).json()
         assert "card" not in only and len(only["checks"]) == 1
 
@@ -325,3 +330,15 @@ def test_an_idea_linked_to_a_registered_batch_runs_by_itself(tmp_path, monkeypat
     q = next(x for x in LB.queue(tmp_path) if x["id"] == r["id"])
     assert q["batch"] == "batch999" and q["next"]["who"] == "the Lab" and "batch999" in q["next"]["words"]
     assert isinstance(LB._linked_batches.__wrapped__ if hasattr(LB._linked_batches, "__wrapped__") else {}, dict)
+
+
+def test_the_runner_adopts_a_build_approved_on_live_once(tmp_path, monkeypatch):
+    live, test = tmp_path / "abg-data", tmp_path / "abg-next-data"
+    old = live / "research_bot" / "lab_builds"
+    old.mkdir(parents=True)
+    (old / "zz1.json").write_text(json.dumps({"id": "zz1", "status": "approved", "fingerprint": "a" * 16}))
+    (old / "zz2.json").write_text(json.dumps({"id": "zz2", "status": "done"}))
+    monkeypatch.setenv("ABG_LIVE_DATA", str(live))
+    assert BD.adopt_live(test) == ["zz1"] and BD.builds(test)["zz1"]["status"] == "approved" and "zz2" not in BD.builds(test)
+    assert BD.adopt_live(test) == [] and BD.adopt_live(live) == []
+    assert sorted(p.name for p in old.iterdir()) == ["zz1.json", "zz2.json"]            # live's folder is only read

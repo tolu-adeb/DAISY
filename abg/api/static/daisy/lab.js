@@ -303,7 +303,7 @@ function buildBox() {
         <div style="flex:1;min-width:160px"><label for="lb-by">Your name</label><input id="lb-by" type="text" maxlength="40" value="${esc(myName())}"></div></div>
       <div><label for="lb-notes">Notes (optional): where it came from, what you know about it</label><textarea id="lb-notes" maxlength="4000" rows="3" placeholder="Example: NQ futures calls from a signal group; the bot's record says profit factor 3.5; trades last about 30 minutes."></textarea></div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end">
-        <div><label for="lb-mode">The pasted text is</label><select id="lb-mode"><option value="summary">a strategy summary</option><option value="tradelog">a trade log or signal list</option></select></div>
+        <div><label for="lb-mode">The pasted text or files are</label><select id="lb-mode"><option value="summary">a strategy summary</option><option value="tradelog">a trade log or signal list</option><option value="both">both: a summary with a trade log</option></select></div>
         <div><label for="lb-file">Files (several at once: documents and trade logs, 5 MB each, 10 at most)</label><input id="lb-file" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.tsv"></div>
         <div><button class="btn" type="button" id="lb-read"${admin ? "" : " disabled"}>Read it</button></div></div>
       <div id="lb-out">${buildOut(BLD.out)}</div></div>
