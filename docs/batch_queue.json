@@ -374,5 +374,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "exam_crowd_guard63",
+  "script": "scripts/exam_crowd_guard63.py",
+  "fingerprint": "6d44f014236c3472",
+  "ledger_before": 348,
+  "steps": [
+   "run"
+  ]
  }
 ]

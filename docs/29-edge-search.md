@@ -3987,3 +3987,20 @@ next batches: the exam of crowd_guard63_short and its paper record first (report
 mix trial (formd20_short + crowd_guard63_short + the v25a parts) so the combination is on the ledger with its label;
 then back to new data for the pass itself, since the shared squeeze risk means more crowding books will not get there
 on their own.
+
+## Exam of crowd_guard63_short (registered Dec 7 2026 before any number is read; report only, 0 trials)
+
+Batch 57's lead goes through the protocol's own-exam steps (scripts/exam_crowd_guard63.py), same sample, pool, rules
+and costs as batch 57; the rebuilt series must match the stored one (correlation >= 0.999) or every step is void.
+Marks, written first: (1) halves by ticker hash, each half 2020-on Sharpe >= 0.60 and alpha t >= 1.5; (2) 3x costs
+Sharpe >= 1.0 with positive excess; (3) deflated Sharpe >= 0.95 at the ledger count when it runs (348 or more; batch 57
+read 0.92, so this step is expected to fail and the exam with it, which is the honest result); (4) the every-regime
+rule; (5) marker fragility: the book rebuilt at each of nine neighbours of the marker (threshold 10/15/20%, window
+42/63/84 sessions), every neighbour must keep Sharpe >= 1.0 and drop >= -25%; reported, never selected, the registered
+marker does not change whatever this shows; (6) overlap: correlation since 2020 with formd20_short, unreg_sale20_short
+and late_filer20_short each <= 0.70, plus what the unguarded base lost in the months the marker was flat; (7) 2020-on
+drop >= -20%, return by year, worst 63-session window; (8) 2020-on Sharpe above RSP's when RSP is in data. Verdict:
+"exam passed" only if every step with data passes; the tier stays "kept (variant)" either way, and the forward paper
+record is the exam that counts for a rule that fired twice in eleven years. Queued on the runner at ledger 348.
+
+Exam crowd guard63 fingerprint: `6d44f014236c3472`
