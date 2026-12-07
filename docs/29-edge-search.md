@@ -5591,3 +5591,10 @@ trade above +1R, early/tight filter holds). 2 trials, 430 -> 432 (after batch 82
   to +0.3 for both; early_tight has far fewer trades (may read "not in data"); neither passes the bar.
 
 Batch 83 fingerprint: `c1bf5eaaab8b3ba3`
+
+### TB-ICT replay round 1b result (runner Dec 7 2026, 6:08 PM ET; report only, 0 trials)
+
+The bot's own management (half off at 1R, the rest to break-even) does not rescue the posted-price replay: filled trades
+-0.051R net with management vs -0.038R without (263 signals, 80% filled; continuation -0.12R, reversal -0.00R). Posted
+wins still fill only 64% and posted stops 99%. October was the one good month (+0.43R, 17 filled), too few to lean on.
+The picture is unchanged: the posted record depends on limit fills that the tape mostly does not give on the winners.
