@@ -1,23 +1,17 @@
 {
- "checked": "2026-12-07T10:40:03-05:00",
- "summary": "running batch52 (None)",
+ "checked": "2026-12-07T10:45:06-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T10:38:02-05:00",
+  "at": "2026-12-07T10:44:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch52",
-   "step": null,
-   "started": "2026-12-07T10:40:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T10:40:03-05:00",
+  "at": "2026-12-07T10:45:06-05:00",
   "step": "synced",
-  "words": "Live updated to b4d3f7c (Batch 52 queued: NQ scalps on 1-second bars, registered again at ledger 349 -> 353 (rules ); no restart needed; rollback tag pre-sync-2026-12-07-1040; GitHub main pushed.",
+  "words": "Live updated to ec849c9 (Ledger: batch52 row, trials 353 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-07-1045; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
