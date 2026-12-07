@@ -1373,6 +1373,49 @@
    "untested": false,
    "by": "strategy search",
    "updated": "2026-12-07"
+  },
+  {
+   "key": "futures_bigmove",
+   "title": "Futures trades aimed at 30+ points: gap and go, inside-day break, 15:00 push to the close, 20-day breakout (NQ)",
+   "matches": [
+    "fut_gap_go",
+    "fut_inside_break",
+    "fut_pm_push_hold",
+    "fut_20d_breakout",
+    "batch66"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-07",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_gap_go": "intraday",
+    "fut_inside_break": "intraday",
+    "fut_pm_push_hold": "intraday",
+    "fut_20d_breakout": "swing"
+   },
+   "what": "Four NQ trades held for hours or days, aimed at Toluwani's goal of at least 30 points a trade: follow a morning gap that holds its first half hour; follow a break out of a quiet inside day; hold the 15:00 push to the close; hold a 20-day high or low breakout for 5 days.",
+   "why": "Scalps caught at most about 1 point a trade against a 2-point cost. Holding longer makes the moves big and the cost small.",
+   "rules": [
+    "Gap and go: a 0.5%+ gap confirmed at 10:00, held to 15:59, stop 0.6%.",
+    "Inside-day break: first break of the previous day's high or low (09:30-14:59), stop at the previous mid-range, out at 15:59.",
+    "15:00 push: follow a 0.06%+ 15:00 minute from 15:01 to 15:59, stop 0.3% (a labelled variant of the last-hour scalp).",
+    "20-day breakout: a close beyond the 20-day range, held 5 sessions, stop 2.5%, one at a time.",
+    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026; April 2026 on is sealed."
+   ],
+   "result": "Batch 66 (ledger 373, bar 3.819): gap and go 0.52 (+5 points a trade after costs); inside-day break -0.14 and 20-day breakout -0.21 (both too few trading days to grade); 15:00 push to the close -0.11. None kept; none reaches 30 points a trade.",
+   "watch": [
+    "Average move sizes were 50 to 270 points, but the average kept was near zero: direction was close to a coin flip.",
+    "A small edge in percent is still a small edge in points: 30 points a trade needs being right far more often than these rules are."
+   ],
+   "lesson": "Holding longer fixes the cost problem but not the direction problem. Gap and go is the only one with an edge, about 5 points a trade.",
+   "worked": false,
+   "summary": [
+    "None passed and none reached 30 points a trade. Gap and go kept about 5 points a trade (Sharpe 0.52, below just holding NQ).",
+    "The trades moved 50 to 270 points on average, so costs no longer mattered; what was missing was being right on direction often enough.",
+    "Take away: big holds remove the cost problem; the search now needs entries with a real directional edge."
+   ],
+   "variants": {}
   }
  ]
 }

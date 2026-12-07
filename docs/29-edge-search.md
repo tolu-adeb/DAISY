@@ -4425,3 +4425,36 @@ ledger row. The key is added; no rule, parameter, window or cost changed. Script
 data before queuing. Old fingerprint 36f53194b2c525a5 retired. Still four trials, ledger 369 -> 373, bar 3.8189.
 
 Batch 66 fingerprint: `39aefcdc757bac73`
+
+### Batch 66 result (runner, Dec 7 2026 1:08 PM ET; ledger 373, bar 3.8189; NQ 1-minute 2020-01-02 to 2026-03-31, 1,616 globex days; asset futures)
+
+Nothing kept. None reaches the 30-point goal.
+
+| book | hold | Sharpe (2020 on) | before costs | return/yr | PF monthly | worst drop | NQ pts/contract gross / net | avg size of move | trades | win | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_gap_go | intraday | 0.52 (±0.43) | 0.64 | 8.4% | 1.87 | -11.7% | +6.95 / +4.95 | 98 | 309 | 45% | below |
+| fut_inside_break | intraday | -0.14 (±0.40) | -0.07 | 1.3% | 1.20 | -18.5% | +0.29 / -1.71 | 104 | 139 | 40% | not in data (< 200 days) |
+| fut_pm_push_hold | intraday | -0.11 (±0.40) | 0.13 | 1.7% | 1.26 | -12.6% | +1.09 / -0.91 | 48 | 368 | 36% | below |
+| fut_20d_breakout | swing | -0.21 (±0.41) | -0.20 | 0.9% | 1.17 | -21.3% | -7.83 / -9.83 | 266 | 57 | 49% | not in data (< 200 days) |
+
+References, same days: NQ buy and hold Sharpe 0.66, 17.6%/yr, worst drop -34.9% (QQQ check corr 0.997); SPY 0.59,
+13.6%/yr, PF monthly 1.81. Points goal (report line): `goal_30pts` false for all four.
+
+Expectation check: gap_go 0.52 (written 0 to 0.6, met; ~50 trades a year, met; points caught +7 gross against 20-60
+written, missed low); inside_break -0.14 (met); pm_push_hold -0.11 (met; points ~1 against 15-30 written, missed);
+20d_breakout -0.21 (met), largest move size (266 points, met) but negative.
+
+Reading:
+- **The moves are big; the edge is not.** Average move sizes were 48 to 266 points, so the 2-point cost is now small
+  (gap_go's Sharpe only halves at 3.1x costs). But the average kept per trade is near zero: being right on direction
+  is close to a coin flip, so big swings in both directions cancel out. 30 points a trade on these sizes would need
+  entries right about 60-65% of the time with even payoffs, far beyond anything found.
+- **Gap and go is the only one with an edge**: +5 points a trade, Sharpe 0.52 (below NQ buy and hold's 0.66, alpha t
+  1.27 against a 3.82 bar), positive in 2020, 2021, 2022 and 2024, negative in 2023 and 2025-26. A later variant (for
+  example only gaps that open beyond the previous day's range) would be a labelled variant and its own trial.
+- **The 15:00 push held to the close** keeps the scalp's ~1 point but adds risk: the push does not carry past 5
+  minutes. Closed with batch 60's scalp_pm_drive.
+- **Inside-day and 20-day breakouts** had too few trading days to grade (139 and 57 trades); both were negative.
+  The 20-day swing also loses its position at every contract roll (written into the rules).
+
+Against the goals: no contribution; ledger 373. Futures exam stays sealed.
