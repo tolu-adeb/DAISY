@@ -5574,3 +5574,20 @@ run of the whole run step passed). 2 trials, 428 -> 430, Bonferroni bar 3.854.
   Sharpe 0.0-0.5 for both; the wide version bigger points, fewer trades; neither passes the bar.
 
 Batch 82 fingerprint: `3d25989c0ece74ac`
+
+## Batch 83: TB-ICT round 3, early and tight, out at 1R (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday; lab c4ddb74b2d)
+
+HINDSIGHT: both changes come from the 96 validated signals (section "TB-ICT at signal validated"): all out at T1 beat the
+bot's own exits (+0.08R vs -0.01R), and signals in the first 30 minutes with stops of 45 points or less did best (small,
+noisy slices). Script `scripts/tb_fit2_batch83.py` (selftest: batch 79 settings restored after each book, no all-at-1R
+trade above +1R, early/tight filter holds). 2 trials, 430 -> 432 (after batch 82, 428 -> 430), Bonferroni bar 3.855.
+
+- Signals: batch 79's `tb_fit_all` model unchanged (18 features, L2 logistic fitted May 4 - Jul 31 2026, same cutoff),
+  same fills (1-second bars where stored, else 1-minute; 1 NQ point a side; 2x/3x stress), risk 0.5% a trade, day rules.
+- `tb_t1_all`: all out at 1R (no break-even runner); stop and entry as batch 79.
+- `tb_t1_early_tight`: as `tb_t1_all`, only signal bars starting 09:30-09:59 and stops of 20-45 points.
+- Test 2020-01-06 to 2026-03-31; tiers carry "(hindsight)". Report only: Aug-Oct 2026 check months (already used).
+- Expectations: batch 79 traded about 0 before costs, so a different exit alone should not create an edge: Sharpe -0.5
+  to +0.3 for both; early_tight has far fewer trades (may read "not in data"); neither passes the bar.
+
+Batch 83 fingerprint: `c1bf5eaaab8b3ba3`
