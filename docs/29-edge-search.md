@@ -5737,3 +5737,13 @@ guard would be the sized sleeve for paper; a hold-10 book above 1.67 would say t
 line: nothing expected at or above 1.8.
 
 Batch 86 fingerprint: `748cd81501c01c66`
+
+### Batch 83 result (runner Dec 7 2026, 6:25 PM ET; ledger 432; hindsight)
+
+Both below. `tb_t1_all`: 1,353 trades 2020-01 to 2026-03, 50% winners, 0.00R gross / -0.06R net a trade, recent WF Sharpe
+-0.84 (SE 0.47) vs SPY 0.59, -3.6%/yr vs SPY 13.6%, monthly PF 0.72, worst drop -30%, alpha t -2.24, DSR 0.0001.
+`tb_t1_early_tight`: 970 trades, +0.01R gross / -0.06R net, Sharpe -0.70, -1.8%/yr, PF 0.85, drop -24%, alpha t -1.71.
+Only 2025 is positive for both (+0.03R / +0.05R). Neither near 30 points a trade (-2.0 / -1.9 net). Check months
+Aug-Oct 2026 (already used): -0.10R (23 trades) / -0.23R (12). NQ buy and hold 0.66. As expected: the exit and the
+early/tight filter do not create an edge on signals that are a coin flip at entry. Chart
+research/intraday/batch83-tb-t1.png (project files).
