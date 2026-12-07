@@ -1,17 +1,19 @@
 {
- "checked": "2026-12-07T18:00:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T18:05:08-05:00",
+ "summary": "runner ran: nq_legs_map",
  "runner_last_tick": {
-  "at": "2026-12-07T18:00:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-07T18:04:01-05:00",
+  "did": "ran",
+  "batch": "nq_legs_map",
+  "status": "done",
+  "why": null
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T18:00:03-05:00",
+  "at": "2026-12-07T18:05:08-05:00",
   "step": "synced",
-  "words": "Live updated to d617da7 (docs/29: batch 80 result (1-second trained model: am -1.05, pm -0.69, both worse than shuf); no restart needed; rollback tag pre-sync-2026-12-07-1800; GitHub main pushed.",
+  "words": "Live updated to 24d5977 (NQ legs map registered and queued (scripts/nq_legs_map.py, report only, 0 trials, at 428):); no restart needed; rollback tag pre-sync-2026-12-07-1805; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
