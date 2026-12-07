@@ -66,36 +66,6 @@
    ]
   },
   {
-   "key": "form_d_short",
-   "title": "Short after a private share sale notice (Form D)",
-   "matches": [
-    "formd20_short"
-   ],
-   "by": "build thread",
-   "updated": "2026-12-07",
-   "untested": false,
-   "what": "When a listed company files a Form D (a notice that it sold shares privately), short it for 20 sessions and hedge with SPY.",
-   "why": "Private sales are usually made at a discount by companies that need cash, and the new shares dilute existing holders. The market tends to take weeks to price that in.",
-   "rules": [
-    "Signal: a Form D filing by a company in the stock pool.",
-    "Enter at the close of the first session after the filing, hold 20 sessions, hedge with SPY.",
-    "Stock costs 10 basis points a trade plus 5% a year to borrow."
-   ],
-   "result": "Passed every registered bar with no hindsight flag, the first to do so: Sharpe 1.51 since 2020, 17.2% a year against SPY's 14.4%, profit factor by month 3.45, worst drop -13.5%, still 1.26 at three times the costs. Its exam passed too. It is small (about 8 names at a time) and overlaps the unregistered share sale short.",
-   "watch": [
-    "The give-or-take on its Sharpe is wide (about 0.6).",
-    "About 3 in 10 of its events also appear in the 8-K share sale book, so the two are not independent.",
-    "Short books depend on shares being available to borrow; that is assumed, not measured."
-   ],
-   "lesson": "The edges that have held here come from filings that force supply onto the market, not from price patterns.",
-   "worked": true,
-   "summary": [
-    "A private share sale adds supply and signals a need for cash, and the price takes weeks to adjust.",
-    "The effect showed up in both halves of the stocks, in every market regime tested and at three times the costs.",
-    "Take away: it passed the back-test with no hindsight, but it is small and paper trading is still its final exam."
-   ]
-  },
-  {
    "key": "index_etf_day_books",
    "title": "Day trading the index ETFs (SPY, QQQ, IWM)",
    "matches": [
@@ -168,6 +138,820 @@
     "Added to the stock mix it lifts Sharpe from 1.66 to 1.98 in the back-test.",
     "Take away: promising but hindsight and cost-sensitive; paper trading with intraday fills decides."
    ]
+  },
+  {
+   "key": "form_d_short",
+   "title": "Short after a private share sale notice (Form D)",
+   "matches": [
+    "formd20_short",
+    "batch30",
+    "batch36",
+    "batch39",
+    "batch40",
+    "exam_formd"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "When a company in the clean stock pool files a Form D (notice of a private placement, exempt from registration), short it for 20 sessions, hedged with SPY at the same weight.",
+   "why": "Private placements are sold at a discount to investors who often hedge or sell, and the company is usually raising money because it must. Both push the price down over the following weeks, and the market is slow because the filing is dull and the names are small.",
+   "rules": [
+    "Signal: a Form D in the SEC form index by a pool company; the event day is the filing date.",
+    "Enter at the close of the first session after the filing; hold 20 sessions; 2% of the book per event; gross short capped at 50%; SPY hedge at the stock weight.",
+    "Filters: price at least $2 and median daily dollar volume at least $0.5m over 20 sessions.",
+    "Costs: 10 basis points a side on the stock, 0.75 on SPY, 5% a year to borrow."
+   ],
+   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25.",
+   "watch": [
+    "The error band on the Sharpe is wide (0.63): the true number could be near 1.0.",
+    "Half B of the names scored only 0.87, so the edge is uneven across companies.",
+    "Hard-to-borrow names are 6.6% of events and carry about a fifth of the Sharpe; on borrowable names alone it is 1.20 (batch 41).",
+    "About 8 names at a time; a fund of size would move these stocks."
+   ],
+   "lesson": "The edges that have held in this search come from filings that force supply onto the market or reveal a need for cash, not from price patterns. A small, dull filing on small names is where the market is slowest.",
+   "worked": true,
+   "summary": [
+    "A private share sale adds supply and says the company needs cash; the price takes about four weeks to finish adjusting.",
+    "It held in both halves of the names, in every regime window, at three times the costs, and it is not the 8-K share sale edge seen again (71% of its events have no 8-K 3.02 nearby).",
+    "Take away: the first pre-registered pass with no hindsight, but small (about 8 names at a time) and paper trading is still its final exam."
+   ],
+   "variants": {
+    "formd_small20_short": "batch 36: smallest liquidity third 0.82, not regime robust (variant).",
+    "formd_mid20_short": "batch 36: middle third 1.18, the strongest third (variant).",
+    "formd_large20_short": "batch 36: largest third 0.97 (variant).",
+    "formd10_short": "batch 36: 10-session hold 1.28 on half the exposure, less return (variant).",
+    "formd40_short": "batch 36: 40-session hold 1.19 with a -27% drop (variant).",
+    "formd_equity20_short": "batch 39: equity-type raises only 1.36, where the edge lives (variant).",
+    "formd_smallraise20_short": "batch 39: raises small against the company's liquidity 1.29 (variant).",
+    "formd_bigraise20_short": "batch 39: big raises 0.65 (variant).",
+    "formd_debt20_short": "batch 39: debt-only raises, too few events, not in data.",
+    "formd_norev20_short": "batch 39: no-revenue filers, too few events, not in data.",
+    "formd_fresh20_short": "batch 40: filed within 4 days of the first sale, too few events, not in data.",
+    "formd_stale20_short": "batch 40: filed 16 or more days after the first sale, too few events, not in data.",
+    "formd_exhtb20_short": "batch 41: without hard-to-borrow names 1.20, still kept (variant)."
+   }
+  },
+  {
+   "key": "late_filer_short",
+   "title": "Short after a late-filing notice (NT 10-K / NT 10-Q)",
+   "matches": [
+    "late_filer20_short",
+    "late_filer_short",
+    "batch22"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "When a pool company files an NT 10-K or NT 10-Q (notice that its report will be late), short it for 20 sessions, hedged with SPY.",
+   "why": "Late reports follow accounting trouble, auditor disputes, cash problems or restatements. The notice is a weak public signal of a private problem, and the names are small enough that nobody trades it quickly.",
+   "rules": [
+    "Signal: an NT 10-K or NT 10-Q by a pool company; event day is the filing date.",
+    "Enter at the close of the next session, hold 20 sessions, 2% per event, gross short capped at 50%, SPY hedge.",
+    "Same filters and costs as the other event books (10 bps a side, 0.75 on SPY, 5% borrow)."
+   ],
+   "result": "Close to goal, kept (batch 22, ledger 197, bar 3.658): since 2020 Sharpe 0.99 (give or take 0.52) against SPY's 0.61, worst drop -14%, beta near zero, alpha t 2.35 under the bar, deflated Sharpe 0.61; 1,013 events used of 3,323. A 60-session hold scored 0.80 with a -22% drop. Without hard-to-borrow names it falls to 0.85 (batch 41).",
+   "watch": [
+    "About 0.45 new shorts a day and 8 names at a time: capacity is small.",
+    "Alpha t 2.35 means the edge could still be luck at the search's trial count.",
+    "Hard-to-borrow names carry a fifth of the Sharpe; borrow is assumed available at 5% a year."
+   ],
+   "lesson": "A filing that admits a problem is worth more than a price pattern, even when the problem is vague.",
+   "worked": true,
+   "summary": [
+    "A company that cannot file its annual or quarterly report on time usually has a problem it has not told the market about yet, and the shares drift lower for weeks.",
+    "Sharpe 0.99 since 2020 with no market exposure; it did not clear the evidence bar on its own but it is a leg of every mix that did.",
+    "Take away: a small, real edge (about 8 names at a time) that works because the filing is a confession few read."
+   ],
+   "variants": {
+    "late_filer_short": "batch 22: the same signal held 60 sessions, 0.80 with a -22% drop (below)."
+   }
+  },
+  {
+   "key": "unreg_sale_short",
+   "title": "Short after an unregistered share sale (8-K item 3.02)",
+   "matches": [
+    "unreg_sale20_short",
+    "dilution20_short",
+    "takedown20_short",
+    "batch24"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "When a pool company files an 8-K with item 3.02 (unregistered sale of equity securities), short it for 20 sessions, hedged with SPY. dilution20_short is the union of this with 424B5 shelf takedowns.",
+   "why": "The same mechanism as Form D: discounted shares to holders who sell or hedge, by companies that need cash. The 8-K arrives within four business days of the deal, often with the Form D.",
+   "rules": [
+    "Signal: 8-K item 3.02 by a pool company; event day is the filing date.",
+    "Enter at the close of the next session, hold 20 sessions, 2% per event, gross short capped at 50%, SPY hedge.",
+    "Same filters and costs as the other event books."
+   ],
+   "result": "Kept (batch 24, ledger 209, bar 3.674): since 2020 Sharpe 1.10 (give or take 0.54), 18.1% a year against SPY's 14.4%, worst drop -33%, alpha t 3.38, deflated Sharpe 0.92; 4,449 events used of 12,240, about 23 names at a time. The 424B5 takedown book alone scored 0.36 and the union dilution20_short 1.49 only inside blend_v24. Without hard-to-borrow names 0.89 (batch 41).",
+   "watch": [
+    "The -33% worst drop fails the -20% guard on its own.",
+    "Crowded shorts can be squeezed: 2020-21 was its worst stretch.",
+    "Registered takedowns (424B5) carry no edge: the signal is the private, discounted sale, not any issuance."
+   ],
+   "lesson": "Supply forced onto the market by a company that needs cash is the one repeatable short signal in the filings; registered offerings to the public are not.",
+   "worked": true,
+   "summary": [
+    "An 8-K item 3.02 says the company just sold shares (or convertibles) in a private deal; the new supply and the discount weigh on the price for weeks.",
+    "Sharpe 1.10 and 18% a year since 2020, but with a -33% worst drop and an alpha t of 3.38 just under the bar.",
+    "Take away: the strongest single filing edge by return; too jumpy to pass on its own, and the share-sale leg of the passing mixes."
+   ],
+   "variants": {
+    "takedown20_short": "batch 24: 424B5 shelf takedowns 0.36, below (closed).",
+    "dilution20_short": "batch 24: union of 3.02 and 424B5, used as a mix leg in blend_v24; 7.2 new shorts a day."
+   }
+  },
+  {
+   "key": "finra_short_burst",
+   "title": "Short after an abnormal burst of dollar short selling (FINRA daily short volume)",
+   "matches": [
+    "sv_spike20_short",
+    "svr_top20_short",
+    "svr_bottom20_long",
+    "batch42",
+    "exam_svspike"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "From FINRA's free daily short-volume files: a pool name's 5-session dollar short volume reaches 3 times its own 60-session median and the top 1% of the pool against its daily dollar volume. Short it for 20 sessions, hedged with SPY.",
+   "why": "The daily short-volume share counts market makers and arbitrage as much as directional shorting, so the ratio is noise. A burst in dollars shorted against a name's own norm is different: it marks informed or forced selling that the price has not finished absorbing.",
+   "rules": [
+    "Signal: 5-session dollar short volume >= 3x own 60-session median and in the top 1% of the pool by short dollars over daily dollar volume; one entry per name per 40 sessions.",
+    "Enter at the close of the next session, hold 20 sessions, 2% per event, gross short capped at 50%, SPY hedge; usual filters and costs.",
+    "Data from 2017-12-29 (older FINRA files are not at the address used)."
+   ],
+   "result": "Kept (batch 42, ledger 297, bar 3.762): since 2020 Sharpe 1.31 (give or take 0.58), 37.8% a year against SPY's 14.4%, monthly profit factor 2.69, worst drop -44%, alpha t 2.78, deflated Sharpe 0.81, 5 of 7 regime windows positive, 0.97 at three times the costs; 1,588 events, 578 names. The two ratio books scored -0.32 and -0.57 and are closed. Exam (report only): halves 0.94 and 1.15 pass; only 12% of bursts sit near a Form D, 8-K 3.02 or late filing and the correlation with those books is 0.24 to 0.35, so it is a new family; the -44% drop is exactly the 63 sessions from 2020-11-16 to 2021-02-17 while SPY rose 10%; returns by year 2020 -18%, 2021 +12%, 2022 +46%, 2023 +45%, 2024 +112%, 2025 to June +40%.",
+   "watch": [
+    "A squeeze tape (crowded shorts run in) is its failure mode: -44% in three months.",
+    "2024's +112% on a 25% gross book means a few names and months carry much of the return.",
+    "Sharpe falls under 1.0 at three times the costs."
+   ],
+   "lesson": "A new data source can hold a real signal and still not be a strategy: the burst is information, the drop is the risk, and the rule has to handle the second before the first is worth anything.",
+   "worked": true,
+   "summary": [
+    "When the dollars sold short in a name jump to three times its own norm and into the top 1% of the pool, someone is shorting in size and the next four weeks are weak: Sharpe 1.31 and 38% a year since 2020.",
+    "But one window, the Nov 2020 to Feb 2021 squeeze, cost -44%, and the evidence bar, deflated Sharpe and regime test all fail; the share of volume sold short (high or low) says nothing.",
+    "Take away: kept, not a pass; a new family of information outside the SEC filings, which needs a squeeze guard before it is worth more trials."
+   ],
+   "variants": {
+    "svr_top20_short": "batch 42: top 1% short-volume share, -0.32, closed.",
+    "svr_bottom20_long": "batch 42: bottom 1% short-volume share long, -0.57, closed."
+   }
+  },
+  {
+   "key": "kept_mixes",
+   "title": "The kept mixes (SPY plus bond flows plus filing shorts)",
+   "matches": [
+    "blend_v23",
+    "blend_v24",
+    "blend_v25",
+    "blend_v25a",
+    "blend_v26",
+    "blend_v28",
+    "blend_v30",
+    "blend_v32",
+    "blend_v33",
+    "blend_v34",
+    "blend_flow_long",
+    "blend_v6",
+    "blend_v6_clean",
+    "blend_v10",
+    "blend_v22",
+    "exam_v23",
+    "exam_v25a",
+    "batch23",
+    "batch25"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Inverse-volatility mixes, re-weighted monthly with a 10% volatility target and gross capped at 2, of SPY, tlt_month_end, rebal_flow_ls and one or more of the filing short books. Each mix is one registered trial.",
+   "why": "Independent small edges add up: the bond flow legs pay in fear months, the filing shorts pay in calm months, SPY carries the long run. Low correlation between legs is where the Sharpe comes from.",
+   "rules": [
+    "Legs re-weighted monthly by inverse trailing volatility; 10% annual volatility target; gross capped at 2x; costs charged on every rebalance.",
+    "A mix built from legs chosen after their results are seen is labelled hindsight and cannot pass without a forward exam."
+   ],
+   "result": "blend_v25a (SPY, TLT month-end, rebal flow, late-filer short, share-sale short): since 2020 Sharpe 1.66 (give or take 0.66), 20.0% a year, worst drop -15.2%, alpha t 4.26, deflated Sharpe 0.999, regime robust; first 'passes' tier, hindsight; exam passed every step. blend_v32 (v25a parts + Form D): 1.94, 22.4% a year, PF 5.12, worst drop -14.9%, hindsight. blend_v24 1.49, blend_v23 1.40 (exam failed on regimes: stress windows 1 of 3), blend_v28 1.46 with a -23% drop, blend_v30 1.53 with -22.5%, blend_v33 1.92 and blend_v34 1.74 both fail the drop guard. Older: blend_flow_long 1.07 since 2003 (kept); blend_v6 1.29 whose one holdout look failed (-0.13), so its parts can never use the holdout again.",
+   "watch": [
+    "Hindsight: adding the best new leg after each batch is a form of selection; the exam and forward paper are the controls.",
+    "The bond legs' holdout was spent on blend_v6 and failed; nothing about them is out of sample any more.",
+    "Mixes with more shorts take -22% to -29% drops in squeeze tapes and fail the -20% guard."
+   ],
+   "lesson": "A mix is as good as its weakest assumption: the legs were found in the same data they are now combined on. Only forward results can turn these numbers into evidence.",
+   "worked": true,
+   "summary": [
+    "Mixing SPY with two bond month-end flow legs and the filing shorts (late filers, 8-K share sales, Form D) gives Sharpe 1.4 to 1.9 since 2020 at 17-22% a year, because the legs barely correlate.",
+    "Every mix that passes was assembled after its legs were seen (hindsight), so the numbers are a fit to what worked, not a forecast; the exams of blend_v25a passed, blend_v23 failed on regimes.",
+    "Take away: diversification across unrelated small edges is the only thing that has reached the goal numbers here, and paper trading is the only honest test of it."
+   ],
+   "variants": {
+    "blend_v23": "SPY + bonds + late filer, 1.40, 17.3%/yr, dd -10%, kept; exam failed on regimes.",
+    "blend_v24": "v23 + dilution union, 1.49, 17.4%/yr, dd -16%, kept.",
+    "blend_v25a": "v23 + 8-K share-sale short, 1.66, 20.0%/yr, passes (hindsight), exam passed.",
+    "blend_v26": "v24 + ML ranker, 1.48, no gain.",
+    "blend_v28": "v25a + bad-news union, 1.46, dd -23%, fails the drop guard.",
+    "blend_v30": "v25a + supply union, 1.53, dd -22.5%.",
+    "blend_v32": "v25a + Form D, 1.94, 22.4%/yr, PF 5.12, dd -14.9%, passes (hindsight), near the 2.0 stretch.",
+    "blend_v33": "v32 + resale union, 1.92, dd -20.8%, fails the guard by 0.8 points.",
+    "blend_v34": "v32 + month-end stock flow, 1.74, a dead leg added.",
+    "blend_flow_long": "SPY + TLT month-end + rebal flow since 2003, 1.07, kept by name.",
+    "blend_v6": "flow mix + residual stock books, 1.29; holdout failed -0.13; spent.",
+    "blend_v10": "ETF calendar mix, 0.86, close to goal, paper tracked on the laptop."
+   }
+  },
+  {
+   "key": "bond_month_end_flows",
+   "title": "Bond ETF month-end and rebalancing flows (the mix legs)",
+   "matches": [
+    "tlt_month_end",
+    "ief_month_end",
+    "rebal_flow_ls",
+    "bond_me_ief_lqd",
+    "auction_cycle_tlt",
+    "batch5",
+    "batch7"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "tlt_month_end holds TLT only over the last five trading days of each month; rebal_flow_ls goes long TLT and short SPY into month and quarter ends after stocks have outrun bonds (pension rebalancing); bond_me_ief_lqd holds IEF and LQD over month ends.",
+   "why": "Index funds, pensions and insurers rebalance on the calendar, not on price; their buying is predictable and too large to hide, and the ETFs that absorb it drift up into the date.",
+   "rules": [
+    "TLT month-end: long TLT from five sessions before month end to the last session, cash otherwise.",
+    "Rebalancing flow: when SPY has beaten TLT over the month, long TLT and short SPY over the last five sessions of the month and quarter.",
+    "ETF costs 3 bps a side; no leverage."
+   ],
+   "result": "tlt_month_end: 10-year Sharpe 0.64, t 3.24 under the bar of 3.47, positive in 23 of 24 years, correlation with SPY about 0.06. rebal_flow_ls 0.60 (t 2.87). bond_me_ief_lqd 0.83 (close to goal). ief_month_end 0.75, t 3.58 over its bar but 0.91 correlated with the TLT leg. Both legs are regime robust (positive in every stress window). Their one out-of-sample look, inside blend_v6, failed (tlt_month_end -0.46, rebal 0.17 over 2025-07 to 2026-11).",
+   "watch": [
+    "Known effects: crowding can erase them, and the holdout look (five months) was negative.",
+    "Rates regimes matter: a bond bear market taxes every long-duration leg.",
+    "Small Sharpe means long losing stretches are normal."
+   ],
+   "lesson": "Dated, forced flows are the most robust small edge in free ETF data; they earn their place by paying in bad months, not by their own return.",
+   "worked": true,
+   "summary": [
+    "Treasury ETFs rise in the last sessions of the month because index funds and pensions must buy duration then; holding TLT only in those days earned Sharpe 0.64 over ten years with almost no market correlation.",
+    "Alone these are small, steady legs (Sharpe 0.6 to 0.8); their worth is that they pay when stocks fall, which is why every mix uses them.",
+    "Take away: forced, dated flows are a real but small source; they are legs, not strategies."
+   ],
+   "variants": {
+    "ief_month_end": "batch 7: 0.75, clears the bar but is the TLT leg in another ETF.",
+    "auction_cycle_tlt": "batch 9: 0.43, below.",
+    "bond_me_ief_lqd": "batch 5: 0.83 on server data, close to goal, paper tracked."
+   }
+  },
+  {
+   "key": "etf_calendar_and_vix",
+   "title": "ETF calendar, VIX and macro timing books",
+   "matches": [
+    "fomc_drift_spy",
+    "fomc_cycle",
+    "opex_week",
+    "turn_of_year_iwm",
+    "vix_term",
+    "vix_carry",
+    "vol_managed_spy",
+    "dual_mom",
+    "gold_tsmom",
+    "curve_term",
+    "blend_v9",
+    "mix_new_eqw_v15",
+    "batch9",
+    "batch10",
+    "batch11",
+    "batch12",
+    "batch14",
+    "batch15"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Time SPY, IWM, TLT, gold or VIX futures ETFs by known calendars (FOMC meetings, option expiry, turn of year, month end) or by the VIX curve and realised volatility.",
+   "why": "Each has a story (dealer hedging, fund flows, risk premia) and a paper behind it; most were real once and have been widely traded since.",
+   "rules": [
+    "Fixed calendar windows or VIX-curve states decide when to hold the ETF; otherwise cash.",
+    "ETF costs 3 bps a side; blends inverse-volatility weighted."
+   ],
+   "result": "Batches 9 to 15: nothing passes; best single books vix_carry 0.77, fomc_cycle 0.64, vix_term 0.63, dual_mom 0.58, fomc_drift 0.55, vol_managed 0.53, all 0.5 or more correlated with SPY; uncorrelated ones under 0.45. blend_v10 0.86 (close to goal, 10.2%/yr against SPY 10.7%). VIX carry 0.84 in training, 0.21 from 2024. Overnight and turn-of-month SPY 0.2 to 0.3, sector and country momentum, weekly sector reversal, risk parity, betting against beta and the SSO plus SDS short all dead.",
+   "watch": [
+    "Anything with SPY correlation above 0.5 is mostly the market with a story attached.",
+    "Published effects decay after publication; the recent window is the one that counts."
+   ],
+   "lesson": "Free ETF price patterns are the most crowded ground in finance. The search dropped the family by rule and moved to data others do not combine.",
+   "worked": false,
+   "summary": [
+    "Every published calendar and volatility pattern on liquid ETFs (FOMC drift, option-expiry week, turn of year, VIX term structure and carry, volatility targeting, dual momentum) scored Sharpe 0.4 to 0.8 and all of it leans on the market.",
+    "The best of them (VIX carry 0.77) faded to 0.21 after 2024, and the mixes plateaued at 0.86.",
+    "Take away: closed; what others publish on free data is already priced, and the family was retired by rule (fresh data only)."
+   ],
+   "variants": {
+    "blend_v10": "batches 10-15: 0.86 after a blend bug fix, close to goal.",
+    "mix_new_eqw_v15": "batch 14: the only mix beating SPY's return (13.1% vs 10.8%) with Sharpe 0.72 and a -30% drop."
+   }
+  },
+  {
+   "key": "residual_stock_ls",
+   "title": "Residual reversal and momentum on stocks (free prices)",
+   "matches": [
+    "resid_rev_weekly",
+    "resid_mom_monthly",
+    "resid_rev_x",
+    "resid_mom_x",
+    "stock4",
+    "stock6",
+    "composite",
+    "blend_v6",
+    "batch4",
+    "batch6",
+    "batch21"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Each week or month, long the stocks whose residual return (after market and sector) was lowest or highest and short the opposite side, equal weights, on the wide pool.",
+   "why": "Short-term reversal and intermediate momentum in the part of a stock's move not explained by the market are documented effects with a liquidity-provision story.",
+   "rules": [
+    "Residual return from a rolling regression on SPY and the sector ETF; rank; top and bottom decile long-short; weekly or monthly rebalance.",
+    "10 bps a side, 5% borrow on shorts; the clean pool (common stocks only, delisting returns applied) from batch 21."
+   ],
+   "result": "Batch 4 and 6: resid_rev_weekly 0.54, resid_mom_monthly 0.41 (t under 2); resid_mom held on fresh 2017-19 years (0.77), resid_rev failed (0.06). blend_v6 1.29 from 2018, then its holdout 2025-07 to 2026-11 scored -0.13 against SPY 0.73. Batch 21 on the clean pool: blend_v6 1.34 (alpha t 2.94, under the bar), composite long-only 0.15, nothing passes.",
+   "watch": [
+    "A holdout that fails is final: the numbers can never be used to re-weight.",
+    "200% gross stock books move fast on hot tapes (+4% in three sessions was real, not bad data).",
+    "Free daily prices cannot support stock picking after realistic costs."
+   ],
+   "lesson": "An in-sample 1.3 can be a true -0.1 out of sample. One look at held-out data is worth more than any back-test number.",
+   "worked": false,
+   "summary": [
+    "Ranking stocks by their price move after taking out the market and sector (residual reversal weekly, residual momentum monthly) gave Sharpe 0.4 to 0.8 in sample and the mix with it, blend_v6, hit 1.29.",
+    "Its one out-of-sample look failed (-0.13), the weekly reversal did not hold on fresh years (0.06), and rebuilding on the clean pool changed nothing.",
+    "Take away: stock long-short on free daily prices is closed; the composite and stock books never beat SPY after costs."
+   ],
+   "variants": {
+    "stock4": "batch 21: four-book stock mix on the clean pool, below.",
+    "stock6": "batch 21: six-book stock mix, below.",
+    "composite": "batch 21: long-only composite score 0.15, below."
+   }
+  },
+  {
+   "key": "earnings_drift",
+   "title": "Earnings announcement premium and post-earnings drift",
+   "matches": [
+    "eap_7d",
+    "eap_3d",
+    "pead",
+    "blend_v8_long",
+    "blend_v8_all",
+    "batch8",
+    "batch13"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "eap: long each stock over the 7 (or 3) sessions around its predicted earnings date (last year's 8-K item 2.02 date plus 364 days). pead: long the top and short the bottom decile of earnings surprise for 60 sessions.",
+   "why": "Papers found a return premium around announcements (attention and risk) and a slow drift after surprises (under-reaction).",
+   "rules": [
+    "Earnings dates from 8-K item 2.02 filings; surprise from the earnings-announcement return; equal weights; SPY hedge for the long-only books.",
+    "10 bps a side."
+   ],
+   "result": "Batch 8: eap_7d -0.00, eap_3d -0.20, no candidates. Batch 13: pead Sharpe 0.19, 2.7% a year. Closed.",
+   "watch": [
+    "Crowded dates and known events: no slack left for slow money.",
+    "Predicted dates miss moved announcements."
+   ],
+   "lesson": "The best-known effects go first. A search for original edges should start where attention is lowest, not highest.",
+   "worked": false,
+   "summary": [
+    "Holding stocks into their expected earnings date (the announcement premium) and after a surprise (post-earnings drift) earned nothing after costs: Sharpe -0.2 to 0.2.",
+    "Both are old published effects on data everyone has, and the drift after earnings is now traded away within a day.",
+    "Take away: closed; the earnings date is the most watched moment in a stock's year, which is why nothing is left there."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "fed_liquidity_tax",
+   "title": "Fed net liquidity and withheld-tax nowcasts",
+   "matches": [
+    "liq4w_spy",
+    "liq13w_spy",
+    "withheld_spy_ief",
+    "withheld21_spy_ief",
+    "blend_v20",
+    "batch20"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Hold SPY when the 4- or 13-week change in Fed net liquidity is positive (else cash or IEF); hold SPY or IEF by the trend in withheld taxes from the Treasury's daily statement.",
+   "why": "A popular story: the Fed's liquidity drives risk assets; rising withheld taxes mean a strong labour market before the jobs report.",
+   "rules": [
+    "Weekly H.4.1 series and daily Treasury statement; sign of the change decides SPY or bonds; ETF costs."
+   ],
+   "result": "Batch 20 (ledger 183, bar 3.639): liq4w_spy 0.60 since 2020 (full 0.53, drop -46%), liq13w 0.64 (-47%), withheld books 0.04 to 0.06 (-36%), blend_v20 0.46. None significant. Closed.",
+   "watch": [
+    "A timing rule that keeps the crash is not a timing rule.",
+    "Macro series arrive late and revised."
+   ],
+   "lesson": "A story about the Fed is not a signal unless it leaves the market before the fall. These did not.",
+   "worked": false,
+   "summary": [
+    "Timing SPY by the Fed's balance sheet net of the Treasury account and reverse repos, or by daily withheld income tax (a jobs nowcast), kept the market's whole 2008 and 2020 drops and added nothing.",
+    "Sharpe 0.6 for the liquidity books is just SPY 60% of the time; the tax books were 0.05.",
+    "Take away: closed; macro flows published weekly are already in the price by the time a rule can act."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "published_factors",
+   "title": "Published factors and macro trend (French factors, gold trend, curve)",
+   "matches": [
+    "ff_prof_inv",
+    "ff_umd",
+    "ff_hml",
+    "gold_tsmom",
+    "curve_term",
+    "mix16_all",
+    "mix16_ctx",
+    "batch16"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Long-short paper portfolios from the French data library (profitability minus investment, momentum, value), a 12-month trend rule on gold, and a yield-curve slope rule on TLT, each alone and in two mixes.",
+   "why": "The factor literature's risk-premium and behavioural stories; trend following in gold; term-premium timing.",
+   "rules": [
+    "Factor returns as published; gold trend 12-month sign; curve slope from FRED; mixes inverse-volatility weighted; 2020-23 days counted double in the bar Sharpe."
+   ],
+   "result": "Batch 16 (ledger 164, bar 3.61): gold_tsmom 0.43 (7.4% vs SPY 9.8%, halves 0.67 and 0.16), curve_term 0.26 (2020-23 -0.52), ff_prof_inv 0.25, ff_umd 0.05, ff_hml 0.00, mix16_all 0.11, mix16_ctx 0.19. Nothing even a candidate.",
+   "watch": [
+    "Factor decay after publication is the rule, not the exception.",
+    "Paper portfolios ignore costs and shorting constraints that make them worse in practice."
+   ],
+   "lesson": "What is in a textbook is in the price. The search's job is data others do not join, not factors others already trade.",
+   "worked": false,
+   "summary": [
+    "The academic factors (profitability, investment, momentum, value) on free data faded after the mid-2000s (second-half Sharpe 0.03, -0.32, -0.17), as the post-publication literature says; gold trend 0.43 and the yield-curve book 0.26 were unstable.",
+    "A context layer that tilts weights by market state added 0.08 Sharpe and all mixes lost in 2020-23.",
+    "Take away: closed; published factors are not a discovery route."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "etf_rule_scan",
+   "title": "Discovery scan of 1,551 ETF rules (calendar, lead-lag, flow)",
+   "matches": [
+    "batch17"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Every calendar window, 5-day lead-lag pair and flow rule on 22 ETFs, discovered on data to 2012 under a 10% false-discovery rate, then confirmed on 2013-23 and qualified.",
+   "why": "If any mechanical pattern survives a multiple-testing control on old data and then holds on new data, it is a candidate; otherwise the family is empty.",
+   "rules": [
+    "Benjamini-Hochberg at 10% on the discovery window; survivors must hold on 2013-23; the ledger adds the survivors plus two."
+   ],
+   "result": "Batch 17: 0 survivors; the top 30 rules sat at t 2.3 to 3.2, consistent with chance; ledger 164 to 166.",
+   "watch": [
+    "Thirty rules at t 3 among 1,551 tries is noise, not thirty edges."
+   ],
+   "lesson": "Multiple-testing control is the difference between research and story telling; here it said the family is empty.",
+   "worked": false,
+   "summary": [
+    "Scanning 1,551 simple rules on 22 liquid ETFs with a false-discovery control found nothing: the best p-value 0.0013 against the 0.000064 needed, which is where chance puts the best of 1,551 tries.",
+    "The recurring near-misses were the bond month-end flows the mix already uses.",
+    "Take away: simple daily price patterns on ETFs are arbitraged; discovery needs data that others do not combine."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "context_allocator_mood",
+   "title": "Context allocator and market-mood overlays on the mixes",
+   "matches": [
+    "allocator",
+    "mix_v10_allocator",
+    "mood_cut",
+    "mood_overlay",
+    "mood_contrarian",
+    "mood_split",
+    "batch18",
+    "batch19",
+    "batch31"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "A ridge model of past leg returns on market-state features sets monthly tilts (0.59x to 1.41x) on the fixed mix; a mood rule cuts the mix to 0.7x or 0.5x in fear-plus-downtrend months.",
+   "why": "If legs pay in different states, a state model should lean into the right ones.",
+   "rules": [
+    "Walk-forward: the model is refit each year on past data only; tilts are capped; costs on every change."
+   ],
+   "result": "Batch 18: fixed mix 0.825 against allocator 0.813 (halves 0.477 vs 0.457, 0.938 vs 0.933). Batch 19: 2020-on 0.667 cut vs 0.678 fixed (crash drops a point softer). Batch 31 (mood thread): overlay 1.656 vs 1.663; contrarian 0.22, split 0.58.",
+   "watch": [
+    "Small cells: a state model on six years of monthly data learns noise.",
+    "Timing a mix adds turnover and a layer of fitting for no measured gain."
+   ],
+   "lesson": "Do not time what you cannot forecast; fixed weights on uncorrelated legs beat every overlay tried.",
+   "worked": false,
+   "summary": [
+    "Letting a market-state model (trend, fear, rates) tilt the mix weights, or cutting exposure in fear-and-downtrend months, changed the walk-forward Sharpe by a hundredth or two and never beat the fixed weights.",
+    "The mood overlay on blend_v25a gave 1.656 against 1.663 as is: softer crashes, less return, no gain by the rule.",
+    "Take away: not adopted; the mixes' value is in their legs, not in timing them."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "eightk_items",
+   "title": "Other 8-K items (auditor changes, restatements, delisting notices, officer changes, debt triggers, impairments, charters)",
+   "matches": [
+    "auditor20_short",
+    "restate20_short",
+    "delist_notice20_short",
+    "distress20_short",
+    "officer_change20_short",
+    "debt_trigger20_short",
+    "impair20_short",
+    "restruct20_short",
+    "mod_rights20_short",
+    "badnews20_short",
+    "charter20_short",
+    "control20_short",
+    "newdebt20_short",
+    "bankrupt20_short",
+    "batch23",
+    "batch28",
+    "batch35"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Short a pool company for 20 sessions after it files an 8-K with the given item, SPY-hedged; distress and bad-news unions combine several items.",
+   "why": "Each item is bad news with a story of slow reaction; the question was which, if any, the market under-reacts to.",
+   "rules": [
+    "Items from the SEC's 8-K index on pool CIKs; event day is the filing date; the usual entry, hold, filters and costs."
+   ],
+   "result": "Batch 23: auditor -0.05, restatement 0.23, delisting notice -0.20, distress union -0.06. Batch 24: officer change -0.25, debt trigger below. Batch 28: impairment 0.21 (monthly PF 3.15 on 3% a year, the profit-factor trap), restructuring 0.08, rights 3.03 and the union below. Batch 35: charter 0.08, change of control and new debt below, bankruptcy not in data (12 events). All closed.",
+   "watch": [
+    "A high profit factor on a 3% return is a book that rarely trades, not an edge.",
+    "Dated, headline bad news is the most efficiently priced event there is."
+   ],
+   "lesson": "The filings that drift are the ones that add shares or admit a hidden problem; the ones that announce a known problem do not.",
+   "worked": false,
+   "summary": [
+    "Every other 8-K item tested (4.01 auditor change, 4.02 restatement, 3.01 delisting notice, 5.02 officer change, 2.04 debt trigger, 2.06 impairment, 2.05 restructuring, 3.03 rights change, 5.03 charter, 5.01 change of control, 2.03 new debt) carries no 20-session drift: Sharpe -0.3 to 0.4, 0 to 7% a year.",
+    "Bankruptcy (1.03) had only 12 usable events in the pool: not in data.",
+    "Take away: closed; bad news that is already public and dated is priced on the day; only supply and confession items drift."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "registered_offerings_resale",
+   "title": "Registered offerings, shelves, lockups and resale registrations",
+   "matches": [
+    "shelf20_short",
+    "followon20_short",
+    "lockup10_short",
+    "supply20_short",
+    "s1_20_short",
+    "b3_20_short",
+    "f_20_short",
+    "resale20_short",
+    "batch30",
+    "batch33"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Short a pool company for 20 sessions after an S-3 or S-3ASR shelf, a seasoned 424B4, an IPO lockup expiry (first 424B4 plus 172 days, hold 10), a 424B3, an F-1/F-3 registration, or a resale S-1 (not the company's first), SPY-hedged.",
+   "why": "Supply is supply; the test asked whether announced public supply drifts like private placements do.",
+   "rules": [
+    "Forms from the SEC index on pool CIKs; one event per company per 60-90 days for the registration books; the usual entry, hold, filters and costs."
+   ],
+   "result": "Batch 30: shelf 0.09, follow-on and lockup below, supply union below; blend_v30 1.53 kept (drop -22.5%). Batch 33 (ledger 258, bar 3.727): s1_20_short 1.03 (give or take 0.53), 11.3% a year, monthly PF 3.31, drop -16%, alpha t 2.53, DSR 0.75, regime robust, 0.76 at 3x costs (kept); b3_20_short 0.69, 11.2% a year (below); the foreign-issuer and union books kept (numbers in docs/29 batch 33); blend_v33 1.92 fails the -20% guard by 0.8 points.",
+   "watch": [
+    "Resale S-1s are few (623 events) and the Sharpe falls to 0.76 at 3x costs.",
+    "Lockup dates are known to everyone; nothing is left on the day."
+   ],
+   "lesson": "Public supply is announced to the whole market and priced in the deal; private supply is sold in the dark and priced over weeks.",
+   "worked": false,
+   "summary": [
+    "Public, registered share supply (S-3 shelves, follow-on 424B4s, IPO lockup expiries, 424B3 prospectuses) carries no edge: Sharpe 0.1 to 0.7.",
+    "Resale S-1s (holders registering shares to sell) do drift: 1.03 since 2020, kept but under-powered, and the related foreign-issuer book was kept too.",
+    "Take away: the signal is private, discounted supply from a company that needs cash; public supply is priced at the deal."
+   ],
+   "variants": {
+    "s1_20_short": "batch 33: resale S-1s 1.03, kept.",
+    "b3_20_short": "batch 33: 424B3 0.69, below.",
+    "shelf20_short": "batch 30: 0.09, closed.",
+    "lockup10_short": "batch 30: below, closed.",
+    "followon20_short": "batch 30: below, closed."
+   }
+  },
+  {
+   "key": "insider_and_holder_filings",
+   "title": "Insider sales, insider clusters, holder filings, going dark, tenders and mergers",
+   "matches": [
+    "f144_20_short",
+    "ins_cluster20_long",
+    "ins_cluster20_short",
+    "acq20_short",
+    "g_new20_long",
+    "g2d20_long",
+    "g_new_acc20_long",
+    "g2d_acc20_long",
+    "form15_20_short",
+    "form25_20_short",
+    "to_t20_long",
+    "to_i20_long",
+    "s4_20_short",
+    "activist20_long",
+    "activist_long",
+    "batch32",
+    "batch37",
+    "batch38",
+    "batch22"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "20-session event books, long or short as the story suggests, after each filing type by or about a pool company, SPY-hedged.",
+   "why": "Insider and holder filings are the classic information signals; the test asked whether any of them drift after the filing day on this pool.",
+   "rules": [
+    "Forms from the SEC index on pool CIKs, filer and subject paired by accession number; the usual entry, hold, filters and costs."
+   ],
+   "result": "Batch 22: activist 13D long -0.84 (60-session -0.44). Batch 32: Form 144 0.13 (95% of events from 2023 on), Form 4 cluster long -0.23, short -0.85, acquirer -0.15. Batch 37 and 38: first 13G long -0.53 / -0.56, 13G-to-13D switch long below, Form 15 and Form 25 shorts 2-4% a year, tender targets below, S-4 short below. All closed.",
+   "watch": [
+    "A long event book hedged with SPY at full weight is a bet on excess drift only; merger targets have almost none.",
+    "Form 144 history is short (electronic filing from 2023)."
+   ],
+   "lesson": "Ownership news is read by everyone the day it lands; it is priced before a 20-day book can hold it.",
+   "worked": false,
+   "summary": [
+    "Form 144 insider sale notices, clusters of Form 4 buys or sells, acquirers after a completed deal, first 13G holders, 13G-to-13D switches, activist 13Ds, going-dark Form 15s, Form 25 delistings, tender offers and S-4 merger registrations all score between -0.9 and 0.4.",
+    "The long books lose outright: a SPY hedge at full weight takes the market from names that have no excess drift.",
+    "Take away: closed; who owns or sells a stock, once public, moves nothing for a month."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "month_end_stock_flows",
+   "title": "Month-end and quarter-end flows on single stocks",
+   "matches": [
+    "me_loser5_long",
+    "me_winner5_short",
+    "qe_loser5_long",
+    "qe_winner5_short",
+    "batch34"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Long the bottom decile and short the top decile of month-to-date return over the last five sessions of the month or quarter, on the clean pool, SPY-hedged.",
+   "why": "Funds sell losers and buy winners into reporting dates (window dressing) and pensions rebalance; the single-stock reversal around month end is a published effect.",
+   "rules": [
+    "Decile ranks on month-to-date return at five sessions before period end; hold to the last session; usual filters and costs."
+   ],
+   "result": "Batch 34 (ledger 263, bar 3.732): me_loser5_long -0.48 (-4.1% a year), me_winner5_short -0.65, quarter-end books below; blend_v34 1.74 is blend_v32 made worse by a dead leg. Closed.",
+   "watch": [
+    "Five-session books on thousands of names pay costs every month for a small effect."
+   ],
+   "lesson": "A flow that is big enough to move a Treasury ETF is spread too thin across 5,000 stocks to pay for the trading.",
+   "worked": false,
+   "summary": [
+    "Buying the month's worst stocks and shorting its best into month and quarter end (window dressing and rebalancing flows) lost money every way: Sharpe -0.5 to -0.7.",
+    "The flows that work in bond ETFs do not show up in single stocks after costs.",
+    "Take away: closed."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "fails_to_deliver",
+   "title": "Fails-to-deliver spikes (SEC)",
+   "matches": [
+    "ftd_spike20_short",
+    "ftd_spike20_long",
+    "batch40"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "When a pool name's failed-to-deliver balance against its dollar volume is in the top 2% and three times its own median, short (or long) it for 20 sessions from the publication date.",
+   "why": "Persistent fails are said to mark naked shorting or squeezes; the test asked whether either direction pays.",
+   "rules": [
+    "SEC half-month fails files from mid-2017; top 2% and 3x own median; one event per 60 days; usual entry, hold, filters and costs."
+   ],
+   "result": "Batch 40 (ledger 290, bar 3.756): ftd_spike20_short 0.24, ftd_spike20_long -0.37; 814 events used. Closed.",
+   "watch": [
+    "Published with a lag of two to four weeks; the move is over."
+   ],
+   "lesson": "A number everyone can see, published late, carries no edge in either direction.",
+   "worked": false,
+   "summary": [
+    "A jump in a stock's failed deliveries, the retail story of short squeezes, predicts nothing: short 0.24, long -0.37.",
+    "Take away: closed; the data is old by the time it is published (twice a month) and fails are mostly plumbing."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "borrow_check",
+   "title": "Hard-to-borrow check on the filing shorts",
+   "matches": [
+    "late_exhtb20_short",
+    "unreg_exhtb20_short",
+    "formd_exhtb20_short",
+    "sec_short_union20_short",
+    "batch41"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Rebuild each filing short book excluding events on names that were hard to borrow at the time (fails-to-deliver top 2%), plus a one-sleeve union of all three.",
+   "why": "Short books depend on being able to borrow the shares; the names hardest to borrow are often where the signal is strongest and the cost highest.",
+   "rules": [
+    "Hard-to-borrow state from the SEC fails files, publication dated; events excluded while the name is in that state; same books otherwise."
+   ],
+   "result": "Batch 41 (ledger 294, bar 3.760): removed 6.2% / 7.6% / 6.6% of events; late_exhtb 0.85, unreg_exhtb 0.89, formd_exhtb 1.20 (kept variant); sec_short_union20_short 1.44, 22.4% a year, drop -29% (hindsight, fails the drop guard).",
+   "watch": [
+    "Real borrow cost on hard names can run far above 5% a year.",
+    "A union of shorts is one crowded sleeve in a squeeze."
+   ],
+   "lesson": "Always ask what a short book earns on the shares you could actually borrow.",
+   "worked": false,
+   "summary": [
+    "Names that are hard to borrow (in the top 2% of fails-to-deliver) are only 6-8% of each short book's events but carry about a fifth of its Sharpe.",
+    "Without them late filers fall from 0.99 to 0.85, 8-K share sales from 1.10 to 0.89 and Form D from 1.51 to 1.20; Form D alone stays kept.",
+    "Take away: the edges are real on borrowable names but smaller than the headline; the 5% borrow assumption is optimistic for the hard names."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "xbrl_fundamentals",
+   "title": "Fundamentals at filing (SEC XBRL, point in time)",
+   "matches": [
+    "issue20_short",
+    "buyback20_long",
+    "agrow20_short",
+    "burn_issue20_short",
+    "gprof20_long",
+    "batch43"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "20-session event books from first-reported XBRL values (SEC companyfacts) on the filing date: cover share count up 5% (short) or down 2% (long) against the previous filing, year-on-year asset growth top 10% (short), loss plus negative cash flow plus issuance (short), gross profit to assets top 10% (long).",
+   "why": "The classic anomalies (net issuance, asset growth, profitability) with the strictest point-in-time reading: nothing used before its filed date, restatements never leak back.",
+   "rules": [
+    "4,299 companyfacts documents, 149,528 filings 2009-2025; cutoffs from the previous 365 days of filings only; usual entry, hold, filters and costs."
+   ],
+   "result": "Batch 43 (ledger 302, bar 3.7665): issue 0.16 (3.9% a year), buyback -0.99, asset growth 0.29, burn plus issue 0.32 (6.1% a year), profitability -0.74; all below, all turn negative by 2x costs. Closed.",
+   "watch": [
+    "Monthly-rebalanced factor portfolios with 12-month holds are a different (published) test and were not run.",
+    "A long book hedged with SPY at full weight has no market return to fall back on."
+   ],
+   "lesson": "Point-in-time fundamentals are honest and slow; the market reads the announcement, not the statement.",
+   "worked": false,
+   "summary": [
+    "Share-count jumps, cash burners that issue, fast asset growers (short) and buybacks and high profitability (long), read on the day the 10-Q or 10-K arrives, earn nothing: the shorts 4-6% a year at Sharpe 0.2-0.3, negative at twice the costs; the longs lose.",
+    "The dilution edge lives in the announcement (8-K 3.02, Form D), weeks before the share count shows up in a report.",
+    "Take away: closed; by the time fundamentals are filed the news is old and the filing day is the earnings day."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "ml_stock_ranker",
+   "title": "Machine-learning stock ranker (ridge and gradient boosting)",
+   "matches": [
+    "ridge_ls",
+    "gbm_ls",
+    "ens_ls",
+    "ridge_long",
+    "gbm_long",
+    "blend_v26",
+    "batch26"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Ridge and gradient-boosted models refit yearly on past data rank the clean pool; long the top and short the bottom decile, rebalanced monthly; ensembles of both.",
+   "why": "If many weak signals combine non-linearly, a model may find an edge no single rule has.",
+   "rules": [
+    "Features: price, volume, volatility, SEC event flags; yearly refit on past data only; 10 bps a side, 5% borrow; blend_v26 adds the ensemble to blend_v24."
+   ],
+   "result": "Batch 26 (ledger 216, bar 3.682): ridge_ls 0.53, gbm_ls 0.48, ens_ls 0.59 (15.3% a year, drop -56%), longs 0.31-0.41; blend_v26 1.48, no gain over blend_v24.",
+   "watch": [
+    "Rank signals with high turnover lose to costs even when they are real.",
+    "A model's top features tell you where the information is: here, in the filings."
+   ],
+   "lesson": "Machine learning on free prices rediscovers the filing edges and pays more to trade them; it is a tool for combining data, not a source of it.",
+   "worked": false,
+   "summary": [
+    "A walk-forward ranker on price and filing features had a real rank signal (information coefficient t 3.4) but turnover ate it: the long-short books scored 0.5-0.6 against SPY's 0.61 with -40% to -63% drops.",
+    "Its strongest inputs were the SEC event signals the search already uses directly.",
+    "Take away: not adopted; the machine found the same filings and paid more to trade them."
+   ],
+   "variants": {}
   }
  ]
 }
