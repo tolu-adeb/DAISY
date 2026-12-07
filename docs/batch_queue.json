@@ -159,5 +159,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch40",
+  "script": "scripts/ftd_formd_batch40.py",
+  "fingerprint": "2759623c4bf740f4",
+  "ledger_before": 286,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

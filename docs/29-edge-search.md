@@ -2704,3 +2704,29 @@ batch 36's: the weakest events are the illiquid ones with raises large for the c
 /mnt/project-files/research/sharpe-search/batch39-formd-content.png. Next: batch 40 brings in a data source no batch
 has touched, the SEC's fails-to-deliver files (published twice a month, public, no key), and uses the Form D
 documents once more for the timing question (how long after the first sale the form was filed).
+
+## Batch 40: fails-to-deliver spikes (new data source) and the timing of the Form D filing (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+Two questions, four registered trials (scripts/ftd_formd_batch40.py), rules fixed here before any return is read.
+Fails to deliver: the SEC publishes every settlement day's outstanding fails to deliver by security in a file for each
+half month, about two weeks after the half month ends; public, no key; no batch has used it. For each file and pool
+company, ratio = average failed balance in dollars (fails x close) over the file's settlement days divided by average
+daily dollar volume over the same days. A spike is a file in which the company's ratio is in the top 2% of the pool
+for that file and at least 3x its own median over the previous six files (at least four present); one event per
+company per 60 calendar days; the event date is the file's last settlement date + 16 calendar days, a conservative
+stand-in for the publication date, which the file does not state. ftd_spike20_short (20 sessions short from the
+close of the first session after the event date: fails mark hard-to-borrow, heavily shorted names that keep falling)
+and ftd_spike20_long (the opposite reading: constrained shorts, squeeze and reversal); two hypotheses on the same
+events, at most one can be right, both count. Form D timing, from batch 39's cached documents: the form states the
+date of first sale and is due within 15 days of it; formd_fresh20_short takes events filed within 4 calendar days of
+the first sale or before it (the form is the first public word), formd_stale20_short those filed 16 days or more
+after it (old news); 5 to 15 days left out. If the edge is information, fresh beats stale; if it is supply, the two
+match. Sizing and costs as batch 22 (2% an event, short gross capped 50%, long 100%, SPY hedge, borrow 5% on shorts,
+10 bps a side). formd20_short is rebuilt from its stored series as the reference (not a trial); the Form D books are
+labelled "variant" and replace nothing without an exam. No blend. Scoring v3.3 with profit factor, the per-year PF
+line and the 2.0 stretch flag; every-regime test on all four (report only); fewer than 200 events used reads "not in
+data" and the trial still counts. Data: SEC fails-to-deliver files 2016-01 to 2025-06 (fetch step, 228 half-month
+files, cached under research/ftd as CSV of the pool's rows), research/sec_formd, bars before 2025-07-01. Trials 4
+(286 -> 290), bar 3.7563. Queued on the runner.
+
+Batch 40 fingerprint: `2759623c4bf740f4`
