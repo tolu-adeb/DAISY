@@ -30,6 +30,48 @@ HOLDOUT_PARTS = ("blend_v6", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly
 WIDE_POOL_FILES = ("composite_wide", "stock_batch4", "stock_batch6", "stock_ls")     # result files built on the wide stock pool
 POOL_CAVEAT = ("Its stock pool was registered as US common stock but also let in exchange-listed leveraged and single-stock ETFs "
                "(docs/29 correction, Dec 4 2026). The result stands as run; the size of the effect is not measured.")
+# Futures and stocks are kept apart (his ask, Dec 7 2026). A result file says "asset": "futures" itself (at the top or on
+# one book); the files below were futures ideas run before that key existed.
+ASSET_BY_FILE = {"batch44": "A futures idea (NQ) tested on QQQ as a stand-in: futures prices were not on the server when it ran."}
+FUT_KEYS = ("instrument", "contract_multiplier_usd", "points_per_trade", "usd_per_contract_per_trade", "cost_per_contract_usd", "trades",
+            "sessions", "win_rate", "pf_per_trade", "benchmark", "benchmark_sharpe", "benchmark_cagr")
+FUT_UNITS = ["Futures are scored apart from stock books and never ranked against them.",
+             "Units: points per contract and dollars per contract after costs charged per contract (commission, fees and slippage in ticks), counted by session.",
+             "Benchmark: buy and hold of the same contract over the same sessions (its ETF where futures prices are not in data), named on each card.",
+             "The pass bars are the same registered ones (protocol v3.3): Sharpe 1.2 beside the profit factor goal, the evidence bar at the ledger count, cost stress and regimes."]
+EXPLAINED = Path(__file__).resolve().parents[2] / "docs" / "lab_explained.json"
+EXPLAIN_PARTS = ("what", "why", "rules", "result", "watch", "lesson")
+
+
+def explained() -> dict:
+    """docs/lab_explained.json: one entry per strategy family, written by the thread that ran it (from docs/29).
+    {"families": [{"key", "title", "matches": [test names, result files or batch names], "what", "why", "rules", "result",
+    "watch", "lesson", "variants": {test name: one line}, "untested": bool, "by", "updated"}]}. Read only."""
+    d = _load(EXPLAINED) if EXPLAINED.exists() else None
+    fams = d.get("families") if isinstance(d, dict) else None
+    return {"families": [f for f in fams if isinstance(f, dict) and f.get("key")] if isinstance(fams, list) else []}
+
+
+def _explain_for(t: dict, fams: list[dict]) -> dict | None:
+    keys = {str(t.get("name")), str(t.get("file")), str(t.get("batch"))}
+    for f in fams:
+        m = {str(x) for x in f.get("matches") or []} | {str(x) for x in (f.get("variants") or {})}
+        if keys & m:
+            out = {"key": f["key"], "title": str(f.get("title") or f["key"])[:120], "untested": bool(f.get("untested")),
+                   "by": str(f.get("by") or "")[:60], "updated": str(f.get("updated") or "")[:10],
+                   "variant": str((f.get("variants") or {}).get(t.get("name")) or "")[:400] or None}
+            for k in EXPLAIN_PARTS:
+                v = f.get(k)
+                out[k] = [str(x)[:600] for x in v][:12] if isinstance(v, list) else (str(v)[:1500] if v else None)
+            return out
+    return None
+
+
+def _futures_idea(r: dict) -> bool:
+    text = json.dumps({k: r.get(k) for k in ("title", "idea", "source", "attachments", "card")}, default=str)
+    return bool(re.search(r"\b(?:MNQ|NQ|MES|ES|RTY|M2K|YM|MYM)\b|\bfutures?\b", text))
+
+
 MIX_PARTS = {"blend_flow_long": ("tlt_month_end", "rebal_flow_ls")}      # mixes whose parts were inside the one holdout look
 GRADES = ((85, "A"), (70, "B"), (55, "C"), (40, "D"), (0, "F"))
 STAT_KEYS = ("full", "wf", "stats")
@@ -137,7 +179,11 @@ def tests(data_dir: Path) -> list[dict]:
                         "hindsight": v.get("hindsight") if isinstance(v.get("hindsight"), str) else None,
                         "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
                         "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "tier": next((v[k] for k in ("tier_v32", "tier") if isinstance(v.get(k), str)), None), "twin_caveat": twin_caveat(data_dir, name),
-                        "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv})
+                        "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv,
+                        "asset": "futures" if "futures" in (v.get("asset"), d.get("asset")) or f.stem in ASSET_BY_FILE else "stocks",
+                        "asset_note": ASSET_BY_FILE.get(f.stem),
+                        "futures": ({k: fu.get(k) for k in FUT_KEYS if fu.get(k) is not None} or None)
+                        if isinstance((fu := v.get("futures") if isinstance(v.get("futures"), dict) else d.get("futures")), dict) else None})
     return out
 
 
@@ -842,6 +888,9 @@ def _with_spy(data_dir: Path, csv: Path, fan_: dict | None) -> dict:
 def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, beat_spy: bool = True, detail: str | None = None) -> dict:
     goal, dd_limit = max(0.1, min(5.0, float(goal))), max(-0.95, min(-0.01, float(dd_limit)))
     rows = tests(data_dir)
+    fams = explained()["families"]
+    for t in rows:
+        t["explained"] = _explain_for(t, fams)
     ledger_bar = max((t["t_bar"] for t in rows if t["t_bar"]), default=None)     # the trial ledger's bar today applies to every test
     for t in rows:
         t["t_bar_own"], t["t_bar"] = t["t_bar"], ledger_bar or t["t_bar"]
@@ -869,19 +918,29 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         t["card"] = _card(data_dir, t, goal, approved["books"], stops, hid)
     order = {"proven": 0, "hindsight": 1, "promising": 2, "failed": 3}
     cards = sorted(rows, key=lambda t: (order[t["card"]["group"]], -(t["headline"] if t["headline"] is not None else -9)))
+    every = rows                                              # stocks and futures: the page needs both, the counts below are stocks only
+    fut = [t for t in cards if t["asset"] == "futures"]
+    cards = [t for t in cards if t["asset"] != "futures"]
+    rows = [t for t in rows if t["asset"] != "futures"]
+    q = queue(data_dir)
+    fut_ideas = [{k: r.get(k) for k in ("id", "title", "status", "at", "batch", "next")} for r in q if _futures_idea(r)]
+    futures = {"tests": [t["id"] for t in fut], "groups": {g: [t["id"] for t in fut if t["card"]["group"] == g and not t["card"]["hidden"]] for g in order},
+               "ideas": fut_ideas, "units": FUT_UNITS, "with_units": sum(1 for t in fut if t["futures"]),
+               "line": (f"{len(fut)} futures result{'' if len(fut) == 1 else 's'} listed, {sum(1 for t in fut if t['card']['badge'] == 'pass')} passed every bar. "
+                        f"{len(fut_ideas)} futures idea{'' if len(fut_ideas) == 1 else 's'} in the Lab's queue.")}
     groups = {g: [t["id"] for t in cards if t["card"]["group"] == g and not t["card"]["hidden"]] for g in order}
     groups["hidden"] = [t["id"] for t in cards if t["card"]["hidden"]]
     lead = next((t for t in cards if t["card"]["group"] != "failed" and not t["card"]["hidden"]), None)
     at_goal = sum(1 for t in rows if t["card"]["badge"] == "pass")
     one = None
     if detail:
-        t = next((x for x in rows if x["id"] == detail), None)
+        t = next((x for x in every if x["id"] == detail), None)
         if t is not None:
             one = {"id": t["id"], "why": explain(t, goal), "curve": growth_curve(t["_csv"]) if t["_csv"] else None,
                    "fan": fan(t["_csv"]) if t["_csv"] else None}
             if one["fan"] or one["curve"]:
                 one.update(_with_spy(data_dir, t["_csv"], one["fan"]))
-    for t in rows:
+    for t in every:
         t.pop("_csv")
     n = len(rows)
     # regrade by profit factor (display only): every result with a stored series, ranked by its daily profit factor since 2020
@@ -903,7 +962,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
                                  for t in sorted(by_pf, key=lambda t: -abs(t["pf_rank"] - t["sharpe_rank"]))[:5]]}
     return {"label": "Research, not a signal. Research, not advice.", "goals": {"sharpe": goal, "max_dd": dd_limit, "beat_spy": bool(beat_spy)},
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
-            "tests": rows, "detail": one, "pf_regrade": regrade, "queue": queue(data_dir), "groups": groups, "group_words": {**GROUP_WORDS, "hidden": GROUP_WORDS_HIDDEN}, "group_meaning": GROUP_MEANING,
+            "tests": every, "futures": futures, "detail": one, "pf_regrade": regrade, "queue": q, "groups": groups, "group_words": {**GROUP_WORDS, "hidden": GROUP_WORDS_HIDDEN}, "group_meaning": GROUP_MEANING,
             "paper_log": {"chain_ok": approved["chain_ok"], "accounts": len(approved["books"]), "start_equity": PAPER_START},
             "plain": {"line": (f"{ledger_now if ledger_now else n} trials counted, {n} results listed. {at_goal} passed every bar at both goals (Sharpe {goal:.1f} and the profit factor goal). "
                                f"{len(both)} reach both goal lines on the back-test but still need the evidence bar or carry a warning. "

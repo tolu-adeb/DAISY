@@ -128,6 +128,7 @@ def designing(now: dt.datetime, queued: set, files: list[Path] | None = None) ->
         began = _when(r.get("started"))
         hours = (now - began).total_seconds() / 3600 if began else None
         out.append({"name": r["name"], "topic": OPS.scrub(str(r.get("topic") or ""))[:200], "by": str(r.get("by") or "")[:60],
+                    "asset": "futures" if r.get("asset") == "futures" else "stocks",
                     "started": began.isoformat(timespec="seconds") if began else None,
                     "waiting_on": OPS.scrub(str(r.get("waiting_on") or ""))[:240],
                     "quiet": bool(hours is not None and hours > 12)})
@@ -161,6 +162,10 @@ def view(data: Path, now: dt.datetime | None = None, queue: list | None = None, 
         if b.get("status") == "approved" and f"lab_{b.get('id')}" not in names:
             entries.append({"name": f"lab_{b['id']}", "script": "scripts/lab_build.py", "steps": ["run"], "lab_build": True})
 
+    try:
+        from .lab import ASSET_BY_FILE as FUT_FILES
+    except Exception:  # noqa: BLE001
+        FUT_FILES = {}
     rows, took = [], []
     for e in entries:
         st = _j(rd / f"{e['name']}.json") or {}
@@ -177,6 +182,7 @@ def view(data: Path, now: dt.datetime | None = None, queue: list | None = None, 
              "about": (titles.get(e["name"]) if e.get("lab_build") else None) or led.get("note") or _about(e.get("script")), "started": st.get("started"), "ended": st.get("ended"), "seconds": secs,
              "ledger_before": e.get("ledger_before", st.get("ledger_before")), "trials_added": led.get("trials_added"),
              "ledger_after": led.get("ledger_after"), "why": st.get("why"), "grade_line": g.get("line"),
+             "asset": "futures" if e.get("asset") == "futures" or e["name"] in FUT_FILES else "stocks",
              "published": bool(st.get("published")), "held": st.get("publish_held"), "_entry": e, "_st": st, "_graded": bool(g)}
         rows.append(r)
 

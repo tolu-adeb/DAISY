@@ -28,7 +28,7 @@ const rail = (g) => `<ol class="bot-rail">${g.map((x) => `<li class="${x.pass ? 
 
 const sh = (x) => (x == null ? "not in data" : num(x, 2));
 const TABS = [["", "All strategies"], ["day", "Day desk"], ["swing", "Swing desk"]];
-const tabs = (cur) => `<p class="bot-tabs" role="tablist">${TABS.map(([k, n]) => `<a class="pill${k === cur ? " on" : ""}" role="tab" aria-selected="${k === cur}" href="#/bots${k ? "/" + k : ""}">${n}</a>`).join(" ")} <a class="pill${cur === "lab" ? " on" : ""}" role="tab" aria-selected="${cur === "lab"}" href="#/lab">Lab</a></p>`;
+const tabs = (cur) => `<p class="bot-tabs" role="tablist">${TABS.map(([k, n]) => `<a class="pill${k === cur ? " on" : ""}" role="tab" aria-selected="${k === cur}" href="#/bots${k ? "/" + k : ""}">${n}</a>`).join(" ")} <a class="pill" role="tab" aria-selected="false" href="#/lab/futures">Futures</a> <a class="pill${cur === "lab" ? " on" : ""}" role="tab" aria-selected="${cur === "lab"}" href="#/lab">Lab</a></p>`;
 export { tabs as botTabs };
 
 function bookTable(books, goal) {

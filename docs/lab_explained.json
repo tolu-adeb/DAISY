@@ -1,0 +1,79 @@
+{
+ "note": "One entry per strategy family, written by the thread that ran it, from docs/29. The Lab shows it as the Explained panel. Never put fund positions or private names here.",
+ "families": [
+  {
+   "key": "level_rejection_day",
+   "title": "Level rejection day trade on QQQ",
+   "matches": [
+    "batch44",
+    "level_reject_qqq"
+   ],
+   "by": "build thread",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "Inside the day, when price runs into a level marked in advance and turns back, take the trade away from the level with a tight stop and a target a few times larger. The idea came from a signal group's NQ futures calls; it was tested on QQQ one-minute bars as a stand-in.",
+   "why": "Levels where many traders have orders (prior highs and lows, round numbers) can turn price, and a tight stop keeps each loss small. If the turns are real, a few large wins pay for many small losses.",
+   "rules": [
+    "Mark the day's levels before the open from earlier sessions.",
+    "Enter when a one-minute bar touches a level and closes back through it.",
+    "Stop just beyond the level, target a multiple of the stop, flat by the close.",
+    "Costs charged on every entry and exit."
+   ],
+   "result": "Failed. Since 2020 it lost about 25% a year with a Sharpe of -3.28. It took 4,921 trades over the test, won 19% of them, and about 7 in 10 ended at the stop. Its profit factor per trade was 0.59. Levels shifted to random places did about as badly, so the levels themselves added nothing a computer could find.",
+   "watch": [
+    "A win rate under 25% needs wins about four times the size of losses just to break even; here wins were about 2.5 times.",
+    "Hundreds of trades a year: costs and stop-outs compound fast.",
+    "A track record of what callers did is not the same as a rule a computer can follow. The group's log read as profit factor 3.19; the written rule did not."
+   ],
+   "lesson": "A discretionary record can be real and still not be a mechanical edge. Before trusting a rule, compare it with the same rule on shifted or random levels."
+  },
+  {
+   "key": "stock_momentum_lab",
+   "title": "Stock momentum, weekly (first Lab build)",
+   "matches": [
+    "lab_6e2f5ab46b"
+   ],
+   "by": "build thread",
+   "updated": "2026-12-07",
+   "untested": true,
+   "what": "Each week, buy the 10% of liquid stocks that rose most over 30 sessions, ignoring the latest 21 sessions.",
+   "why": "Stocks that have been rising tend to keep rising for some months (momentum), and skipping the most recent weeks avoids the short-term bounce-back that works against it.",
+   "rules": [
+    "Rank liquid US stocks by their 30-session return, measured up to 21 sessions ago.",
+    "Hold the top 10% in equal weights, long only, no SPY hedge.",
+    "Rebalance weekly; 10 basis points cost per trade."
+   ],
+   "result": "Failed. Sharpe 0.11 since 2020 against SPY's 0.61, 5.0% a year against SPY's 14.4%, and a worst drop of -55.5%. Built by the Lab's own engine, which is still untested: a hand-check of its code found no error that would change the verdict.",
+   "watch": [
+    "Long only and unhedged, so it carries the whole market's falls on top of its own.",
+    "A 30-session lookback is short for momentum: the classic effect uses 6 to 12 months.",
+    "A worst drop past -50% fails the -20% limit before anything else is asked."
+   ],
+   "lesson": "Plain price momentum on free daily data is one of the most crowded ideas there is. Without a hedge and a risk cap it is mostly market exposure."
+  },
+  {
+   "key": "form_d_short",
+   "title": "Short after a private share sale notice (Form D)",
+   "matches": [
+    "formd20_short"
+   ],
+   "by": "build thread",
+   "updated": "2026-12-07",
+   "untested": false,
+   "what": "When a listed company files a Form D (a notice that it sold shares privately), short it for 20 sessions and hedge with SPY.",
+   "why": "Private sales are usually made at a discount by companies that need cash, and the new shares dilute existing holders. The market tends to take weeks to price that in.",
+   "rules": [
+    "Signal: a Form D filing by a company in the stock pool.",
+    "Enter at the close of the first session after the filing, hold 20 sessions, hedge with SPY.",
+    "Stock costs 10 basis points a trade plus 5% a year to borrow."
+   ],
+   "result": "Passed every registered bar with no hindsight flag, the first to do so: Sharpe 1.51 since 2020, 17.2% a year against SPY's 14.4%, profit factor by month 3.45, worst drop -13.5%, still 1.26 at three times the costs. Its exam passed too. It is small (about 8 names at a time) and overlaps the unregistered share sale short.",
+   "watch": [
+    "The give-or-take on its Sharpe is wide (about 0.6).",
+    "About 3 in 10 of its events also appear in the 8-K share sale book, so the two are not independent.",
+    "Short books depend on shares being available to borrow; that is assumed, not measured."
+   ],
+   "lesson": "The edges that have held here come from filings that force supply onto the market, not from price patterns."
+  }
+ ]
+}

@@ -9,6 +9,13 @@ import { runningSection, loadRunning } from "./running.js";
 import { opsSection, loadOps, opsClick } from "./opsdeck.js";
 
 let after = null;
+// styles for the futures tab and the Explained panel load with the Lab, so the dashboard's first load stays small
+function labStyles() {
+  if (document.getElementById("labx-css")) return;
+  const l = document.createElement("link");
+  l.id = "labx-css"; l.rel = "stylesheet"; l.href = new URL("./labx.css", import.meta.url).href;
+  document.head.appendChild(l);
+}
 export function afterRender(view, box) { const f = after; after = null; if (f) f(box); }
 const isAdmin = () => state.role === "admin";
 const nd = (x, f) => (x == null ? "not in data" : f(x));
@@ -111,9 +118,44 @@ function fanMini(f) {
     <figcaption class="small muted">$100k in a year: ${end(f.p5)} to ${end(f.p95)}, middle ${end(f.p50)} · ${pct(f.losing_year, 0)} of paths lose money</figcaption></figure>`;
 }
 const variantBtn = (t, big = false) => `<button class="${big ? "btn" : "btn small"} quiet" type="button" data-variant="${esc(t.id)}" data-variant-name="${esc(t.card.plain_name)}">Make a variant</button>`;
+// "Explained": the family's write-up from docs/lab_explained.json (what, why, rules, result, what to watch, lesson)
+const EX = [["what", "What it does"], ["why", "Why it might work"], ["rules", "The exact rules"], ["result", "What the result showed"], ["watch", "What to look for"], ["lesson", "Lesson for next time"]];
+function explainedBox(t, open = false) {
+  const x = t.explained;
+  if (!x) return `<details class="lab-ex"><summary>Explained</summary><p class="small muted">Not written yet. The thread that ran this test adds its explanation from the research record (docs/29).</p></details>`;
+  const part = (v) => (Array.isArray(v) ? `<ul>${v.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : `<p>${esc(v)}</p>`);
+  return `<details class="lab-ex"${open ? " open" : ""}><summary>Explained${open ? `: ${esc(x.title)}` : ""}${x.untested ? ' <span class="pill">untested engine</span>' : ""}</summary>
+    ${open ? "" : `<p class="small"><b>${esc(x.title)}</b></p>`}${x.variant ? `<p class="small"><b>This version:</b> ${esc(x.variant)}</p>` : ""}
+    ${EX.filter(([k]) => x[k]).map(([k, h]) => `<h4>${h}</h4><div class="small">${part(x[k])}</div>`).join("")}
+    <p class="small muted">${x.by ? `Written by the ${esc(x.by)}` : "Written from the research record"}${x.updated ? `, ${esc(x.updated)}` : ""}. An explanation, not a signal.</p></details>`;
+}
+// stocks and futures are listed apart: d.tests is the stock list, d.fut the futures list
+function split(d) { d.all = d.tests; d.fut = d.tests.filter((t) => t.asset === "futures"); d.tests = d.tests.filter((t) => t.asset !== "futures"); return d; }
+const futPill = `<span class="pill lab-fut">futures</span>`;
+function futLines(t) {
+  const f = t.futures;
+  if (t.asset !== "futures") return "";
+  if (!f) return `<p class="small muted" style="margin:0">${esc(t.asset_note || "Points and dollars per contract: not in data for this result.")}</p>`;
+  const bits = [f.instrument && `<b>${esc(f.instrument)}</b>`, f.points_per_trade != null && `${num(f.points_per_trade, 2)} points a trade`, f.usd_per_contract_per_trade != null && `$${num(f.usd_per_contract_per_trade, 0)} a contract a trade after costs`,
+    f.cost_per_contract_usd != null && `costs $${num(f.cost_per_contract_usd, 2)} a contract`, f.trades != null && `${num(f.trades, 0)} trades`, f.sessions != null && `${num(f.sessions, 0)} sessions`,
+    f.win_rate != null && `wins ${pct(f.win_rate, 0)}`, f.pf_per_trade != null && `profit factor per trade ${num(f.pf_per_trade, 2)}`,
+    f.benchmark && `benchmark: ${esc(f.benchmark)}${f.benchmark_sharpe != null ? ` (Sharpe ${num(f.benchmark_sharpe, 2)})` : ""}`].filter(Boolean);
+  return `<p class="small" style="margin:0">${bits.join(" · ")}</p>${t.asset_note ? `<p class="small muted" style="margin:0">${esc(t.asset_note)}</p>` : ""}`;
+}
+function futBox(d) {
+  const f = d.futures || {}, by = Object.fromEntries((d.fut || []).map((t) => [t.id, t]));
+  const order = ["proven", "hindsight", "promising", "failed"].flatMap((g) => (f.groups || {})[g] || []).map((id) => by[id]).filter(Boolean);
+  const ideas = (f.ideas || []).map((r) => `<li><b>${esc(r.title || "Untitled idea")}</b> <span class="pill">${esc(r.status || "")}</span>${r.batch ? ` <span class="small muted">${esc(r.batch)}</span>` : ""}<br><span class="small">${esc((r.next || {}).words || "")}</span></li>`).join("");
+  return `<p><b>${esc(f.line || "No futures result yet.")}</b></p>
+    <ul class="small lab-fut-units">${(f.units || []).map((u) => `<li>${esc(u)}</li>`).join("")}</ul>
+    ${order.length ? `<div class="cards">${order.map(card).join("")}</div>` : empty("No futures strategy has been tested yet. Results appear here, apart from the stock list, as soon as a futures batch runs.")}
+    ${order.length && !f.with_units ? `<p class="small muted">Points and dollars per contract: not in data yet. No stored futures result carries those figures; the futures search adds them from its first batch.</p>` : ""}
+    <h3>Futures ideas in the Lab's queue</h3>${ideas ? `<ul class="lab-fut-ideas">${ideas}</ul>` : `<p class="muted small">None yet. Add one on the Ask the Lab tab.</p>`}
+    <p class="muted small">Stock strategies are on the Stock strategies tab. Nothing on this page places an order.</p>`;
+}
 function card(t) {
   const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
-  const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, spy = (v, f) => (v == null ? "" : ` <span class="muted">SPY ${f(v)}</span>`);
+  const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, spy = (v, f) => (v == null ? "" : ` <span class="muted">${t.asset === "futures" ? "benchmark" : "SPY"} ${f(v)}</span>`);
   const rows = [];
   if (t.headline != null) rows.push(line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${num(t.headline, 2)}</b>${spy(spyS, (x) => num(x, 2))}`));
   if (t.cagr != null) rows.push(line("Return a year", `${pct(t.cagr, 1)}${spy(t.spy_cagr, (x) => pct(x, 1))}`));
@@ -121,11 +163,11 @@ function card(t) {
   if (t.max_dd != null) rows.push(line(term("dd", "Worst drop"), pct(t.max_dd, 1)));
   if (t.t != null) rows.push(line(term("bar", "Evidence bar"), `${num(t.t, 2)}${t.t_bar != null ? ` <span class="muted">needs ${num(t.t_bar, 2)}</span>` : ""}`));
   return `<article class="card sm lab-card" style="border-left:3px solid ${b[1]}" data-card="${esc(t.id)}">
-    <div class="card-top"><h3 style="margin:0">${open(t, c.plain_name)}</h3>${pillFor(t)}</div>
+    <div class="card-top"><h3 style="margin:0">${open(t, c.plain_name)}</h3><span>${t.asset === "futures" ? futPill : ""}${pillFor(t)}</span></div>
     <p class="small muted" style="margin:0">${esc(t.name)} · ${esc(t.batch)}</p>
     <p style="margin:2px 0 0">${light(c)} ${paperBadge(c)}</p>
     <div class="small">${rows.join("")}</div>${fanMini(c.fan_1y)}
-    <p class="small" style="margin:0">${esc(c.why_not)}</p>${paperLine(t)}
+    <p class="small" style="margin:0">${esc(c.why_not)}</p>${futLines(t)}${paperLine(t)}${explainedBox(t)}
     <p class="small" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="link-caps" href="#/labtest/${encodeURIComponent(t.id)}">Open full page →</a>${variantBtn(t)}</p>${actions(t)}</article>`;
 }
 // search, sort and filter (kept while the page refreshes)
@@ -483,7 +525,7 @@ function newItem(i, seenAt) {
   if (i.books) body += paperBars(i.books);
   if (i.checks) body += `<ul class="small">${Object.entries(i.checks).map(([k, v]) => `<li>${v ? "✓" : "✗"} ${esc(k.replace(/_/g, " "))}</li>`).join("")}</ul>`;
   if (i.commit) body += `<p class="small"><a class="link-caps" href="https://github.com/tolu-adeb/DAISY/commit/${esc(i.commit)}" target="_blank" rel="noopener">Read it on GitHub →</a></p>`;
-  return `<details class="nw-item" data-kind="${esc(i.kind)}" style="border-left-color:${col}"><summary><span class="nw-dot" style="background:${col}"></span><span class="nw-kind">${esc(KIND[i.kind] || i.kind)}</span>${fresh ? '<span class="nw-fresh">new</span>' : ""}<b class="nw-title">${esc(i.title)}</b><span class="small muted nw-when">${esc(when)} ET</span>
+  return `<details class="nw-item" data-kind="${esc(i.kind)}" style="border-left-color:${col}"><summary><span class="nw-dot" style="background:${col}"></span><span class="nw-kind">${esc(KIND[i.kind] || i.kind)}</span>${i.asset === "futures" ? '<span class="pill lab-fut">futures</span>' : ""}${fresh ? '<span class="nw-fresh">new</span>' : ""}<b class="nw-title">${esc(i.title)}</b><span class="small muted nw-when">${esc(when)} ET</span>
     ${i.headline ? `<span class="nw-head">${esc(i.headline)}</span>` : ""}${i.best ? `<span class="nw-chips">${keyChips(i.best)}</span>` : ""}<span class="small" style="color:${col}">${word}</span></summary>${body}</details>`;
 }
 function newBox(o) {
@@ -514,7 +556,7 @@ async function loadNew(box, quiet = false) {
   host.innerHTML = newBox(NEW.o);
   host.querySelectorAll("details").forEach((d) => { if (open.includes(d.querySelector(".nw-title")?.textContent)) d.open = true; });
 }
-const TABS = [["new", "What's new"], ["running", "Running now"], ["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["ops", "Ops deck"], ["status", "Status"]];
+const TABS = [["new", "What's new"], ["running", "Running now"], ["", "Stock strategies"], ["futures", "Futures strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["ops", "Ops deck"], ["status", "Status"]];
 // the hands-off status page: one light per job, the latest digest, batch grades, the policy and the ops queue's results
 const DOT = { success: "var(--up)", pending: "var(--muted)", running: "#4e9af1", error: "var(--warn)", failed: "var(--down)" };
 async function loadStatus(box) {
@@ -551,13 +593,14 @@ function paint(box) {
   set("#lab-pf", regrade(d));
   set("#lab-results", results(d));
   set("#lab-queue", queueBox(d));
+  set("#lab-fut", futBox(d));
   const tb = $("#lab-tools", box); if (tb && !tb.contains(document.activeElement)) tb.innerHTML = toolbar(d);
 }
 async function load(box, quiet = false) {
   try {
     const d = await api(q()), sig = JSON.stringify(d);
     if (quiet && sig === seen) { const f = $("#lab-fresh", box); if (f) f.innerHTML = fresh(d); return; }
-    seen = sig; data = d;
+    seen = sig; data = split(d);
     if (quiet && box.querySelector("figure.ic:hover, input:focus, textarea:focus, select:focus")) { const f = $("#lab-fresh", box); if (f) f.innerHTML = fresh(d); return; }
     paint(box);
   } catch (e) { if (!quiet) toast(e.message); }
@@ -592,7 +635,7 @@ document.addEventListener("click", (e) => {
 });
 export async function lab([t0] = []) {
   tab = TABS.some(([k]) => k === (t0 || "")) ? (t0 || "") : "";
-  data = await api(q()); seen = JSON.stringify(data);
+  data = await api(q()); seen = JSON.stringify(data); split(data); labStyles();
   after = (box) => {
     wire(box); wireIcharts(box); paint(box);
     if (tab === "paper") loadPaper(box);
@@ -639,6 +682,7 @@ export async function lab([t0] = []) {
     pf: section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true }),
     table: section("Full table", `<div id="lab-results"></div>`, { wide: true }),
     ideas: section("Ask the Lab", `<div id="lab-queue"></div>`, { wide: true }),
+    futures: section("Futures strategies", `<div id="lab-fut"></div>`, { wide: true }),
     running: section("Running now", runningSection(), { wide: true }),
     new: section("What's new", `<div id="lab-new"><p class="muted small">Loading what changed lately.</p></div>`, { wide: true }),
     ops: section("Ops deck", opsSection(), { wide: true }),
@@ -656,7 +700,9 @@ export async function labtest([id] = []) {
   data = d;
   const t = d.tests.find((x) => x.id === id);
   if (!t || !d.detail) return hero("Lab", "Strategy not found.", "It may have been renamed or its result file is not on this server.", { short: true, extra: `<a class="link-caps" href="#/lab">Back to the Lab</a>` });
-  const list = ["proven", "hindsight", "promising", "failed"].flatMap((g) => d.groups[g] || []).concat(t.card.hidden ? [t.id] : []);
+  labStyles();
+  const grp = t.asset === "futures" ? (d.futures || {}).groups || {} : d.groups;
+  const list = ["proven", "hindsight", "promising", "failed"].flatMap((g) => grp[g] || []).concat(t.card.hidden ? [t.id] : []);
   const i = Math.max(0, list.indexOf(t.id)), by = Object.fromEntries(d.tests.map((x) => [x.id, x]));
   const prev = by[list[(i - 1 + list.length) % list.length]], next = by[list[(i + 1) % list.length]];
   const go = (x) => `#/labtest/${encodeURIComponent(x.id)}`;
@@ -683,11 +729,12 @@ export async function labtest([id] = []) {
   const stopLine = c.paper_stopped ? `<p class="warn small">Paper trading stopped ${esc(String(c.paper_stopped.at).slice(0, 16).replace("T", " "))} UTC by ${esc(c.paper_stopped.by || "admin")}. Its value is frozen after the ${esc(c.paper_stopped.last_session_in)} close; the history is kept.</p>` : "";
   const hidLine = c.hidden ? `<p class="muted small">Hidden from the Lab's lists by ${esc(c.hidden.by || "admin")}. The record and verdict are unchanged.</p>` : "";
   return `<section class="present lab-page"><div class="present-top"><a class="link-caps" href="#/lab">← Lab</a><span class="caps muted">${i + 1} of ${list.length} · ${esc(d.group_words[c.hidden ? "hidden" : c.group])}</span> ${pillFor(t)} ${paperBadge(c)}</div>
-    <h1>${esc(c.plain_name)}</h1>
-    <p class="lede">${esc(c.why_not)}</p>
+    <h1>${esc(c.plain_name)} ${t.asset === "futures" ? futPill : ""}</h1>
+    <p class="lede">${esc(c.why_not)}</p>${futLines(t)}
     <p class="small muted">${esc(t.name)} · ${esc(t.batch)} · ran ${esc(t.ran || "not in data")}${t.fingerprint ? ` · fingerprint ${esc(t.fingerprint)}` : ""} · verdict: ${esc(t.verdict || "not in data")}</p>
     <div class="stats lab-tiles">${tiles}</div>
     <p>${light(c)}</p>${stopLine}${hidLine}${paperLine(t)}${actions(t, true)}<p>${variantBtn(t, true)}</p>
+    ${explainedBox(t, true)}
     ${explainBlock(d, t)}
     <nav class="present-nav" aria-label="Move between strategies"><a class="btn" href="${go(prev)}">← ${esc(prev.card.plain_name)}</a>
       <a class="link-caps" href="#/lab">Back to the Lab</a>

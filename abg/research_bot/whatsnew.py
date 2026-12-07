@@ -77,7 +77,8 @@ def _batch_items(tests: list[dict], since: str) -> list[dict]:
                     "title": (f"Lab build {name}" if lab else f"Batch {name.replace('batch', '')}" if name.startswith("batch") else name.replace("_", " ")),
                     "about": str(r.get("note") or "").split(": ", 1)[-1][:160], "headline": head,
                     "trials": {"added": int(r.get("trials_added") or 0), "after": int(r.get("trials_after") or 0)},
-                    "best": best, "rows": rows})
+                    "best": best, "rows": rows,
+                    "asset": "futures" if any(t.get("asset") == "futures" for t in by_file.get(name, [])) else "stocks"})
     return out
 
 
