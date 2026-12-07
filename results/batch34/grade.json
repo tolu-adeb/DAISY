@@ -1,14 +1,14 @@
 {
  "batch": "batch34",
- "graded": "2026-12-06T12:55:03-05:00",
+ "graded": "2026-12-07T11:05:06-05:00",
  "rows": [
   {
    "id": "batch34:results/blend_v34",
    "name": "blend v34",
    "test": "blend_v34",
    "verdict": "passes",
-   "group": "proven",
-   "words": "passes both goals with no warning (paper trading is still its final exam)",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
    "sharpe": 1.735,
    "cagr": 0.1815,
    "spy_cagr": 0.1435,
@@ -16,10 +16,10 @@
    "pf_monthly": 4.287,
    "pf_goal_met": true,
    "evidence_t": 4.56,
-   "bar": 3.73,
+   "bar": 3.81,
    "dsr": 0.9996772796919775,
-   "hindsight": false,
-   "why": "Passed every bar set before it ran."
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
   },
   {
    "id": "batch34:results/me_loser5_long",
@@ -35,7 +35,7 @@
    "pf_monthly": 0.838,
    "pf_goal_met": false,
    "evidence_t": -1.29,
-   "bar": 3.73,
+   "bar": 3.81,
    "dsr": 0.0015231008295999889,
    "hindsight": false,
    "why": "Its Sharpe of -0.48 is under the keeping floor of 1.0."
@@ -54,7 +54,7 @@
    "pf_monthly": 0.847,
    "pf_goal_met": false,
    "evidence_t": -0.82,
-   "bar": 3.73,
+   "bar": 3.81,
    "dsr": 0.0037565500124305167,
    "hindsight": false,
    "why": "Its Sharpe of -0.54 is under the keeping floor of 1.0."
@@ -73,7 +73,7 @@
    "pf_monthly": 0.735,
    "pf_goal_met": false,
    "evidence_t": -1.3,
-   "bar": 3.73,
+   "bar": 3.81,
    "dsr": 0.0006493992031720312,
    "hindsight": false,
    "why": "Its Sharpe of -0.63 is under the keeping floor of 1.0."
@@ -92,12 +92,12 @@
    "pf_monthly": 0.947,
    "pf_goal_met": false,
    "evidence_t": -1.46,
-   "bar": 3.73,
+   "bar": 3.81,
    "dsr": 0.00030807515363006147,
    "hindsight": false,
    "why": "Its Sharpe of -0.65 is under the keeping floor of 1.0."
   }
  ],
  "exam": null,
- "line": "batch34: 5 results; blend v34 proven (1.74), me loser5 long failed (-0.48), qe loser5 long failed (-0.54), june recon20 long failed (-0.63)"
+ "line": "batch34: 5 results; blend v34 hindsight (1.74), me loser5 long failed (-0.48), qe loser5 long failed (-0.54), june recon20 long failed (-0.63)"
 }

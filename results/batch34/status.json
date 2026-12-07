@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch34,scripts/flow_stock_batch34.py,717e128657e47c9b,5,263,server,c67e8ea9def9879e,0c3dfdb76facf404c340d2aba674d914f5fd35fd801222da1502d673d20a9f72,2026-12-06T17:50:50Z,docs/29 batch 34: forced calendar flows on the clean stock pool"
  ],
- "ended": "2026-12-06T12:50:51-05:00"
+ "ended": "2026-12-06T12:50:51-05:00",
+ "published": {
+  "batch": "batch34",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-06T18:00:06+00:00"
+ }
 }
