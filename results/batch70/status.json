@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "5edf6a7bad460cce",
+ "started": "2026-12-07T14:16:02-05:00",
+ "ledger_before": 393,
+ "commit": "c223659",
+ "ledger_rows": [
+  "batch70,scripts/fut_trend2_batch70.py,5edf6a7bad460cce,3,396,server,cfd9d3363e2d841f,88c05942a22c48a5d372db92a86cc08f626a7e283ceb1f980fe8ef353cea03c2,2026-12-07T19:16:40Z,\"docs/29 batch 70: is the NQ trend filter broad or lucky (ES 50d, NQ 20d/100d; asset futures)\""
+ ],
+ "ended": "2026-12-07T14:16:40-05:00"
+}
