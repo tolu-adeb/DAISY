@@ -1,10 +1,11 @@
 {
- "status": "failed",
- "fingerprint": "36f53194b2c525a5",
- "started": "2026-12-07T12:46:02-05:00",
+ "status": "done",
+ "fingerprint": "39aefcdc757bac73",
+ "started": "2026-12-07T13:08:02-05:00",
  "ledger_before": 369,
- "commit": "8ebc048",
- "why": "step run ended with code 1; see the log",
- "ledger_rows": [],
- "ended": "2026-12-07T12:46:23-05:00"
+ "commit": "06e6d3e",
+ "ledger_rows": [
+  "batch66,scripts/fut_bigmove_batch66.py,39aefcdc757bac73,4,373,server,aa5ddeeaa4866734,f9248889840ebaf2538d3580078397ac5017c1e83c71de2120726a83d057dcc2,2026-12-07T18:08:23Z,docs/29 batch 66: NQ trades aimed at 30+ points (asset futures)"
+ ],
+ "ended": "2026-12-07T13:08:24-05:00"
 }
