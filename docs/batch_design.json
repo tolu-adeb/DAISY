@@ -6,5 +6,12 @@
   "started": "2026-12-07T02:20-05:00",
   "waiting_on": "the second-level downloads to finish on the server (a few hours), then the July 2025 to March 2026 files moved into the search folder (the futures search window now runs to March 2026); rules are written and registered",
   "by": "futures search"
+ },
+ {
+  "name": "batch52",
+  "topic": "Diversified books that trade many stocks and ETFs at once (Toluwani's direction, Dec 7): monthly long-short ranks on the clean pool from point-in-time fundamentals (profitability, accruals, net share issuance), a 12-month residual momentum rank with volatility scaling, and a multi-asset trend book across ~30 ETFs; each hedged or dollar-neutral, volatility-targeted, costs on every rebalance.",
+  "started": "2026-12-07T02:40-05:00",
+  "waiting_on": "the design (engine for monthly rank books), then registration at the count after batch 47 (327 or later)",
+  "by": "strategy search"
  }
 ]
