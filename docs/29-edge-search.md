@@ -3102,3 +3102,35 @@ liquid names, fully invested through 2020 and 2022, with a -55% drop, is what a 
 Read as checked: the engine's conventions match the batches'; its results are still "untested" in the Lab until a
 second build with a known answer (e.g. the kept rebal_flow_ls or late_filer20_short rebuilt as cards) matches the stored
 series, which is the proper test and is recommended.
+
+## Batch 46: fading the move at the day's extreme on NQ futures (registered Dec 7 2026 before any number is read; protocol v3.3)
+
+Origin: Toluwani asked (Dec 7) to test what a group of discretionary NQ day traders actually do. A descriptive replay of
+their logged entries (private, not in this repo, no trial; Jul 30 to Oct 23 2026 only) found the entries cluster on
+fading a 15-minute move, stretched from session VWAP, near the day's high or low, while textbook prior-day and
+prior-week levels did not matter (that matches batch 44 failing). This batch turns that into fixed rules and tests them
+on 2020-01-02 to 2025-06-30, a period the replay never touched. Four counted trials, ledger 309 -> 313 (after batch 45),
+bar 3.7754 (alpha t vs SPY and DSR >= 0.95).
+
+Data: NQ and ES front-month 1-minute bars (Databento OHLCV-1m files copied from Cervo's development data with KH's and
+Toluwani's agreement, stored on the server under the futures root, research only, not in the repo); VIX from FRED
+VIXCLS; high-impact US release dates from the news calendar file stored with the futures data. Rules in
+scripts/fut_fade_batch46.py (docstring and SPEC):
+
+- fade_ny: entries 09:45-11:30 ET; long when the minute closes 0.10%+ below the close 15 minutes earlier, within 0.04%
+  of the session low (session from 18:00 ET), below session VWAP (short the mirror); enter next minute's open; stop
+  0.06%; stop to entry after +1R; half at session VWAP (at least +1R), rest at the session high/low as it stood at entry;
+  out at the 5th minute's close if not +0.5R and nothing closed; flat at 12:59; up to 3 entries a day.
+- fade_ny_filtered: fade_ny on days with no high-impact release, prior VIX close 18-22, and ES on the same side of its
+  own session VWAP at the signal minute (the semis check the traders describe is not in data; ES stands in).
+- fade_ny_stop10 / fade_ny_stop20: fade_ny with 0.04% / 0.08% stops (10 / 20 NQ points at 25,000).
+- 4x notional per trade, T-bills otherwise; cost 1 NQ point a side (Cervo's 2 points round trip), stress 2x/3x.
+
+Report only: random-entry control (same days and counts, random minute and side, same exits, 200 runs) and the share
+the base beats; per-trade stats (win rate, per-trade PF, share of net from the top 10 trades, exits, years); regimes.
+
+Expectations written first: the traders' edge depends on re-entries, stop management and judgment that fixed rules
+cannot copy, so the likeliest outcome is below; a pass needs the base to beat most random-entry runs, not only a
+Sharpe. The filtered book will trade on few days (VIX 18-22), so its standard error will be wide.
+
+Batch 46 fingerprint: `2def48de00075260`
