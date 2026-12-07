@@ -81,7 +81,9 @@ def test_lifecycle_open_update_close_and_log(tmp_path):
     for hm in ("09:48", "10:01", "10:31", "11:01", "16:00", "16:06"):
         feed.now_hm = hm
         w.tick(dt.datetime.fromisoformat(f"{today}T{hm}").replace(tzinfo=NY))
-    heads = [p["content"] for p in posts]
+    heads = [p["content"] + " " + str(p["embeds"][0].get("author", {}).get("name", "")) for p in posts]
+    orders = [p["content"] for p in posts if p["content"].startswith(("BUY ", "CLOSE "))]
+    assert orders[0].startswith("BUY TQQQ @ ") and orders[0].endswith("| DAY-NB 1207-QQQ-1") and orders[1].startswith("CLOSE TQQQ @ ")
     assert any("HEADS-UP" in h for h in heads)
     assert any("SIGNAL · LONG" in h for h in heads) and any("UPDATE" in h for h in heads) and any("CLOSED" in h for h in heads)
     assert any("SIGNAL LOG" in h for h in heads)
@@ -142,3 +144,66 @@ def test_stock_book_changes_post_once(tmp_path):
     assert LS.post_weight_changes(_s(), tmp_path, "blend_v25a", pf, post=post) == "already posted" and len(sent) == 1
     txt = sent[0]["embeds"][0]["fields"][0]["value"]
     assert "ADD SPY: +90.0% to +95.0%" in txt and "SHORT ZZCC: new, -3.0%" in txt and "COVER ZZBB" in txt and "ZZAA" not in txt
+
+
+
+class FakeDiscord:
+    """Records bot REST calls; channels live in a list like Discord's."""
+    def __init__(self):
+        self.chans, self.calls, self.n = [], [], 100
+
+    def request(self, method, url, headers=None, json=None):
+        self.calls.append((method, url.split("/api/v10")[1], json))
+        path = url.split("/api/v10")[1]
+        if method == "GET":
+            return _Resp(200, list(self.chans))
+        if method == "POST" and path.endswith("/channels"):
+            self.n += 1
+            c = {"id": str(self.n), **json}
+            self.chans.append(c)
+            return _Resp(201, c)
+        if method == "PATCH":
+            cid = path.split("/")[-1]
+            for c in self.chans:
+                if c["id"] == cid:
+                    c.update(json)
+            return _Resp(200, {})
+        if method == "POST":
+            self.n += 1
+            return _Resp(200, {"id": str(self.n)})
+        return _Resp(204, None)
+
+
+class _Resp:
+    def __init__(self, code, j):
+        import json as J
+        self.status_code, self._j = code, j
+        self.content = J.dumps(j).encode() if j is not None else b""
+
+    def json(self):
+        return self._j
+
+
+def test_bot_makes_channels_routes_orders_and_archives(tmp_path):
+    import json
+    s = _s(live_signals_stocks_webhook_url=None, live_signals_bot_token="x" * 10, live_signals_guild_id="1")
+    fd = FakeDiscord()
+    r = LS.sync_channels(s, tmp_path, force=True, client=fd)
+    assert r["bot"] == "synced" and r["strategies"] == ["DAY-NB", "ETF-BOOKS", "SWING-V25A"]
+    names = {c["name"]: c for c in fd.chans}
+    assert "📈 Stock signals" in names and "📉 NQ signals" not in names and "stock-signals-summary" in names and "day-nb" in names
+    assert any(m == "PUT" and "/pins/" in p for m, p, _ in fd.calls)                       # key pinned
+    m = json.loads((tmp_path / "research" / "live_signals" / "channels.json").read_text())
+    got = []
+    post = lambda target, b: got.append(target) or 200                                     # noqa: E731
+    body = LS.message("long", "x", [], desk="Day desk", now=dt.datetime.now(NY), strategy="DAY-NB", copier="BUY TQQQ @ 1 | DAY-NB 1")
+    assert LS.send(s, tmp_path, "stocks", body, post=post, strategy="DAY-NB", order=True) == "posted"
+    assert LS.send(s, tmp_path, "stocks", body, post=post, strategy="DAY-NB", order=False) == "posted"
+    assert got == [f"bot:{m['strategies']['DAY-NB']}", f"bot:{m['summary']['stocks']}"]
+    (tmp_path / "research" / "paper").mkdir(parents=True, exist_ok=True)                 # stop blend_v25a on the paper tracker
+    (tmp_path / "research" / "paper" / "paper_stops.jsonl").write_text(json.dumps({"book": "blend_v25a", "action": "stop", "at": "x"}) + "\n")
+    r = LS.sync_channels(s, tmp_path, client=fd)
+    assert r["bot"] == "synced" and "SWING-V25A" in r["archived"]
+    arch = next(c for c in fd.chans if c["name"] == "🗄 Signals archive")
+    assert next(c for c in fd.chans if c["name"] == "swing-v25a")["parent_id"] == arch["id"]
+    assert "x" * 10 not in (tmp_path / "research" / "live_signals" / "posts.jsonl").read_text()

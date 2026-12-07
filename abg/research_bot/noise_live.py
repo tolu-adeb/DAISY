@@ -27,6 +27,7 @@ from . import live_signals as LS
 
 NY = LS.NY
 STRATEGY = "noise_lev_long"
+TAG = "DAY-NB"
 LABEL = "PAPER · hindsight variant, cost-sensitive"
 DESK = "Day desk"
 SPEC = {"lookback": 14, "vol_target_day": 0.02, "lev_factor": 3.0, "max_w": 1.0, "headsup_frac": 0.25,
@@ -85,6 +86,12 @@ def _vwap(bars: dict[str, tuple], key: str) -> float | None:
     return num / den if den > 0 else None
 
 
+def _short(tid: str) -> str:
+    """2026-12-07-noise_lev_long-QQQ-1 -> 1207-QQQ-1."""
+    p = tid.split("-")
+    return f"{p[1]}{p[2]}-{p[-2]}-{p[-1]}" if len(p) >= 6 else tid
+
+
 def _pct(x: float) -> str:
     return f"{x:+.2%}"
 
@@ -111,8 +118,8 @@ class Watcher:
     def _save(self, st: dict) -> None:
         self._state_path(st["day"]).write_text(json.dumps(st, indent=1))
 
-    def _send(self, body: dict, age: float | None) -> str:
-        return LS.send(self.s, self.data, "stocks", body, bar_age_s=age, post=self.post)
+    def _send(self, body: dict, age: float | None, order: bool = False) -> str:
+        return LS.send(self.s, self.data, "stocks", body, bar_age_s=age, post=self.post, strategy=TAG, order=order)
 
     def tick(self, now: dt.datetime | None = None) -> dict:
         now = (now or dt.datetime.now(NY)).astimezone(NY)
@@ -152,7 +159,7 @@ class Watcher:
         if st["closed_day"] and not st["log_posted"] and hm >= "16:05":
             card = LS.scorecard([r for r in LS.trades(self.data) if r.get("strategy") == STRATEGY], day)
             body = LS.message("log", f"Scorecard: {STRATEGY} (paper, since start)", LS.scorecard_fields(card), desk=DESK, now=now,
-                              note="Graded from the paper signal log", tag=self.tag)
+                              note="Graded from the paper signal log", tag=self.tag, strategy=TAG)
             out["events"].append({"log": self._send(body, None)})
             st["log_posted"] = True
         self._save(st)
@@ -211,7 +218,7 @@ class Watcher:
                         ("Strategy", f"{STRATEGY} (blend_v29 day leg)"), ("Would trade", f"{ex} (3x {sym})"),
                         ("Trigger", f"{sym} {nxt} 5-min close above {ubn:.2f}"),
                         ("Now", f"{sym} {lp:.2f} ({(ubn - lp) / lp:+.2%} to the band)"), ("Valid until", f"{nxt} ET check"),
-                        ("Data", DATA_NOTE)], desk=DESK, now=now, label=LABEL, note="No trade yet. A heads-up is not a signal", tag=self.tag)
+                        ("Data", DATA_NOTE)], desk=DESK, now=now, label=LABEL, note="No trade yet. A heads-up is not a signal", tag=self.tag, strategy=TAG)
                     lt = (latest.get(sym) or (None, None))[1]
                     ev.append({"headsup": sym, "check": nxt, "post": self._send(body, (now - lt).total_seconds() if lt else None)})
         return ev
@@ -237,8 +244,9 @@ class Watcher:
             ("Size", f"{w:.0%} of the day leg in {ex}; 1R ≈ {one_r:.2%} of the leg"),
             ("VWAP", f"{vw:.2f}" if vw else "not in data"),
             ("Cost assumed", f"{SPEC['bps_side'][ex]} bps a side (as tested)")],
-            desk=DESK, now=now, label=LABEL, note=f"Band checked every half hour, so a loss can pass 1R · {DATA_NOTE}", tag=self.tag)
-        return {"open": tid, "post": self._send(body, age)}
+            desk=DESK, now=now, label=LABEL, note=f"No resting stop: exit comes as a CLOSE order. Band checked every half hour, so a loss can pass 1R · {DATA_NOTE}",
+            tag=self.tag, strategy=TAG, copier=f"BUY {ex} @ {px_x:.2f} | {TAG} {_short(tid)}", trade=_short(tid))
+        return {"open": tid, "post": self._send(body, age, order=True)}
 
     def _update(self, now, sym, ex, ss, p, ub, vw, ck, age) -> dict:
         t = ss["trade"]
@@ -246,7 +254,7 @@ class Watcher:
         body = LS.message("update", f"{ex} long: still above the band at {ck} ({open_r:+.1f}R on {sym})", [
             ("Price", f"{sym} {p:.2f}"), ("Exit level now", f"{sym} {ub:.2f}"), ("VWAP", f"{vw:.2f}" if vw else "not in data"),
             ("Rule", "Hold while each half-hour check closes above the band")], desk=DESK, now=now, label=LABEL,
-            note="Only what the written rules do", tag=self.tag)
+            note="Only what the written rules do. No order", tag=self.tag, strategy=TAG, trade=_short(t["id"]))
         return {"update": t["id"], "post": self._send(body, age)}
 
     def _close(self, now, day, sym, ex, ss, p, latest, why, age) -> dict:
@@ -261,8 +269,9 @@ class Watcher:
         body = LS.message("closed", f"{mark} {ex} long closed {why}: {r:+.2f}R after costs", [
             ("Exit (paper)", f"{ex} {px_x:.2f} ({sym} {p:.2f})"), ("Entry", f"{ex} {t['entry_x']:.2f}"),
             ("Result", f"{_pct(net)} on {ex} after costs · {_pct(net * t['w'])} of the day leg")],
-            desk=DESK, now=now, label=LABEL, note="Scored in the signal log", tag=self.tag)
-        return {"closed": t["id"], "r": round(r, 3), "post": self._send(body, age)}
+            desk=DESK, now=now, label=LABEL, note="Scored in the signal log", tag=self.tag, strategy=TAG,
+            copier=f"CLOSE {ex} @ {px_x:.2f} | {TAG} {_short(t['id'])}", trade=_short(t["id"]))
+        return {"closed": t["id"], "r": round(r, 3), "post": self._send(body, age, order=True)}
 
 
 class AlpacaFeed:

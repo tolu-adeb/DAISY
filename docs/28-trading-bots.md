@@ -364,3 +364,14 @@ scorecard), `abg/research_bot/noise_live.py` (watcher), `scripts/live_signals.py
   channels; a post about a bar older than 120 s is kept in the log but never sent; every post says paper only and not
   financial advice; the script refuses the live data folder (posting from live needs a separate yes); webhook addresses
   are never printed or logged. Nothing here places an order.
+
+**One channel per strategy (Dec 7, his yes; for trade copiers such as Alerio, which listen to one channel per route).**
+`abg/research_bot/signal_bot.py`: a DAISY Discord bot (`ABG_LIVE_SIGNALS_BOT_TOKEN`, `ABG_LIVE_SIGNALS_GUILD_ID`, .env only;
+permissions 93200) keeps categories 📈 Stock signals / 📉 NQ signals (made once a futures strategy is on paper) / 🗄 Signals
+archive, a summary channel per desk (pinned strategy key, heads-ups, holds, nightly log) and one channel per posting
+strategy (`live_signals.STRATEGIES`: DAY-NB, SWING-V25A, ETF-BOOKS). Strategy channels carry orders only, each with a plain
+first line for a copier (`BUY TQQQ @ 92.46 | DAY-NB 1207-QQQ-1`, `CLOSE TQQQ @ 93.80 | DAY-NB 1207-QQQ-1`,
+`BOOK CHANGES ...`), the detail in the embed. A book stopped on the paper tracker moves its channel to the archive at the
+next sync (every 10 minutes from `tick`, or `scripts/live_signals.py channels`). Without the bot, posts go to the desk
+webhooks as before. Copier caveats: DAY-NB has no resting stop (exit = the CLOSE order); Alerio routes futures, so stock and
+ETF channels need a stock-capable copier; SWING-V25A's multi-name changes suit the Alpaca mirror better than a copier.

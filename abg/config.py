@@ -404,6 +404,8 @@ class Settings(BaseSettings):
     live_signals_stocks_webhook_url: str | None = None  # that channel's webhook (.env only; it carries a token)
     live_signals_nq: bool = False                 # the same for the NQ futures channel; posts nothing until a futures strategy is on paper
     live_signals_nq_webhook_url: str | None = None      # the NQ channel's webhook (.env only)
+    live_signals_bot_token: str | None = None     # DAISY signal bot (one channel per strategy); .env only, never printed
+    live_signals_guild_id: str | None = None      # the Discord server the bot manages
     live_signals_stale_sec: int = 120             # never post about a bar older than this
     stocks_post_bots: bool = False                 # post the bots' new paper signals and the nightly paper orders there (off by default)
     stocks_paper_webhook_url: str | None = None    # Discord channel for bot paper signals, nightly paper accounts and the recap (.env only); unset = the desk's

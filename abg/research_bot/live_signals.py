@@ -40,7 +40,65 @@ CHANNELS = {"stocks": ("live_signals_stocks", "live_signals_stocks_webhook_url",
             "nq": ("live_signals_nq", "live_signals_nq_webhook_url", "NQ futures desk")}
 # Futures strategies allowed to post to the NQ channel. Empty until one passes the full protocol and goes on paper
 # (Toluwani's card, Dec 7: "NQ waits for a pass"; batches 46 and 48 closed). Adding one needs his yes.
-FUTURES_ON_PAPER: dict[str, str] = {}
+FUTURES_ON_PAPER: dict[str, dict] = {}
+
+# The strategies that post, by tag. Each gets its own channel (signal_bot.py) while its paper book is not stopped on
+# the paper tracker. A new strategy is added here (with its watcher) after it passes and Toluwani approves it for paper.
+STRATEGIES: dict[str, dict] = {
+    "DAY-NB": {"desk": "stocks", "name": "noise_lev_long", "book": "blend_v29 (day leg)", "paper_book": "blend_v29", "color": 0xF0B232,
+               "label": "PAPER · hindsight variant, cost-sensitive",
+               "about": "Noise-band day trade: QQQ/SPY signal, traded through TQQQ/UPRO, in and out the same day. Orders only: "
+                        "BUY at entry, CLOSE at exit (no resting stop: the band is checked every half hour). Paper only. Not financial advice."},
+    "SWING-V25A": {"desk": "stocks", "name": "blend_v25a", "book": "blend_v25a", "paper_book": "blend_v25a", "color": 0x7CC4FF,
+                   "label": "PAPER · passes back-test (hindsight)",
+                   "about": "blend_v25a stock book (SEC late-filer and unregistered-sale shorts, SPY hedge, TLT). Nightly changes "
+                            "for the next close, sized as % of the account. Paper only. Not financial advice."},
+    "ETF-BOOKS": {"desk": "stocks", "name": "tlt_month_end, rebal_flow_ls, blend_flow_long", "book": "SPY/TLT daily books",
+                  "paper_book": None, "color": 0xC9B3FF, "label": "PAPER · candidates being watched",
+                  "about": "SPY/TLT daily paper books. Orders at the close, posted after the nightly paper run. Paper only. Not financial advice."},
+}
+
+
+def strategies(data) -> dict[str, dict]:
+    """The posting strategies that are live on paper: registry plus futures on paper, minus books stopped on the tracker."""
+    try:
+        from .paper_desk import stopped
+        off = set(stopped(Path(data).expanduser()))
+    except Exception:
+        off = set()
+    allst = {**STRATEGIES, **FUTURES_ON_PAPER}
+    return {t: v for t, v in allst.items() if not (v.get("paper_book") and v["paper_book"] in off)}
+
+
+def key_body(desk: str, mine: dict, ids: dict) -> dict:
+    """The pinned strategy key for a desk's summary channel."""
+    lines = [f"**[{t}]** <#{ids[t]}> · {v['book']} · {v['label']}\n{v['about']}" for t, v in mine.items() if t in ids]
+    text = "\n\n".join(lines) or "No strategy posts here yet: one appears once it passes and goes on paper."
+    return {"content": f"📌 **DAISY strategy key · {CHANNELS[desk][2]}**", "allowed_mentions": {"parse": []},
+            "embeds": [{"title": "Which channel is which", "description": text[:4000], "color": 0x8A9BB0,
+                        "footer": {"text": "Strategy channels carry orders only; heads-ups, holds and the nightly log post here · " + FOOTER}}]}
+
+
+def bot_ready(s) -> bool:
+    return bool(getattr(s, "live_signals_bot_token", None) and getattr(s, "live_signals_guild_id", None))
+
+
+def sync_channels(s, data, force: bool = False, client=None) -> dict:
+    """Run the bot's layout sync when channels.json is missing, older than 10 minutes, or the strategy set changed."""
+    from . import signal_bot as SB
+    if not bot_ready(s):
+        return {"bot": "not set up"}
+    st = strategies(data)
+    m = SB.load_map(data)
+    p = SB.map_path(data)
+    fresh = p.exists() and (dt.datetime.now().timestamp() - p.stat().st_mtime) < 600
+    if not force and fresh and set(m.get("strategies", {})) == set(st):
+        return {"bot": "in sync", "strategies": sorted(m["strategies"])}
+    try:
+        m = SB.Bot(s.live_signals_bot_token, s.live_signals_guild_id, client).sync(data, st)
+    except Exception as e:                                       # a status code or type only, never the token
+        return {"bot": f"sync failed: {str(e)[:160] if isinstance(e, RuntimeError) else type(e).__name__}"}
+    return {"bot": "synced", "strategies": sorted(m["strategies"]), "archived": sorted(m.get("archived", {}))}
 
 
 def folder(data) -> Path:
@@ -77,9 +135,9 @@ def set_kill(data, on: bool, by: str = "", why: str = "") -> dict:
 
 def channel_state(s, ch: str) -> dict:
     flag, url_attr, desk = CHANNELS[ch]
-    on, url = bool(getattr(s, flag, False)), getattr(s, url_attr, None)
-    why = None if (on and url) else ("switch off" if not on else "no webhook set")
-    return {"channel": ch, "desk": desk, "on": on, "webhook_set": bool(url), "ready": bool(on and url), "why": why}
+    on, url, bot = bool(getattr(s, flag, False)), getattr(s, url_attr, None), bot_ready(s)
+    why = None if (on and (url or bot)) else ("switch off" if not on else "no webhook or bot set")
+    return {"channel": ch, "desk": desk, "on": on, "webhook_set": bool(url), "bot_set": bot, "ready": bool(on and (url or bot)), "why": why}
 
 
 def _when(now: dt.datetime) -> str:
@@ -88,26 +146,39 @@ def _when(now: dt.datetime) -> str:
 
 
 def message(stage: str, title: str, fields: list[tuple[str, str]], *, desk: str, now: dt.datetime, label: str = "",
-            note: str = "", tag: str = "") -> dict:
-    """One Discord webhook body. ``label`` is the strategy's tier (e.g. "PAPER · hindsight variant"); ``tag`` the site tag."""
+            note: str = "", tag: str = "", strategy: str | None = None, copier: str | None = None, trade: str | None = None) -> dict:
+    """One Discord message body. ``label`` is the strategy's tier; ``tag`` the site tag; ``strategy`` the strategy tag
+    (its colour, a [TAG] in front, strategy and book in the footer). ``copier``: a plain first line for a trade copier
+    (orders only); the header then moves into the embed."""
     icon, word, color = STAGES[stage]
     tag = (tag or "").strip()
-    head = f"{icon} **DAISY · {word}**" + (f" [{tag}]" if tag and tag != "RESEARCH" else "") + f" · {desk} · {_when(now)}"
-    emb = {"title": (title + (f"  ·  {label}" if label else ""))[:256], "color": color,
+    st = {**STRATEGIES, **FUTURES_ON_PAPER}.get(strategy or "")
+    pre = f"**[{strategy}]** " if strategy else ""
+    head = pre + f"{icon} **DAISY · {word}**" + (f" [{tag}]" if tag and tag != "RESEARCH" else "") + f" · {desk} · {_when(now)}"
+    foot = ([note] if note else []) + ([f"Strategy {st['name']} · Book {st['book']}"] if st else []) + ([f"Trade {trade}"] if trade else [])
+    emb = {"title": (title + (f"  ·  {label}" if label else ""))[:256], "color": st["color"] if st and stage != "log" else color,
            "fields": [{"name": n[:256], "value": (v or "n/a")[:1024], "inline": True} for n, v in fields][:25],
-           "footer": {"text": ((note + " · ") if note else "") + FOOTER}}
-    return {"username": "DAISY signals", "allowed_mentions": {"parse": []}, "content": head[:2000], "embeds": [emb]}
+           "footer": {"text": (" · ".join(foot + [FOOTER]))[:2048]}}
+    body = {"username": "DAISY signals", "allowed_mentions": {"parse": []}, "content": head[:2000], "embeds": [emb]}
+    if copier:
+        emb["author"] = {"name": head.replace("**", "")[:256]}
+        body["content"] = copier[:2000]
+    return body
 
 
 def _stale_s(s) -> int:
     return int(getattr(s, "live_signals_stale_sec", 120) or 120)
 
 
-def send(s, data, ch: str, body: dict, *, bar_age_s: float | None = None, post=None) -> str:
-    """Post ``body`` to channel ``ch`` if its switch, webhook and the kill switch allow. Returns a status word only.
-    ``post(url, json) -> status_code`` is for tests. Every attempt is recorded in posts.jsonl (never the address)."""
+def send(s, data, ch: str, body: dict, *, bar_age_s: float | None = None, post=None, strategy: str | None = None,
+         order: bool = False) -> str:
+    """Post ``body`` for desk ``ch`` if its switch, a route and the kill switch allow. Returns a status word only.
+    With the bot set up, an ``order`` for ``strategy`` goes to that strategy's own channel and everything else to the
+    desk's summary channel; without it, everything goes to the desk's webhook. ``post(target, json) -> status_code`` is
+    for tests (target is the webhook address or "bot:<channel id>"). Every attempt is logged in posts.jsonl (never an address)."""
     st = channel_state(s, ch)
     k = kill_state(data)
+    where = "webhook"
     if not st["ready"]:
         status = f"off ({st['why']})"
     elif k["on"]:
@@ -115,19 +186,34 @@ def send(s, data, ch: str, body: dict, *, bar_age_s: float | None = None, post=N
     elif bar_age_s is not None and bar_age_s > _stale_s(s):
         status = f"stale ({int(bar_age_s)} s old), not posted"
     else:
-        url = getattr(s, CHANNELS[ch][1])
         try:
-            if post is None:
-                import httpx
-                code = httpx.post(url, json=body, timeout=20.0).status_code
+            if bot_ready(s):
+                from . import signal_bot as SB
+                m = SB.load_map(data)
+                cid = (m.get("strategies") or {}).get(strategy) if (order and strategy) else None
+                where = f"{strategy} channel" if cid else f"{ch} summary"
+                cid = cid or (m.get("summary") or {}).get(ch)
+                if not cid:
+                    code = None
+                    status = "no channel yet (run: scripts/live_signals.py channels)"
+                elif post is None:
+                    code = SB.Bot(s.live_signals_bot_token, s.live_signals_guild_id).post(cid, body)
+                else:
+                    code = post(f"bot:{cid}", body)
             else:
-                code = post(url, body)
-            status = "posted" if code < 300 else f"post failed (http {code})"
-        except Exception as e:                                   # the error's type only: a message could hold the address
+                url = getattr(s, CHANNELS[ch][1])
+                if post is None:
+                    import httpx
+                    code = httpx.post(url, json=body, timeout=20.0).status_code
+                else:
+                    code = post(url, body)
+            if code is not None:
+                status = "posted" if code < 300 else f"post failed (http {code})"
+        except Exception as e:                                   # the error's type only: a message could hold an address
             status = f"post failed ({type(e).__name__})"
     with (folder(data) / "posts.jsonl").open("a") as fh:
-        fh.write(json.dumps({"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "channel": ch,
-                             "head": body.get("content", "")[:200], "status": status}) + "\n")
+        fh.write(json.dumps({"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "channel": ch, "to": where,
+                             "strategy": strategy, "order": order, "head": body.get("content", "")[:200], "status": status}) + "\n")
     return status
 
 
@@ -207,11 +293,12 @@ def post_daily_books(s, data, res: dict, as_of: str, now: dt.datetime | None = N
                   ("Stop / target", "None in the rules: the book holds until its next rebalance")]
         if r.get("flags"):
             fields.append(("Flags", "; ".join(r["flags"])[:1000]))
+        copier = "\n".join(f"{o['side'].upper()} {o['shares']:g} {o['symbol']} @ close {o['price']:.2f} | ETF-BOOKS {name}" for o in todays[:8])
         body = message("book", f"{name}: {len(todays)} paper order{'s' if len(todays) > 1 else ''} at the close of {as_of}", fields,
                        desk="Swing desk", now=now, label="PAPER · candidate being watched",
                        note="Filled at the close as the back-test trades; posted after the nightly paper run",
-                       tag=getattr(s, "stocks_tag", ""))
-        out[name] = send(s, data, "stocks", body, post=post)
+                       tag=getattr(s, "stocks_tag", ""), strategy="ETF-BOOKS", copier=copier)
+        out[name] = send(s, data, "stocks", body, post=post, strategy="ETF-BOOKS", order=True)
     return out
 
 
@@ -269,10 +356,12 @@ def post_weight_changes(s, data, book: str, paper_folder: Path, now: dt.datetime
                   ("Book after", f"{len(w)} names · {shorts} shorts · gross {sum(abs(v) for v in w.values()):.0%}"),
                   ("Sizes", "% of the account; shorts are hedged inside the book"),
                   ("Stop / target", "None in the rules: held until the book changes it")]
+        tag_ = next((t for t, v in STRATEGIES.items() if v.get("paper_book") == book and t != "DAY-NB"), None)
+        copier = (f"BOOK CHANGES {book} at the {new['trade_close']} close: " + "; ".join(r[1] for r in rows[:40]))[:1900]
         body = message("book", f"{book}: {len(rows)} stock change{'s' if len(rows) > 1 else ''} for the {new['trade_close']} close",
                        fields, desk="Swing desk", now=now, label=label, note="From tonight's paper run; trade at the next close",
-                       tag=getattr(s, "stocks_tag", ""))
-        status = send(s, data, "stocks", body, post=post)
+                       tag=getattr(s, "stocks_tag", ""), strategy=tag_, copier=copier)
+        status = send(s, data, "stocks", body, post=post, strategy=tag_, order=True)
         if status != "posted":
             return status
     seen.write_text(json.dumps((done + [key])[-60:]))

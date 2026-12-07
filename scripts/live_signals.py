@@ -3,6 +3,7 @@
   .venv/bin/python scripts/live_signals.py tick              one pass of the live watchers (cron: every minute, 9:30-16:30 ET weekdays)
   .venv/bin/python scripts/live_signals.py status            switches, webhook set (yes/no only), kill switch, today's state, scorecard
   .venv/bin/python scripts/live_signals.py test-post stocks  one message marked TEST to check a channel's webhook (also: nq)
+  .venv/bin/python scripts/live_signals.py channels          the bot makes/archives one channel per strategy now (also every 10 min in tick)
   .venv/bin/python scripts/live_signals.py stop "why"        kill switch on: both channels go quiet
   .venv/bin/python scripts/live_signals.py start             kill switch off
 
@@ -22,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 from abg.config import Settings  # noqa: E402
 from abg.research_bot import live_signals as LS  # noqa: E402
 from abg.research_bot import noise_live as NL  # noqa: E402
+from abg.research_bot import signal_bot as SB  # noqa: E402
 
 
 def main(argv=None) -> None:
@@ -33,7 +35,7 @@ def main(argv=None) -> None:
         sys.exit("refusing to post from the live site's data folder; run from ~/abg-next (posting from live needs a separate yes)")
     now = dt.datetime.now(LS.NY)
     if cmd == "tick":
-        res = {}
+        res = {"channels": LS.sync_channels(s, data)}
         if LS.channel_state(s, "stocks")["ready"]:
             if not (s.alpaca_key_id and s.alpaca_secret_key):
                 res["stocks"] = {"error": "no Alpaca market-data key on this server"}
@@ -43,8 +45,14 @@ def main(argv=None) -> None:
             res["stocks"] = "off"
         res["nq"] = "no futures strategy on paper yet" if not LS.FUTURES_ON_PAPER else "off"
         print(json.dumps(res, default=str))
+    elif cmd == "channels":
+        if data.name == "abg-data":
+            sys.exit("refusing on the live data folder")
+        print(json.dumps(LS.sync_channels(s, data, force=True)))
     elif cmd == "status":
-        st = {"channels": {c: LS.channel_state(s, c) for c in LS.CHANNELS}, "kill": LS.kill_state(data),
+        st = {"bot": {"set": LS.bot_ready(s), "channels": {k: sorted(v) if isinstance(v, dict) else v for k, v in
+                                                            SB.load_map(data).items() if k in ("strategies", "archived")}},
+              "strategies_live": sorted(LS.strategies(data)), "channels": {c: LS.channel_state(s, c) for c in LS.CHANNELS}, "kill": LS.kill_state(data),
               "market_data_key": bool(s.alpaca_key_id and s.alpaca_secret_key),
               "nq_strategies_on_paper": sorted(LS.FUTURES_ON_PAPER) or "none yet (waits for a futures pass)"}
         p = LS.folder(data) / f"noise-{now.date().isoformat()}.json"
@@ -63,7 +71,7 @@ def main(argv=None) -> None:
             ("What posts here", "🟡 heads-up → 🟢/🔴 signal → 🔵 update → 📒 signal log" if ch == "stocks" else
              "Nothing yet: NQ signals start once a futures strategy passes and goes on paper"),
             ("Mode", "Paper only, test site")], desk=desk, now=now, note="TEST", tag=getattr(s, "stocks_tag", ""))
-        print(json.dumps({"test_post": ch, "status": LS.send(s, data, ch, body)}))
+        print(json.dumps({"test_post": ch, "status": LS.send(s, data, ch, body)}))     # the desk's summary channel
     elif cmd == "stop":
         print(json.dumps(LS.set_kill(data, True, by="terminal", why=" ".join(argv[1:]))))
     elif cmd == "start":
