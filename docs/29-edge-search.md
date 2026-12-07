@@ -4578,3 +4578,31 @@ Reading:
   control showing the points come from the entry, not the market.
 
 Against the goals: no contribution; ledger 377. Futures exam stays sealed.
+
+## Batch 68: NQ position trades (trend filter, VIX spikes) with a drift control (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, swing)
+
+Batch 67's dip buy made +35.6 NQ points a trade (over Toluwani's 30-point line) but mostly from NQ's own drift; its
+Sharpe (0.32) was half of buy and hold's. This batch (a) adds the check batch 67 lacked, a random-entry "drift control"
+on points per trade, and (b) tests two position trades that try to own NQ better than buy and hold. Data, window
+(2020-01-02 to 2026-03-31; the exam from 2026-04-01 stays sealed), costs (1 point a side, 2x/3x), tiers and the
+`goal_30pts` line are batches 66/67's.
+
+Rules, fixed first (scripts/fut_trend_batch68.py):
+- fut_trend_50d: long NQ (1x) while its back-adjusted close is above its 50-session average, flat otherwise; changes
+  at the next 09:30 open. A contract roll while long is a round trip (the roll night's move is not earned).
+- fut_vix_spike_5d: when the VIX close (FRED VIXCLS) is 1.25x or more its previous 20-day average, buy NQ at the next
+  09:30 open for 5 sessions, stop 6%, one at a time.
+- Drift control (report only, 0 trials): for fut_vix_spike_5d and for batch 67's fut_dip_buy_3d (its registered rules),
+  200 runs of random long entries (same count, hold and stop, seed 68): the share of runs the rule's average points per
+  trade beats. 95% or more = the points come from the entry; less = mostly drift. fut_trend_50d is set beside NQ buy
+  and hold (Sharpe, return, worst drop, 2022).
+
+Two trials, ledger 380 -> 382, bar 3.8248 (unrounded 3.82478). Script dry-run end to end on synthetic data first.
+
+Expectations written first: fut_trend_50d Sharpe 0.6 to 0.9 against buy and hold's 0.66, a smaller worst drop
+(-20% to -25% against -35%) and a lower return (12-16%/yr against 17.6%), with hundreds of points a trade (few long
+holds); fut_vix_spike_5d 0.2 to 0.7 with 100+ points a trade, likely under 200 days in the market; the dip buy control
+will show the dip buy beating 50-80% of random 3-day longs (drift, not edge). Neither is likely to pass the alpha bar:
+both are mostly long NQ.
+
+Batch 68 fingerprint: `323cf32f0525ec7b`

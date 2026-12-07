@@ -484,5 +484,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch68",
+  "script": "scripts/fut_trend_batch68.py",
+  "fingerprint": "323cf32f0525ec7b",
+  "ledger_before": 380,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
