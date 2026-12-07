@@ -580,5 +580,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch75",
+  "script": "scripts/fut_macro_batch75.py",
+  "fingerprint": "ac93929bb3cbec38",
+  "ledger_before": 409,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

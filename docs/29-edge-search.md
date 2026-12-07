@@ -5107,3 +5107,25 @@ Nothing kept; both rules CLOSED.
 - Expectation check: release 0.16 (written 0.2-0.5, under); pair 0.08 (written 0.0-0.4, met but ungradable).
 - Futures search total: nine rounds (batches 48-74), 33 rules, nothing kept. Inputs still untested: rates and the dollar
   (FRED, need a written lag rule).
+
+## Batch 75: rates and the dollar as NQ inputs (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, swing)
+
+Why: second "new inputs" round (Toluwani's card choice, Dec 7). Batch 74's release calendar and ES/NQ gap added nothing;
+rates and the dollar were the inputs left. Script `scripts/fut_macro_batch75.py` (selftest checks the lag rule and finds a
+planted effect; fake-data dry run of the whole run step passed). 2 trials, 409 -> 411, Bonferroni bar 3.843.
+
+- Lag rule (written first; both series publish late): the decision at a session's previous 15:59 close uses only FRED
+  observations dated at least 4 calendar days earlier for DGS10 (10-year yield, published the next business day) and
+  10 calendar days earlier for DTWEXBGS (broad dollar, published weekly on Mondays for the week before). The 50-observation
+  mean is computed on the series and read with the same lag. The fetch step downloads both if stale.
+- `fut_rates_calm_long`: long 1x NQ while the known 10-year yield is below its 50-observation mean; flat otherwise.
+- `fut_dollar_calm_long`: the same with the broad dollar index.
+- Fills, marks, rolls and costs as batch 68's trend book (changes at the next 09:30 open; NQ 1 point a side; 2x/3x).
+- HINDSIGHT: 2022 (rates and dollar up, NQ -32%) was known when these were designed, so both should look good in 2022 by
+  construction. Extra report lines: Sharpe without 2022 against NQ hold without 2022, time in market, and correlation with
+  the 50-day price trend filter (batch 68). A rule that only wins in 2022, or only repeats the trend filter (corr >= 0.7),
+  is not a new input.
+- Expectations: Sharpe 0.5-0.9 each with a smaller worst drop than holding; without 2022 below NQ hold's; neither passes
+  the bar.
+
+Batch 75 fingerprint: `ac93929bb3cbec38`
