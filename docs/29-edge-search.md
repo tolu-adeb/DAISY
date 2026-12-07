@@ -4386,3 +4386,35 @@ Reading:
 
 As written at registration: the next step proposed to Toluwani is the cost question (a report-only before-and-after at
 the measured spread), not more rules. Ledger 365; futures exam stays sealed. Three scalp rounds with no improvement.
+
+## Batch 66: NQ trades aimed at 30+ points (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday and swing)
+
+Toluwani (Dec 7 2026, after the third scalp round): "i'm looking for at least 30pts per trade, keep testing alongside
+search for new strategies". Ten scalp rules caught at most ~1 point a trade against a 2-point cost; moves of 30+
+points need holds of hours or days, where the 2-point cost is small. New report line, no tier change: average NQ points
+per contract per trade after costs and a flag `goal_30pts` (>= 30). Tiers, bars, costs (1 point a side, 2x/3x stress)
+are v3.3 unchanged. Data: NQ front-month 1-minute bars, 2020-01-02 to 2026-03-31 (futures search window); the futures
+exam from 2026-04-01 stays sealed. Stops on minute bars fill one tick worse, or at the bar's open if it gapped through.
+
+Rules, fixed first (scripts/fut_bigmove_batch66.py):
+- fut_gap_go (intraday): a 09:30 gap of 0.5% or more from the previous 15:59 close that the first half hour confirms
+  (10:00 close beyond the 09:30 open in the gap's direction): follow it from the 10:00 open, stop 0.6%, out at 15:59.
+- fut_inside_break (intraday): after an inside day (previous session's range inside the one before), the first minute
+  close beyond the previous high or low between 09:30 and 14:59: follow it; stop at the previous mid-range (0.3%-1.0%);
+  out at 15:59. One a day.
+- fut_pm_push_hold (intraday): LABELLED VARIANT of batch 60's scalp_pm_drive, picked after its result: if the 15:00
+  minute moved 0.06% or more, follow it from 15:01 to 15:59, stop 0.3%.
+- fut_20d_breakout (swing): a 15:59 close above the highest (below the lowest) of the previous 20: long (short) at the
+  next 09:30 open for 5 sessions, stop 2.5%, one position at a time, out on a contract roll; marked to market daily.
+Off-limits and not re-tested: ORB, noise band (Cervo's MOMENTUM), fades at the day's extreme, overnight hold, VWAP
+trend, Asia-range breakout.
+
+Four trials, ledger 369 -> 373, bar 3.8189 (unrounded 3.81890).
+
+Expectations written first: fut_gap_go 0 to 0.6 (gaps that hold the first half hour tend to run on in equity index
+data; how much survives 2020-26 is open), ~40-60 trades a year, average move caught 20-60 points; fut_inside_break
+-0.5 to 0.4; fut_pm_push_hold -0.5 to 0.5 with ~15-30 points a trade; fut_20d_breakout -0.3 to 0.6 (trend following on
+one index future is weak in most published tests) but the largest points per trade (100+). The 30-point line is most
+likely met by the swing book; a Sharpe at the 1.2 goal from any of them would be a surprise.
+
+Batch 66 fingerprint: `36f53194b2c525a5`

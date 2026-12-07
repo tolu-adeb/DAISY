@@ -453,5 +453,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch66",
+  "script": "scripts/fut_bigmove_batch66.py",
+  "fingerprint": "36f53194b2c525a5",
+  "ledger_before": 369,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
