@@ -218,5 +218,15 @@
    "run"
   ],
   "lab": "t:11eee8478dd8"
+ },
+ {
+  "name": "batch45",
+  "script": "scripts/news_batch45.py",
+  "fingerprint": "fca68026b61169f0",
+  "ledger_before": 303,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

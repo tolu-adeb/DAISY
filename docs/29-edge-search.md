@@ -3033,3 +3033,34 @@ not reproduce it: the 8-K 3.02 and Form D edges come from the announcement, days
 factor route, not discovery; they are not next. Data kept under research/sec_xbrl for later joins (e.g. a cash-runway
 filter for the Form D and 3.02 shorts, which would be a variant trial). Chart
 /mnt/project-files/research/sharpe-search/batch43-xbrl.png.
+
+## Batch 45 (registered Dec 7 2026 before any number is read; protocol v3.3; auto queue)
+
+Third free source from the Dec 6 decision: professional news. The fetch fills the existing news archive (scripts/news_archive.py,
+research/news/news.sqlite, rows written once, never changed) with every Benzinga story on Alpaca's news feed tagged with a
+clean-pool name from 2018-01-01 to 2025-06-30, in chunks of 40 pool symbols, resumable; the run reads only the archive.
+A story's event day is its New York calendar day and the batch 22 engine enters at the close of the first session after
+that day (a pre-open story costs one session of lag, the same for every book; conservative). SPY hedge, 10 bps stock /
+0.75 bps SPY / 5%/yr borrow, the usual filters. Script scripts/news_batch45.py. Five trials, no blend, ledger 303 -> 308,
+bar 3.7714 (unrounded); fewer than 200 events used reads "not in data" and the trial still counts. The word lists and
+regexes are fixed in the script and covered by the fingerprint:
+
+- news_burst20_short: a name's story count on one day >= 5 and >= 4x its own mean daily count over the previous 60
+  calendar days (days without stories count as zero; one entry per name per 40 sessions): short 20 sessions. The
+  attention-burst reversal.
+- news_neg20_short: the day's headlines score <= -2 (negative words minus positive words from two fixed lists, whole
+  words, case folded; one entry per name per 20 sessions): short 20 sessions.
+- news_pos20_long: the day's headline score >= +2: long 20 sessions.
+- offering_news20_short: a headline announces, prices, launches or closes a public offering, direct offering, registered
+  direct, private placement, at-the-market programme, underwritten or secondary offering, offering of common shares,
+  unit or convertible-note offering (one per name per 60 sessions): short 20 sessions. The news-time twin of the 8-K 3.02,
+  424B5 and Form D dilution edges, reaching the tape days before the filing.
+- downgrade_news20_short: a headline says the name was downgraded (one per name per 40 sessions): short 20 sessions.
+
+Expectations written first: the offering headline is the one with a mechanism this search has already found and the one
+most likely to hold; attention bursts and downgrades are published effects and will be read as such; the long book
+carries the SPY-hedge penalty of earlier long event books; headline word counts are a blunt instrument and may read
+"below" without saying anything about news as a source. Benzinga's coverage of small names before 2019 is thin, so
+event counts by year are reported. The fetch is long (an hour or more at Alpaca's pace); queued on the runner at 303.
+
+Batch 45 fingerprint: `fca68026b61169f0`
