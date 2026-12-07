@@ -1,37 +1,37 @@
 {
- "checked": "2026-12-07T10:50:03-05:00",
+ "checked": "2026-12-07T11:05:07-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T10:50:02-05:00",
+  "at": "2026-12-07T11:04:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T10:50:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on ec849c9",
-  "light": "success"
+  "at": "2026-12-07T11:05:07-05:00",
+  "step": "waiting",
+  "words": "test site has served dc12cb5 for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
-   "id": "2026-12-06-restart-test-whatsnew",
-   "job": "restart_test",
-   "status": "success",
-   "ended": "2026-12-06T09:50:10-05:00"
-  },
-  {
-   "id": "2026-12-06-grade-batch30",
+   "id": "2026-12-07-regrade-batch58",
    "job": "grade",
    "status": "success",
-   "ended": "2026-12-06T09:45:08-05:00"
+   "ended": "2026-12-07T11:05:07-05:00"
   },
   {
-   "id": "2026-12-06-restart-test",
-   "job": "restart_test",
+   "id": "2026-12-07-regrade-batch34",
+   "job": "grade",
    "status": "success",
-   "ended": "2026-12-06T09:45:07-05:00"
+   "ended": "2026-12-07T11:05:06-05:00"
+  },
+  {
+   "id": "2026-12-07-regrade-batch32",
+   "job": "grade",
+   "status": "success",
+   "ended": "2026-12-07T11:05:06-05:00"
   }
  ],
  "maint": {
