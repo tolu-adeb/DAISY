@@ -4,7 +4,7 @@
   "asset": "futures",
   "topic": "Scalp strategies on NQ futures (trades of 5 minutes or less) on second-by-second data: following the opening push, volume bursts, pullbacks on trend days, and failed breaks of the day's high or low.",
   "started": "2026-12-07T02:20-05:00",
-  "waiting_on": "the second-level data download to finish on the server (about an hour); rules are written and registered",
+  "waiting_on": "the second-level downloads to finish on the server (a few hours), then the July 2025 to March 2026 files moved into the search folder (the futures search window now runs to March 2026); rules are written and registered",
   "by": "futures search"
  }
 ]

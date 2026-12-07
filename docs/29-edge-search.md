@@ -3445,4 +3445,27 @@ Expectations written first: 2 points a round trip is 20% to 30% of these stops, 
 rate at its own payoff to stand still; the likeliest outcome is that all four are below, with costs as the reason. A
 result that is positive before costs and beats the random entries would still be worth knowing.
 
-Batch 52 fingerprint: `16346704c92249d5`
+(First fingerprint 16346704c92249d5, retired the same night by the futures re-split below; no result was read.)
+
+## Protocol change (futures only): new search / exam split (Toluwani's yes, Dec 7 2026 2:20 AM ET)
+
+The futures search window becomes **2020-01-02 to 2026-03-31**. The sealed futures exam becomes **2026-04-01 to
+2026-10-22**: one look, only for a full back-test pass, pass mark written first, his explicit yes. Nothing from
+2026-10-23 on is ever loaded (Cervo's holdout starts 2026-10-26). Stock books are unchanged (their data still ends
+2025-06-30 and their holdout rules stand).
+
+Why it is clean: nobody had looked at the old futures holdout (2025-07-01 to 2026-10-22). Batches 46, 48, 49 and 50
+loaded nothing after 2025-06-30, the 1-second exam-period download had started minutes earlier and no file of it had
+been read, and no futures result was used to choose this split. Effect: about 9 more months to search on (fewer false
+finds, tighter standard errors) and a shorter exam (about 7 months, roughly 140 sessions), so an exam can reject a
+clearly broken rule but cannot prove one.
+
+Rules that follow:
+- Batches 46, 48, 49 and 50 stay graded as they ran (2020 to June 2025). Re-running any of their books on the longer
+  window is a new counted trial, labelled as such.
+- 1-second data: the Jul 2025 to Mar 2026 files from the exam-period download move into the search folder
+  (~/minute-data/futures_1s); Apr to Oct 22 2026 stay in ~/minute-data/futures_1s_exam, which no search script reads.
+- Batch 52 is re-registered on the new window below, before any result. Its other rules are unchanged; it now refuses
+  to run until the moved files are in place (at least 1,500 sessions, last day on or after 2026-03-25).
+
+Batch 52 fingerprint: `c1169614d604d8fd` (re-registered on 2020-01-02 to 2026-03-31; ledger 327 -> 331, bar 3.7893)

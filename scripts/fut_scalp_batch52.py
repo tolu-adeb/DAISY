@@ -3,8 +3,9 @@ Registered first. Asset futures, holding style scalp (trades last 5 minutes or l
 
 Data: NQ 1-second bars (Databento GLBX.MDP3 ohlcv-1s, continuous front contract NQ.v.0, bought with the account's free
 sign-up credit; research only, never in this repo), two windows a session: 09:30-11:30 and 15:00-16:00 New York, every
-business day 2020-01-02 to 2025-06-30. Nothing later exists in the folder (2025-07-01 on is DAISY's sealed futures
-holdout; Cervo's holdout from 2026-10-26 is never read). A window is one array of seconds; a second with no trade
+business day 2020-01-02 to 2026-03-31 (futures re-split, his yes Dec 7 2026: 2026-04-01 to 2026-10-22 is DAISY's
+sealed futures exam, kept in a separate folder this script never reads; files from 2026-04-01 on are ignored even if
+present; Cervo's holdout from 2026-10-26 is never read). A window is one array of seconds; a second with no trade
 repeats the last price with zero volume. All sizes are fractions of price so 2020 and 2025 are treated alike.
 
 Fill rules, the same for every book:
@@ -64,7 +65,8 @@ DOC = ROOT / "docs" / "29-edge-search.md"
 SPEC = {
     "batch": "batch52", "protocol": "v3.3", "asset": "futures", "hold_style": "scalp", "market": "NQ",
     "source": "Databento GLBX.MDP3 ohlcv-1s, NQ.v.0 continuous, per-day csv.gz under the 1-second futures root",
-    "since": "2020-01-02", "holdout_from": "2025-07-01", "score_from": "2020-01-06",
+    "since": "2020-01-02", "holdout_from": "2026-04-01", "score_from": "2020-01-06", "split": "futures re-split, his yes Dec 7 2026 (docs/29)",
+    "min_sessions": 1500, "last_day_at_least": "2026-03-25",
     "windows": {"am": ["09:30", 7200], "pm": ["15:00", 3600]}, "no_entry_last_s": 300, "tick": 0.25,
     "fills": {"entry": "next second open", "stop_slip_ticks": 1, "target_through_ticks": 1, "same_second": "stop"},
     "books": {
@@ -353,6 +355,8 @@ def main(argv=None) -> None:
                           "trades_files": len(list((root / "trades").glob("*/*.csv.gz"))), "download_log_last_line": log[:120]}))
         if not log.startswith("DONE"):
             sys.exit("the 1-second download has not finished (log does not end in DONE): nothing run")
+        if not days or days[-1] < SPEC["last_day_at_least"].replace("-", ""):
+            sys.exit("the Jul 2025 to Mar 2026 files are not in the search folder yet: nothing run")
         return
     sys.path.insert(0, str(ROOT))
     from abg.config import Settings
@@ -379,8 +383,9 @@ def main(argv=None) -> None:
     files = sorted((root / "ohlcv-1s").glob("*/*.csv.gz"))
     wins = load_windows(root)
     ndays = len({k[0] for k in wins})
-    if ndays < 1200:
-        sys.exit(f"only {ndays} days of 1-second windows: not run, nothing recorded")
+    last = max(k[0] for k in wins) if wins else None
+    if ndays < SPEC["min_sessions"] or last is None or last < pd.Timestamp(SPEC["last_day_at_least"]):
+        sys.exit(f"only {ndays} days of 1-second windows (last {last}): the Jul 2025-Mar 2026 files must be moved in first; not run, nothing recorded")
     man = hashlib.sha256("\n".join(f"{f.name}:{f.stat().st_size}" for f in files).encode()).hexdigest()
     mf = folder / "batch52_input_manifest.txt"
     mf.write_text(f"{len(files)} files sha256(name:size list) {man}\n")
