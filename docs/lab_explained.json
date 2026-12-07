@@ -269,7 +269,10 @@
     "batch24",
     "batch71",
     "unreg_repeat20_short",
-    "serial_raise20_short"
+    "serial_raise20_short",
+    "batch72",
+    "unreg_repeat10_short",
+    "unreg_repeat_burn20_short"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -281,7 +284,7 @@
     "Enter at the close of the next session, hold 20 sessions, 2% per event, gross short capped at 50%, SPY hedge.",
     "Same filters and costs as the other event books."
    ],
-   "result": "Kept (batch 24, ledger 209, bar 3.674): since 2020 Sharpe 1.10 (give or take 0.54), 18.1% a year against SPY's 14.4%, worst drop -33%, alpha t 3.38, deflated Sharpe 0.92; 4,449 events used of 12,240, about 23 names at a time. The 424B5 takedown book alone scored 0.36 and the union dilution20_short 1.49 only inside blend_v24. Without hard-to-borrow names 0.89 (batch 41). Batch 71 (Dec 7): a second 8-K 3.02 within a year (unreg_repeat20_short) reads 1.59 with 31% a year, PF 3.9, regime robust, alpha t 4.58 and DSR 0.99, but the same -25% worst drop as the parent blocks a pass; kept as a variant. Serial raisers across Form D, 3.02 and 424B5 together read 1.34 on 2,338 names (19% a year) but are cost-fragile and not regime robust; kept.",
+   "result": "Kept (batch 24, ledger 209, bar 3.674): since 2020 Sharpe 1.10 (give or take 0.54), 18.1% a year against SPY's 14.4%, worst drop -33%, alpha t 3.38, deflated Sharpe 0.92; 4,449 events used of 12,240, about 23 names at a time. The 424B5 takedown book alone scored 0.36 and the union dilution20_short 1.49 only inside blend_v24. Without hard-to-borrow names 0.89 (batch 41). Batch 71 (Dec 7): a second 8-K 3.02 within a year (unreg_repeat20_short) reads 1.59 with 31% a year, PF 3.9, regime robust, alpha t 4.58 and DSR 0.99, but the same -25% worst drop as the parent blocks a pass; kept as a variant. Serial raisers across Form D, 3.02 and 424B5 together read 1.34 on 2,338 names (19% a year) but are cost-fragile and not regime robust; kept. Batch 72 (Dec 7): the repeat book's -25% drop is intrinsic: held 10 sessions it reads 1.36 with a -21% drop, filtered to cash burners 1.39 with -28%; neither beats the parent, both kept as variants; the family is mapped.",
    "watch": [
     "The -33% worst drop fails the -20% guard on its own.",
     "Crowded shorts can be squeezed: 2020-21 was its worst stretch.",
@@ -372,7 +375,9 @@
     "blend_v6",
     "blend_v6_clean",
     "exam_v23",
-    "exam_v25a"
+    "exam_v25a",
+    "batch72",
+    "blend_v72"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -383,7 +388,7 @@
     "Legs re-weighted monthly by inverse trailing volatility; 10% annual volatility target; gross capped at 2x; costs charged on every rebalance.",
     "A mix built from legs chosen after their results are seen is labelled hindsight and cannot pass without a forward exam."
    ],
-   "result": "blend_v25a (SPY, TLT month-end, rebal flow, late-filer short, share-sale short): since 2020 Sharpe 1.66 (give or take 0.66), 20.0% a year, worst drop -15.2%, alpha t 4.26, deflated Sharpe 0.999, regime robust; first 'passes' tier, hindsight; exam passed every step. blend_v32 (v25a parts + Form D): 1.94, 22.4% a year, PF 5.12, worst drop -14.9%, hindsight. blend_v24 1.49, blend_v23 1.40 (exam failed on regimes: stress windows 1 of 3), blend_v28 1.46 with a -23% drop, blend_v30 1.53 with -22.5%, blend_v33 1.92 and blend_v34 1.74 both fail the drop guard. Older: blend_flow_long 1.07 since 2003 (kept); blend_v6 1.29 whose one holdout look failed (-0.13), so its parts can never use the holdout again. Batch 58 (Dec 7, sample to Nov 2026): blend_v58 = v32 parts + the crowding book, 2.03 +/- 0.67, 23.8% a year, PF 5.70, worst drop -15.5%, every bar passed, first mix on the stretch line (2.0), but hindsight twice over (every part chosen after its result; the crowding book's exam did not pass); blend_v32 rerun on the same sample 1.92.",
+   "result": "blend_v25a (SPY, TLT month-end, rebal flow, late-filer short, share-sale short): since 2020 Sharpe 1.66 (give or take 0.66), 20.0% a year, worst drop -15.2%, alpha t 4.26, deflated Sharpe 0.999, regime robust; first 'passes' tier, hindsight; exam passed every step. blend_v32 (v25a parts + Form D): 1.94, 22.4% a year, PF 5.12, worst drop -14.9%, hindsight. blend_v24 1.49, blend_v23 1.40 (exam failed on regimes: stress windows 1 of 3), blend_v28 1.46 with a -23% drop, blend_v30 1.53 with -22.5%, blend_v33 1.92 and blend_v34 1.74 both fail the drop guard. Older: blend_flow_long 1.07 since 2003 (kept); blend_v6 1.29 whose one holdout look failed (-0.13), so its parts can never use the holdout again. Batch 58 (Dec 7, sample to Nov 2026): blend_v58 = v32 parts + the crowding book, 2.03 +/- 0.67, 23.8% a year, PF 5.70, worst drop -15.5%, every bar passed, first mix on the stretch line (2.0), but hindsight twice over (every part chosen after its result; the crowding book's exam did not pass); blend_v32 rerun on the same sample 1.92. Batch 72 (Dec 7): blend_v72 (blend_v32 with the repeat 8-K 3.02 leg in place of the plain one) 1.99, 22.9% a year, PF 5.3, drop -13%, hindsight; +0.07 over blend_v32 on the same sample, inside the noise; blend_v32 stays the paper mix.",
    "watch": [
     "Hindsight: adding the best new leg after each batch is a form of selection; the exam and forward paper are the controls.",
     "The bond legs' holdout was spent on blend_v6 and failed; nothing about them is out of sample any more.",

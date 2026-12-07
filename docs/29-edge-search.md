@@ -5046,3 +5046,27 @@ it; a fake-data dry run of the whole run step passed). 2 trials, 403 -> 405 (aft
 - Rates and dollar (FRED) wait for a later round: they publish late and need a written lag rule first.
 
 Batch 74 fingerprint: `73f797d93d9cdcf5`
+
+### Batch 72 result (runner, Dec 7 2026 2:46 PM ET; ledger 403, row by the runner; sample to 2026-11-30; bar 3.8379)
+
+Rebuilds matched their stored series (formd 0.999, late_filer 0.995, unreg_sale 0.997, unreg_repeat 1.000). Of the
+7,953 repeat 3.02 events, 5,327 are by cash burners (3,443 fast), 1,926 not, 700 without a filing in reach.
+
+| book | events used (names) | gross | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF by year mean / worst | worst drop | alpha t (3.84) | DSR | regimes | 3x costs | corr w/ parent | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| unreg_repeat10_short | 3,461 (1,092) | 24% | 1.36 (0.53) | 24.1% | 3.96 | 1.33 / 1.01 (2020) | -21.2% | 3.99 | 0.949 | not robust (5/7, stress 2/3) | 0.95 | 0.86 | -0.22 | kept (variant) |
+| unreg_repeat_burn20_short | 1,937 (619) | 25% | 1.39 (0.53) | 28.6% | 3.28 | 1.34 / 0.98 (2020) | -28.1% | 3.69 | 0.952 | not robust (5/7) | 1.10 | 0.90 | -0.20 | kept (variant) |
+| blend_v72 (hindsight) | mix | - | 1.99 (0.66) | 22.9% | 5.34 | 1.54 / 1.18 (2020) | -13.0% | 5.46 | 0.99998 | robust 6/7, stress 2/3 | - | - | +0.07 vs v32 | passes (hindsight), near stretch |
+
+References (hindsight: true, 0 trials): unreg_repeat20_short 1.59 (drop -25%), unreg_sale20_short 1.10 (to 2025-06),
+blend_v32 rebuilt 1.92 (22% a year, PF 5.47, drop -14%). Stretch line: blend_v72 1.99 (hindsight).
+
+Reading. The -25% drop is intrinsic to the repeat 3.02 book: halving the hold cuts it only to -21% (still over the
+guard) and costs 0.22 of Sharpe; the burn filter makes it worse (-28%) and loses regime robustness. Neither variant beats
+the parent, so the repeat 3.02 family is mapped: unreg_repeat20_short stays kept (variant), the drop stands between it and
+a pass, and the only honest fix is sizing inside a mix. In the mix it adds little: blend_v72 1.99 against blend_v32's
+1.92 on the same sample (+0.07, far inside one SE; the two legs are 0.93 correlated), with the same drop and a
+slightly higher return. It is on the ledger as hindsight, never a pass, and does not replace blend_v32 in paper.
+Expectations check: repeat10 1.36 / -21% (written 1.2-1.6 and -12% to -20%: Sharpe met, drop just outside);
+repeat_burn 1.39 / -28% (1.3-1.7 and -20% to -30%, met); blend_v72 1.99 (1.9-2.2, met, low end). Closed: hold-length
+and burn variants of the repeat 3.02 book. Next: a price-state join on the kept raise events (batch 73).
