@@ -383,5 +383,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch58",
+  "script": "scripts/mix_batch58.py",
+  "fingerprint": "761e40e866478c85",
+  "ledger_before": 348,
+  "steps": [
+   "run"
+  ]
  }
 ]

@@ -4042,3 +4042,22 @@ crowd_weighted_short (1.25, -29%) and this guarded version both go onto the forw
 carry a monthly book with FINRA input (design step, not yet built), and one labelled hindsight mix trial with the event
 books follows so the combination is on the ledger. Fewer names at 2% would not fix the costs: it is the monthly
 rotation, not the position size. Files research/books/exam_crowd_guard63.json, exam_crowd_guard63_*.csv.
+
+## Batch 58: one labelled hindsight mix, the event books with the crowding book (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; HINDSIGHT)
+
+So the combination is on the ledger with its label: blend_v58 = blend_v32's parts (SPY, tlt_month_end, rebal_flow_ls,
+late_filer20_short, unreg_sale20_short, formd20_short) + crowd_guard63_short (batch 57, kept (variant), exam not
+passed), under batch 3's blend rule (inverse-volatility weights at month ends from trailing data only, 10% target
+volatility, gross cap, 5 bps on the weight moved). Every part was chosen after its own result, so the mix is HINDSIGHT
+and can never be a clean pass. Script scripts/mix_batch58.py: the event legs are rebuilt on the extended sample as the
+holdout exam did and checked against their stored series (correlation >= 0.95 or the run stops), the ETF legs on
+research/etf26, the crowding leg is batch 57's stored series; blend_v32 is rebuilt on the same sample as the reference
+line (rule unchanged, no trial). The run prints the parts' correlation matrix since 2020. One trial, ledger 348 -> 349,
+bar 3.8025 (unrounded).
+
+Expectations written first: blend_v32 on the sample to Nov 2026 should read near its search value (1.94 to 2025-06;
+the holdout months were strong for its parts, so 1.9-2.1); adding a 0.3-0.5 correlated leg with Sharpe 1.49 should
+lift the mix by 0.1-0.3 and leave the drop near -15%; the stretch line (2.0) may be crossed, and if it is, it is
+crossed by a hindsight mix of a hindsight mix, which the label says. Nothing is selected from this result.
+
+Batch 58 fingerprint: `761e40e866478c85`

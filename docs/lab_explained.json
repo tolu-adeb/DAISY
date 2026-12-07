@@ -337,7 +337,9 @@
     "exam_v23",
     "exam_v25a",
     "batch23",
-    "batch25"
+    "batch25",
+    "batch58",
+    "blend_v58"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -373,7 +375,8 @@
     "blend_v34": "v32 + month-end stock flow, 1.74, a dead leg added.",
     "blend_flow_long": "SPY + TLT month-end + rebal flow since 2003, 1.07, kept by name.",
     "blend_v6": "flow mix + residual stock books, 1.29; holdout failed -0.13; spent.",
-    "blend_v10": "ETF calendar mix, 0.86, close to goal, paper tracked on the laptop."
+    "blend_v10": "ETF calendar mix, 0.86, close to goal, paper tracked on the laptop.",
+    "blend_v58": "batch 58: blend_v32's parts plus the guarded crowding book, hindsight, on the sample to Nov 2026 (untested, queued)."
    }
   },
   {
