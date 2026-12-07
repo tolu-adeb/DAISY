@@ -1669,7 +1669,10 @@
    "matches": [
     "batch77",
     "tb_ict_qqq",
-    "tb_ict_nq"
+    "tb_ict_nq",
+    "batch79",
+    "tb_fit_all",
+    "tb_fit_won"
    ],
    "by": "intraday search",
    "updated": "2026-12-07",
@@ -1683,7 +1686,7 @@
     "Stop 1 tick past the other swing, only if 0.07%-0.21% of price; half off at 1R and the stop to entry; the rest at 2.2R or 15:55.",
     "At most 3 trades a day, stop after 2 losers; risk 0.5% a trade; costs QQQ 1 bp a side, NQ 1 point a side; fills need a 1-tick trade-through."
    ],
-   "result": "Failed, too rare to judge. The written rule fired only 83 times in 14 years on QQQ (about 6 a year) and 19 times in 6 years on NQ, under the 200 trading days the protocol needs, so both read 'not in data'. The trades it did take lost: QQQ -0.23R a trade after costs (-0.10R before), 43% winners, Sharpe -0.96 since 2020; NQ -0.13R a trade (-3.4 points a contract), Sharpe -0.19. Costs make it worse at 2x and 3x.",
+   "result": "Failed, too rare to judge. The written rule fired only 83 times in 14 years on QQQ (about 6 a year) and 19 times in 6 years on NQ, under the 200 trading days the protocol needs, so both read 'not in data'. The trades it did take lost: QQQ -0.23R a trade after costs (-0.10R before), 43% winners, Sharpe -0.96 since 2020; NQ -0.13R a trade (-3.4 points a contract), Sharpe -0.19. Costs make it worse at 2x and 3x. Batch 79 then fitted a model to the bot's own signal log (his ask; the sealed May-Oct 2026 window was opened for it). It learned where the bot signals (AUC 0.73 on later months) but traded about break-even before costs on 2020-2026 and lost after (Sharpe -0.71 using all signals, -0.33 using only winners). Even the bot's own entries replayed on our bars lost (-0.13R a trade against its posted +1.10R).",
    "watch": [
     "All the filters stacked (two-chart bias, gap, 0.07-0.21% stop, fill on a pullback within 4 bars) leave almost no trades on 5-minute bars.",
     "The source bot posts about 3 signals a day on 1-minute charts with judgment-based zones; this mechanical 5-minute version is not the same thing.",
@@ -1691,13 +1694,15 @@
    ],
    "lesson": "This written rule is not the bot: it trades a few times a year, and those trades lose. KH's Cervo rebuilt the full ICT continuation model on the same NQ data and found no paying version in 2024-2026 either. TB-ICT stays on internal paper only because the owner chose it, labelled untested.",
    "summary": [
-    "The written TB-ICT rule fired about 6 times a year on QQQ and 4 on NQ, too few to judge.",
-    "The trades it took lost about 0.1-0.2R each after costs.",
-    "Take away: a rule written down from a signal bot does not capture the bot; a 1-minute version would be a new test."
+    "The written TB-ICT rule fired about 6 times a year and lost; a model fitted to the bot's own signals traded about break-even before costs on 2020-2026 and lost after.",
+    "Even the bot's own entries, replayed at market on real bars, lost; its posted record leans on limit prices and stop choices the log does not capture.",
+    "Take away: copying where a bot signals does not copy why it wins; this line is closed in DAISY."
    ],
    "variants": {
     "tb_ict_qqq": "The rule exactly as written: QQQ 5-minute bars, 1 bp a side.",
-    "tb_ict_nq": "Same rule on NQ futures 5-minute bars, tick 0.25, 1 point a side."
+    "tb_ict_nq": "Same rule on NQ futures 5-minute bars, tick 0.25, 1 point a side.",
+    "tb_fit_all": "Batch 79 (hindsight): a model fitted to where the bot posted its continuation signals (May-Jul 2026), traded on NQ 2020-Mar 2026 with 1-second fills: 1,255 trades, -0.06R a trade, Sharpe -0.71.",
+    "tb_fit_won": "Batch 79 (hindsight): the same fit using only the bot's winning signals: 578 trades, -0.04R a trade, Sharpe -0.33; positive 2022-2025 but not significant."
    }
   },
   {

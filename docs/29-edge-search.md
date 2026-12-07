@@ -5423,3 +5423,33 @@ unreg_hungry 1.2-1.5 with a drop of -25% to -31%: both 3.02 parents carry the 20
 the drop guard as every 3.02 cut has. Stretch line: nothing expected at or above 1.8.
 
 Batch 81 fingerprint: `a2c1896814515977`
+
+## Batch 79 result: rule fitted to the TB-ICT signal log, Dec 7 2026 (hindsight)
+
+Runner, 5:15 PM ET, ledger 423 -> 425 (bar 3.851). Both rules are below. Chart (project files):
+research/intraday/batch79-tb-fit.png.
+
+| Book (test 2020-01-06 to 2026-03-31) | Trades | Win | Avg R gross / net | NQ pts net | Sharpe 1x / 2x / 3x | Before costs | Alpha t | Tier |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| tb_fit_all | 1,255 (179/yr) | 50% | +0.005 / -0.055 | -1.9 | -0.71 / -1.48 / -2.25 | 0.08 | -1.83 | below |
+| tb_fit_won | 578 (83/yr) | 50% | +0.013 / -0.042 | -1.5 | -0.33 / -0.80 / -1.27 | 0.14 | -0.85 | below |
+
+References: NQ buy and hold 0.66, SPY 0.59 on the same days. tb_fit_won made money in 2022-2025 (+1.7%, +1.7%,
++3.8%, +4.8%) after losing in 2020-21. That is not significant (alpha t -0.85), and the regimes check fails.
+
+Report-only findings:
+- Alignment. Our 1-minute close at the posted signal minute sits a median 19 points from the posted entry; only
+  39% are within 10 points. The posted entries are mostly limit prices at the zone, not the market at that minute.
+- The model learns WHERE the bot signals. Check-month AUC is 0.73 (all) and 0.74 (winners), against 0.78 and 0.82
+  on the fit months. The strongest weights are early in the session, the London read, being with VWAP and against
+  the open, and room to the prior day's level. Still, it lands within 2 minutes of only 9 of 50 check-month signals.
+- It does not learn WHY it wins. The bot's own 194 continuation entries, replayed at market through these exits,
+  give -0.13R a trade (56 taken; the rest had no 20-60 point swing stop), against its posted +1.10R. The
+  submitter's real market fills were +0.28R. The posted record leans on limit entries at the zone and the bot's
+  own stop placement, which bars alone do not reproduce.
+- On the check months (Aug-Oct 2026, report only): tb_fit_all made 23 trades at -0.12R; tb_fit_won made 9 trades
+  at +0.40R, too few to mean anything.
+
+Reading: a rule fitted to the bot's signals earns about zero before costs on six years of NQ, so it gives no edge
+after costs. Whatever the bot earns comes from parts the log does not record: entry price at the zone, stop
+choice and judgment. The TB-ICT line in DAISY is closed. It stays on internal paper by the owner's decision.
