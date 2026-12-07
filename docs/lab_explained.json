@@ -1221,14 +1221,14 @@
     "crowd_weighted_short",
     "crowd_both_short"
    ],
-   "worked": null,
-   "untested": true,
+   "worked": true,
+   "untested": false,
    "by": "strategy search",
    "updated": "2026-12-07",
    "summary": [
     "Diversified 4 of 5: the batch 42 short-selling burst counted per name over six months, as a broad monthly short against SPY, by itself and added to the supply count.",
-    "Asks whether the two crowding sources (filings and short selling) add up or say the same thing.",
-    "Untested: queued on the runner (fetch of the FINRA files to Nov 2026 first)."
+    "The two sources add: the composite beats the supply book (1.25 vs 1.13) on more names (60), and the handful of names that carry both signals are the steadiest reading in the search (1.34, drop -17%), but four names is not a strategy.",
+    "Take away: kept, the first diversified book over 1.2; the 2020-21 squeeze drop (-29%) is what stands between it and a pass."
    ],
    "what": "At each month end, count a name's abnormal short-selling bursts (and, in the composite, its supply filings) over the last six months; short the heavy names, hedged with SPY; hold a month.",
    "why": "If the two sources are different information, the composite should beat either alone; if they overlap, it should match the supply book.",
@@ -1236,12 +1236,18 @@
     "Monthly, 10% volatility target, gross cap 2, 10 bps + 5%/yr borrow on stocks, 3 bps on SPY.",
     "Under 30 shorts a month reads not in data."
    ],
-   "result": "Untested (registered Dec 7 2026, ledger 340 -> 344, bar 3.80).",
+   "result": "Kept (batch 56, ledger 344, bar 3.80): the composite (supply count + 2 x short-selling bursts, weights by score) scored Sharpe 1.25 since 2020 (give or take 0.51), 16.8% a year against SPY's 14.3%, monthly profit factor 2.79, 60 names a month, worst drop -29% (fails the -20% guard), alpha t 3.43 under the bar, deflated Sharpe 0.81. The overlap (a serial issuer also being shorted in size) scored 1.34 with a -17% drop and profit factor 3.05 but on 4 names a month: not in data by rule. Bursts alone 1.21, also 4 names.",
    "watch": [
-    "The 2020-21 squeeze drop is shared by every short-crowding book so far."
+    "Worst drop -29% in the 2020-21 squeeze, shared by every short-crowding book.",
+    "Sharpe halves at 2.7x the assumed costs.",
+    "The overlap book's 1.34 is a pointer on 4 names, not evidence."
    ],
-   "lesson": "",
-   "variants": {}
+   "lesson": "Crowding from two sources (who is issuing and who is being shorted) is more than either alone, even held for months; the risk they share is the squeeze, and that is the next thing to handle, from outside the book.",
+   "variants": {
+    "burst6_short": "batch 56: bursts only, 1.21 on 4 names, not in data.",
+    "burst6_weighted_short": "batch 56: bursts only weighted, 1.21, not in data.",
+    "crowd_both_short": "batch 56: supply and burst overlap, 1.34, drop -17%, 4 names, not in data."
+   }
   }
  ]
 }

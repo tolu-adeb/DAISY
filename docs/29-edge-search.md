@@ -3866,3 +3866,41 @@ for an exam, not a pass. If nothing beats 1.13, the lesson is that the two crowd
 (the last of the five) looks at the drop itself: the 2020-21 squeeze is the one thing every supply book shares.
 
 Batch 56 fingerprint: `1e0280d12d53797d`
+
+### Batch 56 result (batch runner, Dec 7 2026 5:56 AM ET; ledger 344; bar 3.7989; provenance 2898ccfc6bebc5fa; diversified 4 of 5)
+
+**The two crowding sources do add. The composite (supply count + 2 x burst count, weights by score) scores 1.25 since
+2020 on 60 names a month with a monthly profit factor of 2.79: "kept", the best diversified book so far and the first
+over 1.2, but its -29% drop fails the -20% guard and its alpha t (3.43) is under the 3.80 bar, so it is not a pass.
+The overlap book (a serial issuer that is also being shorted in size) is the strongest reading of all, 1.34 with a
+-17% drop, a profit factor of 3.05 and 8 of 10 regime windows positive, but it holds 4 names a month and reads "not in
+data" by the rule written first; so do the two burst-only books (1.21, 4 names).** FINRA fetch: 357 daily files
+2025-07-01 to 2026-11-30 (13 holidays missing), 681,438 pool rows; the store now holds 2,095 days 2017-12-29 to
+2026-11-30 for 4,917 pool names. Bursts on the extended sample, batch 42's rule unchanged: 1,857 events in 644 names
+(2018: 43, 2019: 199, 2020: 208, 2021: 181, 2022: 207, 2023: 255, 2024: 335, 2025: 373, 2026 to Nov: 56); 79% of burst
+names also have a supply filing in the sample, and at a typical month end 16 names carry both a burst and two or
+more supply events. Reference (batch 55 supply6_weighted_short): 1.13, 15.4%/yr, PF 2.75, drop -25%. Since 2020 to
+Nov 2026 (SPY: Sharpe 0.63, 14.3%/yr, monthly PF 1.89):
+
+| Book | Shorts a month (median, range) | Corr with reference | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.7989) | DSR | Regime robust | 2x / 3x costs (full Sharpe) | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| crowd_weighted_short (supply + 2 x bursts, by score) | 60 (23-174) | 0.94 | 1.25 +/- 0.51 | 16.8% | 2.79 / 1.28 | x1.30, worst x0.93 (2020) | -29% | 3.43 | 0.81 | no (71%, stress 3/3) | 0.65 / 0.38 | kept |
+| crowd_both_short (>= 2 supply and >= 1 burst) | 4 (1-12) | 0.52 | 1.34 +/- 0.52 | 19.5% | 3.05 / 1.35 | x1.40, worst x1.02 (2025) | -17% | 3.53 | 0.93 | yes (80%, stress 3/3) | 1.06 / 0.97 | not in data (4 names) |
+| burst6_short (>= 2 bursts, equal weight) | 4 (1-17) | 0.26 | 1.21 +/- 0.50 | 18.9% | 2.71 / 1.34 | x1.41, worst x0.81 (2020) | -31% | 2.39 | 0.69 | no (60%) | 0.79 / 0.71 | not in data (4 names) |
+| burst6_weighted_short | 4 (1-17) | 0.26 | 1.21 +/- 0.50 | 18.9% | 2.71 / 1.34 | x1.41, worst x0.80 (2020) | -30% | 2.35 | 0.68 | no (60%) | 0.77 / 0.70 | not in data (4 names) |
+
+Stretch line (Sharpe 2.0): none. Per-year profit factor, crowd_weighted_short: 2020 x0.93, 2021 x1.10, 2022 x1.45,
+2023 x1.58, 2024 x1.30, 2025 x1.23, 2026 (to Nov) x1.53.
+
+Reading against the expectations written first: the burst-only books did read "not in data" as expected, but at 1.21
+rather than below 0.8, and the composite did not merely match the supply book: it beat it (1.25 against 1.13,
+correlation 0.94) with more names (60 against 39), so the bursts carry information the filings do not, even held for
+months. The overlap book was the one allowed to surprise and it did: the strongest, steadiest crowding reading in the
+search (profit factor above x1.0 every year, drop -17%, 1x to 3x costs 1.15 to 0.97) on far too few names to be a
+strategy at 2% a position, which is exactly why the 30-name rule exists. Its line is recorded as what it is: a
+pointer, not evidence. Against the goal: the diversified track has now produced a kept book above 1.2 (0.47, 0.93,
+1.13, 1.25), still short of the best kept clean book (formd20_short 1.51), and every book in it shares the 2020-21
+squeeze drop. Diversified count: 4 of 5. Next and last of the five (batch 57): the drop. A market-wide squeeze
+marker written in advance from outside the book (the pool's own breadth), applied as a stand-aside rule to
+crowd_weighted_short, plus a wider overlap rule (>= 1 supply and >= 1 burst over 12 months) to see whether the overlap
+reading survives on enough names. Chart /mnt/project-files/research/sharpe-search/batch56-crowding.png.
