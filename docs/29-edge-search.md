@@ -5355,3 +5355,39 @@ tradeable). The hedged books are flat with small drops: not losers, just no sign
 data (as written). Closed: dividend cuts, omissions, initiations, spin-off children. Lesson: a corporate action read
 at its effective date is stale; the SEC filing is the first public mark and the only one that has paid here. Both
 feed tables stay cached for later joins (for example a dividend-paying state as a filter).
+
+## Protocol note (futures only), Dec 7 2026, 5:08 PM ET: the sealed futures exam window is opened
+
+Toluwani chose "Yes, open May-Oct 2026" on a decision card (Dec 7, 5:08 PM ET) so that a rule can be fitted to the
+TB-ICT signal log (every posted signal is dated May to Nov 2026). From batch 79 on, DAISY's sealed futures exam
+window (2026-04-01 to 2026-10-22, bars and 1-second files) counts as **spent**: no futures rule can claim a clean
+exam there any more. The futures exam is now forward paper. Nothing from 2026-10-23 on is ever loaded (Cervo's
+holdout is untouched). Stock windows are unchanged.
+
+## Batch 79: rule fitted to the TB-ICT signal log (Lab request c4ddb74b2d), registered Dec 7 2026, before it runs
+
+His ask (Dec 7, 5:07 PM ET): fit a strategy more closely to the TB-ICT trade logs, since the signals came from a
+bot; use the 1-second data for fills (5:07 PM ET). Script `scripts/tb_fit_batch79.py`. HINDSIGHT by construction.
+Two counted trials, 423 -> 425, bar 3.851.
+
+- Learn where the bot signals: an L2 logistic model on 18 fixed features of every 1-minute NQ bar from 09:30 to
+  11:59, once per side. Positives are the continuation-model signal bars from the uploaded log; minutes near any
+  other posted signal are dropped from the negatives. Fit on May 4 to Jul 31 2026, check on Aug 1 to Oct 22
+  (report only: AUC, and how many of the bot's signals it finds within 2 minutes).
+  - tb_fit_all: every continuation signal is a positive.
+  - tb_fit_won: only the signals the bot scored as winners (his "trade logs that won").
+- Calibrate the cutoff on the fit months only, so the rule fires about as often as the bot. No return is used.
+- Trade the frozen rule: entry at the next 1-second open, stop 1 point beyond the nearest 1-minute swing at least 20
+  points away (skip over 60), half off at 1R then break-even, the rest at 2R or 15:58. Day rules come from the bot's
+  summary. Fills use 1-second bars from 09:30 to 11:30 and from 15:00 to 16:00, and 1-minute bars elsewhere (stop
+  first). Risk 0.5% a trade, 1 NQ point a side.
+- Counted test: 2020-01-06 to 2026-03-31, when the bot never traded. Scored v3.3; any tier carries "(hindsight)".
+- Report only: alignment of the posted entries with our bars; the bot's own continuation entries replayed through
+  these exits (does the exit engine reproduce its posted R?); both rules traded on the check months; feature weights.
+
+The source's names stay out of the repo; the log is read from the live uploads folder and never committed.
+
+Expectations, written first: check-month AUC 0.6-0.75 (the bot's zones are partly judgment); calibration replay
+well under the posted +1.1R a trade; test Sharpe -0.5 to 0.5 for both (below), tb_fit_won no better than tb_fit_all.
+
+Batch 79 fingerprint: `428c1d8e9cf56aeb`

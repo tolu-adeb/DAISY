@@ -633,5 +633,17 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch79",
+  "script": "scripts/tb_fit_batch79.py",
+  "fingerprint": "428c1d8e9cf56aeb",
+  "ledger_before": 423,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures",
+  "lab": "c4ddb74b2d"
  }
 ]
