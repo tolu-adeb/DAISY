@@ -5453,3 +5453,14 @@ Report-only findings:
 Reading: a rule fitted to the bot's signals earns about zero before costs on six years of NQ, so it gives no edge
 after costs. Whatever the bot earns comes from parts the log does not record: entry price at the zone, stop
 choice and judgment. The TB-ICT line in DAISY is closed. It stays on internal paper by the owner's decision.
+
+## TB-ICT replay at posted prices (report only, 0 trials), registered Dec 7 2026
+
+Toluwani (Dec 7, 5:43 PM ET): keep going until we find out WHY the TB-ICT bot works, and try to beat it. Round 1
+(`scripts/tb_replay_report.py`, report only, no ledger change) replays every posted signal from May 4 to Oct 22 2026
+at its own limit price, stop and posted exit, on 1-second bars where stored. It asks four things: did the limit
+fill within 20 minutes, did the stop or the exit come first, what did a market-order follower get, and how far did
+filled trades go against or for the bot (MAE/MFE in R). Grouped by model, month and posted result. Nothing is
+fitted or selected. The futures exam window was already spent by his yes (batch 79).
+
+TB-ICT replay report fingerprint: `4e54ff55bdf3b528`
