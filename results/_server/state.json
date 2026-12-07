@@ -1,17 +1,23 @@
 {
- "checked": "2026-12-07T07:40:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T08:45:02-05:00",
+ "summary": "running exam_crowd_guard63 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T07:38:02-05:00",
+  "at": "2026-12-07T08:42:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "exam_crowd_guard63",
+   "step": null,
+   "started": "2026-12-07T08:44:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T07:40:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on d4422c4",
+  "at": "2026-12-07T08:45:02-05:00",
+  "step": "synced",
+  "words": "Live updated to 3325092 (Exam of crowd_guard63_short registered and queued (report only, 0 trials: halves, costs, D); no restart needed; rollback tag pre-sync-2026-12-07-0845; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
