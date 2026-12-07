@@ -927,6 +927,11 @@ def main() -> None:
         summary[name] = {k: rec.get(k) for k in ("sessions", "total_return", "sharpe_so_far", "max_drawdown", "status")}
     print(json.dumps({"as_of": str(today.date()), "last_bar": str(px.index[-1].date()) if len(px) else None,
                       "books": summary, "next_windows": [w for w in win if w["status"] != "done"][:2]}, default=str))
+    try:                                   # TB-ICT: on internal paper by the owner's choice (Dec 7 2026), untested; never blocks the run
+        import paper_tb_ict
+        paper_tb_ict.main()
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"tb_ict": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
 
 
 if __name__ == "__main__":
