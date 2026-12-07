@@ -1,24 +1,23 @@
 {
- "checked": "2026-12-06T21:30:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-06T22:10:03-05:00",
+ "summary": "running batch42 (None)",
  "runner_last_tick": {
-  "at": "2026-12-06T21:20:02-05:00",
+  "at": "2026-12-06T22:00:00-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "batch41",
-    "ledger": "pushed",
-    "results": "pushed"
-   }
-  ]
+  "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch42",
+   "step": null,
+   "started": "2026-12-06T22:10:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T21:30:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 2331612",
+  "at": "2026-12-06T22:10:03-05:00",
+  "step": "synced",
+  "words": "Live updated to a8262be (Batch 42 registered and queued: FINRA daily short volume (ratio top/bottom, dollar spike; ); no restart needed; rollback tag pre-sync-2026-12-06-2210; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
