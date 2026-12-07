@@ -248,7 +248,7 @@ def main(argv=None) -> None:
         v.dropna().rename("ret").to_csv(folder / f"batch81_{k}.csv", header=True)
     row = RG.record(name="batch81", script=Path(__file__), spec_fingerprint=fingerprint(), trials_added=SPEC["ledger"]["this_batch"],
                     where="server", provenance=prov, result_file=res_file,
-                    note="docs/29 batch 81: repeat 8-K 3.02 short held 10 sessions and filtered to cash burners (variants); hindsight mix blend_v72 = v32 parts with the repeat leg; sample to 2026-11")
+                    note="docs/29 batch 81: hungry-issuer composites (cash burn OR/AND repeat raise) on Form D and 8-K 3.02 shorts (variants); sample to 2026-11")
     print(json.dumps({k: res[k] for k in ("trials_after", "ledger_t_bar", "last_bar")}))
     print("STATES " + json.dumps(state_rep, default=str))
     print("INFO " + json.dumps(info, default=str))

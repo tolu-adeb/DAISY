@@ -731,5 +731,23 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "exam_hungry",
+  "script": "scripts/exam_hungry.py",
+  "fingerprint": "cafa0bfbed173db5",
+  "ledger_before": 440,
+  "steps": [
+   "run"
+  ]
+ },
+ {
+  "name": "batch86",
+  "script": "scripts/hungry_hold_batch86.py",
+  "fingerprint": "748cd81501c01c66",
+  "ledger_before": 440,
+  "steps": [
+   "run"
+  ]
  }
 ]

@@ -5651,3 +5651,89 @@ target fills one tick through, breakeven, stop slip, planted effects; fake-data 
   none reaches the bar. Win rate and points per trade pull against each other: a target lifts one and caps the other.
 
 Batch 85 fingerprint: `4fdd4703aa05f451`
+
+### Batch 81 result (runner, Dec 7 2026 5:18 PM ET; ledger 428, row by the runner; sample to 2026-11-30; bar 3.8527)
+
+States: 4,366 Form D events in the pool, 1,991 burning (1,502 fast, 481 slow), 1,805 repeats, burn OR repeat 2,802,
+burn AND repeat 994; 12,228 8-K 3.02 events, 7,206 burning, 7,953 repeats, burn OR repeat 9,832.
+
+| book | events used (names) | gross | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF by year mean / worst | worst drop | alpha t (3.85) | DSR | regimes | 3x costs | corr w/ parent | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **formd_hungry20_short** | 846 (432) | 12% | **1.67 (0.59)** | 17.9% | 5.22 | 1.54 / 1.20 (2025) | -10.9% | 4.71 | 0.996 | robust 7/7, stress 3/3 | 1.40 | 0.93 (formd20 1.51) | +0.16 | **passes (variant), EXAM EARNED** |
+| formd_burn_repeat20_short | 283 (165) | 4% | 1.53 (0.56) | 10.6% | 6.18 | 1.65 / 1.25 | -6.3% | 4.02 | 0.989 | robust | 1.30 | 0.76 (formd_burn 1.60) | -0.07 | kept (variant): return under SPY |
+| unreg_hungry20_short | 4,228 (1,287) | 41% | 1.32 (0.52) | 25.9% | 3.19 | 1.29 / 0.88 (2020) | -30.4% | 4.28 | 0.971 | not robust (4/7) | 1.07 | 0.96 (unreg_sale 1.10) | +0.22 | kept (variant): drop, regimes |
+
+References (hindsight: true, 0 trials, stored series on this sample): formd20_short 1.51, formd_burn20_short 1.60,
+formd_fastburn20_short 1.75, formd_repeat20_short 1.61 (12.7%/yr), unreg_sale20_short 1.10, unreg_burn20_short 1.23,
+unreg_repeat20_short 1.59 (drop -25%). Stretch line: nothing at or above 1.8. Corr since 2020: formd_hungry with
+formd_burn 0.94, formd_fastburn 0.84, formd_repeat 0.82; the Form D and 3.02 families 0.35-0.49.
+
+Reading. formd_hungry20_short is the first Form D variant that widens the sleeve and keeps the edge: 846 events used and
+12% gross against the fast-burn book's roughly 7% gross, Sharpe 1.67 between the fast-burn 1.75 and the burn 1.60, return
+17.9%/yr above both (fastburn 14.5%), drop -10.9%, PF above 1.2 in every year since 2020. It is pre-registered and
+hindsight-free (the two readings were each found in earlier batches, but the union was written down before this run),
+so by the batch 65 rule it earns an exam (below). Expectations check: formd_hungry 1.67 (written 1.3-1.6, ABOVE the
+range: the union did not dilute, the repeat-only names added return rather than noise), drop -10.9% (met), events
+1.5-2x (met, 2.1x). formd_burn_repeat 1.53 (1.5-1.9, met) on 283 events (300-500, under), 10.6%/yr: the intersection
+is too small to earn SPY's return; kept, no exam (lift -0.07). unreg_hungry 1.32 with -30.4% (as written: the 3.02
+squeeze stays whatever the cut). The 3.02 family is now mapped end to end: every cut keeps the 2020-21 drop, so it
+stays a kept sleeve, never a pass. Next on this line: the exam, then paper if it passes, then hold-length variants
+(batch 86) to size the sleeve.
+
+## Exam of formd_hungry20_short (registered Dec 7 2026 before any number is read; report only, 0 trials)
+
+Batch 81's hungry-issuer variant of the Form D short (1.67, passes (variant), pre-registered) earned an exam by the
+rule written before batch 65 ran. Script scripts/exam_hungry.py (selftest passes), one look, nothing selected. No sealed
+window (protocol v3.4); July 2025 to November 2026 was formd20_short's one holdout look, so no step is out of sample;
+the forward paper record is the final exam. The book is rebuilt first and must match batch 81's stored series within
+1e-5 or nothing is scored.
+Pass marks:
+1. halves: events split by ticker (sha256 even/odd); each half's 2020-on Sharpe >= 0.35 and alpha t >= 1.0.
+2. costs: at 3x trading costs Sharpe >= 1.0 and excess return positive.
+3. deflated Sharpe at the ledger count when the exam runs (428 or more) >= 0.95.
+4. regimes: the every-regime rule (>= 75% of windows positive, >= 60% of stress windows, |down beta| <= 0.3).
+5. selection neighbours: filing window 300 and 500 days (instead of 400) at repeat window 365; repeat window 180 and
+   730 days (instead of 365) at filing window 400; every neighbour keeps a 2020-on Sharpe >= 1.0.
+6. drop: 2020-on worst drop >= -20%.
+7. parent: the remainder, Form D filers neither burning nor repeating (no-state names included), rebuilt, reads under
+   0.8 since 2020; correlation with formd20_short reported, not marked.
+8. equal weight: 2020-on Sharpe above RSP's over the same days, when RSP is in data.
+Informational, not a step: Sharpe before 2025-07-01 and from then on (seen for the parent, not a holdout).
+Verdict: exam passed = every step with data passes; the tier stays passes (variant); a passed exam makes the book a
+candidate beside formd20_short, formd_burn20_short and formd_fastburn20_short, not a replacement, and a paper-track
+entry follows.
+Expectation written first: halves, costs (1.40 at 3x in batch 81), DSR (0.996 at 428), regimes (7/7) and drop (-10.9%)
+should hold. Step 5: the filing-window neighbours moved little in exam_burn and exam_fastburn and should again (both
+>= 1.4); the repeat-window neighbours are the real test: 180 days drops repeats and should sit near the burn book
+(1.5-1.7); 730 days adds older repeats and may dilute toward the parent (1.3-1.6, still over 1.0). Step 7: the
+remainder (1,564 events, neither reading) should read under 0.8; batch 69's formd_nostate was "not in data" and
+batch 62's noburn book read low, so a remainder near 0.5-0.9 is likely, and 0.8 is the mark. If step 7 fails, the
+reading is "the union adds little over the plain Form D short", and the book stays a variant without an exam pass.
+
+Exam hungry fingerprint: `cafa0bfbed173db5`
+
+## Batch 86: how long to hold the hungry-issuer Form D short (registered Dec 7 2026, before it runs; protocol v3.3 rules, v3.4 sample; auto queue)
+
+Two trials, ledger 440 -> 442, Bonferroni bar 3.861 at 442. Script scripts/hungry_hold_batch86.py (selftest passes; no
+fetch; selection is batch 81's own code). Queued after the exam of formd_hungry20_short.
+
+Why: every Form D book holds 20 sessions because batch 22 fixed that for the first event books; nothing has asked
+whether the drift is spent earlier or runs on. Same events as formd_hungry20_short (Form D by a cash burner OR a repeat
+raiser), same sizing (2% a position, gross cap 50%, SPY hedge, 10 bps a side, 5%/yr borrow).
+
+| book | hold | parent |
+|---|---|---|
+| formd_hungry10_short (variant) | 10 sessions (half the exposure) | formd_hungry20_short |
+| formd_hungry40_short (variant) | 40 sessions (twice the exposure, gross about 24%) | formd_hungry20_short |
+
+References (0 trials, hindsight: true, stored series): formd_hungry20_short (batch 81), formd20_short (batch 30).
+Variants earn an exam at the passes tier or above the parent by more than one SE; under 200 events used reads "not in
+data" (not expected: the events are the parent's 846).
+
+Expectations, written first: hold 10 Sharpe 1.3-1.7 with 10-14%/yr and a drop under -8% (if the first two weeks carry
+most of the drift the Sharpe holds and the return falls); hold 40 Sharpe 1.4-1.7 with 20-26%/yr and a drop of -12% to
+-18% (the second month adds a little drift and more squeeze risk). A hold-40 book at the passes tier inside the drop
+guard would be the sized sleeve for paper; a hold-10 book above 1.67 would say the edge is in the first days. Stretch
+line: nothing expected at or above 1.8.
+
+Batch 86 fingerprint: `748cd81501c01c66`
