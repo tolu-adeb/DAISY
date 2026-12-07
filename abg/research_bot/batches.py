@@ -23,7 +23,7 @@ from . import ops as OPS
 NY = OPS.NY
 ROOT = Path(__file__).resolve().parents[2]
 QUEUE = ROOT / "docs" / "batch_queue.json"
-TICK_MINUTES = 10                                   # the runner's timer on the test site
+TICK_MINUTES = 10                                   # the runner's timer on the test site, unless <runner>/tick_minutes says otherwise
 TAIL_BYTES = 200_000
 STEP_WORDS = {"registered": "Registered", "fetch": "Getting data", "run": "Testing", "grade": "Grading", "publish": "Published"}
 _PROGRESS = re.compile(r"\bprogress\b[^\d\n]{0,12}(\d+)\s*(?:/|of)\s*(\d+)", re.I)
@@ -193,11 +193,16 @@ def view(data: Path, now: dt.datetime | None = None, queue: list | None = None) 
 
     last = _j(rd / "last_tick.json") or {}
     at = _when(last.get("at"))
+    try:                                                # written by the block that sets the timer, so the countdown matches it
+        every = int((rd / "tick_minutes").read_text().strip())
+        every = every if 1 <= every <= 60 else TICK_MINUTES
+    except (OSError, ValueError):
+        every = TICK_MINUTES
     nxt = None
     if at:
-        nxt = at + dt.timedelta(minutes=TICK_MINUTES)
+        nxt = at + dt.timedelta(minutes=every)
         while nxt <= now and (now - at).total_seconds() < 3 * 3600:
-            nxt += dt.timedelta(minutes=TICK_MINUTES)
+            nxt += dt.timedelta(minutes=every)
     pause = rd / "PAUSE"
     p = _j(pause) if pause.exists() else None
     paused = None
@@ -228,7 +233,7 @@ def view(data: Path, now: dt.datetime | None = None, queue: list | None = None) 
                        "running": int(bool(running)), "waiting": len(waiting), "all": len(clean)},
             "usual_seconds": round(typical) if typical else None, "usual_from": len(took),
             "runner": {"last_tick": last.get("at"), "did": last.get("did"), "why": OPS.scrub(str(last.get("why") or ""))[:240] or None,
-                       "next_tick": nxt.isoformat(timespec="seconds") if nxt and not stale else None, "every_minutes": TICK_MINUTES,
+                       "next_tick": nxt.isoformat(timespec="seconds") if nxt and not stale else None, "every_minutes": every,
                        "paused": paused, "quiet": quiet, "stale": stale, "installed": rd.exists() and bool(last)},
             "live_sync": {k: ls.get(k) for k in ("at", "step", "words", "light")} if ls else None,
             "notes": ["The runner works on the test site only. This page only reads its files: nothing here starts, stops or changes a batch.",

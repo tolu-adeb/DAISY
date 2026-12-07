@@ -35,6 +35,9 @@ def test_running_batch_shows_step_estimate_and_scrubbed_log(tmp_path):
     assert f["name"] == "zz1" and f["trials_added"] == 3 and f["ledger_after"] == 13 and f["about"] == "a made-up test, with a comma" and f["seconds"] == 1200
     assert v["counts"] == {"done": 1, "failed": 0, "running": 1, "waiting": 1, "all": 3}
     assert v["runner"]["next_tick"] == "2026-12-07T00:40:00-05:00" and v["read_only"] is True
+    (tmp_path / "research" / "runner" / "tick_minutes").write_text("2\n")                 # the timer was set to every 2 minutes
+    v2 = BT.view(tmp_path, now, Q)
+    assert v2["runner"]["every_minutes"] == 2 and v2["runner"]["next_tick"] == "2026-12-07T00:36:00-05:00"
     assert BT.view(tmp_path, dt.datetime(2026, 12, 7, 1, 30, tzinfo=OPS.NY), Q)["running"]["progress"]["share"] == 0.95     # an estimate never reads finished
 
 
