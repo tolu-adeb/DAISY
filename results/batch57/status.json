@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch57,scripts/squeeze_guard_batch57.py,fa1ce7d33639c0d2,4,348,server,de47d4543eab4e46,db34b0b21452a49cdaf80c490a27392fc91f020f74ebe1be45d4532e8b11cd5c,2026-12-07T12:31:26Z,\"docs/29 batch 57: squeeze stand-aside markers from the pool's tape on the crowding book, and the supply-and-burst overlap over 12 months\""
  ],
- "ended": "2026-12-07T07:31:27-05:00"
+ "ended": "2026-12-07T07:31:27-05:00",
+ "published": {
+  "batch": "batch57",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T12:32:05+00:00"
+ }
 }
