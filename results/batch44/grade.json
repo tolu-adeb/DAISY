@@ -1,0 +1,27 @@
+{
+ "batch": "batch44",
+ "graded": "2026-12-07T00:30:03-05:00",
+ "rows": [
+  {
+   "id": "batch44:results/level_reject_qqq",
+   "name": "level reject qqq",
+   "test": "level_reject_qqq",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -3.28,
+   "cagr": -0.2477,
+   "spy_cagr": 0.1435,
+   "max_dd": -0.9923,
+   "pf_monthly": 0.072,
+   "pf_goal_met": false,
+   "evidence_t": -14.81,
+   "bar": 3.77,
+   "dsr": 1.5288212418346974e-62,
+   "hindsight": false,
+   "why": "Its Sharpe of -3.28 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch44: 1 results; level reject qqq failed (-3.28)"
+}

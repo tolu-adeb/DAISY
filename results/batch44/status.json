@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch44,scripts/level_reject_batch44.py,4720fd91e065d7a2,1,303,server,60ddeaa2843b8ae5,612cb57a0b6daa4455e77ced0652712695de558d1f456a7d779b576f797f24dc,2026-12-07T05:26:59Z,docs/29 batch 44: level-rejection day trade on QQQ"
  ],
- "ended": "2026-12-07T00:26:59-05:00"
+ "ended": "2026-12-07T00:26:59-05:00",
+ "published": {
+  "batch": "batch44",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T05:27:04+00:00"
+ }
 }
