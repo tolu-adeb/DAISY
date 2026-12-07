@@ -280,5 +280,15 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch51",
+  "script": "scripts/stock_noise_batch51.py",
+  "fingerprint": "216842e18d1b08e8",
+  "ledger_before": 320,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

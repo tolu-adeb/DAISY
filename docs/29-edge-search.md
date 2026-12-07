@@ -3309,3 +3309,33 @@ Batch 50 fingerprint: `b670dc6210ee1941`
 runs with the same exits (random median -0.45). What it settles: with a wide fixed stop and a VWAP target, the fade
 entry is no better than a random entry; batch 46's 98.5% beat over random entries came from its exits interacting with
 the entry, not from an entry edge that survives. Both NQ fade batches (46, 49) are closed.
+
+## Batch 51: the noise-band day rule on single S&P stocks (registered Dec 7 2026 before any number is read; protocol v3.3)
+
+Toluwani's yes (Dec 7) to "Batch C" of the intraday plan: does the noise-band breakout that holds on SPY/QQQ (batches
+27/29, noise_lev_long) also work stock by stock? Labelled a family variant (the rule was chosen after its index
+results). Three counted trials, ledger 320 -> 323, bar 3.7832 (alpha t vs SPY and DSR >= 0.95).
+
+Data: the minute archive's regular-hours 1-minute bars for the names on its clean list (<= 10% days missing, no
+unexplained price jump; S&P members past and present, so a survivorship tilt from names left out for bad data),
+2007-01-02 to 2025-06-30. Rules in scripts/stock_noise_batch51.py (docstring and SPEC): the batch 27 noise band per
+stock (open or prior close times 1 +/- the 14-day average absolute move from the open at that time of day), checks every
+half hour 10:00-15:30, buy above the upper band at the next minute's open, sell when the check price falls below the band
+or VWAP, else at the close; re-entry allowed. Eligible: >= 380 bars that day, open >= $5, 20-day average dollar volume
+>= $20M. Portfolio: 20 slots of 10% (gross <= 2x, intraday only), strongest breakout first when a check has more
+candidates than slots.
+
+- noise_stk_long: long breakouts.
+- noise_stk_long_hedged: the same with an equal SPY short over the same minutes (stock-specific part only).
+- noise_stk_both: long and short breakouts sharing the slots.
+- Costs per side from measured quotes: half the ticker's median regular-hours spread (quotes_qa.csv, sampled days 2016
+  on, open/close windows) with a 1 bp floor, 3 bps without quotes; x3 before 2010 and x1.5 for 2010-2015 (an assumption:
+  spreads were wider then); plus 0.5 bps fees and impact; SPY hedge 0.5 bps a side; stress 2x/3x.
+
+Report only: random-stock control (each long trade moved to a random eligible stock, same day and minutes, 100 runs),
+per-trade statistics, years, regimes, how many names had measured spreads. Expectations written first: single stocks
+are noisier than the index and cost more to trade, so the long book likely keeps less of the edge than SPY did; the
+hedged book tells whether there is a stock-specific edge or only market direction; a pass needs the long book to beat
+most random-stock runs, not only a Sharpe.
+
+Batch 51 fingerprint: `216842e18d1b08e8`
