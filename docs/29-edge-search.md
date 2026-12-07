@@ -3134,3 +3134,44 @@ cannot copy, so the likeliest outcome is below; a pass needs the base to beat mo
 Sharpe. The filtered book will trade on few days (VIX 18-22), so its standard error will be wide.
 
 Batch 46 fingerprint: `2def48de00075260`
+
+## Batch 48: first futures strategy search on NQ and ES (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures)
+
+Origin: Toluwani asked (Dec 7) for a search for strategies on the NQ data now stored on the server, shown apart from the
+stock books. Three counted trials, ledger 313 -> 316 (after batch 46), bar 3.7778 (alpha t vs SPY and DSR >= 0.95). Only
+synthetic selftest numbers and a bar/day count of the files were seen before this was written; no strategy return was.
+
+Data: NQ and ES front-month 1-minute bars (Databento OHLCV-1m files copied from Cervo's development data with KH's and
+Toluwani's agreement, stored under the futures root, research only, not in the repo) and the news calendar file kept
+with them. Sample 2020-01-02 to 2025-06-30. **2025-07-01 to 2026-10-22 is DAISY's sealed futures holdout** (one look,
+pass mark written first, his yes). Cervo's own holdout (trade dates from 2026-10-26) is never read; the loader drops
+everything from 2026-10-23 on. Rules in scripts/fut_search_batch48.py (docstring and SPEC):
+
+- fut_macro_follow: on scheduled high-impact releases (08:30 CPI, jobs, PPI, retail sales, PCE, GDP; 14:00 FOMC
+  statement), measure NQ's first 5 minutes (close at T+4 vs close at T-1), then trade NQ the same way from the open at
+  T+5 to the 09:29 close (08:30 events) or the 14:29 close (FOMC). 2x notional. Why: prices under-react to scheduled
+  macro news for some minutes; futures are the only instrument here that trades at 08:30.
+- fut_pair_revert: NQ against ES, market neutral. From 10:00 to 15:00, the first minute NQ's move since 09:30 is 1.0
+  sigma or more away from ES's (sigma = 20-session standard deviation of that gap at the close): short the leader, long
+  the laggard, 3x notional a leg, out when the gap is back to zero or at 15:59. One entry a day. Why: a relative-value
+  book with no market direction, unlike anything the stock desk or Cervo holds.
+- fut_lasthalf: NQ in the direction of the move from yesterday's 15:59 close to today's 09:59 close, held 15:30 to
+  15:59, 4x notional. The ETF version (batches 27, 29) showed a small gross edge that costs removed; futures cost about
+  a third as much. Labelled "(futures re-test, variant)" because the family was seen before.
+- Costs: NQ 1 point a side (Cervo's 2 points round trip), ES 0.5 points a side (2 ticks; a stated assumption),
+  stress 2x/3x; T-bills on cash.
+
+Report only (0 trials): NQ buy and hold (roll-aware, same days) as the benchmark beside SPY; noise_ref, a noise-band
+breakout written to approximate Cervo's MOMENTUM model, used only to measure overlap (daily correlation of each book
+with it, with NQ, SPY and blend_v32); NQ points per contract gross and net, win rate, per-trade profit factor; profit
+factor by month and by year; regimes. A book with fewer than 200 traded days reads "not in data".
+
+Not tested here, on purpose: opening-range breakout (closed after 20 trials), the noise band itself (Cervo's MOMENTUM
+already trades it), fades of 15-minute moves at the day's extreme (batch 46).
+
+Expectations written first: fut_macro_follow has about 480 events, so its standard error will be wide and a pass is
+unlikely on one batch; fut_pair_revert pays two sets of costs on a small spread, so costs are the likeliest failure;
+fut_lasthalf was weak before costs on ETFs and is the least likely to pass. The alpha-t and Sharpe bars are unchanged
+from the stock search.
+
+Batch 48 fingerprint: `29846ab45896e7ab`

@@ -239,5 +239,16 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch48",
+  "script": "scripts/fut_search_batch48.py",
+  "fingerprint": "29846ab45896e7ab",
+  "ledger_before": 313,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
