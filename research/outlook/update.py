@@ -100,6 +100,22 @@ M, n = 36, 20000; sh = live[rng.integers(0, N, n)]
 z = shocks(n, M); w = 100000 * np.cumprod(1 + rf / 12 + sh[:, None] * vol / 12 + vol / np.sqrt(12) * z, 1)
 zs = rng.standard_t(5, (n, M)) / np.sqrt(5 / 3); ws = 100000 * np.cumprod(1 + rf / 12 + 0.5 * 0.16 / 12 + 0.16 / np.sqrt(12) * zs, 1)
 pq = lambda W: {k: np.percentile(W, v, 0).round(0).tolist() for k, v in [("p10", 10), ("p25", 25), ("p50", 50), ("p75", 75), ("p90", 90)]}
+# ---- monthly return goals (Toluwani Dec 7 2026: realistic 1.5%+ a month, stretch 1.2x a month = +20%; drop guard -20%)
+mo = lambda a: a / 12                              # yearly mean return -> average month (same model as dd_sim)
+ann_live = rf + live * vol                         # live yearly return at book vol (no leverage)
+GOALS = []
+for gname, g in [("Realistic: 1.5% a month", 0.015), ("Stretch: 1.2x a month (+20%)", 0.20)]:
+    need = 12 * g                                  # average month g = yearly mean 12g (compounds to (1+g)^12 before volatility drag)
+    lev_med = (need - rf) / (float(np.median(live)) * vol)   # leverage on the book at the median live Sharpe
+    lev_bt = (need - rf) / (S * vol)                          # at the full back-tested Sharpe
+    d50, d10 = dd_sim(float(np.median(live)), vol * lev_med)
+    p1x = float((mo(ann_live) >= g).mean())
+    # Sharpe needed to hit the goal while the typical 10-year worst drop stays within -20%
+    s_need = None
+    for s_try in np.arange(0.5, 12.01, 0.1):
+        if dd_sim(float(s_try), (need - rf) / s_try, n=4000)[0] >= -0.20: s_need = float(s_try); break
+    GOALS.append(dict(name=gname, g=g, year=need, comp=(1 + g) ** 12, lev_med=lev_med, lev_bt=lev_bt, vol_med=vol * lev_med, dd50=d50, dd10=d10, p1x=p1x, s_need=s_need))
+mo_med = mo(rf + float(np.median(live)) * vol)
 D = dict(real={k: v for k, v in REAL.items() if k != "z"} if REAL else None, hind=hind, name=name, S=S, SE=SE, cagr=cagr, at=at, dsr=dsr, bar=bar, passes=passes, trials=trials, spyS=spyS, vol=vol,
          r_hat=r_hat, r_se=r_se, r_mu=float(r_mu), r_sd=r_sd, prior=[pm, ps], oos=OOS["rows"], median=float(np.median(live)), p12=float((live >= 1.2).mean()),
          p08=float((live >= 0.8).mean()), pspy=float((live <= spyS).mean()), scen=scen, spy_dd=spy_dd,
@@ -107,6 +123,7 @@ D = dict(real={k: v for k, v in REAL.items() if k != "z"} if REAL else None, hin
          yt={str(s): 4 * (1 + s * s / 2) / (s * s) for s in [0.6, 0.8, 1.0, 1.2]},
          fan=dict(daisy=pq(w), spy=pq(ws), p_beat=float((w[:, -1] > ws[:, -1]).mean()), p_loss12=float((w[:, 11] < 1e5).mean()),
                   p_loss12_spy=float((ws[:, 11] < 1e5).mean())),
+         goals=GOALS, mo_med=mo_med, mo_bt=mo(rf + S * vol), mo_q=[mo(q(ann_live, p)) for p in (10, 50, 90)],
          last_batch=last["name"], last_note=last.get("note", ""), last_ran=last.get("ran_at", ""))
 # ---- history (append only when inputs change)
 fp = hashlib.sha256(json.dumps([trials, last["name"], name, S, SE, at, dsr, hind, OOS["rows"]]).encode()).hexdigest()[:12]

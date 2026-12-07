@@ -12,6 +12,19 @@ verdict = ("passes the bar" if D["passes"] else (f"clears the bar on paper (alph
 upd = "New results came in since the previous update." if D["changed"] else "No new batch results since the last change; numbers unchanged."
 med = D["median"]
 title = (f"Most likely live Sharpe about {med:.1f}: better than SPY, short of 1.2" if med < 1.2 else f"Most likely live Sharpe about {med:.1f}: at or above the 1.2 goal")
+GL = D.get("goals") or []
+lv = lambda x: f"{x:.1f}x" if x < 10 else f"{x:.0f}x"
+grows = "".join(f"""<tr><td><b>{g['name']}</b><br><span class="note">compounds to {g['comp']:.1f}x a year before swings</span></td><td class="n">{g['g']*100:.1f}%</td><td class="n">{pc(g['p1x']) if g['p1x'] > 0 else 'about 0%'}</td><td class="n">{lv(g['lev_med'])}<br><span class="note">{lv(g['lev_bt'])} if the back-test held</span></td><td class="n">{g['vol_med']*100:.0f}%</td><td class="n">{g['dd50']*100:.0f}%<br><span class="note">bad case {g['dd10']*100:.0f}%</span></td><td class="n">{'not found' if g['s_need'] is None else f"{g['s_need']:.1f}"}</td></tr>""" for g in GL)
+goalsec = (f"""
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Monthly profit goals: 1.5% a month realistic, 1.2x a month stretch</h2>
+<p class="note">Goals set Dec 7: a realistic target of 1.5% or more a month and a stretch of 1.2x a month (+20%), with the -20% worst-drop guard unchanged. The best candidate's estimated live average month is <b>{D['mo_med']*100:.1f}%</b> at its own risk level (likely range {D['mo_q'][0]*100:.1f}% to {D['mo_q'][2]*100:.1f}%; {D['mo_bt']*100:.1f}% if the back-test held in full). SPY averages about {(0.035+0.08)/12*100:.1f}% a month.</p>
+<div class="scroll"><table>
+<thead><tr><th>Goal</th><th class="n">Average month</th><th class="n">Chance at no leverage</th><th class="n">Leverage needed (median live)</th><th class="n">Yearly swings at that leverage</th><th class="n">Typical 10-yr worst drop</th><th class="n">Sharpe that meets it within -20%</th></tr></thead>
+<tbody>{grows}</tbody></table></div>
+<p class="note">Leverage scales return and risk together; it cannot raise the Sharpe. So 1.5% a month is within reach at about {lv(GL[0]['lev_med'])} leverage, but with a typical worst drop near the -20% guard. 1.2x a month at our current Sharpe needs {lv(GL[1]['lev_med'])} leverage and would almost surely wipe out the book; meeting it inside the drop guard needs a Sharpe of about {GL[1]['s_need']:.1f}, far above anything tested. Borrowing costs and fees are left out, which flatters the leverage rows.</p>
+</div></section>
+""" if GL else "")
 body = f"""
 <section class="band"><div class="wrap">
 <div class="stamp">Estimate calibrated on our own data, not a promise · updated {D['checked']}</div>
@@ -24,13 +37,15 @@ body = f"""
 <div class="kpi"><b>{pc(D['p08'])}</b><span>chance of 0.8 or better live</span></div>
 <div class="kpi"><b>{pc(D['p12'])}</b><span>chance of 1.2 or better live</span></div>
 <div class="kpi"><b>{pc(D['pspy'])}</b><span>chance it does no better than SPY's Sharpe</span></div>
+<div class="kpi"><b>{D.get('mo_med', 0)*100:.1f}%</b><span>estimated live average month (goal 1.5%; stretch +20%)</span></div>
+<div class="kpi"><b>{lv(GL[1]['lev_med']) if GL else 'n/a'}</b><span>leverage the 1.2x-a-month stretch would need</span></div>
 </div></div>
 <div class="panel"><h2>Where the live Sharpe is likely to land</h2>
 <p class="note">200,000 simulated outcomes. Each keeps a share of the back-tested Sharpe drawn from what our own out-of-sample record and the published studies say together (about {D['r_mu']*100:.0f}%, give or take {D['r_sd']*100:.0f} points), plus measurement noise.</p>
 <div class="fig tall" id="hist"></div></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap two">
+{goalsec}<section class="band" style="padding-top:0"><div class="wrap two">
 <div class="panel" style="margin-top:0"><h2>How the estimate has moved</h2><p class="note">Median live Sharpe and chance of 1.2, one point per change in results (date · trials on the ledger). The first point is the Dec 3 estimate from planned books, before any blend existed.</p><div class="fig" id="trend"></div></div>
 <div class="panel" style="margin-top:0"><h2>What our own record says</h2>
 <p class="note">Every time one of our books met data it had never seen, its back-tested Sharpe against what it actually did.</p>
