@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "304fdd4daf9d4139",
+ "started": "2026-12-07T04:44:02-05:00",
+ "ledger_before": 336,
+ "commit": "99bf605",
+ "ledger_rows": [
+  "batch55,scripts/supply_speed_batch55.py,304fdd4daf9d4139,4,340,server,3050bbae15ba6cc0,df4ce24e6036385ca35e7e83b74c24c4f603667016cdd66d9e302bb87c0e2fad,2026-12-07T09:44:39Z,\"docs/29 batch 55: faster supply-count books (3-month, recency-weighted, weekly, count-weighted), variants of batch 54\""
+ ],
+ "ended": "2026-12-07T04:44:39-05:00"
+}
