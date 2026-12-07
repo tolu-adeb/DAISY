@@ -4070,3 +4070,34 @@ the exam folder starts at 2026-04-01. No file has been read by any strategy code
 is registered again at 349 -> 353, bar 3.8053; rules, windows and fills are unchanged.
 
 Batch 52 fingerprint: `4368d4fa6bfd32c7`
+
+### Batch 52 result (runner, Dec 7 2026 10:43 AM ET; ledger 353, bar 3.8053; NQ 1-second windows 2020-01-02 to 2026-03-31, 1,611 sessions, 3,168 windows; asset futures, scalp)
+
+Nothing kept. All four are below.
+
+| book | Sharpe (2020 on) | before costs | return/yr | PF monthly | worst drop | NQ pts/contract gross / net | trades | win | avg hold | beats random | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| scalp_open_drive | -0.80 (±0.46) | 0.58 | -0.3% | 0.95 | -8.8% | +0.69 / -1.31 | 579 | 44% | 59 s | 98% | below |
+| scalp_vol_burst | -4.24 (±1.27) | 0.12 | -17.6% | 0.08 | -71.5% | +0.04 / -1.96 | 2,645 | 39% | 67 s | 98% | below |
+| scalp_trend_pullback | -6.84 (±1.98) | -0.28 | -51.6% | 0.02 | -99.0% | 0.00 / -2.00 | 8,008 | 38% | 116 s | 81% | below |
+| scalp_failed_break | -8.00 (±2.30) | -0.69 | -49.0% | 0.02 | -98.5% | -0.14 / -2.14 | 7,120 | 40% | 74 s | 73% | below |
+
+"Beats random" = share of 200 random-entry runs (same windows and counts, random second and side, same stop, target and
+hold) whose Sharpe the book beats; the bar is 95%. Every book is a scalp by the Lab's rule (average hold under 5 minutes).
+
+Spread check (trades sample, 48 windows, 1.03 million opposite-side print pairs within a second): median gap 0.25 points
+(one tick), 90th percentile 0.75, 56% exactly one tick. So the real cost of a market-order round trip is about one tick of
+spread plus fees, roughly 0.5 points (an estimate: fees not itemised), against the 2 points the protocol charges.
+
+Reading:
+- **Opening push is the only rule with an edge before costs.** +0.69 points a trade, Sharpe 0.58 gross, better entries
+  than 98% of random runs. At the 2-point cost it loses (-0.80). At the measured ~0.5 points it would keep about +0.2
+  points a trade, roughly a 0.2 to 0.3 Sharpe by a straight-line estimate: still nowhere near the 1.2 goal, and that cost
+  is not the protocol's (changing it needs a before-and-after back-test and Toluwani's yes). One trade a day, 93 a year.
+- **The volume burst entries are also better than random (98%) but earn nothing before costs** (+0.04 points a trade):
+  the timing has information, the payoff after a 1-minute hold does not.
+- **Trend-day pullback and failed break lose before costs** and are barely better than random entries. Closed.
+- What the second-level data showed: with 1-minute bars these tests could not have been run honestly; with it, the
+  answer is that scalps on NQ at these sizes are a cost problem first. Costs are 2 points against moves of 0 to 0.7.
+
+Against the goals: no contribution; ledger 353. Futures exam (2026-04-01 on) stays sealed.

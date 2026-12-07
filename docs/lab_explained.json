@@ -1263,6 +1263,50 @@
     "crowd_overlap12_short": "batch 57: supply and burst overlap over 12 months, 14 names, 1.02, not in data.",
     "crowd_overlap12_weighted_short": "batch 57: the same weighted, 1.14, not in data."
    }
+  },
+  {
+   "key": "futures_scalps",
+   "title": "Futures scalps: opening push, volume burst, trend-day pullback, failed break (NQ, second-by-second)",
+   "matches": [
+    "scalp_open_drive",
+    "scalp_vol_burst",
+    "scalp_trend_pullback",
+    "scalp_failed_break",
+    "batch52"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-07",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "scalp_open_drive": "scalp",
+    "scalp_vol_burst": "scalp",
+    "scalp_trend_pullback": "scalp",
+    "scalp_failed_break": "scalp"
+   },
+   "what": "Four NQ scalps lasting about one to two minutes, tested on second-by-second prices so every stop and target is settled in the right order: follow a strong first minute; follow a sudden volume burst; buy the first dip on a trend day; fade a quick poke through the day's high or low.",
+   "why": "Scalping is the fastest trade there is and the hardest to test: one-minute bars can't tell whether the stop or the target came first. Second-level data makes the test honest.",
+   "rules": [
+    "Entries at the next second's open; stops fill one tick worse; targets fill only when price trades through them; a stop and target in the same second counts as the stop.",
+    "Opening push: 09:31, if NQ is 0.10% or more from the open, follow it; stop 0.08%, target 0.12%, 5 minutes at most.",
+    "Volume burst: 5-second volume 8x normal with a 0.04% move; stop 0.05%, target 0.08%, 3 minutes at most.",
+    "Trend-day pullback and failed break: stops of about 0.03% to 0.10%, targets 1.5x to 1.7x the stop, 5 minutes at most.",
+    "Cost 2 NQ points a round trip (tested at 2x and 3x); each rule must also beat 95% of random entries. 2020 to March 2026; April 2026 on is sealed."
+   ],
+   "result": "Batch 52 (ledger 353, bar 3.805): opening push -0.80 after costs, 0.58 before (+0.69 points a trade, 579 trades); volume burst -4.24; trend-day pullback -6.84; failed break -8.00. All below.",
+   "watch": [
+    "A scalp's whole move is often smaller than its cost: here 0 to 0.7 points against 2.",
+    "Better-than-random entries are not enough when the payoff per trade is tiny.",
+    "The measured spread was one tick (about 0.5 points a round trip with fees), so our 2-point cost is cautious; using the real figure would be a rule change."
+   ],
+   "lesson": "On NQ, scalps live or die on cost. Only following a strong first minute had any edge, and even at the real measured cost it would be far below the goal.",
+   "worked": false,
+   "summary": [
+    "None passed. Three of the four scalps made nothing even before costs; the opening push made about 0.7 points a trade before costs, then lost after paying 2 points.",
+    "Second-level data let us settle every stop and target in order, and it showed the real spread is about one tick, so true costs are lower than we charge, but not low enough to change the verdict.",
+    "Take away: scalping NQ with fixed rules is a cost problem first; a bot for it would not be worth building on these results."
+   ],
+   "variants": {}
   }
  ]
 }
