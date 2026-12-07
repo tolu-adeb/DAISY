@@ -645,5 +645,14 @@
   ],
   "asset": "futures",
   "lab": "c4ddb74b2d"
+ },
+ {
+  "name": "batch81",
+  "script": "scripts/hungry_batch81.py",
+  "fingerprint": "a2c1896814515977",
+  "ledger_before": 425,
+  "steps": [
+   "run"
+  ]
  }
 ]

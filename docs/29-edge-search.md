@@ -5391,3 +5391,35 @@ Expectations, written first: check-month AUC 0.6-0.75 (the bot's zones are partl
 well under the posted +1.1R a trade; test Sharpe -0.5 to 0.5 for both (below), tb_fit_won no better than tb_fit_all.
 
 Batch 79 fingerprint: `428c1d8e9cf56aeb`
+
+## Batch 81: the "hungry issuer" composites (cash burn OR / AND repeat raise), registered Dec 7 2026, before it runs
+
+Protocol v3.3 rules on the v3.4 sample (scripts/sample26.py, to 2026-11-30); auto queue. Three trials, ledger 425 -> 428,
+Bonferroni bar 3.853 at 428. Script scripts/hungry_batch81.py (no fetch; Form D and 8-K 3.02 tables and the XBRL state
+table already on the server).
+
+Why: the two readings that sharpened the raise shorts both worked alone. Cash burn (batch 62/65) took the Form D short
+from 1.51 to 1.60, and the fast-burn cut to 1.75 (passes, variant, exam passed, on paper). A repeat Form D inside 365
+days (batch 69) read 1.61 but earned 12.7%/yr, under SPY. Their intersection for fast burners (batch 71) read 1.66 on
+207 events. Left open: the union (a wider sleeve: does the edge survive more names?) and the plain intersection (any
+burner who repeats: enough events to count?).
+
+| book | selection | parent |
+|---|---|---|
+| formd_hungry20_short (variant) | Form D by a cash burner OR a repeat raiser | formd20_short |
+| formd_burn_repeat20_short (variant) | Form D by a cash burner AND a repeat raiser (any burn rate) | formd_burn20_short |
+| unreg_hungry20_short (variant) | 8-K item 3.02 by a cash burner OR a repeat raiser | unreg_sale20_short |
+
+Rules unchanged: entry at the close of the first session after the filing, 2% a position, gross cap 50%, SPY hedge, hold
+20 sessions, 10 bps a side, 5%/yr borrow; under 200 events used reads "not in data". References (0 trials, hindsight:
+true, from stored series): formd20_short, formd_burn20_short, unreg_burn20_short, formd_fastburn20_short,
+formd_repeat20_short, unreg_sale20_short, unreg_repeat20_short. Variants earn an exam at the passes tier or when above
+the parent by more than one SE.
+
+Expectations, written first: formd_hungry 1.3-1.6, drop -8% to -15%, events 1.5-2x the burn book (the repeat-only names
+carry a lower return, so the Sharpe should land between the parent 1.51 and the burn book 1.60; a sleeve that wide with
+the edge intact is the useful result, not a higher Sharpe). formd_burn_repeat 1.5-1.9 on 300-500 events, drop under -12%.
+unreg_hungry 1.2-1.5 with a drop of -25% to -31%: both 3.02 parents carry the 2020-21 squeeze, so it is expected to miss
+the drop guard as every 3.02 cut has. Stretch line: nothing expected at or above 1.8.
+
+Batch 81 fingerprint: `a2c1896814515977`
