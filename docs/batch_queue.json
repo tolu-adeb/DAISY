@@ -337,5 +337,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch54",
+  "script": "scripts/supply_rank_batch54.py",
+  "fingerprint": "2eb25a25b943c579",
+  "ledger_before": 332,
+  "steps": [
+   "run"
+  ]
  }
 ]

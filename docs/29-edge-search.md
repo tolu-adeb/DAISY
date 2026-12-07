@@ -3703,3 +3703,37 @@ reach 2026-12-04 from the holdout fetch. Nothing is scored; the old folder is no
 Queued on the runner at ledger 332 (steps fetch, run). Batches 54 on read scripts/sample26.py.
 
 Fold-in fingerprint: `bad276c1daba0b94`
+
+## Batch 54: the SEC supply signals as a monthly book across hundreds of names (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; diversified 2 of 5)
+
+Toluwani's direction (Dec 7): diversified books. Batch 53 showed published factor ranks buy nothing after costs; this
+batch turns the information we know carries an edge one event at a time (Form D, 8-K item 3.02, NT 10-K/10-Q; batches
+30, 24, 22) into a slow, broad book. At every month end each eligible pool name's supply events over a trailing window
+are counted (the three kinds together, one per name per day, each known from the session after its filing day) and a
+position is held for the next month. First batch on the extended sample (scripts/sample26.py: research/wide_clean26
+and etf26, bars to 2026-11-30; recency window 2020-01 to 2026-11, 83 months). Script scripts/supply_rank_batch54.py:
+batch 53's engine with costs per leg (10 bps a side on stocks + 5%/yr borrow on short stock, 3 bps on ETFs and SPY),
+10%/yr volatility target, gross capped at 2, positions decided at the month's last session and held from the next.
+Eligible: price >= $5 and 63-session median dollar volume >= $2m. Four trials, no blend, ledger 332 -> 336, bar 3.7930
+(unrounded). A book whose median short count is under 30 names, or with under 252 sessions of returns, reads "not in
+data" and the trial counts.
+
+- supply6_short: short, equal weight, every eligible name with >= 2 supply events in the last 126 sessions; long SPY for
+  the same dollars.
+- supply12_short: the same with a 252-session window.
+- supply12_ls: dollar-neutral: the supply12 shorts against an equal-weight long of every eligible name with no supply
+  event in the last 504 sessions.
+- supply6_sector_short: supply6_short hedged with each name's sector ETF (SIC group to XLE, XLU, XLF, XLV, XLK, XLP,
+  XLY, XLI; names outside those groups hedge with SPY).
+
+Expectations written first. The one-at-a-time books earn their return in the 20 sessions after the filing; a monthly
+count book holds names for one to twelve months past the event, so most of each position's life is after the edge has
+faded. Expect Sharpe 0.3-0.8 since 2020 for the two SPY-hedged counts (the 6-month window above the 12-month), on far
+more names than the event books (tens to a few hundred shorts a month, where formd20_short holds about 8); the
+clean-name long side adds the market's small-cap factor and is expected to lower the Sharpe, not raise it; the sector
+hedge should be close to the SPY hedge with a little less volatility. A "kept" here would be a genuinely diversified
+companion to the event books (low overlap in time, same names); a pass would be a surprise and gets an exam, not a
+pass. If every book is below, the lesson is that the supply information is a short-lived event signal, not a slow
+characteristic, and the remaining diversified batches look elsewhere.
+
+Batch 54 fingerprint: `2eb25a25b943c579`

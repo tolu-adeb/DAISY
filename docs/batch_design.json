@@ -6,12 +6,5 @@
   "started": "2026-12-07T02:20-05:00",
   "waiting_on": "the second-level downloads to finish on the server (a few hours), then the July 2025 to March 2026 files moved into the search folder (the futures search window now runs to March 2026); rules are written and registered",
   "by": "futures search"
- },
- {
-  "name": "batch54",
-  "topic": "Diversified 2 of 5: a monthly cross-sectional rank of the SEC supply signals that work one at a time (how many Form D, 8-K 3.02 and late-filing events a name has had in the last 6 and 12 months) across hundreds of names, short the heaviest issuers against SPY; plus a many-ETF month-end calendar and flow mix. First batch on the extended sample (to Nov 2026).",
-  "started": "2026-12-07T03:40-05:00",
-  "waiting_on": "the fold-in data step on the runner (new pool folder), then registration at ledger 332 or later",
-  "by": "strategy search"
  }
 ]
