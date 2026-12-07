@@ -222,3 +222,20 @@ no worse than -20% (his card answer: beside Sharpe 1.2, not instead of it). Shar
 regime rule are unchanged. Reason and before/after in docs/29 ("Profit factor beside Sharpe"): profit factor and Sharpe
 rank the 46 stored series the same at the top (rank correlation 0.91 monthly), a daily profit-factor bar would carry
 no new information, and profit factor alone would promote two low-return books; no stored result changes tier.
+
+## Addendum: protocol v3.4, the stock sample's end moves to the present (Toluwani's yes, Dec 7 2026, 2:24 AM ET)
+
+Before: the stock search read bars and filings to 2025-06-30 and sealed 2025-07-01 on as a holdout, opened once per
+candidate with marks written first (the exam rule). On Dec 7 2026 the one look happened for the stock candidates
+(docs/29, "Holdout exam of the stock candidates": formd20_short held up at Sharpe 1.53 against its 0.75 mark; the two
+mixes' legs were already compromised). After: that window is spent for every book named there and for any mix of
+them, and the sample runs to the last complete month (2026-11-30 at the fold-in; scripts/sample26.py names the end,
+the pool folder research/wide_clean26 and the ETF folder research/etf26). Batches registered from this point read the
+new folders and cut at that end; their walk-forward, alpha-t bar, deflated Sharpe, cost stress, regime, profit-factor
+and recency rules are unchanged, and the recency window still starts 2020-01-01 (now 83 months instead of 66). The old
+folder research/wide_clean is untouched, so every stored series still rebuilds. Pool membership is frozen at the
+batch 21 clean pool's list; names that first listed after June 2025 enter at a future pool rebuild (a data step, said
+plainly in each result that it matters to). There is no sealed holdout any more for stocks: the forward paper record
+(scripts/paper_track.py) is the exam for every candidate, and a book's holdout months may never be quoted as unseen
+evidence for it again. The fold-in itself is a data step (scripts/fold_in_2026.py, 0 trials, fingerprint in docs/29)
+and changes no stored result or tier. Futures keep their own sealed holdout (their protocol change of Dec 7).

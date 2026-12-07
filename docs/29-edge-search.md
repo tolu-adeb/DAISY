@@ -3689,3 +3689,17 @@ Next diversified batch (54): not more factor ranks; a cross-sectional rank of th
 supply events a name has had, 8-K 3.02 + Form D + late filing, across hundreds of names, monthly) and a many-ETF
 calendar-and-flow mix, both with the costs stated per unit of turnover before the run. Chart
 /mnt/project-files/research/sharpe-search/batch53-diversified.png.
+
+## Fold-in of July 2025 to November 2026 into the stock sample (data step, Dec 7 2026; 0 trials; protocol v3.4 in docs/30)
+
+Toluwani's yes (Dec 7 2026 2:24 AM ET) after the holdout look above. scripts/fold_in_2026.py: fetch pulls the batch 3
+ETF set from Alpaca 2016-01-01 to 2026-11-30 into research/etf26 (the stock bars for the new window are already cached
+by the holdout exam); run builds research/wide_clean26 from the raw wide and 2016-18 stores exactly as the clean pool
+script does, joins the cached bars from 2025-07-01, applies the delisting-bar rule once at the new end, and checks that
+the new close matches the old pool on every session to 2025-06-30 (the only expected differences are the old delisting
+bars of names that in fact kept trading). Pool membership is frozen at the clean pool's "ever eligible" list (said
+plainly: names that first listed after June 2025 are not in it until a future pool rebuild). The event stores already
+reach 2026-12-04 from the holdout fetch. Nothing is scored; the old folder is not touched; no stored result changes.
+Queued on the runner at ledger 332 (steps fetch, run). Batches 54 on read scripts/sample26.py.
+
+Fold-in fingerprint: `bad276c1daba0b94`

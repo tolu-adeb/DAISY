@@ -327,5 +327,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "fold_in_2026",
+  "script": "scripts/fold_in_2026.py",
+  "fingerprint": "bad276c1daba0b94",
+  "ledger_before": 332,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
