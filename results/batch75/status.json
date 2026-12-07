@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "ac93929bb3cbec38",
+ "started": "2026-12-07T15:30:02-05:00",
+ "ledger_before": 409,
+ "commit": "059a5c0",
+ "ledger_rows": [
+  "batch75,scripts/fut_macro_batch75.py,ac93929bb3cbec38,2,411,server,594710afa61aa2a3,3c2dafd5602bcdcf98aaaa80fead58179fa8b48d0019ba48cc7e477e42480fe2,2026-12-07T20:30:41Z,\"docs/29 batch 75: rates and dollar as NQ inputs (DGS10 / DTWEXBGS below their 50-obs mean, lagged; asset futures)\""
+ ],
+ "ended": "2026-12-07T15:30:41-05:00"
+}
