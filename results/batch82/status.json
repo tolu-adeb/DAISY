@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch82,scripts/fut_first30_batch82.py,3d25989c0ece74ac,2,430,server,b130ff86770c2229,2b5a158d88117bd2e4cb01e3f5f28a3b52dc1b852b3b846ab54adf78682e9e26,2026-12-07T23:22:23Z,docs/29 batch 82: follow the first half hour into the big NQ move of the day (asset futures)"
  ],
- "ended": "2026-12-07T18:22:23-05:00"
+ "ended": "2026-12-07T18:22:23-05:00",
+ "published": {
+  "batch": "batch82",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T23:24:06+00:00",
+  "graded": null
+ }
 }
