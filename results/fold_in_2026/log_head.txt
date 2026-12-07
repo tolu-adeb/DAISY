@@ -1,0 +1,10 @@
+$ scripts/fold_in_2026.py fingerprint
+{"step": "fold_in_2026", "fingerprint": "bad276c1daba0b94", "ledger_trials_now": 332}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/fold_in_2026.py fetch
+{"etf": {"symbols": 32, "first": "2016-01-04", "last": "2026-11-30"}, "stock_bars": "cached"}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/fold_in_2026.py run
+COVERAGE {"bars_from": "2016-01-04", "bars_to": "2026-11-30", "sessions": 2743, "sessions_added": 357, "pool_names": 4999, "names_with_bars_in_new_window": 4345, "names_with_new_bars_not_in_pool": 3219, "delist_bars_total": 670, "delist_bars_in_new_window": 16, "old_window_cells_changed": 0, "old_window_names_changed": []}
+EVENTS {"late_filer": {"total": 3649, "in_new_window": 475, "last": "2026-12-04"}, "unregistered_sale": {"total": 12240, "in_new_window": 2328, "last": "2026-12-04"}, "form_d": {"total": 4368, "in_new_window": 502, "last": "2026-12-04"}}
+ETF {"symbols": 32, "first": "2016-01-04", "last": "2026-11-30"}
