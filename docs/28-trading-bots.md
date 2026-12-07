@@ -354,6 +354,8 @@ scorecard), `abg/research_bot/noise_live.py` (watcher), `scripts/live_signals.py
   hindsight variant, cost-sensitive"). Note: with long only, the tested code exits only when a check closes at or below the
   upper band; the VWAP part of the stop never closes a trade, and the live watcher copies the tested code. The daily paper
   books (`scripts/paper_orders.py`, 22:40 ET) post their orders after the close, with no heads-up.
+  blend_v25a's single-stock picks post nightly from `scripts/paper_track.py` (after 16:20 ET): names it opens, closes or
+  resizes by 0.5% or more, to trade at the NEXT close, once per decision (`posted_blend_v25a.json`).
 - **NQ channel.** Posts nothing until a futures strategy passes the full protocol and goes on paper
   (`FUTURES_ON_PAPER` is empty; adding one needs his yes). Batches 46 and 48 closed. Live NQ data is still to be chosen.
 - **Settings (.env only):** `ABG_LIVE_SIGNALS_STOCKS`, `ABG_LIVE_SIGNALS_STOCKS_WEBHOOK_URL`, `ABG_LIVE_SIGNALS_NQ`,

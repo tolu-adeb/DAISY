@@ -125,3 +125,20 @@ def test_daily_books_post_only_todays_orders(tmp_path):
     sent = []
     out = LS.post_daily_books(_s(), tmp_path, res, "2026-12-04", post=lambda u, b: sent.append(b) or 204)
     assert out == {"tlt_month_end": "posted", "rebal_flow_ls": "no order"} and "BUY 10 TLT" in str(sent[0])
+
+
+
+def test_stock_book_changes_post_once(tmp_path):
+    import json
+    pf = tmp_path / "paper"
+    pf.mkdir()
+    (pf / "decided_blend_v25a_2026-12-08.json").write_text(json.dumps({"decided_on_close": "2026-12-04", "trade_close": "2026-12-07",
+        "for_session": "2026-12-08", "weights": {"SPY": 0.9, "ZZAA": -0.02, "ZZBB": -0.02}}))
+    (pf / "decided_blend_v25a_2026-12-09.json").write_text(json.dumps({"decided_on_close": "2026-12-07", "trade_close": "2026-12-08",
+        "for_session": "2026-12-09", "weights": {"SPY": 0.95, "ZZAA": -0.021, "ZZCC": -0.03}}))
+    sent = []
+    post = lambda u, b: sent.append(b) or 204                                   # noqa: E731
+    assert LS.post_weight_changes(_s(), tmp_path, "blend_v25a", pf, post=post) == "posted"
+    assert LS.post_weight_changes(_s(), tmp_path, "blend_v25a", pf, post=post) == "already posted" and len(sent) == 1
+    txt = sent[0]["embeds"][0]["fields"][0]["value"]
+    assert "ADD SPY: +90.0% to +95.0%" in txt and "SHORT ZZCC: new, -3.0%" in txt and "COVER ZZBB" in txt and "ZZAA" not in txt

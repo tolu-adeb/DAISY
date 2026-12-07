@@ -724,6 +724,9 @@ def main() -> None:
                     for k in ("late_filer20_short", "unreg_sale20_short"):   # already written above
                         h1.pop(k, None); h2["weights"].pop(k, None)
                     logged += write_holdings(hf, h1, h2, close)
+                    from abg.research_bot import live_signals as LS   # the stocks signal channel (own switch, off by default)
+                    if LS.channel_state(s, "stocks")["ready"] and dt.datetime.now(LS.NY).time() >= dt.time(16, 20):
+                        print(json.dumps({"live_signals": LS.post_weight_changes(s, data, "blend_v25a", hf)}), flush=True)
                 if bl32 is not None:
                     import sec_dilution_batch24 as B24
                     import sec_supply_batch30 as B30

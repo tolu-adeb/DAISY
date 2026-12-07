@@ -213,3 +213,67 @@ def post_daily_books(s, data, res: dict, as_of: str, now: dt.datetime | None = N
                        tag=getattr(s, "stocks_tag", ""))
         out[name] = send(s, data, "stocks", body, post=post)
     return out
+
+
+
+def _decided(folder_: Path, book: str) -> list[dict]:
+    out = []
+    for f in Path(folder_).glob(f"decided_{book}_*.json"):
+        try:
+            d = json.loads(f.read_text())
+        except ValueError:
+            continue
+        if isinstance(d, dict) and isinstance(d.get("weights"), dict) and d.get("for_session"):
+            out.append(d)
+    return sorted(out, key=lambda d: str(d["for_session"]))
+
+
+def post_weight_changes(s, data, book: str, paper_folder: Path, now: dt.datetime | None = None, post=None,
+                        label: str = "PAPER · passes back-test (hindsight)", min_change: float = 0.005) -> str:
+    """A stock book's changes between its two newest decided_<book>_<session>.json files (scripts/paper_track.py, nightly):
+    names it opens, closes, or resizes by at least ``min_change`` of the account. They trade at the NEXT close
+    (trade_close), so a reader can paper-trade them during that day. Posted once per decision."""
+    now = now or dt.datetime.now(NY)
+    ds = _decided(paper_folder, book)
+    if not ds:
+        return "no decision file"
+    new = ds[-1]
+    old = ds[-2]["weights"] if len(ds) > 1 else {}
+    seen = folder(data) / f"posted_{book}.json"
+    done = json.loads(seen.read_text()) if seen.exists() else []
+    key = f"{new['decided_on_close']}>{new['trade_close']}"
+    if key in done:
+        return "already posted"
+    w = {k: float(v) for k, v in new["weights"].items()}
+    o = {k: float(v) for k, v in old.items()}
+    rows = []
+    for sym in sorted(set(w) | set(o)):
+        a, b = o.get(sym, 0.0), w.get(sym, 0.0)
+        if abs(b - a) < min_change and not ((a == 0) != (b == 0)):
+            continue
+        if a == 0:
+            what = f"{'SHORT' if b < 0 else 'BUY'} {sym}: new, {b:+.1%}"
+        elif b == 0:
+            what = f"{'COVER' if a < 0 else 'SELL'} {sym}: close the {a:+.1%} position"
+        else:
+            what = f"{'ADD' if abs(b) > abs(a) else 'TRIM'} {sym}: {a:+.1%} to {b:+.1%}"
+        rows.append((abs(b - a), what))
+    rows.sort(reverse=True)
+    if not rows:
+        status = "no change"
+    else:
+        lines = [r[1] for r in rows[:20]] + ([f"+{len(rows) - 20} more"] if len(rows) > 20 else [])
+        shorts = sum(1 for v in w.values() if v < 0)
+        fields = [("Changes (largest first)", "\n".join(lines)[:1024]),
+                  ("When", f"At the {new['trade_close']} close (decided on the {new['decided_on_close']} close)"),
+                  ("Book after", f"{len(w)} names · {shorts} shorts · gross {sum(abs(v) for v in w.values()):.0%}"),
+                  ("Sizes", "% of the account; shorts are hedged inside the book"),
+                  ("Stop / target", "None in the rules: held until the book changes it")]
+        body = message("book", f"{book}: {len(rows)} stock change{'s' if len(rows) > 1 else ''} for the {new['trade_close']} close",
+                       fields, desk="Swing desk", now=now, label=label, note="From tonight's paper run; trade at the next close",
+                       tag=getattr(s, "stocks_tag", ""))
+        status = send(s, data, "stocks", body, post=post)
+        if status != "posted":
+            return status
+    seen.write_text(json.dumps((done + [key])[-60:]))
+    return status
