@@ -1,0 +1,15 @@
+$ scripts/fut_bigmove_batch66.py fingerprint
+{"batch": "batch66", "fingerprint": "36f53194b2c525a5", "registered": "36f53194b2c525a5", "ledger_t_bar": 3.8188996838378646, "ledger_trials_now": 369}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/fut_bigmove_batch66.py fetch
+{"NQ": {"first": "2019-12-29 18:00:00", "last": "2026-03-31 16:59:00", "globex_days": 1616, "contracts": 26}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/fut_bigmove_batch66.py run
+Traceback (most recent call last):
+  File "/home/ubuntu/abg-next/scripts/fut_bigmove_batch66.py", line 485, in <module>
+    main()
+    ~~~~^^
+  File "/home/ubuntu/abg-next/scripts/fut_bigmove_batch66.py", line 351, in main
+    nf = folder / SPEC["references"]["noise_ref"]
+                  ~~~~^^^^^^^^^^^^^^
+KeyError: 'references'
