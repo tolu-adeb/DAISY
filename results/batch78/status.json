@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "5d43115395c0da9d",
+ "started": "2026-12-07T17:06:02-05:00",
+ "ledger_before": 417,
+ "commit": "869cd96",
+ "ledger_rows": [
+  "batch78,scripts/dividend_batch78.py,5d43115395c0da9d,4,421,server,708aa3d29cdd0df6,79e3db76af9bd61e97bb802638fc10175ac756a11ee8b96bfb219966bc872903,2026-12-07T22:09:48Z,\"docs/29 batch 78: dividend cuts, omissions and initiations and spin-off children from Alpaca corporate actions; sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T17:09:49-05:00"
+}
