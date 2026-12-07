@@ -2996,4 +2996,7 @@ selftest shows the rules lose on a random walk (fills 1 cent through and stop-fi
 planted bounce, so a positive result means the levels hold more often than chance. The control is the key line: if the
 real levels do not beat most shifted ones, the levels carry no information whatever the Sharpe says.
 
+Reading note (Dec 7, before any run; SPEC unchanged): if the test site's venv has no parquet reader, the script lets the
+minute archive's own venv (~/abg-minute/.venv, or ABG_MINUTE_PY) convert QQQ.parquet to a temporary CSV; same rows.
+
 Batch 44 fingerprint: `4720fd91e065d7a2`

@@ -82,12 +82,30 @@ def minute_root() -> Path:
 
 # ---------------------------------------------------------------- data
 
+def _read_via_minute_venv(path: Path, cols: list) -> pd.DataFrame:
+    import subprocess
+    import tempfile
+    py = Path(os.environ.get("ABG_MINUTE_PY", "~/abg-minute/.venv/bin/python")).expanduser()
+    if not py.exists():
+        sys.exit(f"no parquet reader: pip install pyarrow in this venv, or set ABG_MINUTE_PY (tried {py})")
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "m.csv"
+        code = ("import sys, pandas as pd; pd.read_parquet(sys.argv[1], columns=sys.argv[3].split(','))"
+                ".to_csv(sys.argv[2], index=False)")
+        r = subprocess.run([str(py), "-I", "-c", code, str(path), str(out), ",".join(cols)], capture_output=True, text=True, timeout=1800)
+        if r.returncode != 0:
+            sys.exit(f"parquet conversion via {py} failed: {r.stderr[-400:]}")
+        print(json.dumps({"parquet_reader": str(py)}))
+        return pd.read_csv(out)
+
+
 def load_minutes(path: Path, start: str, end: str) -> pd.DataFrame:
+    cols = ["ts", "open", "high", "low", "close", "volume", "session"]
     try:
         import pyarrow  # noqa: F401
-    except ImportError:
-        sys.exit("pyarrow missing in this venv: run with ~/abg-minute/.venv/bin/python or pip install pyarrow")
-    df = pd.read_parquet(path, columns=["ts", "open", "high", "low", "close", "volume", "session"])
+        df = pd.read_parquet(path, columns=cols)
+    except ImportError:                       # this venv has no parquet reader: let the minute archive's own venv convert it
+        df = _read_via_minute_venv(path, cols)
     df = df[df["session"] == 1]
     ts = pd.to_datetime(df["ts"], utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
     df = df.drop(columns=["ts", "session"]).set_index(pd.DatetimeIndex(ts, name="ts")).sort_index()
