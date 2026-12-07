@@ -2971,3 +2971,29 @@ x% over the prior 5 sessions, or when the pool's short books are drawing down), 
 names (batch 41's finding), (c) hold 10 instead of 20. Each is a trial; all are variants of a kept book and replace
 nothing. They go after batch 43 (XBRL) and the news batch so the free-sources order holds. Chart
 /mnt/project-files/research/sharpe-search/exam-svspike.png.
+
+## Batch 44: level-rejection day trade on QQQ (registered Dec 7 2026 before any number is read; protocol v3.3)
+
+Toluwani's own written reading (Dec 6 2026) of how one futures day trader trades Nasdaq futures, moved to QQQ and
+approved by him for a test. The rules are his; they are fixed in scripts/level_reject_batch44.py (docstring and SPEC)
+before any return is read. One counted trial, ledger 302 -> 303, bar 3.7673 (alpha t vs SPY and DSR >= 0.95).
+
+Data: QQQ regular-session 1-minute bars from the minute archive, 2011-04-01 to 2025-06-30 (QQQQ before March 2011;
+2025-07-01 on stays sealed). Sessions with fewer than 200 bars are dropped; if more than 2% of sessions are, the run
+stops before anything is recorded. Levels fixed before each open: yesterday's high/low, last calendar week's high/low,
+VWAP and point of control. Entries 09:45-11:59 ET as a limit at the level against the approach (1 cent through to
+fill), stop 0.07% beyond the level, target 0.25% with half at session VWAP when it lies between, out after 5 minutes
+if not in profit, flat at 12:59. 4x notional per trade, T-bills otherwise. Costs a side: 0.5 bps limit fills, 1.0 bps
+stop/time exits, 0.1 bps commission (measured SPY half-spread ~0.11 bps used as the proxy until a QQQ sample exists);
+2x/3x stress reported.
+
+Report only (not trials): the shifted-levels control (same rules, levels moved a random 0.25-1.0% up or down, 200 runs,
+seed 44) and the share of those the real book beats; per-trade statistics (win rate, average win/loss, per-trade
+profit factor, hold); results by level type and year; bar-count check.
+
+Expectations written first: tight stop (0.07%) against a 0.25% target needs a win rate near 25-30% after costs; the
+selftest shows the rules lose on a random walk (fills 1 cent through and stop-first are conservative) and find a
+planted bounce, so a positive result means the levels hold more often than chance. The control is the key line: if the
+real levels do not beat most shifted ones, the levels carry no information whatever the Sharpe says.
+
+Batch 44 fingerprint: `4720fd91e065d7a2`

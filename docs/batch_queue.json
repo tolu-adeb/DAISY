@@ -207,5 +207,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch44",
+  "script": "scripts/level_reject_batch44.py",
+  "fingerprint": "4720fd91e065d7a2",
+  "ledger_before": 302,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
