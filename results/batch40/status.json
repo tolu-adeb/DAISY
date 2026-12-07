@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "2759623c4bf740f4",
+ "started": "2026-12-06T20:00:02-05:00",
+ "ledger_before": 286,
+ "commit": "db69113",
+ "ledger_rows": [
+  "batch40,scripts/ftd_formd_batch40.py,2759623c4bf740f4,4,290,server,5fa07b67d81744b8,28dd85f1d78223ae28732dd02fca0c6af7d38e614aefc7a89966f3e531ddf53b,2026-12-07T01:04:11Z,docs/29 batch 40: fails-to-deliver spikes and Form D filing lag"
+ ],
+ "ended": "2026-12-06T20:04:11-05:00"
+}
