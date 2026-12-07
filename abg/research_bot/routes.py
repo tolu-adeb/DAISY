@@ -68,6 +68,14 @@ async def lab_new(request: Request, days: int = 14):
     return await asyncio.to_thread(WN.view, Path(request.app.state.settings.data_dir).expanduser(), days)
 
 
+@router.get("/lab/running")
+async def lab_running(request: Request):
+    """Running now: the batch runner's current batch, its progress, the queue and the last results. Read-only."""
+    import asyncio
+    from . import batches as BT
+    return await asyncio.to_thread(BT.view, Path(request.app.state.settings.data_dir).expanduser())
+
+
 @router.get("/lab/draft")
 async def lab_draft(idea: str = "", variants: int = 1):
     """Ask the Lab, read-only: the family an idea looks like, its data, the trials it would add and the bar after."""
