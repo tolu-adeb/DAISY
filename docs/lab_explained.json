@@ -1210,6 +1210,38 @@
     "supply6_weekly_short": "batch 55: weekly rebalance 0.74, below.",
     "supply6_weighted_short": "batch 55: count-proportional weights 1.13, profit factor 2.75, kept (variant)."
    }
+  },
+  {
+   "key": "crowding_count_books",
+   "title": "FINRA short-selling bursts counted per name as a monthly book, alone and with the supply count",
+   "matches": [
+    "batch56",
+    "burst6_short",
+    "burst6_weighted_short",
+    "crowd_weighted_short",
+    "crowd_both_short"
+   ],
+   "worked": null,
+   "untested": true,
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "summary": [
+    "Diversified 4 of 5: the batch 42 short-selling burst counted per name over six months, as a broad monthly short against SPY, by itself and added to the supply count.",
+    "Asks whether the two crowding sources (filings and short selling) add up or say the same thing.",
+    "Untested: queued on the runner (fetch of the FINRA files to Nov 2026 first)."
+   ],
+   "what": "At each month end, count a name's abnormal short-selling bursts (and, in the composite, its supply filings) over the last six months; short the heavy names, hedged with SPY; hold a month.",
+   "why": "If the two sources are different information, the composite should beat either alone; if they overlap, it should match the supply book.",
+   "rules": [
+    "Monthly, 10% volatility target, gross cap 2, 10 bps + 5%/yr borrow on stocks, 3 bps on SPY.",
+    "Under 30 shorts a month reads not in data."
+   ],
+   "result": "Untested (registered Dec 7 2026, ledger 340 -> 344, bar 3.80).",
+   "watch": [
+    "The 2020-21 squeeze drop is shared by every short-crowding book so far."
+   ],
+   "lesson": "",
+   "variants": {}
   }
  ]
 }

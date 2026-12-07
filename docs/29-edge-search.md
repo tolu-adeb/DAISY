@@ -3832,3 +3832,37 @@ not a new source; its -25% drop (2020-21) is unchanged. Against the goal: not an
 Diversified count: 3 of 5. Next (batch 56): a second crowding source on the same engine: FINRA short-volume bursts
 counted per name (the batch 42 signal as a slow book), alone and combined with the supply count, on the sample to Nov
 2026. Chart /mnt/project-files/research/sharpe-search/batch55-supply-speed.png.
+
+## Batch 56: FINRA short-selling bursts counted per name, alone and with the supply count (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; diversified 4 of 5)
+
+Batches 54-55 settled that the SEC supply count is a broad monthly book whose edge sits in the serial issuers. The
+second crowding source we hold is batch 42's FINRA dollar short-volume burst (an abnormal burst of short selling in a
+name against its own norm, one entry per name per 40 sessions; its 20-session book is kept, parked for its squeeze
+drop). This batch counts bursts the same way and asks whether the two sources add up. Script
+scripts/crowding_batch56.py: fetch pulls the FINRA daily files 2025-07-01 to 2026-11-30 into the batch 42 store (same
+parser, same pool); run rebuilds the burst events on the extended sample with batch 42's rule unchanged. Same engine
+as batch 54 (per-leg costs 10 bps + 5%/yr borrow on stocks, 3 bps on SPY; 10% volatility target; gross cap 2; eligible
+$5 and $2m a day; decided at the month's last session, held from the next), all against SPY, 126-session window:
+
+- burst6_short: >= 2 bursts, equal weight.
+- burst6_weighted_short: the same, weights proportional to the burst count.
+- crowd_weighted_short: score = supply count + 2 x burst count; names with score >= 2, weights proportional to the
+  score (the two sources together).
+- crowd_both_short: names with >= 2 supply events and >= 1 burst, equal weight (the overlap).
+
+Reported beside the results: burst events by year on the extended sample, the share of burst names that are also
+supply names, and each book's correlation with batch 55's supply6_weighted_short (the reference line). Under 30 shorts
+a month (median) or under 252 sessions reads "not in data" and the trial counts (the two burst-only books may hit
+this: batch 42 found about 1,600 bursts in nine years, so two in six months is rare). Four trials, no blend, ledger
+340 -> 344, bar 3.7989 (unrounded).
+
+Expectations written first. Bursts are rarer and more event-like than filings (the batch 42 book earned its return in
+the first weeks and the exam found no overlap with the SEC books beyond 12%), so the burst-only counts are expected
+to read "not in data" or score below 0.8, with the squeeze drop of 2020-21 intact; the composite should land close to
+the count-weighted supply book (1.13) with a correlation above 0.9, because the supply names dominate the score; the
+overlap book holds the fewest names and is the one that could surprise either way (a burst in a serial issuer is the
+strongest crowding reading we can make). A composite that clears 1.2 with a drop better than -20% would be a candidate
+for an exam, not a pass. If nothing beats 1.13, the lesson is that the two crowding sources do not add, and batch 57
+(the last of the five) looks at the drop itself: the 2020-21 squeeze is the one thing every supply book shares.
+
+Batch 56 fingerprint: `1e0280d12d53797d`
