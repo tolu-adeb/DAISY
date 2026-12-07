@@ -1,26 +1,7 @@
 {
  "batch": "batch58",
- "graded": "2026-12-07T09:55:03-05:00",
+ "graded": "2026-12-07T11:05:06-05:00",
  "rows": [
-  {
-   "id": "batch58:results/blend_v58",
-   "name": "blend v58",
-   "test": "blend_v58",
-   "verdict": "passes",
-   "group": "proven",
-   "words": "passes both goals with no warning (paper trading is still its final exam)",
-   "sharpe": 2.03,
-   "cagr": 0.2384,
-   "spy_cagr": 0.1425,
-   "max_dd": -0.1552,
-   "pf_monthly": 5.695,
-   "pf_goal_met": true,
-   "evidence_t": 5.65,
-   "bar": 3.8,
-   "dsr": 0.9999841755201113,
-   "hindsight": false,
-   "why": "Passed every bar set before it ran."
-  },
   {
    "id": "batch58:results/blend_v32",
    "name": "blend v32",
@@ -35,12 +16,31 @@
    "pf_monthly": 5.118,
    "pf_goal_met": true,
    "evidence_t": 5.45,
-   "bar": 3.8,
+   "bar": 3.81,
    "dsr": 0.9999754960136169,
    "hindsight": false,
    "why": "Passed every bar set before it ran."
+  },
+  {
+   "id": "batch58:results/blend_v58",
+   "name": "blend v58",
+   "test": "blend_v58",
+   "verdict": "passes",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
+   "sharpe": 2.03,
+   "cagr": 0.2384,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.1552,
+   "pf_monthly": 5.695,
+   "pf_goal_met": true,
+   "evidence_t": 5.65,
+   "bar": 3.81,
+   "dsr": 0.9999841755201113,
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
   }
  ],
  "exam": null,
- "line": "batch58: 2 results; blend v58 proven (2.03), blend v32 proven (1.92)"
+ "line": "batch58: 2 results; blend v32 proven (1.92), blend v58 hindsight (2.03)"
 }
