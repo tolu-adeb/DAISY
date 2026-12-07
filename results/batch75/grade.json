@@ -1,0 +1,46 @@
+{
+ "batch": "batch75",
+ "graded": "2026-12-07T15:35:03-05:00",
+ "rows": [
+  {
+   "id": "batch75:results/fut_rates_calm_long",
+   "name": "fut rates calm long",
+   "test": "fut_rates_calm_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.805,
+   "cagr": 0.1655,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2539,
+   "pf_monthly": 3.172,
+   "pf_goal_met": false,
+   "evidence_t": 1.44,
+   "bar": 3.85,
+   "dsr": 0.6473809233239659,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.81 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch75:results/fut_dollar_calm_long",
+   "name": "fut dollar calm long",
+   "test": "fut_dollar_calm_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.534,
+   "cagr": 0.1032,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2872,
+   "pf_monthly": 1.86,
+   "pf_goal_met": false,
+   "evidence_t": 0.67,
+   "bar": 3.85,
+   "dsr": 0.38092660969906156,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.53 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch75: 2 results; fut rates calm long failed (0.81), fut dollar calm long failed (0.53)"
+}
