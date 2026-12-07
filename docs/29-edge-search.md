@@ -4239,3 +4239,9 @@ faster checks catch breakouts a little earlier (15 min is slightly better before
 out by noise more often, so they trade more and hold shorter; after costs every faster version is worse, and the
 5-minute version loses most of the edge. No change to the live bot. Chart
 /mnt/project-files/research/intraday/batch61-check-frequency.png.
+
+Batch 61 note (Dec 7, report only, no new trial): the final 3x ETF spread table puts UPRO at 1.06 and TQQQ at 0.83 bps a
+side (median at fill times, 2020-2025), so with 0.2 bps fees the measured cost is about 0.54x what batch 61 charged.
+Interpolating each book between its before-cost and 1x Sharpe since 2016 gives 30 min 1.16, 15 min 1.12, 5 min 0.72:
+the order and the conclusion are unchanged (30 minutes stays best), and the live rule's cost cushion is about twice
+what batch 61 showed.
