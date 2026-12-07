@@ -1654,6 +1654,44 @@
     "rsplit_burn20_short": "cash burners, 0.35, below (variant)",
     "fsplit20_long": "forward splits long, -0.13, below"
    }
+  },
+  {
+   "key": "tb_ict_continuation",
+   "title": "ICT continuation on 5-minute bars (TB-ICT)",
+   "asset": "futures",
+   "matches": [
+    "batch77",
+    "tb_ict_qqq",
+    "tb_ict_nq"
+   ],
+   "by": "intraday search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "worked": false,
+   "what": "A Lab request: a mechanical reading of an ICT-style Nasdaq continuation model. Set a bias from the 60- and 15-minute charts, wait for a 5-minute candle to close through a swing and leave a fair value gap, then buy the pullback into the gap in the bias direction. Tested as written on QQQ (2011 to mid-2025) and on NQ futures (2020 to March 2026).",
+   "why": "In a trending morning, price that breaks structure and leaves a gap often comes back to the gap and then keeps going, so a limit order at the gap should get a good price in the trend's direction.",
+   "rules": [
+    "Bias at 09:35: both the 60- and 15-minute charts last closed a candle body beyond a swing the same way; trade only that way.",
+    "Setup 09:35-12:00: a 5-minute body close beyond the latest swing that leaves a fair value gap; limit at the gap's midpoint, cancelled after 4 bars.",
+    "Stop 1 tick past the other swing, only if 0.07%-0.21% of price; half off at 1R and the stop to entry; the rest at 2.2R or 15:55.",
+    "At most 3 trades a day, stop after 2 losers; risk 0.5% a trade; costs QQQ 1 bp a side, NQ 1 point a side; fills need a 1-tick trade-through."
+   ],
+   "result": "Failed, too rare to judge. The written rule fired only 83 times in 14 years on QQQ (about 6 a year) and 19 times in 6 years on NQ, under the 200 trading days the protocol needs, so both read 'not in data'. The trades it did take lost: QQQ -0.23R a trade after costs (-0.10R before), 43% winners, Sharpe -0.96 since 2020; NQ -0.13R a trade (-3.4 points a contract), Sharpe -0.19. Costs make it worse at 2x and 3x.",
+   "watch": [
+    "All the filters stacked (two-chart bias, gap, 0.07-0.21% stop, fill on a pullback within 4 bars) leave almost no trades on 5-minute bars.",
+    "The source bot posts about 3 signals a day on 1-minute charts with judgment-based zones; this mechanical 5-minute version is not the same thing.",
+    "The bot's own record (May-Nov 2026) sits in the sealed exam windows and was not replayed."
+   ],
+   "lesson": "This written rule is not the bot: it trades a few times a year, and those trades lose. KH's Cervo rebuilt the full ICT continuation model on the same NQ data and found no paying version in 2024-2026 either. TB-ICT stays on internal paper only because the owner chose it, labelled untested.",
+   "summary": [
+    "The written TB-ICT rule fired about 6 times a year on QQQ and 4 on NQ, too few to judge.",
+    "The trades it took lost about 0.1-0.2R each after costs.",
+    "Take away: a rule written down from a signal bot does not capture the bot; a 1-minute version would be a new test."
+   ],
+   "variants": {
+    "tb_ict_qqq": "The rule exactly as written: QQQ 5-minute bars, 1 bp a side.",
+    "tb_ict_nq": "Same rule on NQ futures 5-minute bars, tick 0.25, 1 point a side."
+   }
   }
  ]
 }

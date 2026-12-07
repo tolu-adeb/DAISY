@@ -5240,3 +5240,24 @@ corporate actions. Expectations check: rsplit20 0.23 (written 0.6-1.2, NOT met, 
 rsplit_burn 0.35 (0.9-1.4, NOT met); fsplit_long -0.13 (-0.3 to 0.5, met). Closed: reverse splits (20 and 60 sessions,
 burn variant) and forward splits long. Lesson: the raise filings carry an edge that the corporate action behind them
 does not: the drift the literature reports lives mostly in names under $2, where the book cannot trade.
+
+## Batch 77 result: TB-ICT continuation rule (Lab request c4ddb74b2d), Dec 7 2026
+
+Runner, 3:58 PM ET, ledger 415 -> 417 (bar 3.846). Both books read "not in data": the written rule fires too rarely
+(protocol needs 200 trading days). The trades it took lost. Chart (project files): research/intraday/batch77-tb-ict.png.
+
+| Book | Trades | Per year | Win | Avg R gross / net | Sharpe 2020-on (1x / 2x / 3x) | Alpha t | Tier |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| tb_ict_qqq (as written, 2011-07 to 2025-06) | 83 | 5.9 | 43% | -0.10 / -0.23 | -0.96 / -1.11 / -1.22 | -2.31 | not in data |
+| tb_ict_nq (2020-01 to 2026-03) | 19 | 3.8 | 42% | -0.06 / -0.13 (-1.4 / -3.4 NQ pts) | -0.19 / -0.30 / -0.40 | -0.48 | not in data |
+
+References: SPY same days 0.74 (QQQ window) and 0.59 (NQ window); NQ buy and hold 0.66. The book's monthly profit
+factors (3.9 and 8.6) are T-bill months with no trades and say nothing about the rule; per-trade PF is 0.62 (QQQ)
+and 0.80 (NQ). QQQ exits: 45 stops, 15 flat at 15:55, 12 half then break-even, 11 both targets. Median stop 0.17%.
+
+Reading: the stacked filters (two-chart bias, 5-minute gap, 0.07-0.21% stop band, a pullback fill within 4 bars)
+leave a few trades a year, against about 3 signals a day from the source bot on 1-minute charts. This written rule is
+therefore not the bot, and what it does trade loses. Cervo's rebuild of the full model on the same NQ data reached the
+same place (no paying continuation rule in 2024-2026). A 1-minute version of the rule would be a new counted trial and
+needs the owner's yes. TB-ICT stays on internal paper by the owner's decision, labelled "owner veto: untested, not a
+pass"; this result does not change that label.
