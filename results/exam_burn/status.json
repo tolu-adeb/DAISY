@@ -5,5 +5,12 @@
  "ledger_before": 382,
  "commit": "27a44c3",
  "ledger_rows": [],
- "ended": "2026-12-07T13:55:23-05:00"
+ "ended": "2026-12-07T13:55:23-05:00",
+ "published": {
+  "batch": "exam_burn",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-07T18:56:04+00:00",
+  "graded": null
+ }
 }
