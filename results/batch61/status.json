@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch61,scripts/noise_freq_batch61.py,6c6b8ef463cfeed1,2,363,server,1625902bb09ef116,a30e5eab0b13386b370b15a117a689838d88ad5089acd9bf7790ecba4976b45f,2026-12-07T16:43:13Z,docs/29 batch 61: day bot check frequency (5/15 vs 30 min)"
  ],
- "ended": "2026-12-07T11:43:13-05:00"
+ "ended": "2026-12-07T11:43:13-05:00",
+ "published": {
+  "batch": "batch61",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T16:44:06+00:00",
+  "graded": null
+ }
 }
