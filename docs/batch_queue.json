@@ -290,5 +290,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch47",
+  "script": "scripts/svspike_variants_batch47.py",
+  "fingerprint": "2929023ebc488b38",
+  "ledger_before": 323,
+  "steps": [
+   "run"
+  ]
  }
 ]

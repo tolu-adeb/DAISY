@@ -1,16 +1,1 @@
-[
- {
-  "name": "batch45",
-  "topic": "a test on news data",
-  "by": "strategy search",
-  "started": "2026-12-07T00:48-05:00",
-  "waiting_on": "the search to finish the design and register it"
- },
- {
-  "name": "batch47",
-  "topic": "Variants of the FINRA short-burst book (sv_spike20_short, kept): a squeeze guard that skips entries after a sharp 5-session rise or while the short books are drawing down, the burst without hard-to-borrow names, and a 10-session hold; or, if the news batch finds a dilution headline edge, the XBRL cash-runway filter on the Form D and 8-K 3.02 shorts. Each is a registered trial; nothing is replaced without an exam.",
-  "started": "2026-12-07T00:50-05:00",
-  "waiting_on": "batch 45's result (the news fetch runs first, an hour or more), then the final design; runs from trial count 309 (batch 46 is the day desk's futures test, waiting on its data)",
-  "by": "strategy search"
- }
-]
+[]

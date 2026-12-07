@@ -3382,3 +3382,30 @@ or no longer applies). Consequence: professional news as a back-test source read
 forward archive keeps growing from April 2026 and can be tested once it covers a year or more, or history comes from a
 paid feed (the data-sources page lists them). Batch 45's five trials stand as spent. The news family is parked, not
 closed. The free-sources order (FINRA, XBRL, news) is complete; the search returns to its own leads.
+
+## Batch 47 (registered Dec 7 2026 before any number is read; protocol v3.3; auto queue)
+
+Variants of the FINRA dollar-short-burst book (sv_spike20_short, batch 42, kept; exam in this file). The exam settled
+that the burst is its own family and that its -44% drop is one squeeze window (Nov 2020 to Feb 2021), with costs at 3x,
+DSR and regimes also failing. These four variants ask whether a rule written in advance removes the squeeze risk without
+removing the edge. Same events as batch 42 (rebuilt from the same FINRA files; the plain book must match the stored
+series within 1e-5 before anything is scored), same engine, costs, filters and SPY hedge. Script
+scripts/svspike_variants_batch47.py, steps run only. Four trials, no blend, ledger 323 -> 327, bar 3.7863 (unrounded).
+Each result is labelled "(variant)"; none replaces the plain book without an exam; fewer than 200 events used reads
+"not in data" and the trial still counts:
+
+- svspike_nameguard20_short: skip an entry when the name is already up more than 15% over the 5 sessions to the event
+  day (a squeeze in progress is not a short).
+- svspike_tapeguard20_short: skip an entry when the plain book's own trailing 20-session return (batch 42's stored
+  series, the 20 sessions before the event day) is under -8%: when crowded shorts are being run in, stand aside.
+- svspike_exhtb20_short: skip an entry when the name is hard to borrow in the latest SEC fails file published on or
+  before the event day (batch 41's rule; expected to cost about a fifth of the Sharpe as it did for the SEC shorts).
+- svspike10_short: the plain book with a 10-session hold.
+
+Expectations written first: the tape guard is the one aimed at the actual failure (it would have stood aside through
+most of Nov 2020 to Feb 2021 once the drawdown began, but not at its start), so it should cut the worst drop and may
+cost return in 2022-24; the name guard removes the most squeezed names but few events; ex-HTB lowers the Sharpe; hold 10
+keeps more of the Sharpe on less exposure, as it did for Form D. A variant that passes the -20% guard with Sharpe over
+1.0 would be a candidate for an exam, not a pass.
+
+Batch 47 fingerprint: `2929023ebc488b38`
