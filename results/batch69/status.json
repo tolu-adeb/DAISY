@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "511408a3298adb87",
+ "started": "2026-12-07T14:12:02-05:00",
+ "ledger_before": 388,
+ "commit": "aa9e039",
+ "ledger_rows": [
+  "batch69,scripts/burn_more_batch69.py,511408a3298adb87,5,393,server,0c86f225ca147f35,7b18dda905ac9e35c5a9e872f629848856140025dc26022a1dbb7798b864427e,2026-12-07T19:12:57Z,docs/29 batch 69: cash-burn filter on 424B5 takedowns; fast burn at the filing itself; cash-generation long; serial Form D raisers; Form D with no financials in reach; sample to 2026-11"
+ ],
+ "ended": "2026-12-07T14:12:57-05:00"
+}
