@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-07T17:50:08-05:00",
+ "checked": "2026-12-07T18:00:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T17:50:02-05:00",
+  "at": "2026-12-07T18:00:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T17:50:08-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 7fa7643",
+  "at": "2026-12-07T18:00:03-05:00",
+  "step": "synced",
+  "words": "Live updated to d617da7 (docs/29: batch 80 result (1-second trained model: am -1.05, pm -0.69, both worse than shuf); no restart needed; rollback tag pre-sync-2026-12-07-1800; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
