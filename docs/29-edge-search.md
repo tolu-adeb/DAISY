@@ -4245,3 +4245,34 @@ side (median at fill times, 2020-2025), so with 0.2 bps fees the measured cost i
 Interpolating each book between its before-cost and 1x Sharpe since 2016 gives 30 min 1.16, 15 min 1.12, 5 min 0.72:
 the order and the conclusion are unchanged (30 minutes stays best), and the live rule's cost cushion is about twice
 what batch 61 showed.
+
+### Batch 60 result (runner, Dec 7 2026 11:12 AM ET; ledger 361, bar 3.8108; NQ 1-second windows 2020-01-02 to 2026-03-31, 1,611 sessions; asset futures, scalp)
+
+Nothing kept. All four are below.
+
+| book | Sharpe (2020 on) | before costs | return/yr | PF monthly | worst drop | NQ pts/contract gross / net | trades | win | avg hold | beats random | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| scalp_open_drive_big | -0.68 (±0.44) | -0.05 | -0.3% | 0.97 | -9.9% | -0.33 / -2.33 | 293 | 36% | 2.1 min | 58% | below |
+| scalp_pm_drive | -0.71 (±0.45) | 0.43 | +0.5% | 1.15 | -13.3% | +0.93 / -1.07 | 368 | 40% | 2.6 min | 92.5% | below |
+| scalp_ten_jump | -1.45 (±0.57) | -0.16 | -3.3% | 0.58 | -20.7% | -0.41 / -2.41 | 599 | 34% | 1.7 min | 52% | below |
+| scalp_squeeze_break | -3.38 (±1.04) | -0.73 | -31.9% | 0.06 | -90.9% | -0.69 / -2.69 | 3,703 | 41% | 4.2 min | 58.5% | below |
+
+SPY over the same days: Sharpe 0.59, 13.6%/yr, PF monthly 1.81. Correlations with SPY and noise_ref all within ±0.07.
+
+Expectation check: open_drive_big -0.68 (written -0.5 to 0.5, missed low); pm_drive -0.71 and ten_jump -1.45 (written
+-1.0 to 0.3; pm met, ten_jump missed low); squeeze -3.38 (written -1.5 to 0.3, missed low).
+
+Reading:
+- **Waiting for a bigger opening push made it worse, not better.** Batch 52's opening push caught +0.69 points a trade
+  after a 0.10% first minute; after a 0.15% first minute the next five minutes give back -0.33 points on average and
+  the entries are no better than random (58%). The small opening edge does not grow with the size of the push.
+- **The last-hour push is the best scalp yet before costs** (+0.93 points a trade, gross Sharpe 0.43, entries better
+  than 92.5% of random runs, under the 95% bar), and it was positive every year from 2022 (PF monthly 3.8, 1.8, 5.2,
+  2.4) after losing in 2020-21. It still loses after the 2-point cost (-0.71). At the measured ~0.5 points it would
+  keep roughly +0.4 points a trade on about 60 trades a year: a straight-line estimate, not a test, and far from 1.2.
+- **The 10:00 jump and the quiet-then-break rule have no edge before costs**; squeeze breaks mostly run out of time
+  (2,491 of 3,703 exits on the 5-minute limit). Closed.
+- Across both rounds (eight scalp rules) the largest average move caught is under 1 point against a 2-point cost.
+
+Against the goals: no contribution; ledger 361. Futures exam (2026-04-01 on) stays sealed. Two scalp rounds with no
+improvement (Toluwani asked to be told after about five).
