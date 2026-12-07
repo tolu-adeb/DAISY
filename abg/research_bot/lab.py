@@ -950,6 +950,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
                "styles": {(s or "not labelled"): sum(1 for t in fut if (t["hold"] or {}).get("style") == s) for s in (*HOLD_STYLES, None)}, "with_units": sum(1 for t in fut if t["futures"]),
                "line": (f"{len(fut)} futures result{'' if len(fut) == 1 else 's'} listed, {sum(1 for t in fut if t['card']['badge'] == 'pass')} passed every bar. "
                         f"{len(fut_ideas)} futures idea{'' if len(fut_ideas) == 1 else 's'} in the Lab's queue.")}
+    futures["groups"]["hidden"] = [t["id"] for t in fut if t["card"]["hidden"]]
     groups = {g: [t["id"] for t in cards if t["card"]["group"] == g and not t["card"]["hidden"]] for g in order}
     groups["hidden"] = [t["id"] for t in cards if t["card"]["hidden"]]
     lead = next((t for t in cards if t["card"]["group"] != "failed" and not t["card"]["hidden"]), None)
@@ -982,6 +983,18 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
                "order": [t["id"] for t in by_pf],
                "biggest_moves": [{"id": t["id"], "name": t["card"]["plain_name"], "pf_rank": t["pf_rank"], "sharpe_rank": t["sharpe_rank"]}
                                  for t in sorted(by_pf, key=lambda t: -abs(t["pf_rank"] - t["sharpe_rank"]))[:5]]}
+    # the Futures tab's own "At a glance": the stock page's figures, counted over the futures results only
+    fg, f_both = futures["groups"], [t for t in fut if t["pf_goal"]["meets"] and t["headline"] is not None and t["headline"] >= goal and not t["name"].endswith("_same_days")]
+    f_lead, f_goal = next((t for t in fut if t["card"]["group"] != "failed" and not t["card"]["hidden"]), None), sum(1 for t in fut if t["card"]["badge"] == "pass")
+    futures["plain"] = {"line": (f"{len(fut)} futures result{'' if len(fut) == 1 else 's'} listed. {f_goal} passed every bar at both goals (Sharpe {goal:.1f} and the profit factor goal). "
+                                 f"{len(f_both)} reach both goal lines on the back-test but still need the evidence bar or carry a warning. "
+                                 f"{len(fg['proven'])} proven, {len(fg['hindsight'])} passed with hindsight, {len(fg['promising'])} promising, {len(fg['failed'])} failed"
+                                 + (f", {len(fg['hidden'])} hidden by you." if fg["hidden"] else ".")),
+                        "passed_at_goal": f_goal, "reach_both_goals": [t["card"]["plain_name"] for t in f_both], "pf_goal_words": PF_RULE_WORDS, "goal": goal,
+                        "best": None if f_lead is None else {"id": f_lead["id"], "name": f_lead["card"]["plain_name"], "sharpe": f_lead["headline"], "basis": f_lead["rating"]["basis"],
+                                                             "spy": (f_lead.get("recent") or {}).get("spy_recent_sharpe") if (f_lead.get("recent") or {}).get("recent_wf_sharpe") is not None else f_lead["spy_sharpe"]}}
+    futures["summary"] = {"tests": len(fut), "ledger_trials": ledger_now, "passed_registered": sum(1 for t in fut if t["verdict"] == "passes"),
+                          "meet_goals": sum(1 for t in fut if t["rating"]["meets_all"]), "close": sum(1 for t in fut if (t["sharpe"] or 0) >= 0.8 and not t["rating"]["meets_all"])}
     return {"label": "Research, not a signal. Research, not advice.", "goals": {"sharpe": goal, "max_dd": dd_limit, "beat_spy": bool(beat_spy)},
             "defaults": {"sharpe": GOAL_SHARPE, "max_dd": DD_LIMIT, "beat_spy": True, "keep_floor": KEEP_FLOOR},
             "tests": every, "futures": futures, "detail": one, "pf_regrade": regrade, "queue": q, "groups": groups, "group_words": {**GROUP_WORDS, "hidden": GROUP_WORDS_HIDDEN}, "group_meaning": GROUP_MEANING,

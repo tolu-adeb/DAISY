@@ -43,7 +43,7 @@ const TIP = {
 };
 const term = (k, text) => `<span class="term" title="${esc(TIP[k])}">${esc(text)}</span>`;
 function plainBox(d) {
-  const p = d.plain, b = p && p.best;
+  const p = (tab === "futures" ? d.futures || {} : d).plain, b = p && p.best;
   if (!p) return "";
   const top = Math.max(p.goal, b && b.sharpe != null ? b.sharpe : 0, b && b.spy != null ? b.spy : 0) * 1.1 || 1;
   const row = (label, v, note) => `<li><span>${label}</span><span class="lab-meter"><i style="width:${v == null ? 0 : Math.max(0, Math.round((v / top) * 100))}%"></i></span><span class="num">${v == null ? "not in data" : num(v, 2)}${note ? ` <span class="muted small">${esc(note)}</span>` : ""}</span></li>`;
@@ -53,8 +53,9 @@ function plainBox(d) {
       <p class="muted small">The best candidate is not a pass: see its card for why. A back-test Sharpe is an estimate, not a promise.</p>` : "");
 }
 function summary(d) {
-  const s = d.summary, st = (k, v, sub) => `<div class="stat"><span class="caps muted">${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
-  return plainBox(d) + `<div class="stats">${st("Results listed", String(s.tests), s.ledger_trials ? `of at least ${s.ledger_trials} trials counted; see the note below` : "each registered before it ran")}${st("Passed their own bars", String(s.passed_registered), "the registered verdict")}
+  const s = (tab === "futures" ? d.futures || {} : d).summary, st = (k, v, sub) => `<div class="stat"><span class="caps muted">${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
+  if (!s) return "";
+  return plainBox(d) + `<div class="stats">${st("Results listed", String(s.tests), s.ledger_trials ? `of at least ${s.ledger_trials} trials counted${tab === "futures" ? ", stocks and futures together" : "; see the note below"}` : "each registered before it ran")}${st("Passed their own bars", String(s.passed_registered), "the registered verdict")}
     ${st("Meet your goals", String(s.meet_goals), `Sharpe ${num(d.goals.sharpe, 2)}, drop within ${pct(-d.goals.max_dd, 0)}${d.goals.beat_spy ? ", beats SPY" : ""}`)}
     ${st("Close", String(s.close), "Sharpe 0.8 or better, short of your goals")}</div>`;
 }
@@ -147,20 +148,13 @@ function futLines(t) {
     f.benchmark && `benchmark: ${esc(f.benchmark)}${f.benchmark_sharpe != null ? ` (Sharpe ${num(f.benchmark_sharpe, 2)})` : ""}`].filter(Boolean);
   return `<p class="small" style="margin:0">${bits.join(" · ")}</p>${t.asset_note ? `<p class="small muted" style="margin:0">${esc(t.asset_note)}</p>` : ""}`;
 }
+// what sits under the futures cards: how futures results are measured, and the futures ideas waiting in the queue
 function futBox(d) {
-  const f = d.futures || {}, by = Object.fromEntries((d.fut || []).map((t) => [t.id, t]));
-  const all = ["proven", "hindsight", "promising", "failed"].flatMap((g) => (f.groups || {})[g] || []).map((id) => by[id]).filter(Boolean);
-  const styleOf = (t) => (t.hold && t.hold.style) || "not labelled", st = f.styles || {};
-  const order = FH.show === "all" ? all : all.filter((t) => styleOf(t) === FH.show);
-  const chips = all.length ? `<p class="lab-chips" role="group" aria-label="Show by holding style"><button type="button" class="lab-chip${FH.show === "all" ? " on" : ""}" data-fut-hold="all">All ${all.length}</button>`
-    + Object.keys(st).filter((k) => st[k] || k === "scalp").map((k) => `<button type="button" class="lab-chip${FH.show === k ? " on" : ""}" data-fut-hold="${esc(k)}">${esc(k[0].toUpperCase() + k.slice(1))} ${num(st[k], 0)}</button>`).join("")
-    + ` <span class="small muted">Scalp: an average hold of about ${num(f.scalp_minutes, 0)} minutes or less.</span></p>` : "";
+  const f = d.futures || {};
   const ideas = (f.ideas || []).map((r) => `<li><b>${esc(r.title || "Untitled idea")}</b> <span class="pill">${esc(r.status || "")}</span>${r.batch ? ` <span class="small muted">${esc(r.batch)}</span>` : ""}<br><span class="small">${esc((r.next || {}).words || "")}</span></li>`).join("");
-  return `<p><b>${esc(f.line || "No futures result yet.")}</b></p>
+  return `<details class="lab-goals-wrap"><summary><b>How futures results are measured</b> <span class="muted small">${esc(f.line || "No futures result yet.")}</span></summary>
     <ul class="small lab-fut-units">${(f.units || []).map((u) => `<li>${esc(u)}</li>`).join("")}</ul>
-    ${chips}${all.length && !order.length ? `<p class="muted">No futures strategy has this holding style yet.</p>` : ""}
-    ${order.length ? `<div class="cards">${order.map(card).join("")}</div>` : all.length ? "" : empty("No futures strategy has been tested yet. Results appear here, apart from the stock list, as soon as a futures batch runs.")}
-    ${order.length && !f.with_units ? `<p class="small muted">Points and dollars per contract: not in data yet. No stored futures result carries those figures; the futures search adds them from its first batch.</p>` : ""}
+    ${(d.fut || []).length && !f.with_units ? `<p class="small muted">Points and dollars per contract: not in data yet. No stored futures result carries those figures.</p>` : ""}</details>
     <h3>Futures ideas in the Lab's queue</h3>${ideas ? `<ul class="lab-fut-ideas">${ideas}</ul>` : `<p class="muted small">None yet. Add one on the Ask the Lab tab.</p>`}
     <p class="muted small">Stock strategies are on the Stock strategies tab. Nothing on this page places an order.</p>`;
 }
@@ -182,31 +176,44 @@ function card(t) {
     <p class="small" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="link-caps" href="#/labtest/${encodeURIComponent(t.id)}">Open full page →</a>${variantBtn(t)}</p>${actions(t)}</article>`;
 }
 // search, sort and filter (kept while the page refreshes)
-const F = { q: "", sort: "default", show: "all" };
+const F = { q: "", sort: "default", show: "all" }, FF = { q: "", sort: "default", show: "all" };
+// the Futures tab is the same page over the futures results, with its own search, sort and filter
+const flt = () => (tab === "futures" ? FF : F);
+const cur = (d) => (tab === "futures" ? { ...d, tests: d.fut || [], groups: { proven: [], hindsight: [], promising: [], failed: [], hidden: [], ...((d.futures || {}).groups || {}) } } : d);
+const styleOf = (t) => (t.hold && t.hold.style) || "not labelled";
+function holdChips(d) {
+  const f = d.futures || {}, st = f.styles || {}, n = (d.fut || []).filter((t) => !t.card.hidden).length;
+  return `<div class="lab-chips" role="group" aria-label="Show by holding style"><button type="button" class="lab-chip${FH.show === "all" ? " on" : ""}" data-fut-hold="all" aria-pressed="${FH.show === "all"}">Any hold <span class="lab-count">${n}</span></button>`
+    + Object.keys(st).filter((k) => st[k] || k === "scalp").map((k) => `<button type="button" class="lab-chip${FH.show === k ? " on" : ""}" data-fut-hold="${esc(k)}" aria-pressed="${FH.show === k}">${esc(k[0].toUpperCase() + k.slice(1))} <span class="lab-count">${num(st[k], 0)}</span></button>`).join("")
+    + `<span class="small muted" style="align-self:center">Scalp: an average hold of about ${num(f.scalp_minutes, 0)} minutes or less.</span></div>`;
+}
 const SORTS = { default: "Suggested order", sharpe: "Sharpe", pf: "Profit factor", ret: "Return a year", dd: "Smallest worst drop", recent: "Newest first" };
 const SHOWS = { all: "All", paper: "On paper", proven: "Proven", hindsight: "Hindsight", promising: "Promising", failed: "Failed", hidden: "Hidden" };
 const key = { sharpe: (t) => t.headline, pf: (t) => (t.pf_goal || {}).monthly, ret: (t) => t.cagr, dd: (t) => t.max_dd, recent: (t) => Date.parse(t.ran || "") || null };
 function toolbar(d) {
+  const fut = tab === "futures", F = flt(), all = d; d = cur(d);
   const n = (k) => (k === "all" ? d.tests.length - d.groups.hidden.length : k === "paper" ? d.tests.filter((t) => t.card.paper_status !== "none" && !t.card.hidden).length : (d.groups[k] || []).length);
   return `<div class="lab-tools"><input type="search" id="lab-q" placeholder="Search by name, batch or idea" value="${esc(F.q)}" aria-label="Search the strategies">
     <label class="lab-sort">Sort <select id="lab-sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${F.sort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
-    <div class="lab-chips" role="group" aria-label="Show">${Object.entries(SHOWS).filter(([k]) => k !== "hidden" || n("hidden")).map(([k, v]) => `<button type="button" class="lab-chip${F.show === k ? " on" : ""}" data-show-only="${k}" aria-pressed="${F.show === k}">${v} <span class="lab-count">${n(k)}</span></button>`).join("")}</div>`;
+    <div class="lab-chips" role="group" aria-label="Show">${Object.entries(SHOWS).filter(([k]) => k !== "hidden" || n("hidden")).map(([k, v]) => `<button type="button" class="lab-chip${F.show === k ? " on" : ""}" data-show-only="${k}" aria-pressed="${F.show === k}">${v} <span class="lab-count">${n(k)}</span></button>`).join("")}</div>${fut && d.tests.length ? holdChips(all) : ""}`;
 }
 function labCards(d) {
-  if (!d.tests.length) return empty("No test result file is on this server yet.");
+  const fut = tab === "futures", F = flt(), hold = fut && FH.show !== "all"; d = cur(d);
+  if (!d.tests.length) return empty(fut ? "No futures strategy has been tested yet. Results appear here, apart from the stock list, as soon as a futures batch runs." : "No test result file is on this server yet.");
   if (!d.groups) return "";
   const by = Object.fromEntries(d.tests.map((t) => [t.id, t]));
   const grp = (g) => (d.groups[g] || []).map((id) => by[id]).filter(Boolean);
   const words = (t) => `${t.name} ${t.batch} ${t.card.plain_name} ${t.card.why_not}`.toLowerCase();
-  const plainView = !F.q && F.sort === "default" && F.show === "all";
+  const plainView = !F.q && F.sort === "default" && F.show === "all" && !hold;
   if (!plainView) {
     let xs = F.show === "all" ? d.tests.filter((t) => !t.card.hidden) : F.show === "paper" ? d.tests.filter((t) => t.card.paper_status !== "none" && !t.card.hidden) : grp(F.show);
+    if (hold) xs = xs.filter((t) => styleOf(t) === FH.show);
     if (F.q) { const w = F.q.toLowerCase().split(/\s+/).filter(Boolean); xs = xs.filter((t) => w.every((x) => words(t).includes(x))); }
     if (F.sort !== "default") { const k = key[F.sort], s = -1;   // high first: the smallest fall for worst drop, the newest for dates
       xs = [...xs].sort((a, b) => { const x = k(a), y = k(b); return x == null ? 1 : y == null ? -1 : s * (x - y); }); }
     else { const order = ["proven", "hindsight", "promising", "failed", "hidden"].flatMap((g) => d.groups[g] || []); xs = [...xs].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); }
     return `<p class="small muted" aria-live="polite">${xs.length} strateg${xs.length === 1 ? "y" : "ies"} shown${F.q ? ` for "${esc(F.q)}"` : ""}.${F.sort !== "default" ? ` Sorted by ${esc(SORTS[F.sort].toLowerCase())}; ones without that number go last.` : ""}</p>`
-      + (xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">Nothing matches. Clear the search or pick All.</p>`);
+      + (xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">Nothing matches. Clear the search or pick All${fut ? " and Any hold" : ""}.</p>`);
   }
   const block = (g, note) => { const xs = grp(g); return `<section class="lab-group lab-group-${g}"><header class="lab-group-head"><h3>${esc(d.group_words[g])} <span class="lab-count">${xs.length}</span></h3><p class="muted small">${note}</p></header>${xs.length ? `<div class="cards">${xs.map(card).join("")}</div>` : `<p class="muted">None.</p>`}</section>`; };
   const shut = grp("failed"), M = d.group_meaning || {};
@@ -660,8 +667,8 @@ export async function lab([t0] = []) {
       if (e.target.id === "lg-s") { G.sharpe = Number(e.target.value); $("#lg-s-v", box).textContent = num(G.sharpe, 2); later(); }
       if (e.target.id === "lg-d") { G.max_dd = -Number(e.target.value) / 100; $("#lg-d-v", box).textContent = pct(-G.max_dd, 0); later(); }
       if (e.target.id === "lg-b") { G.beat_spy = e.target.checked; later(); }
-      if (e.target.id === "lab-q") { F.q = e.target.value.trim(); $("#lab-cards", box).innerHTML = labCards(data); }
-      if (e.target.id === "lab-sort") { F.sort = e.target.value; $("#lab-cards", box).innerHTML = labCards(data); }
+      if (e.target.id === "lab-q") { flt().q = e.target.value.trim(); $("#lab-cards", box).innerHTML = labCards(data); }
+      if (e.target.id === "lab-sort") { flt().sort = e.target.value; $("#lab-cards", box).innerHTML = labCards(data); }
       if (e.target.id === "li-t" || e.target.id === "li-v") { ASK.text = $("#li-t", box).value; askLater(box); }
     });
     bind(box, "change", (e) => { if (e.target.id === "li-v") askLater(box); if (e.target.id === "nw-days") { NEW.days = Number(e.target.value); loadNew(box); } });
@@ -671,13 +678,13 @@ export async function lab([t0] = []) {
       if (await buildClick(e, box)) return;
       if (await attachClick(e, box)) return;
       const fh = e.target.closest("[data-fut-hold]");
-      if (fh) { FH.show = fh.dataset.futHold; $("#lab-fut", box).innerHTML = futBox(data); return; }
+      if (fh) { FH.show = fh.dataset.futHold; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }
       const nk = e.target.closest("[data-nw-kind]");
       if (nk) { NEW.kind = nk.dataset.nwKind; $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
       if (e.target.id === "nw-seen") { try { localStorage.setItem("lab-new-seen", new Date().toISOString()); } catch (x) { /* a convenience only */ } $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
       if (e.target.id === "li-unparent") { ASK.parent = null; ASK.parentName = ""; $("#lab-queue", box).innerHTML = queueBox(data); return; }
       const dec = e.target.closest("[data-decide]"), chip = e.target.closest("[data-show-only]");
-      if (chip) { F.show = chip.dataset.showOnly; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }
+      if (chip) { flt().show = chip.dataset.showOnly; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }
       if (e.target.id === "lg-reset") { Object.assign(G, DEF); $("#lab-goals-box", box).innerHTML = goalsBox(); load(box); }
       if (dec) { try { await post("/api/research-bot/lab/decide", { id: dec.dataset.id, decision: dec.dataset.decide }); toast(dec.dataset.decide === "approved" ? "Approved. It still has to be registered before it runs." : "Denied."); load(box); } catch (x) { toast(x.message); } }
     });
@@ -695,14 +702,14 @@ export async function lab([t0] = []) {
     pf: section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true }),
     table: section("Full table", `<div id="lab-results"></div>`, { wide: true }),
     ideas: section("Ask the Lab", `<div id="lab-queue"></div>`, { wide: true }),
-    futures: section("Futures strategies", `<div id="lab-fut"></div>`, { wide: true }),
+    futures: section("Futures strategies", `<div id="lab-tools"></div><details class="lab-goals-wrap"><summary><b>Your goals</b> <span class="muted small">Sharpe, worst drop and SPY: they re-rate and re-order the list</span></summary><div id="lab-goals-box">${goalsBox()}</div></details><div id="lab-cards"></div><div id="lab-fut"></div>`, { wide: true }),
     running: section("Running now", runningSection(), { wide: true }),
     new: section("What's new", `<div id="lab-new"><p class="muted small">Loading what changed lately.</p></div>`, { wide: true }),
     ops: section("Ops deck", opsSection(), { wide: true }),
     status: section("Status", `<div id="lab-status"><p class="muted small">Loading the status lights.</p></div>`, { wide: true }),
   }[tab];
   return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what is on paper now.", { short: true, extra: botTabs("lab") + tabs + `<p class="small muted lab-fresh" id="lab-fresh"></p>` })
-    + (tab === "" ? section("At a glance", `<div id="lab-sum"></div>`, { wide: true }) : "")
+    + (tab === "" || tab === "futures" ? section("At a glance", `<div id="lab-sum"></div>`, { wide: true }) : "")
     + body
     + `<section><div class="wrap">${data.notes.map((n) => `<p class="muted small">${esc(n)}</p>`).join("")}<p class="muted small">Research, not a signal. Research, not advice. Past results do not predict the next trade.</p></div></section>`;
 }

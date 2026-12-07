@@ -33,6 +33,8 @@ def test_futures_are_tagged_and_kept_out_of_the_stock_counts(tmp_path, monkeypat
     assert by["zz_nq"]["hold"] == {"style": "scalp", "avg_hold_min": 4.2, "basis": "measured average hold"}        # 5 minutes or less is a scalp, whatever it was called
     assert by["zz_es"]["hold"]["style"] == "overnight" and by["zz_ym"]["hold"] is None and by["zz_a"]["hold"] is None
     assert by["zz_fade"]["hold"]["style"] == "scalp" and by["zz_fade"]["futures"]["trades"] == 900          # read from the file's trade_stats block
+    assert f["groups"]["hidden"] == [] and set(f["groups"]) == set(v["groups"])                  # the Futures tab lays out the same groups as the stock page
+    assert f["plain"]["line"].startswith("4 futures results listed. 0 passed") and f["summary"]["tests"] == 4 and f["plain"]["best"]["name"]      # its own At a glance
     assert f["styles"] == {"scalp": 2, "intraday": 0, "overnight": 1, "swing": 0, "not labelled": 1} and f["scalp_minutes"] == 5.0
     assert v["summary"]["tests"] == 2 and "2 results listed" in v["plain"]["line"]                # the stock line counts stocks only
     assert LB.view(tmp_path, detail=by["zz_nq"]["id"])["detail"]["id"] == by["zz_nq"]["id"]        # a futures test still opens on its own page
