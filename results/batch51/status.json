@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "216842e18d1b08e8",
+ "started": "2026-12-07T01:48:02-05:00",
+ "ledger_before": 320,
+ "commit": "4d5a933",
+ "ledger_rows": [
+  "batch51,scripts/stock_noise_batch51.py,216842e18d1b08e8,3,323,server,a7bf17404a7eb619,43984c7795b5d5b9b277f4a8ccdfa5c91073f2c4273bf71fd35a56702ea69439,2026-12-07T06:58:13Z,docs/29 batch 51: noise-band day rule on single stocks"
+ ],
+ "ended": "2026-12-07T01:58:13-05:00"
+}
