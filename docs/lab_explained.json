@@ -1488,7 +1488,11 @@
    "matches": [
     "fut_trend_50d",
     "fut_vix_spike_5d",
-    "batch68"
+    "batch68",
+    "fut_trend_50d_es",
+    "fut_trend_20d",
+    "fut_trend_100d",
+    "batch70"
    ],
    "by": "futures search",
    "updated": "2026-12-07",
@@ -1496,7 +1500,10 @@
    "untested": false,
    "hold_style": {
     "fut_trend_50d": "swing",
-    "fut_vix_spike_5d": "swing"
+    "fut_vix_spike_5d": "swing",
+    "fut_trend_50d_es": "swing",
+    "fut_trend_20d": "swing",
+    "fut_trend_100d": "swing"
    },
    "what": "Two ways to own NQ better than just holding it: stay long only while NQ is above its 50-day average; buy NQ for 5 days after the VIX jumps 25% above its recent average. Also a random-entry check on points per trade for the dip buy and VIX rules.",
    "why": "The 30-point rules so far made their points by being long NQ. This round asks whether a long can be timed better than holding, and checks whether a rule's points come from its entries or from the market's drift.",
@@ -1504,19 +1511,20 @@
     "Trend filter: long NQ while its close is above the 50-session average, flat otherwise; changes at the next open.",
     "VIX spike: VIX close 1.25x its 20-day average, buy NQ next open for 5 sessions, stop 6%.",
     "Random-entry check: 200 runs of random long entries with the same count, hold and stop; a rule must beat 95% of them.",
+    "Batch 70 check: the same rule on ES (50 days) and on NQ with 20 and 100 days.",
     "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026; April 2026 on is sealed."
    ],
-   "result": "Batch 68 (ledger 382, bar 3.825): trend filter Sharpe 0.79 vs NQ buy and hold 0.66, 14.6%/yr vs 17.6%, worst drop -22% vs -35%, 2022 -4% vs -32%, +102 points a trade; below (alpha t 1.40, drop over the -20% guard). VIX spike -0.32 (too few days to grade). The dip buy beat 75.5% of random 3-day longs; VIX spike 16%.",
+   "result": "Batch 68 (ledger 382, bar 3.825): trend filter Sharpe 0.79 vs NQ buy and hold 0.66, 14.6%/yr vs 17.6%, worst drop -22% vs -35%, 2022 -4% vs -32%, +102 points a trade; below (alpha t 1.40, drop over the -20% guard). VIX spike -0.32 (too few days to grade). The dip buy beat 75.5% of random 3-day longs; VIX spike 16%. Batch 70 (ledger 396): ES 50-day 0.71 vs ES hold 0.56 (worst drop -16% vs -34%); NQ 20-day 0.61 and 100-day 0.69 vs 0.66. The smaller drops held everywhere (broad); the Sharpe gains are small and none is significant.",
    "watch": [
     "A trend filter mostly changes when you hold the market; it is not a separate edge, and one market over six years is one sample.",
     "Buying fear (VIX spikes) caught the start of the 2020 and 2022 falls as often as their ends."
    ],
-   "lesson": "Timing a long NQ position with a 50-day average cut the worst drop by a third and lifted Sharpe a little, at some return; it clears 30 points a trade but not the protocol's evidence bar.",
+   "lesson": "A moving-average trend filter reliably cuts a long index position's worst drop (on NQ and ES, at 20 to 100 days) at the cost of some return; it is a risk-control layer, not an edge that passes the protocol.",
    "worked": false,
    "summary": [
-    "None passed. The 50-day trend filter did best: a smoother way to own NQ (Sharpe 0.79 vs 0.66, worst drop -22% vs -35%) with about 102 points a trade.",
+    "None passed. The trend filter cut the worst drop on NQ and ES at every length tested (about -16% to -27% against -34% to -35% for holding), with Sharpe 0.61-0.79 against 0.56-0.66.",
     "Buying VIX spikes lost; the random-entry check shows the dip buy's points are only partly from its entries (it beat 75.5% of random runs, 95% needed).",
-    "Take away: the 30-point trades found so far come from holding NQ long for days or weeks, not from an entry edge the rules can confirm."
+    "Take away: trend filters are a broad, well-known way to hold an index with less pain, but they give up return and do not show an edge the rules can accept."
    ],
    "variants": {}
   },

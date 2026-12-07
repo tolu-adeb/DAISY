@@ -4921,3 +4921,33 @@ check: takedown_burn 0.48 (written 0.4-0.9, met, low end); fastburn_filing 0.38 
 0.3, at the floor); formd_repeat 1.61 (1.2-1.7, met); formd_nostate 0.37 (0.3-1.0, met, low end). Closed: the burn
 state as a standalone filing signal, filing-day cash-generation longs, the burn filter on 424B5 takedowns. Open: does
 "repeat AND fast burn" add up (a both-sources book), and does the repeat rule hold on the 8-K 3.02 raise (batch 71).
+
+### Batch 70 result (runner, Dec 7 2026 2:16 PM ET; ledger 396, bar 3.8336; NQ and ES 1-minute 2020-01-02 to 2026-03-31; asset futures)
+
+Nothing kept. By the reading written first the trend effect is **broad**: all three variants are within 0.2 Sharpe of
+0.79 and each has a smaller worst drop than its own buy and hold.
+
+| book | Sharpe (2020 on) | buy and hold Sharpe | return/yr (hold) | PF monthly | worst drop (hold) | 2022 (hold) | points/trade net | trades | alpha t | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fut_trend_50d (batch 68, NQ) | 0.79 | 0.66 | 14.6% (17.6%) | 2.05 | -22.0% (-34.9%) | -4.4% (-32.3%) | +102 NQ | 95 | 1.40 | below |
+| fut_trend_50d_es | 0.71 (±0.45) | 0.56 | 11.0% (13.0%) | 2.03 | -16.0% (-34.2%) | -11.6% (-18.1%) | +20.4 ES = $1,020 = 51 NQ-equiv | 100 | 1.15 | below |
+| fut_trend_20d (NQ) | 0.61 (±0.44) | 0.66 | 11.7% (17.6%) | 1.77 | -27.2% (-34.9%) | -20.3% (-32.3%) | +44.5 NQ | 136 | 0.90 | below |
+| fut_trend_100d (NQ) | 0.69 (±0.45) | 0.66 | 12.7% (17.6%) | 2.03 | -22.1% (-34.9%) | -15.9% (-32.3%) | +99.3 NQ | 84 | 1.20 | below |
+
+ES buy and hold (roll-aware, new reference): Sharpe 0.56, 13.0%/yr, worst drop -34.2% (correlation with SPY 0.996).
+All four clear the 30-point line (report only).
+
+Expectation check: 100d 0.69 (written 0.6-0.9, met); ES 0.71 (met); 20d 0.61 (written 0.3-0.7, met); "broad probably
+fails on 20d" (missed: 20d stayed within 0.2 and cut the drop, though its Sharpe is below buy and hold's).
+
+Reading:
+- **What is broad is the drawdown cut, not the Sharpe gain.** Every length and both markets cut the worst drop by a
+  quarter to a half and lose less in 2022; every one gives up 2-6 points of return a year. Sharpe is 0.05-0.15 above
+  buy and hold at 50-100 days and slightly below it at 20 days; none of these gaps is significant (alpha t 0.9-1.4
+  against a 3.83 bar; SE about ±0.45).
+- So the trend filter is a risk-control layer for a long index position, the classic result, not an edge that can meet
+  the protocol. ES 50-day is the only one under the -20% drop guard (-16%), but its Sharpe (0.71) is far from 1.2.
+- Futures search so far (batches 48-70, 31 rules): nothing kept. Scalps lose to costs; longer holds lose to direction;
+  the only rules that beat buy and hold on risk are long-only trend filters, which give up return.
+
+Against the goals: no contribution; ledger 396. Futures exam stays sealed.
