@@ -932,6 +932,11 @@ def main() -> None:
         paper_tb_ict.main()
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"tb_ict": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # TB-ICT validated signals: forward paper exam (his card, Dec 7 2026); never blocks the run
+        import paper_tb_validated
+        paper_tb_validated.main()
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"tb_validated": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
 
 
 if __name__ == "__main__":

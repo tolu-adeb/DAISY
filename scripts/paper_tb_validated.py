@@ -1,0 +1,248 @@
+"""Forward paper record of TB-ICT's validated signals (lab request c4ddb74b2d), the futures exam for that line.
+
+Toluwani, Dec 7 2026 6:55 PM ET (card "Paper the validated signals"): stop back-test rounds on TB-ICT and let forward
+paper decide; "bet" to pulling NQ 1-minute bars from the club's Databento credit for paper scoring only. Internal paper:
+no broker order, no Alpaca account, the kill switch is not touched, and no search or batch may read these bars.
+
+Rule (fixed Dec 7 2026 before any later signal was seen; from docs/29 "TB-ICT at signal validated"):
+  entry  = open of the first NQ minute after the "SIGNAL VALIDATED" post (about the validation minute's close)
+  stop   = the posted stop; skipped if price is already past it at entry
+  exit   = all out at the posted Target 1 (1R from entry if none) on a 1-tick trade-through; stop first when a minute
+           touches both; anything open is closed at the 15:58 open
+  cost   = 1 NQ point a side; result in R (points / |entry - stop|) and in NQ points a contract
+
+Signals come from the bot's Discord exports uploaded to the Lab (DiscordChatExporter JSON, or JSON Lines with
+ts_utc/embeds) in <data>/research_bot/lab_uploads (and live's, read-only). Only signals from 2026-10-23 on are tracked
+(earlier ones were used to design the rule). Bars come from Databento (GLBX.MDP3, NQ.v.0, ohlcv-1m, 09:30-16:00 ET) with
+the key in ~/.databento_key (never printed); every pull is priced first and refused past $1 a run or $3 a month.
+Bars are cached in ~/minute-data/futures_paper/. Writes <data>/research/paper/tb_validated.json and .csv.
+
+  python scripts/paper_tb_validated.py run        # from ~/abg-next after 16:20 ET (paper_track calls it)
+  python scripts/paper_tb_validated.py selftest   # synthetic, no network
+Research, not advice.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+BOOK, TRACK_FROM, RULE_FIXED = "tb_validated", "2026-10-23", "2026-12-08"
+TIER = "forward paper exam (lab request c4ddb74b2d); back-test rounds found no edge at validation (docs/29)"
+TICK, COST = 0.25, 1.0
+RUN_CAP, MONTH_CAP = 1.0, 3.0
+BARS = Path("~/minute-data/futures_paper").expanduser()
+KEY = Path("~/.databento_key").expanduser()
+API = "https://hist.databento.com/v0/"
+
+
+# --------------------------------------------------------------------------- signals
+def _num(s: str) -> float:
+    return float(s.replace(",", ""))
+
+
+def parse_embed(title: str, d: str) -> dict | None:
+    """One validated-signal embed -> {side, stop, t1}; None when it is not one or lacks a stop."""
+    t = (title or "").upper()
+    if "SIGNAL VALIDATED" not in t:
+        return None
+    side = 1 if "LONG" in t else -1 if "SHORT" in t else 0
+    st = re.search(r"Stop(?: loss)?:\*\*\s*([\d,\.]+)", d) or re.search(r"\*\*Stop\*\*\s*([\d,\.]+)", d)
+    t1 = re.search(r"Target 1[^:]*:\*\*\s*([\d,\.]+)", d) or re.search(r"\*\*Target 1\*\*\s*([\d,\.]+)", d)
+    if not side or not st:
+        return None
+    return {"side": side, "stop": _num(st.group(1)), "t1": _num(t1.group(1)) if t1 else None}
+
+
+def messages(text: str) -> list[tuple[str, list]]:
+    """(utc timestamp, embeds) from a DiscordChatExporter JSON file or JSON Lines with ts_utc/embeds."""
+    try:
+        j = json.loads(text)
+        return [(m.get("timestamp") or m.get("ts_utc"), m.get("embeds") or []) for m in j.get("messages", [])]
+    except (json.JSONDecodeError, AttributeError):
+        out = []
+        for line in text.splitlines():
+            try:
+                m = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(m, dict):
+                out.append((m.get("ts_utc") or m.get("timestamp"), m.get("embeds") or []))
+        return out
+
+
+def signals(texts: list[str]) -> pd.DataFrame:
+    rows = []
+    for text in texts:
+        for ts, embeds in messages(text):
+            for e in embeds:
+                s = parse_embed(e.get("title") or "", e.get("description") or "")
+                if s and ts:
+                    rows.append({"ts": ts, **s})
+    if not rows:
+        return pd.DataFrame(columns=["ts", "side", "stop", "t1"])
+    x = pd.DataFrame(rows)
+    x["ts"] = pd.to_datetime(x["ts"], utc=True, format="ISO8601").dt.tz_convert("America/New_York").dt.tz_localize(None)
+    x = x.sort_values("ts").reset_index(drop=True)
+    keep, recent = [], []                       # the same signal posted in two channels: same side and stop within 5 min
+    for i, r in x.iterrows():
+        recent = [q for q in recent if (r["ts"] - q["ts"]).total_seconds() <= 300]
+        if not any(r["side"] == q["side"] and abs(r["stop"] - q["stop"]) <= 0.5 for q in recent):
+            keep.append(i)
+        recent.append(r)
+    return x.loc[keep].reset_index(drop=True)
+
+
+# --------------------------------------------------------------------------- scoring
+def score(sig: pd.Series, b: pd.DataFrame) -> dict:
+    """b: one session's 1-minute bars (index = ET minute start, open/high/low/close), 09:30-15:59."""
+    rec = {"ts": str(sig["ts"]), "day": str(sig["ts"].date()), "side": int(sig["side"]), "stop": sig["stop"], "t1": sig["t1"]}
+    k0 = b.index.searchsorted(sig["ts"].floor("min") + pd.Timedelta(minutes=1))
+    if len(b) < 300 or k0 >= len(b):
+        return {**rec, "status": "no bars"}
+    s, e, stop = int(sig["side"]), float(b["open"].iat[k0]), float(sig["stop"])
+    R = abs(e - stop)
+    if (stop - e) * s >= 0:
+        return {**rec, "entry": e, "status": "stop already passed"}
+    t1 = float(sig["t1"]) if pd.notna(sig["t1"]) else e + s * R
+    flat = b.index[0].normalize() + pd.Timedelta(hours=15, minutes=58)
+    px, how = float(b["close"].iat[-1]), "end"
+    for k in range(k0, len(b)):
+        op, hi, lo = b["open"].iat[k], b["high"].iat[k], b["low"].iat[k]
+        if b.index[k] >= flat:
+            px, how = op, "flat"
+            break
+        if (lo <= stop) if s > 0 else (hi >= stop):
+            px, how = (op if (k > k0 and ((op < stop) if s > 0 else (op > stop))) else stop - s * TICK), "stop"
+            break
+        if k > k0 and ((hi >= t1 + TICK) if s > 0 else (lo <= t1 - TICK)):
+            px, how = t1, "t1"
+            break
+    pts = s * (px - e) - 2 * COST
+    return {**rec, "entry": e, "exit": float(px), "how": how, "R_pts": R, "pts_net": round(pts, 2), "r_net": round(pts / R, 4),
+            "status": "ok", "after_rule_fixed": str(sig["ts"].date()) >= RULE_FIXED}
+
+
+def summary(rows: list[dict]) -> dict:
+    ok = [r for r in rows if r.get("status") == "ok"]
+    out = {"signals": len(rows), "scored": len(ok)}
+    for label, xs in (("all", ok), ("after_rule_fixed", [r for r in ok if r["after_rule_fixed"]])):
+        if xs:
+            r = pd.Series([x["r_net"] for x in xs])
+            out[label] = {"trades": len(xs), "avg_r_net": round(float(r.mean()), 3), "win_rate": round(float((r > 0).mean()), 3),
+                          "pf": round(float(r[r > 0].sum() / -r[r < 0].sum()), 2) if (r < 0).any() else None,
+                          "t": round(float(r.mean() / r.std(ddof=1) * len(r) ** 0.5), 2) if len(r) > 2 else None,
+                          "pts_net_avg": round(float(pd.Series([x["pts_net"] for x in xs]).mean()), 2)}
+    return out
+
+
+# --------------------------------------------------------------------------- bars (Databento, priced first)
+def session_bars(day: dt.date, cl, key: str, spent: dict) -> pd.DataFrame | None:
+    f = BARS / f"NQ_1m_{day:%Y%m%d}.csv"
+    if not f.exists():
+        start = pd.Timestamp(f"{day} 09:30", tz="America/New_York").tz_convert("UTC").isoformat()
+        end = pd.Timestamp(f"{day} 16:00", tz="America/New_York").tz_convert("UTC").isoformat()
+        p = {"dataset": "GLBX.MDP3", "symbols": "NQ.v.0", "stype_in": "continuous", "schema": "ohlcv-1m", "start": start, "end": end}
+        c = cl.post(API + "metadata.get_cost", data=p, auth=(key, ""))
+        c.raise_for_status()
+        cost, month = float(c.json()), pd.Timestamp.now(tz="America/New_York").strftime("%Y-%m")
+        if spent["run"] + cost > RUN_CAP or spent.get(month, 0.0) + cost > MONTH_CAP:
+            raise RuntimeError(f"Databento cap reached (run ${spent['run']:.2f}, month ${spent.get(month, 0.0):.2f}); nothing bought")
+        r = cl.post(API + "timeseries.get_range", data={**p, "encoding": "csv", "compression": "none", "pretty_px": "true", "pretty_ts": "true",
+                                                         "map_symbols": "true"}, auth=(key, ""))
+        r.raise_for_status()
+        spent["run"] += cost
+        spent[month] = spent.get(month, 0.0) + cost
+        BARS.mkdir(parents=True, exist_ok=True)
+        f.write_text(r.text)
+    d = pd.read_csv(f)
+    if d.empty:
+        return None
+    d["ts"] = pd.to_datetime(d["ts_event"], utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
+    return d.drop_duplicates("ts").set_index("ts").sort_index()[["open", "high", "low", "close"]]
+
+
+def main() -> dict:
+    sys.path.insert(0, str(ROOT))
+    import httpx
+
+    from abg.config import Settings
+    from abg.research_bot.livemirror import live_dir
+    data = Path(Settings().data_dir).expanduser().resolve()
+    if data.name == "abg-data":
+        sys.exit(f"refusing to run against the live data directory ({data}); run from ~/abg-next")
+    texts = []
+    for folder in filter(None, [data / "research_bot" / "lab_uploads", (live_dir(data) or data) / "research_bot" / "lab_uploads"]):
+        for p in sorted(folder.glob("*.json*")) if folder.is_dir() else []:
+            t = p.read_text(encoding="utf-8", errors="replace")
+            if "SIGNAL VALIDATED" in t.upper():
+                texts.append(t)
+    now = pd.Timestamp.now(tz="America/New_York").tz_localize(None)
+    last = now.normalize() if (now.hour, now.minute) >= (16, 20) else now.normalize() - pd.Timedelta(days=1)
+    sig = signals(texts)
+    sig = sig[(sig["ts"] >= TRACK_FROM) & (sig["ts"].dt.normalize() <= last)]
+    spent_f = BARS / "spent.json"
+    spent = {**(json.loads(spent_f.read_text()) if spent_f.exists() else {}), "run": 0.0}
+    rows, note = [], None
+    key = KEY.read_text().strip() if KEY.exists() else ""
+    with httpx.Client(timeout=120.0) as cl:
+        for day, g in sig.groupby(sig["ts"].dt.date):
+            try:
+                b = session_bars(day, cl, key, spent) if key else None
+            except Exception as e:  # noqa: BLE001  (cap or network: keep what is scored, say why)
+                note = f"{type(e).__name__}: {str(e)[:160]}"
+                b = None
+            rows += [score(r, b) if b is not None else {"ts": str(r["ts"]), "day": str(day), "status": "no bars"} for _, r in g.iterrows()]
+    if spent["run"]:
+        BARS.mkdir(parents=True, exist_ok=True)
+        spent_f.write_text(json.dumps({k: round(v, 4) for k, v in spent.items() if k != "run"}))
+    rec = {"book": BOOK, "name": "TB-ICT validated signals", "track_from": TRACK_FROM, "rule_fixed": RULE_FIXED, "tier": TIER,
+           "paper_only": True, "sent_to_broker": False, "as_of": str(last.date()), "uploads_read": len(texts),
+           "bought_usd_this_run": round(spent["run"], 4), "note": note or ("no Databento key" if not key else None), **summary(rows)}
+    folder = data / "research" / "paper"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{BOOK}.json").write_text(json.dumps(rec, indent=1, default=str))
+    pd.DataFrame(rows).to_csv(folder / f"{BOOK}.csv", index=False)
+    print(json.dumps({k: rec.get(k) for k in ("as_of", "uploads_read", "signals", "scored", "all", "bought_usd_this_run", "note")}))
+    return rec
+
+
+# --------------------------------------------------------------------------- self-check
+def selftest() -> None:
+    idx = pd.date_range("2026-11-02 09:30", "2026-11-02 15:59", freq="min")
+    flat = pd.DataFrame({"open": 100.0, "high": 100.5, "low": 99.5, "close": 100.0}, index=idx)
+    emb = {"title": "✅ SIGNAL VALIDATED — 🟢 LONG · B", "description": "**Stop:** 90\n**Target 1 (1R):** 110\n**Final target:** 130"}
+    exp = json.dumps({"messages": [{"timestamp": "2026-11-02T15:00:30+00:00", "embeds": [emb]}]})   # 10:00:30 ET
+    dup = json.dumps({"ts_utc": "2026-11-02T15:01:00+00:00", "embeds": [emb]})                       # other channel, same signal
+    s = signals([exp, dup])
+    assert len(s) == 1 and s["side"].iat[0] == 1 and s["stop"].iat[0] == 90 and s["t1"].iat[0] == 110, s
+    up = flat.copy()
+    up.loc["2026-11-02 10:30", ["high"]] = 110.25                     # trades through T1 by one tick
+    r = score(s.iloc[0], up)
+    assert r["entry"] == 100.0 and r["how"] == "t1" and abs(r["r_net"] - (10 - 2) / 10) < 1e-9, r
+    both = flat.copy()
+    both.loc["2026-11-02 10:30", ["high", "low"]] = [111.0, 89.0]     # touches stop and target in one minute: stop first
+    r = score(s.iloc[0], both)
+    assert r["how"] == "stop" and r["r_net"] < -1, r
+    r = score(s.iloc[0], flat)                                        # nothing hit: out at the 15:58 open
+    assert r["how"] == "flat" and r["pts_net"] == -2.0, r
+    gone = flat.copy()
+    gone.loc["2026-11-02 10:01":, ["open", "high", "low", "close"]] = 85.0
+    assert score(s.iloc[0], gone)["status"] == "stop already passed"
+    assert summary([score(s.iloc[0], up), score(s.iloc[0], both)])["scored"] == 2
+    print("selftest ok")
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "selftest":
+        selftest()
+    elif cmd == "run":
+        main()
+    else:
+        sys.exit("usage: python scripts/paper_tb_validated.py run | selftest")
