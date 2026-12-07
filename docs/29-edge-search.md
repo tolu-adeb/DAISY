@@ -5157,3 +5157,26 @@ nothing usable and the family is closed. Expectations check: formd_fallen 0.87 (
 formd_risen 1.20 (0.8-1.3, met, top); unreg_fallen 0.74 (1.2-1.6, NOT met); unreg_risen 1.29 (0.6-1.0, NOT met,
 above). Lesson for the family: the three hunger readings are not interchangeable: cash burn and repeat raising sharpen
 the shorts, a prior price fall does the opposite. Closed: price-state splits of the raise events.
+
+## Batch 76: reverse splits from Alpaca's corporate-actions feed (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; new data family)
+
+The Form D and 8-K 3.02 families are mapped (batches 62-73), so the search returns to new data. A reverse split is the
+corporate action of a company whose price is too low to keep its listing or to raise money: the same hunger read from
+a different source; the published post-reverse-split drift is negative. Batch 28 touched it only through 8-K item 3.03
+(a noisy proxy, below). Script scripts/reverse_split_batch76.py, four trials, ledger 411 -> 415, bar 3.8451, steps
+fetch + run. Fetch: Alpaca data API v1 corporate actions, types reverse_split and forward_split, 2016-01-01 to the
+sample end, paged, yearly windows (90-day pieces if refused), pool symbols only, written to research/alpaca_ca/splits.csv.
+Event day = ex-date; entry at the close of the first session after it; pool bars are split-adjusted.
+- rsplit20_short: short 20 sessions after a reverse split. No parent on the ledger.
+- rsplit60_short: the same events held 60 sessions.
+- rsplit_burn20_short (variant of rsplit20_short): reverse splits by cash burners (batch 62 state, 400-day window).
+- fsplit20_long: long 20 sessions after a forward split (control; small positive published drift).
+Same event book, pool and costs as batches 62-73. Reference, 0 trials, hindsight: true: formd20_short for correlation.
+Under 200 events used reads "not in data" and the trial counts; if the feed returns no rows every book reads "not in
+data" and the four trials count. A book earns an exam by passing; the variant also by beating rsplit20_short by more
+than one SE.
+Expectations, written first: rsplit20 0.6-1.2 with a drop beyond -20% likely (hardest-to-borrow names, squeeze risk);
+rsplit60 0.5-1.0 with a deeper drop; rsplit_burn 0.9-1.4 (open question: the burn filter sharpened Form D only);
+fsplit_long -0.3 to 0.5 (below).
+
+Batch 76 fingerprint: `022ce789d1473acc`

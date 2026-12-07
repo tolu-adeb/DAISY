@@ -591,5 +591,15 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch76",
+  "script": "scripts/reverse_split_batch76.py",
+  "fingerprint": "022ce789d1473acc",
+  "ledger_before": 411,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
