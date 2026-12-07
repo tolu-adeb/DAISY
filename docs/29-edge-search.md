@@ -4690,3 +4690,60 @@ versus slow: if cash hunger is the mechanism, fast burners read above slow (1.6+
 state is a yes/no mark and speed adds nothing.
 
 Batch 65 fingerprint: `bca7887bf18b0576`
+
+### Exam result: formd_burn20_short PASSED, unreg_burn20_short NOT passed (runner, Dec 7 2026 1:55 PM ET; DSR at 382 trials; RSP not in data)
+
+Both books rebuilt to batch 62's stored series exactly (max difference 0.0 over 2,743 sessions).
+
+| step | formd_burn20_short | unreg_burn20_short |
+|---|---|---|
+| halves (>= 0.35, alpha t >= 1.0) | A 1.46 (950 events, alpha t 4.60), B 1.08 (1,041, alpha t 2.90): pass | A 0.58 (3,324, alpha t 1.74), B 1.28 (3,882, alpha t 3.90): pass |
+| costs (3x >= 1.0) | 1.45 / 1.41 / 1.37 at 1x/2x/3x; halves at 18.8x: pass | 1.15 / 1.08 / 1.01; halves at 9.4x: pass |
+| deflated Sharpe at 382 (>= 0.95) | 0.994: pass | 0.940: FAIL |
+| regimes | 7/7 windows positive, stress 3/3, down beta -0.13: pass | 5/7, stress 2/3 (covid -6.2%), down beta 0.11: FAIL |
+| state neighbours (each >= 1.0) | 300 d 1.46, 500 d 1.62, loss only 1.56, cash flow only 1.65: pass | 300 d 1.10, 500 d 1.28, loss only 1.12, cash flow only 1.28: pass |
+| drop (>= -20%) | -9.0%: pass | -31.2%: FAIL |
+| parent | corr 0.89; non-burning remainder 0.36 (762 events, alpha t 1.19): pass | corr 0.90; remainder 0.45 (3,670 events, alpha t 1.73): pass |
+| equal weight (RSP) | not in data | not in data |
+| windows (informational) | before 2025-07: 1.76, 16.8%/yr, drop -9.0% | before 2025-07: 1.12, 22.4%/yr, drop -31.2% |
+| **verdict** | **exam passed** (every step with data) | **not passed**: deflated Sharpe, regimes, drop |
+
+Reading: the Form D short at cash-burning issuers holds on every test it can be given inside the sample: both halves
+of the names carry it, costs barely touch it (9% gross at 10 bps), the state rule is not a knife-edge (every neighbour
+setting reads 1.46 to 1.65), and the filter removes noise rather than relabelling the parent (the non-burning
+remainder is 0.36). It is now a candidate beside formd20_short (tier passes (variant), exam passed), not a replacement,
+and both are on paper (Toluwani, Dec 7 2:00 PM ET). The 8-K 3.02 version fails the same three tests its parent fails
+(a -31% drop in 2020-21, the covid window, and a deflated Sharpe under 0.95 at 382 trials): the burn filter does not cure
+the share-sale short's 2020-21 problem. No out-of-sample claim: the whole sample was in batch 62 and the parent's
+holdout look covered July 2025 to Nov 2026; the paper record is the final exam for both.
+
+### Batch 65 result (runner, Dec 7 2026 1:57 PM ET; ledger 388, row by the runner; sample to 2026-11-30; bar 3.8286)
+
+States (events: burning / not / no filing in reach): late filers 3,648: 1,927 / 1,429 / 292; Form D 4,366: 1,991 / 762 /
+1,613; shelves 10,166: 3,951 / 5,551 / 664; resale 8,989: 4,492 / 2,809 / 1,688; short bursts 1,857: 1,275 / 287 / 295.
+Median burn rate of burners: Form D -0.63 of assets a year, bursts -0.50, resale -0.43, shelves -0.36, late filers -0.26.
+
+| book | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly | PF worst year | worst drop | alpha t | DSR | regimes | corr w/ parent | parent (its sample) | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| late_burn20_short | 0.84 (0.44) | 9.0% | 3.24 | 0.76 | -11.8% | 2.50 | 0.60 | not robust | 0.84 | late_filer20_short 0.99 | -0.15 | close to goal (variant) |
+| resale_burn20_short | 0.57 (0.41) | 11.2% | 1.85 | 0.70 | -36.8% | 1.88 | 0.35 | not robust | 0.86 | resale20_short 1.13 | -0.56 | below (variant) |
+| shelf_burn20_short | 0.34 (0.39) | 6.9% | 1.52 | 0.70 | -44.7% | 1.14 | 0.11 | not robust | 0.82 | shelf20_short 0.09 | +0.25 | below (variant) |
+| svspike_burn20_short | 1.13 (0.49) | 23.5% | 2.48 | 0.72 | -40.9% | 2.37 | 0.77 | not robust | 0.76 | sv_spike20_short 1.31 | -0.18 | kept (variant) |
+| formd_fastburn20_short | 1.75 (0.61) | 14.5% | 6.20 | 1.21 | -6.3% | 4.70 | 0.997 | robust 6/7, stress 3/3 | 0.89 | formd_burn20_short 1.60 | +0.16 | passes (variant), EXAM EARNED |
+| formd_slowburn20_short | 0.36 (0.39) | 4.1% | 3.21 | 1.16 | -6.8% | 1.54 | 0.25 | robust | 0.58 | formd_burn20_short 1.60 | -1.24 | not in data (193 events) |
+
+Costs: formd_fastburn 1.52 / 1.49 / 1.45 at 1x/2x/3x (halves at 22.9x). Stretch line: nothing at or above 1.8 (1.75 is the
+closest any clean book has come). The parents' reference rows are on their own samples (to 2025-06 except formd_burn).
+
+Reading. (A) The cash-burn filter does not carry to the other filings: it lowers late filers, resale registrations
+and short bursts (burners are already most of those events, and what it removes was part of the edge) and leaves shelves
+below. The share-supply edge is specific to the Form D notice, and the burn state sharpens only that one. (B) Within
+Form D, speed matters: sellers burning a quarter or more of their balance sheet a year give 1.75 with a -6% drop and a
+monthly profit factor of 6.2, slow burners 0.36. Cash hunger, measured, is the mechanism. The fast-burn book is small
+(14.5%/yr on about 7% gross, so its return only just beats SPY's) and it is a subset of a subset (corr 0.89 with
+formd_burn, 0.78 of burning Form D events are "fast"), so its pass is not independent evidence; it earns an exam by the
+rule written first (passes tier) and gets one next. Expectations check: late_burn 0.84 (written 0.8-1.2, met, low end);
+resale_burn 0.57 (written 1.3-1.6, NOT met: the filter hurt); shelf_burn 0.34 (written 0.5-0.9 or not in data, below the
+range); svspike_burn 1.13 (written 0.8-1.3, met); fast above slow (written 1.6+ vs 1.0-1.4; fast 1.75 met, slow 0.36 far
+under, so speed matters more than written). Closed: the burn filter on late filers, resale, shelves, bursts. Nothing
+replaces a tracked book.

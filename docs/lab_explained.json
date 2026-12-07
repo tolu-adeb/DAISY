@@ -161,7 +161,9 @@
     "formd20_short",
     "formd_burn20_short",
     "formd_examples",
+    "formd_fastburn20_short",
     "formd_noburn20_short",
+    "formd_slowburn20_short",
     "holdout_stock2025"
    ],
    "by": "strategy search",
@@ -175,7 +177,7 @@
     "Filters: price at least $2 and median daily dollar volume at least $0.5m over 20 sessions.",
     "Costs: 10 basis points a side on the stock, 0.75 on SPY, 5% a year to borrow."
    ],
-   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met. Batch 62 (Dec 7): split by the seller's cash burn, the burning half carries the whole edge (1.60, PF 6.1, drop -9%, passes as a variant) and the non-burning half reads 0.36; formd20_short stays the tracked book because the Sharpe lift is inside one standard error.",
+   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met. Batch 62 (Dec 7): split by the seller's cash burn, the burning half carries the whole edge (1.60, PF 6.1, drop -9%, passes as a variant) and the non-burning half reads 0.36; formd20_short stays the tracked book because the Sharpe lift is inside one standard error. Batch 65 (Dec 7): among burners, speed is the signal: fast burners 1.75 with a -6% drop, slow 0.36. The burn filter lowered every other supply filing (late filers, resale, shelves, bursts), so it belongs to Form D alone.",
    "watch": [
     "The error band on the Sharpe is wide (0.63): the true number could be near 1.0.",
     "Half B of the names scored only 0.87, so the edge is uneven across companies.",
@@ -183,7 +185,7 @@
     "About 8 names at a time; a fund of size would move these stocks.",
     "The holdout look is spent: its 17 months now join the search sample and can never again count as unseen evidence for this book or any mix of it."
    ],
-   "lesson": "The edges that have held in this search come from filings that force supply onto the market or reveal a need for cash, not from price patterns. A small, dull filing on small names is where the market is slowest. Who sells matters: a private placement by a company burning cash is the signal; one by a profitable company is noise.",
+   "lesson": "The edges that have held in this search come from filings that force supply onto the market or reveal a need for cash, not from price patterns. A small, dull filing on small names is where the market is slowest. Who sells matters: a private placement by a company burning cash is the signal; one by a profitable company is noise. Measured cash hunger (how much of the balance sheet burns a year) sharpens the Form D short and nothing else.",
    "worked": true,
    "summary": [
     "A private share sale adds supply and says the company needs cash; the price takes about four weeks to finish adjusting.",
@@ -205,8 +207,10 @@
     "formd_stale20_short": "batch 40: filed 16 or more days after the first sale, too few events, not in data.",
     "formd_exhtb20_short": "batch 41: without hard-to-borrow names 1.20, still kept (variant).",
     "examples": "Report (Dec 7): one ordinary trade per half-year, e.g. CTRM Jul 2020 -36% stock / +39% hedged, ICU Jul 2024 -36% / +39%, TECX Feb 2025 -31% / +22%, ATER Mar 2022 +145% squeeze / -145% per unit (a 2% position); 59% of events fall over the hold, median stock move -3.5%.",
-    "formd_burn20_short": "Form D sellers whose latest 10-K/10-Q showed a net loss and negative operating cash flow (72% of those with a filing): 1.60 +/- 0.57, 15.8%/yr, PF 6.1, drop -9%, alpha t 4.63, DSR 0.995, regimes 7/7: passes (variant, batch 62), half the parent's events, corr 0.87 with it; lift inside one SE so no exam earned, parent stays the book.",
-    "formd_noburn20_short": "Form D sellers that were not burning cash: 0.36, 3.9%/yr, below (batch 62). The edge sits with cash-hungry sellers."
+    "formd_burn20_short": "Form D sellers whose latest 10-K/10-Q showed a net loss and negative operating cash flow (72% of those with a filing): 1.60 +/- 0.57, 15.8%/yr, PF 6.1, drop -9%, alpha t 4.63, DSR 0.995, regimes 7/7: passes (variant, batch 62), half the parent's events, corr 0.87 with it; lift inside one SE so no exam earned, parent stays the book. EXAM PASSED Dec 7 (halves 1.46/1.08, 3x costs 1.37, DSR 0.994 at 382, regimes 7/7, state neighbours 1.46-1.65, drop -9%, remainder 0.36): candidate beside the parent, on paper.",
+    "formd_noburn20_short": "Form D sellers that were not burning cash: 0.36, 3.9%/yr, below (batch 62). The edge sits with cash-hungry sellers.",
+    "formd_fastburn20_short": "Burning Form D sellers whose operating cash outflow is a quarter or more of total assets a year: 1.75 +/- 0.61, 14.5%/yr, PF 6.2, drop -6.3%, alpha t 4.70, DSR 0.997, regimes robust: passes (variant, batch 65), exam earned and queued. Small sleeve (about 7% gross).",
+    "formd_slowburn20_short": "Slow-burning Form D sellers: 0.36 on 193 events, not in data (batch 65)."
    }
   },
   {
@@ -326,7 +330,8 @@
     "svspike_tapeguard20_short": "batch 47: stand aside while the book's own 20-session return is under -8%; Sharpe 1.45, worst drop still -38%, alpha t 3.24 under the bar, deflated Sharpe 0.85, regimes fail; kept (variant), does not replace the plain book.",
     "svspike_nameguard20_short": "batch 47: skip names already up more than 15% in a week; removes half the events and most of the edge, 0.83, below.",
     "svspike_exhtb20_short": "batch 47: skip hard-to-borrow names (SEC fails); 0.79, below.",
-    "svspike10_short": "batch 47: 10-session hold; 0.73, below: the drift runs the full four weeks."
+    "svspike10_short": "batch 47: 10-session hold; 0.73, below: the drift runs the full four weeks.",
+    "svspike_burn20_short": "Batch 65: at cash-burning issuers only, 1.13 vs 1.31 for all (variant, kept); the burn filter removes part of the edge."
    }
   },
   {
