@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-07T11:15:07-05:00",
+ "checked": "2026-12-07T11:20:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T11:14:02-05:00",
+  "at": "2026-12-07T11:20:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T11:15:07-05:00",
-  "step": "synced",
-  "words": "Live updated to 9518c37 (Ledger: batch60 row, trials 361 (recorded by the batch runner on the test site)); restarted, health 200; rollback tag pre-sync-2026-12-07-1115; GitHub main pushed.",
+  "at": "2026-12-07T11:20:03-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on 9518c37",
   "light": "success"
  },
  "ops_latest": [
