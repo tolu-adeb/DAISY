@@ -3469,3 +3469,28 @@ Rules that follow:
   to run until the moved files are in place (at least 1,500 sessions, last day on or after 2026-03-25).
 
 Batch 52 fingerprint: `c1169614d604d8fd` (re-registered on 2020-01-02 to 2026-03-31; ledger 327 -> 331, bar 3.7893)
+
+## Holdout exam of the stock candidates, July 2025 to now (registered Dec 7 2026 2:40 AM ET before any holdout day is read; one look; report only, 0 trials)
+
+Toluwani's yes (Dec 7 2026 2:24 AM ET): one look at the sealed window 2025-07-01 to 2026-11-30 (the last complete
+month) for the current stock candidates, after which that data is folded into the stock search. Script
+scripts/holdout_stock2025.py (fetch: form index quarters 2025Q3 to 2026Q4 into the batch 22 and batch 30 stores, the
+holdout bars from the blend_v6 holdout cache; run: rebuild, check, score once). Books, rules unchanged:
+- formd20_short: the clean exam (pre-registered pass, no hindsight, exam passed; nothing in it saw the window).
+- blend_v25a (SPY, TLT month-end, rebalancing flow, late-filer short, share-sale short) and blend_v32 (those plus Form D):
+  COMPROMISED. tlt_month_end and rebal_flow_ls spent their one holdout look in blend_v6 (they scored -0.46 and 0.17 over
+  2025-07 to 2026-11), and the share-sale leg was chosen after batch 24. Their numbers are reported, never counted as
+  clean passes; "holds up" for them reads "holds up (compromised legs: not a clean pass)".
+- Parts reported, not judged: late_filer20_short, unreg_sale20_short, tlt_month_end, rebal_flow_ls, SPY.
+Marks, written first: holdout Sharpe after costs at least half the search value (formd20_short 0.75, blend_v25a 0.85,
+blend_v32 0.97); worst drop no deeper than -15%; Sharpe above SPY's over the same days; at least 120 sessions and, for an
+event book, at least 30 events used inside the window, else "not in data". Each rebuilt series must match its stored one
+on the search window (daily correlation >= 0.95) or its result is void. Where a store does not reach a date (the 8-K
+store's last filing, the form index, the bars) the coverage is printed and the leg reads "not in data" past it; nothing
+is stretched. Power: about 17 months; a book whose true Sharpe is 1.5 clears 0.75 about 4 times in 5, one whose true
+Sharpe is 0 about 1 time in 5, so one look settles little either way and the forward paper record remains the final
+exam. After the run the window is spent for every book named here; the stock sample's end then moves to the present
+(the clean pool rebuilt with the holdout bars, the event stores extended), recorded in docs/30 as a protocol change.
+Queued on the runner at ledger 323, ahead of batch 47.
+
+Holdout stock 2025 fingerprint: `88d2e3f1ba8952b7`

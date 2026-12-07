@@ -292,6 +292,16 @@
   ]
  },
  {
+  "name": "holdout_stock2025",
+  "script": "scripts/holdout_stock2025.py",
+  "fingerprint": "88d2e3f1ba8952b7",
+  "ledger_before": 323,
+  "steps": [
+   "fetch",
+   "run"
+  ]
+ },
+ {
   "name": "batch47",
   "script": "scripts/svspike_variants_batch47.py",
   "fingerprint": "2929023ebc488b38",
