@@ -433,5 +433,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch64",
+  "script": "scripts/fut_scalp_batch64.py",
+  "fingerprint": "07974463798fb50b",
+  "ledger_before": 363,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

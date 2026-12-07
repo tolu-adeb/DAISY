@@ -4276,3 +4276,29 @@ Reading:
 
 Against the goals: no contribution; ledger 361. Futures exam (2026-04-01 on) stays sealed. Two scalp rounds with no
 improvement (Toluwani asked to be told after about five).
+
+## Batch 64: third round of NQ scalps, closing flow and opening range (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, holding style scalp)
+
+Toluwani asked to keep testing scalps. Rounds 1 and 2 (batches 52, 60; eight rules) found no NQ scalp that clears the
+2-point round trip; the only edges before costs came at fixed clock moments (the opening minute, +0.69 points a trade;
+the 15:00 minute, +0.93). This round tests two more clock moments with a known reason for order flow. Everything else
+is batch 52's, unchanged: 1-second NQ windows 2020-01-02 to 2026-03-31, fills, 4x notional, 1 point a side with 2x/3x
+stress, scalp extras (300 trades, beat 95% of 200 random-entry runs), sealed exam from 2026-04-01. No rule change; the
+cost stays at 2 points.
+
+Rules, fixed first (scripts/fut_scalp_batch64.py, engine imported from scripts/fut_scalp_batch52.py):
+- scalp_moc_flow: 15:50 is when the closing-auction imbalances are published. If NQ moved 0.04% or more from 15:49:50
+  to 15:50:09, follow it. Stop 0.08%, target 0.16%, hold limit 4 minutes, one a day.
+- scalp_or15_break: the first second after 09:45 that closes a tick beyond the 09:30-09:44 range: follow it. Stop at
+  the range's midpoint, clipped to 0.08%-0.20%; target 2x the stop; 5 minutes; one a day. (Not the closed ORB book,
+  which held to the close; this is a 5-minute scalp.) Random runs use a fixed 0.12% stop and 0.24% target.
+
+Two trials, ledger 363 -> 365, bar 3.8135 (unrounded 3.81355).
+
+Expectations written first: scalp_moc_flow between -1.0 and 0.5 (the imbalance is known to move single stocks; how
+much reaches NQ in 4 minutes is not); scalp_or15_break between -1.0 and 0.3 (range breaks were below on minute bars
+held longer). If both are below, the scalp search has run three rounds (ten rules) without one clearing costs, and
+the next step proposed to Toluwani is the cost question (a report-only before-and-after at the measured spread) rather
+than more rules.
+
+Batch 64 fingerprint: `07974463798fb50b`
