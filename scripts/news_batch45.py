@@ -132,6 +132,7 @@ def fetch(s, data: Path) -> dict:
             rep["fetched_now"] += 1
             rep["calls"] += r["calls"]
             rep["added"] += r["added"]
+            print(f"PROGRESS {i + 1}/{len(cs)}", flush=True)
             if (i + 1) % 10 == 0:
                 print(json.dumps({"chunk": i + 1, "of": len(cs), "calls": rep["calls"], "added": rep["added"], "seconds": round(time.time() - t0)}), flush=True)
     rep["seconds"] = round(time.time() - t0)
