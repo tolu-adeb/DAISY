@@ -720,5 +720,16 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch85",
+  "script": "scripts/fut_first30x_batch85.py",
+  "fingerprint": "4fdd4703aa05f451",
+  "ledger_before": 437,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

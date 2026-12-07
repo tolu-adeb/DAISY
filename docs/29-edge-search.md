@@ -5632,3 +5632,22 @@ fut_first30_follow (0.51, +6.1 points gross, corr 0 with NQ), chosen after its r
   expected to reach the alpha bar.
 
 Batch 84 fingerprint: `da73992863d41961`
+
+## Batch 85: first-half-hour follow aimed at a higher win rate and more points (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday)
+
+Toluwani (Dec 7 6:30 PM ET): "aim for a higher win rate and more points per trade" (batch 82: 41% winners, +6.1 points
+gross). Three LABELLED VARIANTS of batch 82's fut_first30_follow, chosen after its result; each a counted trial. Script
+`scripts/fut_first30x_batch85.py` (batch 82's engine plus a bar-by-bar exit with target and breakeven; selftest checks
+target fills one tick through, breakeven, stop slip, planted effects; fake-data dry run passed). 3 trials, 437 -> 440
+(after batch 84), Bonferroni bar 3.869.
+
+- `fut_first30_confirm`: only when 10:00-10:29 moved the same way as 09:30-09:59; enter 10:30; stop at the other end of
+  the 09:30-10:29 range (0.3%-1.2%); exit 15:59.
+- `fut_first30_target`: batch 82 plus a 0.6% profit target (resting limit, one tick through).
+- `fut_first30_breakeven`: batch 82, stop moved to entry once 0.4% in favour.
+- Stop is checked before target inside a minute (conservative). 2x notional, NQ 1 point a side (2x/3x).
+- Expectations: confirm win rate 45-50%, +8-15 points gross, fewer trades; target win rate 45-55% with points capped
+  (+3-8); breakeven win rate about the same (scratches count as small losses), fewer -100+ losers; Sharpe 0.2-0.6 each;
+  none reaches the bar. Win rate and points per trade pull against each other: a target lifts one and caps the other.
+
+Batch 85 fingerprint: `4fdd4703aa05f451`
