@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch31,scripts/mood_batch31.py,80d3749ef9e90f00,3,248,server,fef8d82c31a46eda,d850f480b3fdc751a39b5ca1822244f2fd213c73e484ada661913cef380013e8,2026-12-06T14:48:44Z,\"docs/29 batch 31: market mood engine (overlay, buy fear, crowds disagree)\""
  ],
- "ended": "2026-12-06T09:48:44-05:00"
+ "ended": "2026-12-06T09:48:44-05:00",
+ "published": {
+  "batch": "batch31",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-06T14:50:06+00:00"
+ }
 }
