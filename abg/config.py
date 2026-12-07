@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     tiingo_news_enabled: bool = False            # Tiingo News API is a paid add-on (free keys get 403)
     polygon_base_url: str = "https://api.polygon.io"
     csv_dir: Path | None = None                 # folder of <SYMBOL>.csv files used by the csv provider
+    minute_dir: Path | None = None              # minute store root (scripts/fetch_ohlcv1m.py); opt-in provider "minute"
+    minute_rth_only: bool = True                # minute provider serves 09:30-16:00 ET bars only
     allow_synthetic: bool = False               # demo mode: deterministic simulated data as last resort
 
     # ---------------------------------------------------------------- networking / resilience

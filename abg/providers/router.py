@@ -69,7 +69,7 @@ def load_entry_point_providers() -> None:
 
 
 def build_providers(settings: Settings, http: HttpClient) -> list[Provider]:
-    from . import free, keyed, local, yahoo  # noqa: F401  (registers built-ins)
+    from . import free, keyed, local, minute, yahoo  # noqa: F401  (registers built-ins)
     load_entry_point_providers()
     return [cls(settings, http) for cls in PROVIDER_CLASSES.values()]
 
