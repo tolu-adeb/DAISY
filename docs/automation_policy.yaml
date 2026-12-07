@@ -1,4 +1,4 @@
-# DAISY automation policy. DRAFT for Toluwani's one-time signature (drafted Dec 5 2026 from the hands-off plan,
+# DAISY automation policy. DRAFT for Toluwani's one-time signature (drafted Dec 5 2026, brought up to date Dec 7 2026, from the hands-off plan,
 # /mnt/project-files/research/quantpad/reports/QuantPad and hands off DAISY.md).
 #
 # Signing: on the TEST server, `.venv/bin/python scripts/ops_queue.py sign-policy "Toluwani"` writes this file's hash
@@ -16,6 +16,9 @@ lanes:
     - run allow-listed ops jobs on the test site (docs/ops_queue.json; see scripts/ops_queue.py jobs)
     - restart the test site when a queued job asks
     - build the daily digest
+    - publish each finished batch to GitHub (its ledger row to next only when it follows the committed count, else held for a person; status, grade and logs to the runner-results branch)
+    - run a Lab build he approved, ahead of the next registered batch (one trial each, registered before it runs)
+    - keep live and GitHub main on the version the test site serves (his standing yes of Dec 6 2026, until he says stop): only after the test site has been healthy on it for 10 minutes, fast-forward only, a rollback tag first, automatic rollback and a hold if live's health check fails, never during the daily pass (16:20-17:05 New York time) or the morning catch-up (06:25-07:00); pause file research/ops/LIVE_SYNC_PAUSE
   2_reports_only:
     - paper results against SPY and the back-test
     - new trials and the ledger count; graded batches; near misses
@@ -26,13 +29,16 @@ lanes:
     - stale data (SPY bars behind the last session) two mornings running
     - any attempt to reach a live-money endpoint
     - a job failed twice
+    - a live update was rolled back or held
+    - a batch's ledger row was held (it did not follow the committed count)
   4_always_human:                    # never automatic, whatever this file says elsewhere
     - changing a pass-bar rule or a limit
     - loosening any risk setting
     - broker keys and endpoints; ABG_BROKER and ABG_ALPACA_LIVE stay unset
     - real money of any kind
     - restarting a stopped or retired strategy
-    - every live-site deploy (each one by a block he pastes, with a rollback tag)
+    - live's settings and keys (its .env), its data folder, and any live change that is not a fast-forward to what the test site serves
+    - switching the live sync on again after he has said stop
     - opening a holdout (one look, pass mark written first, his explicit yes)
 
 thresholds:                          # proposals from the report; `your_call` marks numbers that are his to set
