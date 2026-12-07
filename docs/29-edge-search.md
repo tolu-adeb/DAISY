@@ -3175,3 +3175,23 @@ fut_lasthalf was weak before costs on ETFs and is the least likely to pass. The 
 from the stock search.
 
 Batch 48 fingerprint: `29846ab45896e7ab`
+
+### Batch 45 result (batch runner, Dec 7 2026 12:59 AM ET; ledger 309; bar 3.7722; provenance 3355ddbccf950fa7)
+
+**Not in data, all five books: the fetch returned zero stories, so nothing was tested and the five trials still count.** The
+fetch made one call per chunk of 40 pool symbols (125 chunks, 125 calls, 0 rows added, 45 seconds): every request came
+back HTTP 200 with an empty list and no next page, so the archive stayed empty for 2018-2025 and every book used 0 events.
+No number here says anything about news as a source; it says the request was wrong or the feed refused the symbol filter
+silently. Cause under investigation with a report-only probe (below) before any re-run, which will be a new registered
+batch. Lesson recorded: a fetch step must fail loudly when it brings back nothing (the next news batch refuses to run on an
+archive with fewer than 1,000 pool stories).
+
+## News feed probe (registered Dec 7 2026; report only, 0 trials)
+
+scripts/news_probe.py asks Alpaca's news endpoint six small questions and prints only status codes, counts and first
+headlines (never a key): one week of March 2024 with no symbol filter, for AAPL alone, for batch 45's first chunk of 40
+pool symbols, for five of those one at a time, batch 45's exact first request (2018-01-01T00:00:00Z to
+2025-06-30T23:59:59Z, sort asc, limit 50, include_content false) with the symbols, without the time suffix, and without
+the symbols; then the archive's row counts by source and mode. It changes no data except research/news/probe.json.
+
+News probe fingerprint: `6d5cae61312c3c4f`

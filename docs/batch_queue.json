@@ -250,5 +250,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "news_probe",
+  "script": "scripts/news_probe.py",
+  "fingerprint": "6d5cae61312c3c4f",
+  "ledger_before": 316,
+  "steps": [
+   "run"
+  ]
  }
 ]
