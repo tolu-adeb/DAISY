@@ -1,19 +1,17 @@
 {
- "checked": "2026-12-07T09:55:07-05:00",
- "summary": "runner ran: batch58",
+ "checked": "2026-12-07T10:00:04-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T09:54:02-05:00",
-  "did": "ran",
-  "batch": "batch58",
-  "status": "done",
-  "why": null
+  "at": "2026-12-07T10:00:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T09:55:07-05:00",
+  "at": "2026-12-07T10:00:04-05:00",
   "step": "synced",
-  "words": "Live updated to dae786e (Batch 58 registered and queued at 348 (hindsight mix blend_v58 = blend_v32 parts + crowd_g); no restart needed; rollback tag pre-sync-2026-12-07-0955; GitHub main pushed.",
+  "words": "Live updated to 72d3a92 (Ledger: batch58 row, trials 349 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-07-1000; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
