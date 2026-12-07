@@ -3041,8 +3041,8 @@ research/news/news.sqlite, rows written once, never changed) with every Benzinga
 clean-pool name from 2018-01-01 to 2025-06-30, in chunks of 40 pool symbols, resumable; the run reads only the archive.
 A story's event day is its New York calendar day and the batch 22 engine enters at the close of the first session after
 that day (a pre-open story costs one session of lag, the same for every book; conservative). SPY hedge, 10 bps stock /
-0.75 bps SPY / 5%/yr borrow, the usual filters. Script scripts/news_batch45.py. Five trials, no blend, ledger 303 -> 308,
-bar 3.7714 (unrounded); fewer than 200 events used reads "not in data" and the trial still counts. The word lists and
+0.75 bps SPY / 5%/yr borrow, the usual filters. Script scripts/news_batch45.py. Five trials, no blend, ledger 303 -> 308 (see the
+re-registration below: 304 -> 309), bar 3.7714 (unrounded; 3.7722 at 304); fewer than 200 events used reads "not in data" and the trial still counts. The word lists and
 regexes are fixed in the script and covered by the fingerprint:
 
 - news_burst20_short: a name's story count on one day >= 5 and >= 4x its own mean daily count over the previous 60
@@ -3063,7 +3063,11 @@ carries the SPY-hedge penalty of earlier long event books; headline word counts 
 "below" without saying anything about news as a source. Benzinga's coverage of small names before 2019 is thin, so
 event counts by year are reported. The fetch is long (an hour or more at Alpaca's pace); queued on the runner at 303.
 
-Batch 45 fingerprint: `fca68026b61169f0`
+Re-registered Dec 7 2026 12:55 AM ET: the first Lab build (lab_6e2f5ab46b, 1 trial) ran ahead of it and took ledger 303, so
+batch 45 now runs from 304 -> 309, bar 3.7722 (unrounded); nothing else in the design changed. The earlier fingerprint
+`fca68026b61169f0` never ran.
+
+Batch 45 fingerprint: `860e7c8f22c3e308`
 
 ### Batch 44 result (batch runner, Dec 7 2026 12:27 AM ET; ledger 303; provenance 60ddeaa2843b8ae5)
 

@@ -18,7 +18,7 @@ that day, so a pre-open story costs one session of lag (conservative, same for e
                          8-K 3.02 / 424B5 / Form D dilution edges, days before the filing.
   downgrade_news20_short a headline says the name was downgraded (regex below; one per name per 40 sessions): short 20.
 
-No blend. Fewer than MIN_EVENTS events used reads "not in data" and the trial still counts. Ledger 303 -> 308.
+No blend. Fewer than MIN_EVENTS events used reads "not in data" and the trial still counts. Ledger 304 -> 309 (re-registered after the first Lab build took 303).
 
   cd ~/abg-next && .venv/bin/python scripts/news_batch45.py fetch         (Alpaca news, paper keys in .env; hours)
   cd ~/abg-next && .venv/bin/python scripts/news_batch45.py fingerprint | run
@@ -76,7 +76,7 @@ SPEC = {
     "borrow_pa": 0.05, "min_events": MIN_EVENTS, "blends": {}, "hindsight": [],
     "pf_rule": {"unit": "monthly", "min": 2.0, "beat_spy_pf": True, "beat_spy_return": True, "recent_max_dd_min": -0.20},
     "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219,
-    "ledger": {"before": 303, "this_batch": 5, "alpha": 0.05},
+    "ledger": {"before": 304, "this_batch": 5, "alpha": 0.05},
 }
 
 

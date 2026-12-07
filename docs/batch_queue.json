@@ -222,8 +222,8 @@
  {
   "name": "batch45",
   "script": "scripts/news_batch45.py",
-  "fingerprint": "fca68026b61169f0",
-  "ledger_before": 303,
+  "fingerprint": "860e7c8f22c3e308",
+  "ledger_before": 304,
   "steps": [
    "fetch",
    "run"
