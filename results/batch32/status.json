@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch32,scripts/sec_insider_batch32.py,e58b1e422c3d18df,5,253,server,8a767af16bdf765a,ac9c6a7193b00e2d195e06d721d7baf6d8131469e7a40380d2aede7982f36d68,2026-12-06T15:12:50Z,\"docs/29 batch 32: insider filings, completed deals, Form D blend\""
  ],
- "ended": "2026-12-06T10:12:50-05:00"
+ "ended": "2026-12-06T10:12:50-05:00",
+ "published": {
+  "batch": "batch32",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-06T15:20:06+00:00"
+ }
 }

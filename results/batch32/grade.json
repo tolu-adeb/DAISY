@@ -1,14 +1,14 @@
 {
  "batch": "batch32",
- "graded": "2026-12-06T10:15:03-05:00",
+ "graded": "2026-12-07T11:05:03-05:00",
  "rows": [
   {
    "id": "batch32:results/blend_v32",
    "name": "blend v32",
    "test": "blend_v32",
    "verdict": "passes",
-   "group": "proven",
-   "words": "passes both goals with no warning (paper trading is still its final exam)",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
    "sharpe": 1.943,
    "cagr": 0.2242,
    "spy_cagr": 0.1435,
@@ -16,10 +16,10 @@
    "pf_monthly": 5.118,
    "pf_goal_met": true,
    "evidence_t": 4.96,
-   "bar": 3.72,
+   "bar": 3.81,
    "dsr": 0.999938334008587,
-   "hindsight": false,
-   "why": "Passed every bar set before it ran."
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
   },
   {
    "id": "batch32:results/f144_20_short",
@@ -35,7 +35,7 @@
    "pf_monthly": 1.64,
    "pf_goal_met": false,
    "evidence_t": 0.52,
-   "bar": 3.72,
+   "bar": 3.81,
    "dsr": 0.054001398792092564,
    "hindsight": false,
    "why": "Its Sharpe of 0.13 is under the keeping floor of 1.0."
@@ -54,7 +54,7 @@
    "pf_monthly": 1.098,
    "pf_goal_met": false,
    "evidence_t": 0.63,
-   "bar": 3.72,
+   "bar": 3.81,
    "dsr": 0.0698853001085489,
    "hindsight": false,
    "why": "Its Sharpe of -0.15 is under the keeping floor of 1.0."
@@ -73,7 +73,7 @@
    "pf_monthly": 0.982,
    "pf_goal_met": false,
    "evidence_t": -1.13,
-   "bar": 3.72,
+   "bar": 3.81,
    "dsr": 0.007705274706449082,
    "hindsight": false,
    "why": "Its Sharpe of -0.23 is under the keeping floor of 1.0."
@@ -92,12 +92,12 @@
    "pf_monthly": 0.734,
    "pf_goal_met": false,
    "evidence_t": -2.95,
-   "bar": 3.72,
+   "bar": 3.81,
    "dsr": 1.148589241261355e-07,
    "hindsight": false,
    "why": "Its Sharpe of -0.85 is under the keeping floor of 1.0."
   }
  ],
  "exam": null,
- "line": "batch32: 5 results; blend v32 proven (1.94), f144 20 short failed (0.13), acq20 short failed (-0.15), ins cluster20 long failed (-0.23)"
+ "line": "batch32: 5 results; blend v32 hindsight (1.94), f144 20 short failed (0.13), acq20 short failed (-0.15), ins cluster20 long failed (-0.23)"
 }
