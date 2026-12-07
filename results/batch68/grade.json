@@ -1,0 +1,46 @@
+{
+ "batch": "batch68",
+ "graded": "2026-12-07T13:50:02-05:00",
+ "rows": [
+  {
+   "id": "batch68:results/fut_trend_50d",
+   "name": "fut trend 50d",
+   "test": "fut_trend_50d",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.79,
+   "cagr": 0.1461,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2202,
+   "pf_monthly": 2.051,
+   "pf_goal_met": false,
+   "evidence_t": 1.4,
+   "bar": 3.82,
+   "dsr": 0.6342097352508442,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.79 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch68:results/fut_vix_spike_5d",
+   "name": "fut vix spike 5d",
+   "test": "fut_vix_spike_5d",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.322,
+   "cagr": -0.0146,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.3057,
+   "pf_monthly": 0.89,
+   "pf_goal_met": false,
+   "evidence_t": -2.02,
+   "bar": 3.82,
+   "dsr": 0.008837541373606986,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.32 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch68: 2 results; fut trend 50d failed (0.79), fut vix spike 5d failed (-0.32)"
+}
