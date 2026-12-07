@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "323cf32f0525ec7b",
+ "started": "2026-12-07T13:46:00-05:00",
+ "ledger_before": 380,
+ "commit": "ff33fdd",
+ "ledger_rows": [
+  "batch68,scripts/fut_trend_batch68.py,323cf32f0525ec7b,2,382,server,38ad5a7463900170,fa8869d14a452f9e1080d5365c22cf64e52b5ef8039ba2f6881a5552358a8241,2026-12-07T18:46:29Z,\"docs/29 batch 68: NQ position trades (trend filter, VIX spikes) with a drift control (asset futures)\""
+ ],
+ "ended": "2026-12-07T13:46:30-05:00"
+}
