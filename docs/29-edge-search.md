@@ -5088,3 +5088,22 @@ Expectations, written first: formd_fallen 1.5-1.9 (drop may widen: fallen names 
 unreg_risen 0.6-1.0. If risen reads level with fallen, the price state adds nothing.
 
 Batch 73 fingerprint: `21a3b27915a39f15`
+
+### Batch 74 result (runner, Dec 7 2026 2:48 PM ET; ledger 405, bar 3.839; NQ and ES 1-minute 2020-01-02 to 2026-03-31; asset futures)
+
+Nothing kept; both rules CLOSED.
+
+| book | Sharpe (2020 on) | NQ hold | return/yr (SPY) | PF monthly (SPY) | worst drop | points/trade net | trades | alpha t | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| fut_release_day_long | 0.16 (±0.40) | 0.66 | 4.1% (13.6%) | 1.35 (1.81) | -21.6% | +4.3 NQ | 400 | -0.44 | below |
+| fut_es_nq_revert | 0.08 | 0.66 | 3.0% | 3.38 | -5.4% | -9.3 NQ-equiv | 19 (86 days) | 0.02 | not in data |
+
+- Release days: the news file marks 468 sessions in the window as high-impact 08:30 or FOMC days (about 75 a year, not the
+  ~25 written in the expectation), so the book is long NQ on a third of sessions. Gross +6.3 points a day against a
+  random-day median of +9.8 (95th percentile 31.8): it beat only 41% of random runs. No announcement premium on NQ since
+  2020. Sharpe halves at 2.2x costs; 2020 -14%, 2023 +39%.
+- ES against NQ: a 3% five-session gap opened only 19 times (16 time exits, 3 rolls), under the 200-day floor. A smaller gap
+  would be a new trial.
+- Expectation check: release 0.16 (written 0.2-0.5, under); pair 0.08 (written 0.0-0.4, met but ungradable).
+- Futures search total: nine rounds (batches 48-74), 33 rules, nothing kept. Inputs still untested: rates and the dollar
+  (FRED, need a written lag rule).
