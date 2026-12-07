@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "07974463798fb50b",
+ "started": "2026-12-07T12:12:02-05:00",
+ "ledger_before": 363,
+ "commit": "44146f9",
+ "ledger_rows": [
+  "batch64,scripts/fut_scalp_batch64.py,07974463798fb50b,2,365,server,5c869c8e4259f56a,a98ff03dfb36a6e8d7a277a44dd511c1f70659bf34b4a4ac0fa4a691fbd1d429,2026-12-07T17:13:15Z,\"docs/29 batch 64: NQ scalps round 3, closing flow and opening range (asset futures, scalp)\""
+ ],
+ "ended": "2026-12-07T12:13:15-05:00"
+}
