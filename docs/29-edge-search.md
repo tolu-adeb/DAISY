@@ -2787,3 +2787,52 @@ the trial still counts. Data: research/ftd (batch 40's fetch, 2017-06b on), rese
 sec_index_supply, bars before 2025-07-01; no fetch. Trials 4 (290 -> 294), bar 3.7598. Queued on the runner.
 
 Batch 41 fingerprint: `7ec3358a7177c815`
+
+### Batch 41 result (batch runner on the test copy, Dec 6 2026 9:10 PM ET; ledger 294, bar 3.760, provenance in results/batch41; row committed by the runner)
+
+Trials 290 -> 294. **The hard-to-borrow names are 6-8% of each edge's events and carry about a fifth of its Sharpe:
+without them late filers fall from 0.99 to 0.85, unregistered sales from 1.10 to 0.89 and Form D from 1.51 to 1.20.
+Form D is the only edge that stays kept on borrowable names alone; the one-sleeve union of all three is 1.44 with a
+-29% drop (hindsight, fails the drop guard).** Hard-to-borrow state from 192 fails files (publications 2017-07-16 to
+2025-07-16; 657 pool names ever in the top 2%, 76 per file on average). Removed: late filers 169 of 2,740 judged
+events (6.2%), unregistered sales 810 of 10,624 (7.6%), Form D 207 of 3,118 (6.6%); shares since 2020 the same;
+606 / 1,616 / 964 events before mid-2017 kept as unjudged. Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80,
+per-year PF x1.21):
+
+| Book | Events used | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.760) | DSR | Regime robust | 3x costs | Corr with parent | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| late_filer20_short (reference, batch 22) | 1,013 | 0.99 +/- 0.52 | 11.6% | 2.69 / 1.32 | x1.32, worst x0.94 | -14% | 2.35 | 0.58 | no | | | close to goal |
+| late_exhtb20_short | 972 | 0.85 +/- 0.50 | 9.7% | 2.52 / 1.28 | x1.30, worst x0.95 | -14% | 2.28 | 0.50 | no | 0.49 | 0.97 | below (variant) |
+| late_htbonly20_short (diagnostic; 41 events) | 41 | 0.66 | 4.3% | 4.52 / 1.81 | | -4% | 0.93 | | no | | | diagnostic |
+| unreg_sale20_short (reference, batch 24) | 4,449 | 1.10 +/- 0.54 | 18.1% | 2.56 / 1.24 | x1.32, worst x0.87 | -33% | 3.38 | 0.91 | no | | | kept |
+| unreg_exhtb20_short | 4,250 | 0.89 +/- 0.51 | 14.5% | 2.26 / 1.20 | x1.26, worst x0.88 | -34% | 2.99 | 0.80 | no | 0.65 | 0.96 | close to goal (variant) |
+| unreg_htbonly20_short (diagnostic; 199 events) | 199 | 1.03 | 10.1% | 4.06 / 1.43 | x1.56 | -10% | 2.48 | | no | | | diagnostic |
+| formd20_short (reference, batch 30) | 1,031 | 1.51 +/- 0.63 | 17.2% | 3.45 / 1.38 | x1.42, worst x1.16 | -13.5% | 3.84 | 0.989 | yes | 1.26 | | passes |
+| formd_exhtb20_short | 958 | 1.20 +/- 0.56 | 13.1% | 3.02 / 1.32 | x1.36, worst x1.12 | -11.7% | 3.29 | 0.94 | yes (100%, 3/3) | 1.02 | 0.97 | kept (variant) |
+| formd_htbonly20_short (diagnostic; 73 events) | 73 | 1.51 | 6.5% | 8.64 / 1.82 | x2.41 | -2.4% | 3.33 | | yes | | | diagnostic |
+| sec_short_union20_short (all three lists, one book; HINDSIGHT) | 6,462 (1,855 names, gross 49%) | 1.44 +/- 0.61 | 22.4% | 2.96 / 1.31 | x1.39, worst x0.92 | -29% | 4.18 | 0.987 | no (71%, 3/3) | 1.08 | | kept (hindsight) |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading. The pattern is the same in all three edges: the names whose borrow was failing at the time are a small
+slice of the events and a large slice of the return per event (Form D: 7% of events, a Sharpe of 1.5 on their own
+with a 2.4% worst drop; unregistered sales: 199 events at 1.03). That is what a supply story predicts, since the
+companies no one can borrow are the ones whose stock is most clearly about to be sold, and it is also the slice a
+real desk may not be able to short at any price, or only at a borrow far above the 5% assumed. The honest reading
+of each edge's size is therefore the ex-HTB line: Form D at 1.20 and 13%/yr is still a kept book on names that could
+be borrowed, with every regime positive and alpha t 3.29 against a bar of 3.76; the other two drop to close to goal
+or below. The ex-HTB books are variants and replace nothing: the live design decision they inform (skip or
+down-weight names in the fails top 2%) goes through an exam and the paper track, not this batch. The union sleeve
+is the implementation form of blend_v25a's two SEC legs plus Form D run as one book: 22%/yr, alpha t 4.18, DSR
+0.99, but a -29% drop in the 2020-21 tape (the three lists pile into the same names in the same weeks and the gross
+cap is the only brake), so it is kept, not a pass, and stays labelled hindsight. The inverse-vol blends (v25a, v32)
+hold the same legs with a drop of -15%, which is why the blend, not the union, is the paper-tracked form.
+
+Where the search stands after 294 trials. Every family of events in the EDGAR form index on this pool has now been
+tried (batches 22-39), the fails-to-deliver files are tried (40), and the three edges' anatomy (size, hold,
+security type, raise size, timing, borrowability) is mapped (36, 39, 40, 41). The server holds no other data a
+fresh event family could come from: daily bars, the SEC stores and the fails files are all of it. New alpha from
+here needs a new data source (options, news, short interest, transcripts, revisions: the ranked shortlist is in the
+project's data-sources note), which is Toluwani's call because each has a licence or a cost; until then the queue
+holds exams and robustness checks (report only, no trials) so that the trial count is not spent on low-prior
+tests. Chart /mnt/project-files/research/sharpe-search/batch41-borrow-check.png.
