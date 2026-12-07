@@ -4806,3 +4806,36 @@ needs no XBRL join); formd_nostate 0.3-1.0 (unknown; above 1.0 would mean the Fo
 burn state).
 
 Batch 69 fingerprint: `511408a3298adb87`
+
+### Batch 68 result (runner, Dec 7 2026 1:46 PM ET; ledger 382, bar 3.8248; NQ 1-minute 2020-01-02 to 2026-03-31; asset futures)
+
+Nothing kept. The 50-day trend filter is the best NQ rule so far and beats holding NQ on risk, but it does not pass.
+
+| book | Sharpe (2020 on) | before costs | return/yr | PF monthly | worst drop | 2022 | NQ pts/contract net | trades | days in market | alpha t | beta to SPY | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_trend_50d | 0.79 (±0.46) | 0.80 | 14.6% | 2.05 | -22.0% | -4.4% | **+102.0** | 95 | 1,062 | 1.40 | 0.37 | below |
+| fut_vix_spike_5d | -0.32 (±0.41) | -0.31 | -1.5% | 0.89 | -30.6% | -16.1% | -50.6 | 40 | 170 | -2.02 | 0.26 | not in data (< 200 days) |
+| NQ buy and hold (reference) | 0.66 | | 17.6% | 1.90 | -34.9% | -32.3% | | | | | | |
+
+Drift control (200 random-entry runs, same count, hold and stop, long; report only):
+- batch 67's fut_dip_buy_3d: +37.6 points a trade gross against a random median of +10.5 (95th percentile +68.9); it
+  beats 75.5% of runs. **Correction to batch 67's reading:** the drift share is smaller than the 25-30 points
+  estimated there (random 3-day longs made about 10); the dip buy's extra ~27 points look like an entry effect, but at
+  75.5% it is not distinguishable from luck (bar 95%).
+- fut_vix_spike_5d: -48.6 against a random median of +14.8; beats 16%. Buying VIX spikes lost (2020, 2022 kept falling).
+
+Expectation check: trend_50d 0.79 (written 0.6-0.9, met); worst drop -22% (written -20% to -25%, met); 14.6%/yr
+(written 12-16%, met); points per trade +102 (hundreds written, met); vix_spike -0.32 (written 0.2-0.7, missed low),
+under 200 days (met); dip buy control 75.5% (written 50-80%, met).
+
+Reading:
+- **fut_trend_50d is a better way to hold NQ, not a new edge.** Sharpe 0.79 against 0.66, the worst drop cut from -35%
+  to -22%, 2022 cut from -32% to -4%, at 3 points a year less return; costs barely matter (95 trades in six years). Its
+  alpha t is 1.40 against a 3.82 bar and it fails the -20% drop guard, so the tier is "below". This is the textbook
+  moving-average trend filter; on one market over six years it is one sample of a known effect. It meets the 30-point
+  line (+102 a trade) because it holds for weeks.
+- **VIX spikes** were the wrong signal for a long: they marked the start of 2020's and 2022's falls as often as the end.
+- After three rounds aimed at 30 points (batches 66-68, ten rules): two rules clear 30 points a trade (dip buy +36,
+  trend filter +102), both by holding NQ long for days to weeks. Neither shows an entry edge the protocol can accept.
+
+Against the goals: no contribution; ledger 382. Futures exam stays sealed.

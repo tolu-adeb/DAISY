@@ -1464,15 +1464,53 @@
    ],
    "result": "Batch 67 (ledger 377, bar 3.822): dip buy 0.32 with +35.6 points a trade after costs (the first over the 30-point line); trend-day afternoon 0.27 (+3.6 points); selloff overnight 0.20 (+3.8); true gap and go -0.13 (too few days to grade). None kept; all below NQ buy and hold's 0.66.",
    "watch": [
-    "Points per trade can come from the market's own drift: holding NQ long for 3 random days earned roughly 25-30 points in 2020-26 (estimate).",
+    "Points per trade can come from the market's own drift. The batch 68 check: random 3-day NQ longs made about 10 points a trade in 2020-26, and the dip buy (+38 before costs) beat 75.5% of them, short of the 95% bar.",
     "Narrowing a filter after seeing a result (true gap) can make it worse, not better."
    ],
    "lesson": "The dip buy clears 30 points a trade, but mostly by being long NQ for three days; as a strategy it is a weaker way to own NQ, not an edge.",
    "worked": false,
    "summary": [
     "None passed. Buying a 2% down day for 3 days made about 36 points a trade, the first rule over the 30-point line, but its Sharpe (0.32) is half of just holding NQ.",
-    "Most of the dip buy's points are NQ's normal upward drift over 3 days; the other three rules kept 4 points a trade or less.",
+    "A random-entry check (batch 68) found random 3-day longs made about 10 points, so part of the dip buy's 36 may be real, but it beat only 75.5% of random runs (95% needed). The other three rules kept 4 points a trade or less.",
     "Take away: a 30-point rule must also show the points come from its entry, not from simply being long."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "futures_position",
+   "title": "Futures position trades: 50-day trend filter and buying VIX spikes (NQ), with a random-entry check",
+   "matches": [
+    "fut_trend_50d",
+    "fut_vix_spike_5d",
+    "batch68"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-07",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_trend_50d": "swing",
+    "fut_vix_spike_5d": "swing"
+   },
+   "what": "Two ways to own NQ better than just holding it: stay long only while NQ is above its 50-day average; buy NQ for 5 days after the VIX jumps 25% above its recent average. Also a random-entry check on points per trade for the dip buy and VIX rules.",
+   "why": "The 30-point rules so far made their points by being long NQ. This round asks whether a long can be timed better than holding, and checks whether a rule's points come from its entries or from the market's drift.",
+   "rules": [
+    "Trend filter: long NQ while its close is above the 50-session average, flat otherwise; changes at the next open.",
+    "VIX spike: VIX close 1.25x its 20-day average, buy NQ next open for 5 sessions, stop 6%.",
+    "Random-entry check: 200 runs of random long entries with the same count, hold and stop; a rule must beat 95% of them.",
+    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026; April 2026 on is sealed."
+   ],
+   "result": "Batch 68 (ledger 382, bar 3.825): trend filter Sharpe 0.79 vs NQ buy and hold 0.66, 14.6%/yr vs 17.6%, worst drop -22% vs -35%, 2022 -4% vs -32%, +102 points a trade; below (alpha t 1.40, drop over the -20% guard). VIX spike -0.32 (too few days to grade). The dip buy beat 75.5% of random 3-day longs; VIX spike 16%.",
+   "watch": [
+    "A trend filter mostly changes when you hold the market; it is not a separate edge, and one market over six years is one sample.",
+    "Buying fear (VIX spikes) caught the start of the 2020 and 2022 falls as often as their ends."
+   ],
+   "lesson": "Timing a long NQ position with a 50-day average cut the worst drop by a third and lifted Sharpe a little, at some return; it clears 30 points a trade but not the protocol's evidence bar.",
+   "worked": false,
+   "summary": [
+    "None passed. The 50-day trend filter did best: a smoother way to own NQ (Sharpe 0.79 vs 0.66, worst drop -22% vs -35%) with about 102 points a trade.",
+    "Buying VIX spikes lost; the random-entry check shows the dip buy's points are only partly from its entries (it beat 75.5% of random runs, 95% needed).",
+    "Take away: the 30-point trades found so far come from holding NQ long for days or weeks, not from an entry edge the rules can confirm."
    ],
    "variants": {}
   }
