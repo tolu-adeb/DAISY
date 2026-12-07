@@ -5021,3 +5021,28 @@ return to hold); unreg_repeat_burn 1.3-1.7, drop -20% to -30% (the burn state di
 62); blend_v72 1.9-2.2 (v32 reads 1.92 on this sample; the repeat leg carries 31%/yr against 18%).
 
 Batch 72 fingerprint: `630276e723486341`
+
+## Batch 74: new inputs for NQ, the release calendar and ES against NQ (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures)
+
+Why: seven futures rounds (batches 48-70, 31 rules) used NQ/ES prices alone and nothing passed. Toluwani chose "keep
+searching, new inputs" (card, Dec 7 2:40 PM ET). This round adds inputs that are not the NQ price path. Same protocol,
+same cost (NQ 1 point a side, ES 0.5 point a side; 2x/3x stress), window 2020-01-02 to 2026-03-31 (exam from 2026-04-01
+sealed). Both rules are new, not variants. Script `scripts/fut_inputs_batch74.py` (selftest plants each effect and finds
+it; a fake-data dry run of the whole run step passed). 2 trials, 403 -> 405 (after batch 72), Bonferroni bar 3.839.
+
+- `fut_release_day_long` (overnight hold): long 1x NQ from the 15:59 close before a high-impact US release day (any
+  high-impact 08:30 release, or the 14:00 "FOMC Statement") to that day's 15:59 close; same contract both ends (roll days
+  skipped). Input: news_calendar.csv in the futures root (batch 48's file and definition). Tests the announcement
+  premium (published for stocks). Drift control: 200 runs of as many random close-to-close days; beating 95% means the
+  release days matter, not NQ's drift.
+- `fut_es_nq_revert` (swing pair): at a close, if NQ's 5-session return minus ES's is >= +3%, short 1x NQ and long 1x ES
+  at the next 09:30 opens (mirror at <= -3%); hold 5 sessions marked at each 15:59 close; each market charged its own
+  cost; a roll ends the trade. Points reported in NQ-point equivalents per 1x NQ notional.
+- Report lines: Sharpe, %/yr vs SPY and vs NQ buy and hold (roll-aware), PF monthly, worst drop, points per trade net and
+  goal_30pts, hold_style, cost stress, regimes. < 200 days in market = "not in data".
+- Expectations written first: release_day Sharpe 0.2-0.5 with points per trade gross 20-40 (about 25 release days a
+  year is too few for a 1x book to pass; the drift control is the real test). Pair 0.0-0.4 (batch 48's intraday pair
+  found the gap keeps widening; the multi-day version could differ). Neither is expected to pass the bar.
+- Rates and dollar (FRED) wait for a later round: they publish late and need a written lag rule first.
+
+Batch 74 fingerprint: `73f797d93d9cdcf5`

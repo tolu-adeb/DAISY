@@ -560,5 +560,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch74",
+  "script": "scripts/fut_inputs_batch74.py",
+  "fingerprint": "73f797d93d9cdcf5",
+  "ledger_before": 403,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
