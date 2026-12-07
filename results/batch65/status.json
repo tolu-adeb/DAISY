@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "bca7887bf18b0576",
+ "started": "2026-12-07T13:56:02-05:00",
+ "ledger_before": 382,
+ "commit": "7cd405d",
+ "ledger_rows": [
+  "batch65,scripts/burn_filters_batch65.py,bca7887bf18b0576,6,388,server,5146c670c5016d5b,95a9085df0b7dbb734950c3ebbce99674985aeb026e4b5a5abe7bde1667c92c7,2026-12-07T18:57:32Z,\"docs/29 batch 65: cash-burn filter on late filers, resale and shelf registrations and short bursts; Form D burners split fast/slow (variants); sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T13:57:32-05:00"
+}
