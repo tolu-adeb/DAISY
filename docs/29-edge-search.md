@@ -3000,3 +3000,36 @@ Reading note (Dec 7, before any run; SPEC unchanged): if the test site's venv ha
 minute archive's own venv (~/abg-minute/.venv, or ABG_MINUTE_PY) convert QQQ.parquet to a temporary CSV; same rows.
 
 Batch 44 fingerprint: `4720fd91e065d7a2`
+
+### Batch 43 result (batch runner, Dec 7 2026 12:11 AM ET; ledger 302; bar 3.7665; provenance af781fde750bcdd9)
+
+**Nothing. All five fundamentals-at-filing books are "below" and closed; the SEC's structured financial statements, read
+point in time on the filing day, carry no 20-session edge on the clean pool.** Data: 4,306 pool CIKs asked, 4,299
+companyfacts documents fetched (7 not on data.sec.gov), 3.08m fact rows, 149,528 filings by 4,149 names from 2009-04 to
+2025-06; 125,926 filings with a comparable previous share count, 136,438 with a year-earlier asset value, 83,306 with gross
+profit, 143,745 with both income and operating cash flow. Events found / used (names): issue 10,359 / 4,616 (1,683),
+buyback 7,056 / 3,999 (1,295), asset growth 13,770 / 7,132 (1,882), burn + issue 8,403 / 3,325 (912), gross profitability
+8,343 / 4,547 (499). Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80):
+
+| Book | Events used (names) | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.7665) | DSR | Regime robust | 3x costs | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| issue20_short (cover shares >= +5% vs previous filing) | 4,616 (1,683) | 0.16 +/- 0.43 | 3.9% | 1.40 / 1.08 | x1.14, worst x0.69 (2020) | -30% | 0.39 | 0.04 | no (57%) | -0.30 | below (closed) |
+| buyback20_long (cover shares <= -2%) | 3,999 (1,295) | -0.99 +/- 0.52 | -8.9% | 0.51 / 0.85 | x0.86, worst x0.70 | -41% | -2.77 | 0.00 | no (29%) | -1.25 | below (closed) |
+| agrow20_short (asset growth top 10% of trailing-year filings) | 7,132 (1,882) | 0.29 +/- 0.44 | 5.2% | 1.55 / 1.10 | x1.10, worst x0.80 (2020) | -22% | 0.69 | 0.05 | no (57%, stress 3/3) | -0.36 | below (closed) |
+| burn_issue20_short (loss, negative cash flow, shares >= +2%) | 3,325 (912) | 0.32 +/- 0.44 | 6.1% | 1.54 / 1.10 | x1.18, worst x0.60 (2020) | -35% | 0.54 | 0.06 | no (57%) | -0.13 | below (closed) |
+| gprof20_long (gross profit / assets top 10%) | 4,547 (499) | -0.74 +/- 0.48 | -7.2% | 0.61 / 0.90 | x0.90, worst x0.80 | -37% | -1.70 | 0.00 | no (29%) | -0.82 | below (closed) |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading. The three short books lean the right way (every year after 2020 has a profit factor above x1.0 for issue and
+burn + issue) but at 4-6% a year on a 25-35% gross book, with Sharpe 0.2-0.3 and alpha t under 1, and all three turn
+negative at 2x costs: the information in a 10-Q's share count or balance sheet is small by the time the filing arrives,
+and the filing day itself is the earnings day for most of these names, so the drift it carries is the post-earnings
+tape the batch 13 PEAD test already closed. The two long books lose outright: buying share-count shrinkers or the most
+profitable names for 20 sessions after their filing, hedged with SPY, is the familiar long-event failure (the hedge
+takes the market, and these names have no excess drift). The fundamentals twin of the dilution edge (issue20_short) does
+not reproduce it: the 8-K 3.02 and Form D edges come from the announcement, days to weeks before the count shows up in a
+10-Q. Fundamentals as monthly rank books (a different engine, 12-month holds) remain untested here and are a published-
+factor route, not discovery; they are not next. Data kept under research/sec_xbrl for later joins (e.g. a cash-runway
+filter for the Form D and 3.02 shorts, which would be a variant trial). Chart
+/mnt/project-files/research/sharpe-search/batch43-xbrl.png.
