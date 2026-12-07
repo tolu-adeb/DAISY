@@ -1,24 +1,17 @@
 {
- "checked": "2026-12-07T18:10:06-05:00",
+ "checked": "2026-12-07T18:15:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T18:10:00-05:00",
+  "at": "2026-12-07T18:14:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "tb_replay_report_1b",
-    "ledger": "no ledger row",
-    "results": "pushed"
-   }
-  ]
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T18:10:06-05:00",
-  "step": "synced",
-  "words": "Live updated to e08e0fd (TB-ICT replay round 1 result in docs/29 (51 of 54 unfilled limits were posted wins; filled); no restart needed; rollback tag pre-sync-2026-12-07-1810; GitHub main pushed.",
+  "at": "2026-12-07T18:15:03-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on e08e0fd",
   "light": "success"
  },
  "ops_latest": [
