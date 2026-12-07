@@ -10,7 +10,7 @@ import { opsSection, loadOps, opsClick } from "./opsdeck.js";
 
 let after = null;
 // styles for the futures tab and the Explained panel load with the Lab, so the dashboard's first load stays small
-function labStyles() {
+export function labStyles() {
   if (document.getElementById("labx-css")) return;
   const l = document.createElement("link");
   l.id = "labx-css"; l.rel = "stylesheet"; l.href = new URL("./labx.css", import.meta.url).href;
@@ -63,15 +63,16 @@ function summary(d) {
 const recentCell = (r) => (r && r.recent_wf_sharpe != null ? `<b>${num(r.recent_wf_sharpe, 2)}</b>${r.recent_wf_se != null ? ` <span class="muted small">±${num(r.recent_wf_se, 2)}</span>` : ""}<br><span class="muted small">SPY ${r.spy_recent_sharpe != null ? num(r.spy_recent_sharpe, 2) : "not in data"}</span>` : `<span class="muted small">not in data</span>`);
 const BADGE = { pass: ["Pass", "var(--up)"], candidate: ["Candidate", "var(--warn)"], closed: ["Closed", "var(--muted)"] };
 const money = (x) => `$${Number(x).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-function paperLine(t) {
+function paperLine(t, bare = false) {
   const c = t.card, u = c.under_test, r = c.paper;
   let out = "";
   if (u) out += `<p class="small"><b>Under test on paper</b> since ${esc(u.since)}, from ${money(u.start_equity)}: ${u.value != null ? `<b>${money(u.value)}</b> (${pct(u.total_return, 2)}) after ${u.sessions} session${u.sessions === 1 ? "" : "s"}, as of ${esc(u.as_of)}` : u.tracked ? "no session yet. The first one arrives with the next nightly paper run" : "not in data. The nightly paper tracker does not follow this book yet, so it has to be added before a record starts"}. Paper only: no order is placed.</p>`;
   else if (r) out += `<p class="small muted">Paper record since ${esc(r.track_from || "not in data")}: ${r.sessions == null ? "not in data" : `${r.sessions} sessions`}, ${r.total_return == null ? "return not in data" : pct(r.total_return, 2)}. A few sessions say almost nothing.</p>`;
-  if (c.can_approve && isAdmin()) out += `<div><button class="btn small" type="button" data-paper="${esc(t.id)}">Approve for paper</button><p class="muted small" style="margin:6px 0 0">Starts a ${money(d0().paper_log.start_equity)} paper account labelled under test. Never an order.</p></div>`;
+  if (c.can_approve && isAdmin() && !bare) out += `<div><button class="btn small" type="button" data-paper="${esc(t.id)}">Approve for paper</button><p class="muted small" style="margin:6px 0 0">Starts a ${money(d0().paper_log.start_equity)} paper account labelled under test. Never an order.</p></div>`;
   return out;
 }
 const d0 = () => data;
+export function useData(d) { if (!data) data = d; }       // the desk pages draw Lab cards before the Lab page has loaded
 const line = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-top:var(--hair) solid var(--stroke)"><span class="muted">${k}</span><span class="num" style="text-align:right;white-space:nowrap">${v}</span></div>`;
 // profit factor from the stored daily returns (computed on the server): since 2020 first, whole history beside it
 const pfDay = (p) => (p ? (p.recent != null ? p.recent : p.full) : null);
@@ -158,7 +159,7 @@ function futBox(d) {
     <h3>Futures ideas in the Lab's queue</h3>${ideas ? `<ul class="lab-fut-ideas">${ideas}</ul>` : `<p class="muted small">None yet. Add one on the Ask the Lab tab.</p>`}
     <p class="muted small">Stock strategies are on the Stock strategies tab. Nothing on this page places an order.</p>`;
 }
-function card(t) {
+export function card(t, bare = false) {      // bare: the desk pages show the same card without the Lab's admin buttons
   const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
   const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, spy = (v, f) => (v == null ? "" : ` <span class="muted">SPY ${f(v)}</span>`);
   const rows = [];
@@ -172,8 +173,8 @@ function card(t) {
     <p class="small muted" style="margin:0">${esc(t.name)} · ${esc(t.batch)}</p>
     <p style="margin:2px 0 0">${light(c)} ${paperBadge(c)}</p>
     <div class="small">${rows.join("")}</div>${fanMini(c.fan_1y)}
-    <p class="small" style="margin:0">${esc(c.why_not)}</p>${futLines(t)}${paperLine(t)}${explainedBox(t)}
-    <p class="small" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="link-caps" href="#/labtest/${encodeURIComponent(t.id)}">Open full page →</a>${variantBtn(t)}</p>${actions(t)}</article>`;
+    <p class="small" style="margin:0">${esc(c.why_not)}</p>${futLines(t)}${paperLine(t, bare)}${explainedBox(t)}
+    <p class="small" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="link-caps" href="#/labtest/${encodeURIComponent(t.id)}">Open full page →</a>${bare ? "" : variantBtn(t)}</p>${bare ? "" : actions(t)}</article>`;
 }
 // search, sort and filter (kept while the page refreshes)
 const F = { q: "", sort: "default", show: "all" }, FF = { q: "", sort: "default", show: "all" };

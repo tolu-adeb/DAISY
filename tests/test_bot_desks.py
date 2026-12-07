@@ -335,3 +335,24 @@ def test_day_desk_lists_registered_intraday_batches(tmp_path):
     rows = DK.desk_tests(tmp_path, "day")
     assert [r["name"] for r in rows] == ["lasthalf_rod", "gap_fade"] and rows[0]["tier"] == "below" and rows[0]["t_bar"] == 3.69 and rows[1]["max_dd"] is None
     assert DK.desk_tests(tmp_path, "swing") == []
+
+
+def test_desk_board_reads_the_lab_and_the_paper_accounts_by_style(tmp_path, monkeypatch):
+    """Made-up results: a swing book on paper ahead of SPY and a day book; each desk lists only its own style."""
+    from abg.research_bot import paper_desk as PD
+    sc = {"recent_wf_sharpe": 1.3, "spy_recent_sharpe": 0.61, "full_wf_sharpe": 1.2, "alpha_t": 2.0, "recent_cagr": 0.12, "full_max_dd": -0.1, "from": "2017-01-03", "tier_v32": "kept",
+          "checks": {"recent_t": True}, "dsr": 0.9}
+    books = tmp_path / "research" / "books"
+    books.mkdir(parents=True)
+    (books / "zzswing.json").write_text(json.dumps({"batch": "zzswing", "trials_after": 9, "ledger_t_bar": 3.0, "results": {"zz_s": sc}}))
+    (books / "zzday.json").write_text(json.dumps({"batch": "zzday", "desk": "day", "trials_after": 10, "ledger_t_bar": 3.0, "results": {"zz_d": sc}}))
+    curve = [["2026-11-02", 100000.0], ["2026-11-03", 101000.0]]
+    acct = lambda i: {"id": i, "name": i, "where": "Inside DAISY only", "track_from": "2026-11-02", "as_of": "2026-11-03", "sessions": 2, "equity": 101000.0,
+                      "total_return": 0.01, "spy_return": 0.002, "vs_spy": 0.008, "curve": curve, "spy_curve": curve, "stopped": None}
+    monkeypatch.setattr(PD, "view", lambda d: {"books": [acct("zz_s")], "alpaca": {"plan": None}})
+    d = DK.desks(tmp_path, Tracker.for_data_dir(tmp_path), NOW)
+    sw, dy = d["swing"]["board"], d["day"]["board"]
+    assert sw["counts"]["tested"] == 1 and dy["counts"]["tested"] == 1 and [p["id"] for p in sw["paper"]] == ["zz_s"] and dy["paper"] == []
+    assert sw["light"] == "pass" and sw["line"].startswith("1 paper account running, 1 ahead of SPY") and sw["paper"][0]["last_day_change"] == 0.01
+    assert dy["light"] == "none" and dy["line"].startswith("Nothing is on paper on this desk yet") and len(sw["how"]) == 5 and "Sharpe" in sw["words"]
+    assert sw["caution"] and any("10:40 PM ET" in x for x in sw["next"])

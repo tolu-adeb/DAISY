@@ -316,34 +316,77 @@ function deskTests(k) {
   return section("Intraday tests", table("Registered intraday batches, best first", ["Book", "Sharpe since 2020", "SPY, same days", "Return a year", "Profit factor", "Worst drop", "Evidence", "Verdict"], rows, { numeric: [1, 2, 3, 4, 5] })
     + `<p class="small muted">Each book was registered before it ran and counts in the trial ledger. Scores are after trading costs. Open the Lab for each one's card.</p>`, { wide: true });
 }
-function deskView(d, which) {
-  const k = d[which], pt = k.paper_today, lab = d.lab;
-  const state = `<p class="${k.armed ? "warn" : "muted"}"><b>${k.armed ? "Armed." : "Not armed."}</b> ${esc(k.state)}</p>`;
+// a desk page (Toluwani's yes, Dec 7 2026): how the desk works, one status line with a light, the paper accounts against
+// SPY, what happens next, then the Lab's own cards for this style. The older tables sit in a closed Archive. Every
+// number and sentence comes from /api/research-bot/desks (board) and /api/research-bot/lab; nothing is computed here.
+const LIGHTS = { pass: ["var(--up)", "On paper and ahead of SPY"], watch: ["#e8a33d", "On paper, not ahead of SPY"], none: ["var(--muted)", "Nothing on paper"] };
+const sgn = (x, d = 2) => (x == null ? `<span class="muted">not in data</span>` : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%</span>`);
+const usd = (x) => (x == null ? "not in data" : `$${Math.round(x).toLocaleString("en-US")}`);
+function howBox(b, which) {
+  const steps = ["What it trades", "Rules first", "Back-test and grade", "Paper account", "Armed only after that"];
+  return `<ol class="desk-how">${b.how.map((t, i) => `<li><span class="desk-how-n">${i + 1}</span><b>${steps[i] || ""}</b><span class="small">${esc(t)}</span></li>`).join("")}</ol>
+    <p class="small muted">Words used on this page (move over one for its meaning): ${Object.entries(b.words).map(([k, v]) => `<span class="term" title="${esc(v)}">${esc(k)}</span>`).join(" · ")}.
+    ${which === "day" ? "Day trades held for minutes on futures are on the Lab's Futures tab." : "Trades that open and close the same day are on the Day desk."}</p>`;
+}
+function paperCards(b, X) {
+  if (!b.paper.length) return empty("No paper account of this style yet. A strategy gets one when it is approved for paper in the Lab.");
+  return `<div class="cards">${b.paper.map((a) => { const s = [{ name: a.name, color: "#4e9af1", pts: a.curve }];
+    if (a.spy_curve && a.spy_curve.length) s.push({ name: "SPY, same days", color: "var(--muted)", dash: true, pts: a.spy_curve });
+    return `<article class="card sm desk-acct"><div class="card-top"><h3 style="margin:0">${esc(a.name)}</h3><span class="pill">${esc(a.stopped ? "stopped" : a.where)}</span></div>
+      <p class="desk-acct-v"><b class="num">${usd(a.equity)}</b> <span class="small">${sgn(a.total_return)} since ${esc(a.track_from || "not in data")}</span></p>
+      <p class="small" style="margin:0">SPY, same days: ${sgn(a.spy_return)} · ahead of SPY by ${sgn(a.vs_spy)} · last session ${sgn(a.last_day_change)}</p>
+      ${a.curve && a.curve.length > 1 ? X.ichart(`desk-${a.id}`, s, { unit: "$", base: 100000, label: `${a.name} paper account value against SPY` }) : `<p class="muted small">The chart starts after its second session on paper.</p>`}
+      <p class="small muted" style="margin:0">${a.sessions} session${a.sessions === 1 ? "" : "s"} on paper, last close ${esc(a.as_of || "not in data")}. Starts at $100,000.</p></article>`; }).join("")}</div>
+    ${b.caution ? `<p class="small muted">${esc(b.caution)}</p>` : ""}<p class="small"><a class="link-caps" href="#/lab/paper">Holdings, orders and the Alpaca plan are on the Lab's Paper trading tab →</a></p>`;
+}
+function deskCards(b, lab, X) {
+  const by = Object.fromEntries(lab.tests.map((t) => [t.id, t])), W = lab.group_words || {}, M = lab.group_meaning || {};
+  const grp = (g, title, note, skip = []) => { const xs = b.ids[g].filter((id) => !skip.includes(id)).map((id) => by[id]).filter(Boolean);
+    if (!xs.length) return `<p class="small muted" style="margin:6px 0"><b>${esc(title)}:</b> none on this desk.</p>`;
+    return `<section class="lab-group lab-group-${g}"><header class="lab-group-head"><h3>${esc(title)} <span class="lab-count">${xs.length}</span></h3><p class="muted small">${esc(note)}</p></header>${xs.length ? `<div class="cards">${xs.map((t) => X.card(t, true)).join("")}</div>` : `<p class="muted">None.</p>`}</section>`; };
+  if (!b.counts.tested) return empty("No result of this style is in the Lab yet.");
+  return grp("paper", "On paper now", "Approved for paper trading. The card shows its back-test; the account above shows what it has done since.")
+    + grp("proven", W.proven || "Proven on the back-test", M.proven || "", b.ids.paper) + grp("hindsight", W.hindsight || "Passed, but picked with hindsight", M.hindsight || "", b.ids.paper)
+    + grp("promising", W.promising || "Promising, not passing", M.promising || "", b.ids.paper)
+    + `<p class="small"><b>${b.counts.failed}</b> more failed and are not shown here. <a class="link-caps" href="#/lab">See all ${b.counts.tested} in the Lab, with search and filters →</a></p>`;
+}
+function deskView(d, which, lab, X) {
+  const k = d[which], pt = k.paper_today, old = d.lab, b = k.board, L = LIGHTS[b.light] || LIGHTS.none;
   const today = kv([["Paper signals today", String(pt.signals)], ["Paper trades closed today", String(pt.closed)],
     ["Paper result today, after costs", pt.r == null ? "not in data" : R(pt.r)], ["Loss limit", k.loss_limit == null ? "not set: nothing is armed" : String(k.loss_limit)],
     ["Kill switch", esc(k.kill_switch)], ["Tests passing every bar", k.passing_tests.length ? esc(k.passing_tests.join("; ")) : "none"]]);
   const srows = k.strategies.map((i) => [`<a href="#/bot/strategy/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, `v${i.version}`, esc(i.status)]);
-  let html = section(which === "day" ? "Today on the day desk" : "Today on the swing desk", state + today + gauge(k) + `<p class="small muted">As of ${esc(pt.day)}. Paper only: no order is ever placed.</p>`, { wide: true })
-    + section("Strategies on this desk", srows.length ? table("Strategies on this desk", ["Name", "Version", "Status"], srows) : empty("No strategy of this style is in the tracker yet."), { wide: true });
-  html += deskTests(k);
+  let arch = `<h3>Rule strategies in the old tracker</h3>` + (srows.length ? table("Strategies on this desk", ["Name", "Version", "Status"], srows) : `<p class="muted small">None of this style.</p>`) + deskTests(k);
   if (which === "day") {
-    const lrows = lab.batches.map((b) => [`Batch ${esc(b.batch)}`, String(b.variants), b.passing.length ? esc(b.passing.join(", ")) : "none",
-      b.best ? `${esc(b.best.variant)}: ${b.best.passed} of ${b.best.of} bars, ${R(b.best.mean_r, 3)} a trade` : "not in data"]);
-    html += section("Strategy lab", labBars(lab) + (lrows.length ? table("Edge-search batches", ["Batch", "Variants", "Passing every bar", "Best"], lrows, { numeric: [1] }) : empty("No batch has run on this server yet."))
-      + `<p class="small muted">${lab.ledger_trials} trials counted in the day-strategy ledger. The holdout has been opened for: ${lab.holdout_used.length ? esc(lab.holdout_used.join(", ")) : "nothing"}.</p>`, { wide: true });
+    const lrows = old.batches.map((x) => [`Batch ${esc(x.batch)}`, String(x.variants), x.passing.length ? esc(x.passing.join(", ")) : "none",
+      x.best ? `${esc(x.best.variant)}: ${x.best.passed} of ${x.best.of} bars, ${R(x.best.mean_r, 3)} a trade` : "not in data"]);
+    arch += `<h3>The first day-strategy search</h3>` + labBars(old) + (lrows.length ? table("Edge-search batches", ["Batch", "Variants", "Passing every bar", "Best"], lrows, { numeric: [1] }) : `<p class="muted small">No batch of that search ran on this server.</p>`)
+      + `<p class="small muted">${old.ledger_trials} trials counted in that search's own ledger. The holdout has been opened for: ${old.holdout_used.length ? esc(old.holdout_used.join(", ")) : "nothing"}.</p>`;
   } else {
-    html += keptSection(d);
-    html += section("Research books", sharpeBars(k.books, d.goal_sharpe) + growthLines(k.books) + checkChips(k.books) + heat(k.books) + bookTable(k.books, d.goal_sharpe) + `<p class="small muted">Each book was registered before it ran. A book joins the terminal only after it passes alone; the goal is a combined Sharpe of ${num(d.goal_sharpe, 1)} after costs.</p>`, { wide: true });
+    arch += keptSection(d) + section("Research books", sharpeBars(k.books, d.goal_sharpe) + growthLines(k.books) + checkChips(k.books) + heat(k.books) + bookTable(k.books, d.goal_sharpe) + `<p class="small muted">Each book was registered before it ran. A book joins the terminal only after it passes alone; the goal is a combined Sharpe of ${num(d.goal_sharpe, 1)} after costs.</p>`, { wide: true });
   }
-  return html + LABEL;
+  return section("How this desk works", howBox(b, which), { wide: true })
+    + section("Where it stands", `<p class="desk-line"><span class="lab-light" title="${esc(L[1])}"><i style="background:${L[0]}"></i>${esc(L[1])}</span></p><p style="font-size:1.05rem;max-width:860px"><b>${esc(b.line)}</b></p>
+      <h3>Next up</h3><ul class="desk-next">${b.next.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      <details class="lab-goals-wrap"><summary><b>Today's tracker numbers</b> <span class="muted small">${k.armed ? "Armed." : "Not armed."} ${esc(k.state)}</span></summary>${today}${gauge(k)}<p class="small muted">As of ${esc(pt.day)}. Paper only: no order is ever placed.</p></details>`, { wide: true })
+    + section("Paper accounts against SPY", paperCards(b, X), { wide: true })
+    + section(which === "day" ? "Day strategies from the Lab" : "Swing strategies from the Lab", deskCards(b, lab, X) + (which === "day" ? `<p class="small"><a class="link-caps" href="#/lab/futures">Futures day trades are on the Lab's Futures tab →</a></p>` : ""), { wide: true })
+    + `<details class="desk-archive"><summary><b>Archive</b> <span class="muted small">${which === "day" ? "The old tracker, the registered intraday tables and the first day-strategy search" : "The four older kept mixes, the old research books and the old tracker"}. Kept for the record; open to see them.</span></summary>${arch}</details>`
+    + LABEL;
 }
 
 export async function bots([tab] = []) {
   const cur = ["day", "swing"].includes(tab) ? tab : "";
   const head = hero("Bots", cur === "day" ? "Day desk." : cur === "swing" ? "Swing desk." : "Strategies under test.",
-    cur ? "What this desk is watching and what has been tested. Paper only, and nothing is armed until a strategy passes every bar and its paper weeks."
+    cur === "day" ? "Strategies that open and close inside one trading day. This page shows how the desk works, what is on paper now and how it is doing against SPY, and every day strategy worth watching. Paper only: nothing here places an order."
+      : cur === "swing" ? "Strategies that hold for days to weeks. This page shows how the desk works, what is on paper now and how it is doing against SPY, and every swing strategy worth watching. Paper only: nothing here places an order."
       : "Every strategy and mix keeps two records: the bot's own paper tracker, which nobody edits, and the trades members actually took. A strategy stays research until it passes every bar and then 20 to 30 days of paper trading.", { short: true, extra: tabs(cur) });
-  if (cur) { after = (box) => { wire(box); wirePaperLive(box); }; return head + deskView(await api("/api/research-bot/desks"), cur); }
+  if (cur) {
+    const [d, lab, LJ, IC] = await Promise.all([api("/api/research-bot/desks"), api("/api/research-bot/lab"), import("./lab.js"), import("./ichart.js")]);
+    LJ.labStyles(); LJ.useData(lab);
+    after = (box) => { wire(box); wirePaperLive(box); IC.wireIcharts(box); };
+    return head + deskView(d, cur, lab, { card: LJ.card, ichart: IC.ichart });
+  }
   const d = await api("/api/research-bot/strategies");
   const rows = d.items.map((i) => [`<a href="#/bot/${enc(i.kind)}/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, esc(i.kind === "mix" ? "mix" : i.style),
     `v${i.version}`, esc(i.status), String(i.signals), String(i.live_trades)]);

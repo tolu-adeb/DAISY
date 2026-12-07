@@ -10,3 +10,10 @@
 .lab-ex-sum { border-left: 3px solid var(--muted); padding: 2px 0 2px 12px; margin: 8px 0 4px; } .lab-ex-sum h4 { margin-top: 0; }
 .lab-ex-sum.lab-ex-yes { border-left-color: var(--up); } .lab-ex-sum.lab-ex-no { border-left-color: var(--down); }
 .pill.lab-hold { margin-right: 6px; text-transform: capitalize; } .pill.lab-hold-scalp { border-color: #e06c9f; color: #e06c9f; }
+/* desk pages (Swing, Day): the how-it-works strip, status line, paper account cards, archive */
+.desk-how { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.desk-how li { border: var(--hair) solid var(--stroke-strong); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.desk-how-n { width: 26px; height: 26px; border-radius: 50%; border: var(--hair) solid var(--accent); color: var(--accent); display: grid; place-items: center; font: 600 .8125rem/1 var(--sans); }
+.desk-line { margin: 0 0 6px; } .desk-next { margin: 4px 0 14px; padding-left: 18px; max-width: 860px; } .desk-next li { margin: 3px 0; }
+.desk-acct { min-width: min(100%, 380px); } .desk-acct-v { margin: 4px 0 0; } .desk-acct-v b { font-size: 1.5rem; }
+.desk-archive { margin: 28px 0 10px; border-top: var(--hair) solid var(--stroke); padding-top: 14px; } .desk-archive > summary { cursor: pointer; }

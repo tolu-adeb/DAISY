@@ -381,6 +381,77 @@ def desk_tests(data_dir: Path, desk: str) -> list[dict]:
     return sorted(out, key=lambda r: -(r["recent_wf_sharpe"] if r["recent_wf_sharpe"] is not None else -9))
 
 
+HOW = {
+    "swing": ["The Swing desk is for strategies that hold positions for days to weeks, such as shorting a stock for 20 sessions after a filing or holding Treasuries over month end.",
+              "Every strategy starts as a written rule that is registered before it runs, so nobody can adjust it after seeing the result.",
+              "The Lab back-tests the rule after trading costs and grades it: Sharpe of 1.2 or better since 2020, a monthly profit factor of 2.0 or better, ahead of SPY, a worst drop within 20%, and evidence strong enough for the number of ideas tried.",
+              "A strategy that looks good goes on paper: each night after the close it is marked with that day's prices in a $100,000 pretend account, beside SPY over the same days.",
+              "Nothing is armed, and no order is placed, until a strategy has passed every bar and two to three clean months on paper."],
+    "day": ["The Day desk is for strategies that open and close inside one trading day, so nothing is held overnight.",
+            "Every strategy starts as a written rule that is registered before it runs, so nobody can adjust it after seeing the result.",
+            "The Lab back-tests the rule on intraday prices after trading costs, which matter most here because day trades are small and frequent, and grades it against the same bars as every other strategy.",
+            "A strategy that looks good goes on paper: its signals are recorded during the day and its $100,000 pretend account is marked each night, beside SPY over the same days.",
+            "Nothing is armed, and no order is placed, until a strategy has passed every bar and two to three clean months on paper."]}
+WORDS = {"On paper": "A pretend $100,000 account that follows the strategy's rules with real prices. No order is placed.",
+         "Armed": "Allowed to act on its signals. Nothing is armed until a strategy passes every bar and its paper months.",
+         "Bar": "A test a strategy must pass, written down before it ran: for example Sharpe 1.2 or a worst drop within 20%.",
+         "Book": "One strategy's portfolio: what it would hold and how its value moved.",
+         "Mix": "Several strategies run together as one portfolio.",
+         "Hindsight": "A part was chosen after its result was already known, so the pass counts for less until paper trading agrees.",
+         "Kill switch": "One switch that stops every paper order at once.",
+         "Sharpe": "Return above cash for each unit of risk. SPY is about 0.5 to 0.7 over long periods; the goal here is 1.2.",
+         "Profit factor": "What the winning months made divided by what the losing months lost. Above 1.0 it made more than it lost."}
+
+
+def _pc(x) -> str:
+    return "not in data" if x is None else f"{x * 100:+.2f}%"
+
+
+def board(data_dir: Path, desk: str, lab_view: dict, paper_view: dict, day_files: set, kept: list | None = None) -> dict:
+    """What a desk page leads with: the Lab's own results of this style (cards are drawn from the Lab's data by id), the
+    paper accounts of this style against SPY, one plain status line with a light, and what happens next. It reads what
+    the Lab and the paper tracker already computed and applies no rule of its own. Futures are on the Lab's Futures tab."""
+    tests = [t for t in lab_view["tests"] if t.get("asset") != "futures" and (t.get("file") in day_files) == (desk == "day")]
+    style = {t["card"]["paper_id"]: ("day" if t.get("file") in day_files else "swing") for t in lab_view["tests"] if t.get("asset") != "futures"}
+    shown = [t for t in tests if not t["card"]["hidden"]]
+    ids = {g: [t["id"] for t in shown if t["card"]["group"] == g] for g in ("proven", "hindsight", "promising", "failed")}
+    ids["paper"] = [t["id"] for t in shown if t["card"]["paper_status"] != "none"]
+    paper = []
+    for b in paper_view.get("books") or []:
+        if style.get(b["id"], "swing") != desk:
+            continue
+        c = b.get("curve") or []
+        paper.append({**{k: b.get(k) for k in ("id", "name", "where", "track_from", "as_of", "sessions", "equity", "total_return", "spy_return", "vs_spy", "curve", "spy_curve")},
+                      "stopped": bool(b.get("stopped")), "last_day_change": round(c[-1][1] / c[-2][1] - 1, 5) if len(c) > 1 and c[-2][1] else None})
+    live = [b for b in paper if not b["stopped"]]
+    ahead = [b for b in live if b["vs_spy"] is not None and b["vs_spy"] > 0]
+    best = max((b for b in live if b["total_return"] is not None), key=lambda b: b["total_return"], default=None)
+    counts = {**{g: len(v) for g, v in ids.items()}, "tested": len(shown), "paper_accounts": len(paper), "paper_ahead_of_spy": len(ahead)}
+    n = len(live)
+    tally = (f"Of {counts['tested']} {desk} results in the Lab: {counts['proven']} proven, {counts['hindsight']} passed with a hindsight warning, "
+             f"{counts['promising']} promising, {counts['failed']} failed.")
+    if best is None:
+        light, line = "none", (f"Nothing is on paper on this desk yet. {tally}" if counts["tested"] else "Nothing has been tested or put on paper on this desk yet.")
+    else:
+        light = "pass" if ahead else "watch"
+        line = (f"{n} paper account{'' if n == 1 else 's'} running, {len(ahead)} ahead of SPY. Best so far: {best['name']} at {_pc(best['total_return'])} "
+                f"against SPY {_pc(best['spy_return'])} over {best['sessions']} session{'' if best['sessions'] == 1 else 's'}. Not armed: no order is placed. {tally}")
+    nxt = ["Every weekday at 10:40 PM ET the paper accounts are marked with that day's closing prices."]
+    plan = (paper_view.get("alpaca") or {}).get("plan") if desk == "swing" else None
+    if plan and plan.get("trade_close"):
+        nxt.append(f"Alpaca paper plan: decided on the {plan.get('decided_on_close') or 'not in data'} close, trades at the {plan['trade_close']} close"
+                   f" ({len(plan.get('orders') or [])} order{'' if len(plan.get('orders') or []) == 1 else 's'} planned; {(paper_view.get('alpaca') or {}).get('words') or 'mode not in data'}).")
+    w = next((k["next_window"] for k in (kept or []) if k.get("next_window")), None) if desk == "swing" else None
+    if w:
+        nxt.append(f"Month-end books, next window ({w.get('month') or 'not in data'}): signal at the {w.get('signal_close') or 'not in data'} close, "
+                   f"in at the {w.get('entry_close') or 'not in data'} close, out at the {w.get('exit_close') or 'not in data'} close.")
+    if desk == "day":
+        nxt.append("When a day strategy's watcher is switched on, it checks prices during market hours (9:30 AM to 4:00 PM ET) and every trade is closed by the end of the session.")
+    short = len(paper) and min(b["sessions"] or 0 for b in paper) < 40
+    return {"how": HOW[desk], "words": WORDS, "ids": ids, "counts": counts, "paper": paper, "light": light, "line": line, "next": nxt,
+            "caution": "A paper record of a few weeks says almost nothing yet; two to three months is the bar." if short else None}
+
+
 def desks(data_dir: Path, tracker, now: datetime | None = None) -> dict:
     today = (now or datetime.now(NY)).astimezone(NY).date().isoformat()
     strat = [{"id": s["id"], "version": s["version"], "name": s["name"], "style": s.get("style"), "status": s["status"]}
@@ -401,6 +472,13 @@ def desks(data_dir: Path, tracker, now: datetime | None = None) -> dict:
                      "armed": armed, "loss_limit": None, "kill_switch": "not armed" if not armed else "off",
                      "state": ("A strategy is past research: check its tracker." if armed else
                                "No strategy has passed every bar and its paper weeks, so this desk only watches and records.")}
+    from . import lab as LB                               # here, not at the top: lab.py imports this module
+    from . import paper_desk as PD
+    books_dir = Path(data_dir) / "research" / "books"
+    day_files = {f.stem for f in (sorted(books_dir.glob("*.json")) if books_dir.exists() else []) if isinstance(_load(f), dict) and _load(f).get("desk") == "day"}
+    lv, pv = LB.view(Path(data_dir)), PD.view(Path(data_dir))
+    for desk in ("day", "swing"):
+        out[desk]["board"] = board(Path(data_dir), desk, lv, pv, day_files, out["kept"])
     return out
 
 
