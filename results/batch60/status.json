@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "132cb9463a1fbaaf",
+ "started": "2026-12-07T11:10:25-05:00",
+ "ledger_before": 357,
+ "commit": "76bf00e",
+ "ledger_rows": [
+  "batch60,scripts/fut_scalp_batch60.py,132cb9463a1fbaaf,4,361,server,4372d1b4e13d4855,9b9a20d58a3167c1c35a05f10c37e58cc2e198c1597005c3cd0b88d137e0e0a9,2026-12-07T16:12:06Z,\"docs/29 batch 60: NQ scalps round 2, bigger moves (asset futures, scalp)\""
+ ],
+ "ended": "2026-12-07T11:12:07-05:00"
+}
