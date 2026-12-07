@@ -25,7 +25,8 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "formd20_short": "Form D short", "blend_v32": "Blend v32", "formd_burn20_short": "Form D short, cash burners (variant, exam passed)", "formd_fastburn20_short": "Form D short, fast cash burners (variant, exam passed)",
          "unreg_burn20_short": "Share-sale short, cash burners (variant, exam not passed)",
          "blend_v6": "Blend v6", "blend_v6_clean": "Blend v6 (clean)", "resid_rev_weekly_x": "Weekly reversal (stocks)",
-         "resid_mom_monthly_x": "Monthly momentum (stocks)"}
+         "resid_mom_monthly_x": "Monthly momentum (stocks)", "resid_rev_weekly_x_clean": "Weekly reversal, real companies",
+         "resid_mom_monthly_x_clean": "Monthly momentum, real companies"}
 NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill at the close inside DAISY. The three Alpaca books also "
         "go to Alpaca's paper account (paper money, never real) once sending is switched on; until then Alpaca shows a dry-run plan. "
         "SPY is the same days held from the same start.")
