@@ -522,5 +522,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch69",
+  "script": "scripts/burn_more_batch69.py",
+  "fingerprint": "511408a3298adb87",
+  "ledger_before": 388,
+  "steps": [
+   "run"
+  ]
  }
 ]

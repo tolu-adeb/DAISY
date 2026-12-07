@@ -4777,3 +4777,32 @@ passes 1.0). The window neighbours moved little for the parent (all >= 1.0 in ex
 fails at -0.30 alone, the reading is "speed matters but the cut is not sharp", and the book stays a variant, no exam.
 
 Exam fastburn fingerprint: `b9f4b8172893934f`
+
+## Batch 69: the cash-burn insight pushed further, and three new Form D and filing patterns (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue)
+
+Toluwani, Dec 7 2026 1:50 PM ET: "more depth strategy searching and testing with the help of this new insight and still
+continue to look for more patterns or Alpha strategies in the Data". Script scripts/burn_more_batch69.py, five trials,
+ledger 388 -> 393, bar 3.8318. Books on the clean pool (scripts/sample26.py, to 2026-11-30), batch 22 event book
+(entry at the close of the first session after the filing, 20 sessions, 2% a position, gross cap 50%, SPY hedge,
+10 bps a side, 5%/yr borrow); state from research/sec_xbrl/filings_batch43.csv as in batches 62 and 65 (latest
+10-K/10-Q within 400 days; burning = net loss and negative operating cash flow; rate = operating cash flow annualised /
+assets). Under 200 events used reads "not in data" and the trial counts.
+- takedown_burn20_short (variant): 424B5 shelf takedowns (batch 24, takedown20_short 0.36) kept only for burners. The
+  last supply filing not yet tried with the filter.
+- fastburn_filing20_short: the state alone, no capital raise: short after a 10-K/10-Q/20-F/40-F whose numbers show a
+  fast burn (rate <= -0.25), event = filed date. Filing rows in data end 2025-06, so the book is flat after that.
+- cashgen20_long: the opposite side: long after a filing with net income > 0, operating cash flow > 0 and rate >= +0.10.
+- formd_repeat20_short (variant): Form D by an issuer with another Form D in the previous 365 days (serial raiser); a
+  cash-hunger reading from behaviour, no financials needed. Parent formd20_short.
+- formd_nostate20_short (variant): Form D events with no 10-K/10-Q within 400 days (1,613 of 4,366 in batch 65).
+  Parent formd20_short.
+References, 0 trials, hindsight: true: takedown20_short (batch 24), formd20_short (batch 30), formd_fastburn20_short
+(batch 65) on the same days. Exam rule: a variant earns an exam if it reaches the passes tier or beats its parent by more
+than one SE; the two filing books and the long earn one only by passing. No blend; nothing replaces a tracked book.
+Expectations, written first: takedown_burn 0.4-0.9 (below likely: the filter lifted Form D only); fastburn_filing
+0.2-0.6 (below: batch 43's burn_issue20_short read 0.32; the notice is what matters); cashgen_long -0.5 to 0.3 (below:
+batch 43's filing-day longs read -0.74 and -0.99); formd_repeat 1.2-1.7 (a pass would be the first clean pattern that
+needs no XBRL join); formd_nostate 0.3-1.0 (unknown; above 1.0 would mean the Form D edge is wider than the measured
+burn state).
+
+Batch 69 fingerprint: `511408a3298adb87`
