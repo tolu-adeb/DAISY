@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch62,scripts/burn_state_batch62.py,6804882d2c66d861,4,369,server,6a8a38e735de7776,83b4cc0b55f467c53e2c0c94c877eeb289c06b0abb6308658947a8840cc783e7,2026-12-07T17:22:51Z,docs/29 batch 62: Form D and 8-K 3.02 shorts split by the issuer's XBRL cash-burn state (variants); sample to 2026-11"
  ],
- "ended": "2026-12-07T12:22:52-05:00"
+ "ended": "2026-12-07T12:22:52-05:00",
+ "published": {
+  "batch": "batch62",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T17:24:06+00:00",
+  "graded": null
+ }
 }
