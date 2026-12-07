@@ -5520,3 +5520,29 @@ trades that ran straight away. Round 1b repeats the replay with the bot's stated
 to the entry). That is fair to its break-even rows before any conclusion is drawn.
 
 TB-ICT replay report fingerprint (round 1b): `51eed607c17f4763`
+
+### TB-ICT at "signal validated" (report only, 0 trials), Dec 7 2026
+
+Toluwani (Dec 7, 6:17 PM ET): the point is to enter when the bot posts SIGNAL VALIDATED. The uploaded log has one
+time per signal, and it is not the validation time. The validation messages, with exact timestamps, zone, stop, T1
+and final target, are in the reference Discord export inside the Cervo repository (data use agreed with KH). There
+are 96 unique validated signals from Jul 21 to Oct 16 2026. They were replayed in the cloud on Cervo's 1-minute NQ
+bars (front month, nothing from Oct 23 on), with a stop first when one minute touches both, and 1 NQ point a side.
+The extraction and replay scripts and the per-signal output are kept in project files, not in this repo.
+
+| Entry rule | Signals | Avg R gross / net | Win | Per-trade PF | t |
+| --- | --- | --- | --- | --- | --- |
+| Market at the next minute's open after validation, bot's exits (half at T1, break-even, final target) | 95 | +0.04 / -0.01 | 56% | 0.99 | -0.05 |
+| Same entry, all out at T1 | 95 | +0.12 / +0.08 | 55% | 1.19 | 0.6 |
+| Price printed in the message as "price now" (47 subscriber posts), bot's exits / all at T1 | 47 | net +0.04 / +0.09 | 57% | - | - |
+| Limit at the zone's midpoint, live 20 minutes after validation (84% fill), bot's exits | 81 | -0.14 / -0.19 | 48% | 0.66 | - |
+
+The market entry is a median 14.5 points beyond the zone's middle, which matches the submitter's 12.75-point
+slippage. By month (bot's exits, net): Jul -0.11, Aug +0.09, Sep -0.09, Oct +0.11. The 90% resampling range of the
+two main rows is about -0.2R to +0.2-0.3R.
+
+Reading: at the moment the bot validates, its trades are a coin flip around break-even after costs. The posted +1R
+comes from booking entries at prices that a follower at validation does not get (zone prices, and limits that never
+fill on the runaway winners). The submitter's own +0.28R (market, before commission) sits inside this range's upper
+end. No rule is changed and nothing is counted. Next: look for which validated signals do pay (grade, regime, time,
+slippage) on this sample, and test anything found on 2020-Mar 2026 as counted hindsight trials.
