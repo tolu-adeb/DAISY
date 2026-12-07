@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch74,scripts/fut_inputs_batch74.py,73f797d93d9cdcf5,2,405,server,5de314360a20eed6,bd4c6b58c319b52da07292b4c47db7882ee93e6f33fa653576933bf0deda790f,2026-12-07T19:48:44Z,\"docs/29 batch 74: new inputs for NQ (release-day long, ES/NQ 5-day reversion pair; asset futures)\""
  ],
- "ended": "2026-12-07T14:48:44-05:00"
+ "ended": "2026-12-07T14:48:44-05:00",
+ "published": {
+  "batch": "batch74",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T19:50:07+00:00",
+  "graded": null
+ }
 }

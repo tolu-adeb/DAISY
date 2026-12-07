@@ -1,0 +1,46 @@
+{
+ "batch": "batch74",
+ "graded": "2026-12-07T14:50:09-05:00",
+ "rows": [
+  {
+   "id": "batch74:results/fut_release_day_long",
+   "name": "fut release day long",
+   "test": "fut_release_day_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.157,
+   "cagr": 0.0406,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2161,
+   "pf_monthly": 1.348,
+   "pf_goal_met": false,
+   "evidence_t": -0.44,
+   "bar": 3.84,
+   "dsr": 0.1083096688252149,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.16 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch74:results/fut_es_nq_revert",
+   "name": "fut es nq revert",
+   "test": "fut_es_nq_revert",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.077,
+   "cagr": 0.0301,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.0535,
+   "pf_monthly": 3.377,
+   "pf_goal_met": false,
+   "evidence_t": 0.02,
+   "bar": 3.84,
+   "dsr": 0.07432705018322851,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.08 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch74: 2 results; fut release day long failed (0.16), fut es nq revert failed (0.08)"
+}
