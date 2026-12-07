@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch69,scripts/burn_more_batch69.py,511408a3298adb87,5,393,server,0c86f225ca147f35,7b18dda905ac9e35c5a9e872f629848856140025dc26022a1dbb7798b864427e,2026-12-07T19:12:57Z,docs/29 batch 69: cash-burn filter on 424B5 takedowns; fast burn at the filing itself; cash-generation long; serial Form D raisers; Form D with no financials in reach; sample to 2026-11"
  ],
- "ended": "2026-12-07T14:12:57-05:00"
+ "ended": "2026-12-07T14:12:57-05:00",
+ "published": {
+  "batch": "batch69",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T19:14:06+00:00",
+  "graded": null
+ }
 }
