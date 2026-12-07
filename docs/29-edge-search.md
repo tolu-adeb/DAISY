@@ -3494,3 +3494,22 @@ exam. After the run the window is spent for every book named here; the stock sam
 Queued on the runner at ledger 323, ahead of batch 47.
 
 Holdout stock 2025 fingerprint: `88d2e3f1ba8952b7`
+
+### Batch 51 result (batch runner, Dec 7 2026 1:58 AM ET; ledger 323; provenance a7bf17404a7eb619)
+
+**All three below; closed as written.** 585 of 621 clean names loaded, 2007-03-01 to 2025-06-30.
+
+| Book | Sharpe before costs | Sharpe after costs (since 2020 / full) | %/yr since 2020 | Monthly PF | Trades a year | Win rate | PF per trade |
+|---|---|---|---|---|---|---|---|
+| noise_stk_long | 0.99 | -1.66 / -3.00 | -37.7% | 0.25 | 11,061 | 30.8% | 0.79 |
+| noise_stk_long_hedged | 1.00 | -3.61 / -6.42 | -46.3% | 0.09 | 11,074 | 31.5% | 0.72 |
+| noise_stk_both | 1.04 | -2.00 / -3.82 | -44.7% | 0.14 | 14,404 | 31.7% | 0.80 |
+
+Costs: quotes_qa.csv was not in the store when it ran, so every name used the no-quotes rate (3 bps a side x era, plus
+0.5 bps): about 9.6 bps a round trip on average (19 before 2010, 10 for 2010-2015, 7 from 2016). Gross gain per long
+trade was about 2 to 5 bps in most years, under the cost in every year. Control: the long book beat 100% of 100
+random-stock runs (random median -3.69), and the hedged book's gross Sharpe of 1.00 matches the unhedged one, so the
+breakout has a real stock-specific edge before costs. What it settles: as written (every breakout in ~585 names,
+~11,000 trades a year) the per-trade edge is smaller than any realistic cost. A follow-up, if wanted, is a new counted
+trial: far fewer trades (strongest breakout per check, or the largest, cheapest names only) scored at measured spreads
+once the S&P quote run lands. Chart /mnt/project-files/research/intraday/batch51-stock-noise.png.

@@ -1075,6 +1075,40 @@
     "Take away: all three stay out; trend inside the cash session is the only live lead, and it overlaps what Cervo's momentum model already trades."
    ],
    "variants": {}
+  },
+  {
+   "key": "stock_noise_band",
+   "title": "Noise-band breakout on single S&P stocks",
+   "asset": "stocks",
+   "matches": [
+    "batch51",
+    "noise_stk_long",
+    "noise_stk_long_hedged",
+    "noise_stk_both"
+   ],
+   "by": "intraday search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "worked": false,
+   "what": "The same intraday breakout rule that works on SPY and QQQ through 3x ETFs, applied stock by stock to about 585 S&P names with 1-minute bars from 2007 to mid-2025: buy when a stock leaves its usual intraday range on the upside, hold while it stays above that range and VWAP, out by the close.",
+   "why": "If moves beyond a stock's normal intraday range keep going, as they do for the index, a portfolio of many such breakouts spreads the risk across names.",
+   "rules": [
+    "Band at each half-hour check: the day's open (or yesterday's close) times 1 +/- the stock's average move from the open at that time over the past 14 days.",
+    "Buy above the band at the next minute's open; sell when the check price falls under the band or VWAP, or at the close.",
+    "Only stocks over $5 with $20M+ average daily dollar volume; 20 slots of 10%, strongest breakout first.",
+    "Versions: long only, long with an SPY hedge, long and short."
+   ],
+   "result": "Failed. Before costs it worked (Sharpe about 1.0 in all three versions, and better than random stocks every time), but it traded about 11,000 times a year and each trade made only 2 to 5 bps before costs, against 7 to 19 bps of cost. After costs every version lost heavily (long book -1.66 Sharpe since 2020).",
+   "watch": [
+    "The costs used were assumptions; measured spreads for these names were not in the store yet.",
+    "Edges of a few bps a trade cannot survive many trades; trade count matters as much as the signal."
+   ],
+   "lesson": "The breakout edge is real in single stocks too, but far too small per trade to pay for trading every breakout. A version that trades much less, in the cheapest names, is the only route left.",
+   "summary": [
+    "Single-stock breakouts beat random stocks before costs.",
+    "Each trade earned 2 to 5 bps and cost 7 to 19 bps.",
+    "Take away: real but tiny; only a much lower-turnover version could work."
+   ]
   }
  ]
 }
