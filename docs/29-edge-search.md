@@ -3369,3 +3369,16 @@ Reading:
 Against the goals: no contribution; ledger 320. Six futures ideas tested so far, none kept; the only intraday index
 effect with life after costs remains trend-following inside the cash session (noise band, VWAP side), where Cervo
 already works. Futures holdout stays sealed.
+
+### News feed probe: result (batch runner, Dec 7 2026 1:4x AM ET)
+
+**The feed is not the problem and neither was the request: on this account Alpaca's news endpoint returns nothing before
+spring 2026.** Every probe request came back HTTP 200 with zero stories: a March 2024 week with no symbol filter, AAPL
+alone, the chunk of 40, five single names, and batch 45's exact request with and without the time suffix and with and
+without symbols. The archive itself holds 68,301 Alpaca stories, all published between 2026-04-29 and 2026-12-03 (the
+earlier forward and backfill runs of scripts/news_archive.py), and 158,499 EDGAR rows back to 1994. So the keys work and
+the parser works; the history simply is not served to this account (the vendor's stated 2015 start does not apply here,
+or no longer applies). Consequence: professional news as a back-test source reads "not in data" on the free route; the
+forward archive keeps growing from April 2026 and can be tested once it covers a year or more, or history comes from a
+paid feed (the data-sources page lists them). Batch 45's five trials stand as spent. The news family is parked, not
+closed. The free-sources order (FINRA, XBRL, news) is complete; the search returns to its own leads.
