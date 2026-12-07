@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch43,scripts/xbrl_fundamentals_batch43.py,7c6db42303031127,5,302,server,af781fde750bcdd9,bd1e2ffe39003e2c5fb4b690e50a4fc812e46a2e005d963cda2ec0bf92ba4716,2026-12-07T05:11:21Z,\"docs/29 batch 43: XBRL fundamentals at filing (share issuance, buyback, asset growth, cash burn + issuance, gross profitability)\""
  ],
- "ended": "2026-12-07T00:11:21-05:00"
+ "ended": "2026-12-07T00:11:21-05:00",
+ "published": {
+  "batch": "batch43",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T05:11:26+00:00"
+ }
 }
