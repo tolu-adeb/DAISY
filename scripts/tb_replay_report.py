@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import tb_fit_batch79 as B  # noqa: E402  (log path, bars, 1-second windows, sub-bars: unchanged)
 
-SPEC = {"report": "tb_replay_report", "trials_added": 0, "window": ["2026-05-04", "2026-10-22"], "limit_live_min": 20,
+SPEC = {"report": "tb_replay_report", "trials_added": 0, "round": "1b: bot management", "t1_r": 1.0, "t1_share": 0.5, "window": ["2026-05-04", "2026-10-22"], "limit_live_min": 20,
         "flat_at": "15:58", "tick": 0.25, "cost_pts_side": 1.0, "log_sha16": B.SPEC["log"]["sha16"]}
 TICK = SPEC["tick"]
 
@@ -53,28 +53,34 @@ def load_rows(path: Path) -> pd.DataFrame:
     return d[(d["day"] >= lo) & (d["day"] <= hi)].reset_index(drop=True)
 
 
-def walk(sb: dict, k0: int, s: int, e: float, stop: float, tgt: float | None) -> dict:
-    """From fill sub-bar k0: first of stop / target / flat. Also MAE/MFE in R until then."""
+def walk(sb: dict, k0: int, s: int, e: float, stop: float, tgt: float | None, manage: bool = False) -> dict:
+    """From fill sub-bar k0: first of stop / target / flat. Also MAE/MFE in R until then. manage=True follows the bot's
+    stated management: half off at 1R (1 tick through) and the stop moves to the entry; the rest to the posted exit."""
     R = abs(e - stop)
+    got, left, t1 = 0.0, 1.0, e + s * SPEC["t1_r"] * R
+    if not manage or (tgt is not None and (tgt - t1) * s <= 0):
+        t1 = None
     flat = B.MIN(SPEC["flat_at"]) * 60
     mae = mfe = 0.0
     for k in range(k0, len(sb["t"])):
         if sb["t"][k] >= flat:
-            return {"out": "flat", "r": s * (sb["o"][k] - e) / R, "mae": mae, "mfe": mfe, "min": (sb["t"][k] - sb["t"][k0]) / 60}
+            return {"out": "flat", "r": got + left * s * (sb["o"][k] - e) / R, "mae": mae, "mfe": mfe, "min": (sb["t"][k] - sb["t"][k0]) / 60}
         lo, hi, op = sb["l"][k], sb["h"][k], sb["o"][k]
         adv, fav = ((e - lo) if s > 0 else (hi - e)) / R, ((hi - e) if s > 0 else (e - lo)) / R
         if (lo <= stop) if s > 0 else (hi >= stop):
             gap = (op < stop) if s > 0 else (op > stop)
             px = op if (gap and k > k0) else stop - s * TICK
-            return {"out": "stop", "r": s * (px - e) / R, "mae": max(mae, adv), "mfe": mfe,
+            return {"out": "stop" if left == 1.0 else "t1+be", "r": got + left * s * (px - e) / R, "mae": max(mae, adv), "mfe": mfe,
                     "min": (sb["t"][k] - sb["t"][k0]) / 60}
         mae = max(mae, adv)
         if k > k0:
             mfe = max(mfe, fav)
+            if t1 is not None and left == 1.0 and ((hi >= t1 + TICK) if s > 0 else (lo <= t1 - TICK)):
+                got, left, stop = SPEC["t1_share"] * s * (t1 - e) / R, 1 - SPEC["t1_share"], e
             if tgt is not None and ((hi >= tgt + TICK) if s > 0 else (lo <= tgt - TICK)):
-                return {"out": "target", "r": s * (tgt - e) / R, "mae": mae, "mfe": mfe, "min": (sb["t"][k] - sb["t"][k0]) / 60}
+                return {"out": "target", "r": got + left * s * (tgt - e) / R, "mae": mae, "mfe": mfe, "min": (sb["t"][k] - sb["t"][k0]) / 60}
     k = len(sb["t"]) - 1
-    return {"out": "end", "r": s * (sb["c"][k] - e) / R, "mae": mae, "mfe": mfe, "min": (sb["t"][k] - sb["t"][k0]) / 60}
+    return {"out": "end", "r": got + left * s * (sb["c"][k] - e) / R, "mae": mae, "mfe": mfe, "min": (sb["t"][k] - sb["t"][k0]) / 60}
 
 
 def replay_row(sb: dict, r: pd.Series) -> dict:
@@ -96,7 +102,7 @@ def replay_row(sb: dict, r: pd.Series) -> dict:
     elif tgt is not None and (tgt - mo) * s <= 0:
         m = {"out": "target_already", "r": None}
     else:
-        m = walk(sb, k0, s, mo, stop, tgt)
+        m = walk(sb, k0, s, mo, stop, tgt, manage=True)
     out["mkt_out"], out["mkt_r_pts"] = m["out"], (None if m.get("r") is None else m["r"] * abs(sb["o"][k0] - stop))
     end = t0 + SPEC["limit_live_min"] * 60
     fill, touched = None, False
@@ -114,6 +120,8 @@ def replay_row(sb: dict, r: pd.Series) -> dict:
     out["fill"] = "filled" if fill is not None else ("touched" if touched else "not reached")
     if fill is not None:
         w = walk(sb, fill, s, e, stop, tgt)
+        wm = walk(sb, fill, s, e, stop, tgt, manage=True)
+        out.update({"out_managed": wm["out"], "r_managed": wm["r"]})
         out.update({"out": w["out"], "r_gross": w["r"], "mae": w["mae"], "mfe": w["mfe"], "minutes": w["min"],
                     "fill_wait_min": (sb["t"][fill] - t0) / 60})
     return out
@@ -130,6 +138,9 @@ def summ(x: pd.DataFrame) -> dict:
             "filled_avg_r_net": round(float((f["r_gross"] - cost_r).mean()), 3) if len(f) else None,
             "filled_posted_avg_r": round(float(f["r"].mean()), 3) if len(f) else None,
             "outcomes": {k: int(v) for k, v in f["out"].value_counts().items()} if len(f) else {},
+            "filled_managed_avg_r_gross": round(float(f["r_managed"].mean()), 3) if len(f) else None,
+            "filled_managed_avg_r_net": round(float((f["r_managed"] - cost_r).mean()), 3) if len(f) else None,
+            "managed_outcomes": {k: int(v) for k, v in f["out_managed"].value_counts().items()} if len(f) else {},
             "all_signals_avg_r_if_unfilled_zero": round(float(x["r_gross"].fillna(0).mean()), 3),
             "market_avg_pts_gross": round(float(mk.mean()), 2) if len(mk) else None, "posted_avg_pts": round(float(x["points"].mean()), 2),
             "median_stop_pts": round(float(x["R_pts"].median()), 2), "median_dist_pts": round(float(x["dist_pts"].median()), 2),
@@ -140,7 +151,7 @@ def summ(x: pd.DataFrame) -> dict:
 
 def agreement(x: pd.DataFrame) -> dict:
     f = x[x["fill"] == "filled"]
-    return {str(k): {str(a): int(b) for a, b in g["out"].value_counts().items()} for k, g in f.groupby("result")}
+    return {str(k): {str(a): int(b) for a, b in g["out_managed"].value_counts().items()} for k, g in f.groupby("result")}
 
 
 def main(argv=None) -> None:
@@ -192,7 +203,7 @@ def main(argv=None) -> None:
 
 
 def selftest() -> None:
-    """A hand-made day: limit fills on a pullback, target before stop; a second limit is never reached."""
+    """Hand-made days: limit fills on a pullback, target before stop; a second limit is never reached."""
     t = np.arange(570 * 60, 960 * 60, 60)
     n = len(t)
     c = np.full(n, 100.0)
@@ -208,7 +219,12 @@ def selftest() -> None:
     r3 = pd.Series({"s": -1, "entry": 100.0, "stop": 101.0, "points": 1.0, "t": 571})     # short: stop hit first at 101
     c3 = replay_row(sb, r3)
     assert c3["fill"] == "filled" and c3["out"] == "stop", c3
-    print(json.dumps({"filled_target": a, "not_reached": b, "short_stop": c3}, default=str))
+    c4 = np.full(n, 100.0)
+    c4[5:12] = [100.5, 101.4, 100.6, 100.0, 99.6, 99.0, 98.8]   # +1R then back through the entry: half at 1R, rest at entry
+    sb4 = {"t": t, "o": np.r_[100.0, c4[:-1]], "h": np.maximum(np.r_[100.0, c4[:-1]], c4), "l": np.minimum(np.r_[100.0, c4[:-1]], c4), "c": c4}
+    d4 = walk(sb4, 5, 1, 100.0, 99.0, 103.0, manage=True)
+    assert d4["out"] == "t1+be" and abs(d4["r"] - (0.5 - 0.5 * 0.25)) < 1e-9, d4       # rest stopped at entry minus 1 tick
+    print(json.dumps({"filled_target": a, "not_reached": b, "short_stop": c3, "managed": d4}, default=str))
     print("selftest ok")
 
 

@@ -675,5 +675,16 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "tb_replay_report_1b",
+  "script": "scripts/tb_replay_report.py",
+  "fingerprint": "51eed607c17f4763",
+  "ledger_before": 428,
+  "steps": [
+   "run"
+  ],
+  "asset": "futures",
+  "lab": "c4ddb74b2d"
  }
 ]

@@ -5496,3 +5496,27 @@ tradable; the 10:00-to-close column is what a rule could use, and ~50% means no 
 against brute force. Rules that try to call the leg (step 2) are registered after this map, as counted trials.
 
 NQ legs map fingerprint: `fa8faaaaeaf943d7`
+
+### TB-ICT replay, round 1 result (report only), Dec 7 2026
+
+The runner replayed 263 posted signals from May 4 to Oct 22 at their own limit, stop and posted exit, using
+1-second bars where stored (fingerprint 4e54ff55bdf3b528).
+
+- **Fills.** 80% of limits filled within 20 minutes. The 54 that never filled include **51 posted wins**. Posted
+  losses filled 99% of the time; posted wins filled only 64%. The record therefore counts many wins whose entry
+  price was never traded.
+- **Filled trades.** With no break-even move, they average +0.02R gross (-0.04R net), against +0.50R posted for
+  the same trades. Posted losses reproduce exactly (91 of 92 hit the stop). Of the filled posted wins, 70 of 90
+  reached the exit first and 18 hit the stop first. Of the 27 filled break-even rows, 20 hit the full stop in this
+  replay, which ignores the bot's break-even move.
+- **Market follower.** Entering at the posting minute's open with the same stop and exit averages +3.2 points
+  gross, against +34 points posted.
+- **Paths.** The median filled trade goes the full 1R against before resolving (median MAE 1.0R, MFE 0.7R).
+  It resolves within about 5 minutes.
+- **Months.** May to August show about 0R on filled trades; October shows +0.47R net (17 filled).
+
+Reading so far: most of the posted edge comes from scoring signals whose limit never filled, and those were the
+trades that ran straight away. Round 1b repeats the replay with the bot's stated management (half off at 1R, stop
+to the entry). That is fair to its break-even rows before any conclusion is drawn.
+
+TB-ICT replay report fingerprint (round 1b): `51eed607c17f4763`
