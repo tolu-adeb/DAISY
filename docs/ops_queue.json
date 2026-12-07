@@ -10,5 +10,6 @@
  {"id": "2026-12-06-restart-test-whatsnew", "job": "restart_test"},
  {"id": "2026-12-07-regrade-batch32", "job": "grade", "args": {"name": "batch32"}},
  {"id": "2026-12-07-regrade-batch34", "job": "grade", "args": {"name": "batch34"}},
- {"id": "2026-12-07-regrade-batch58", "job": "grade", "args": {"name": "batch58"}}
+ {"id": "2026-12-07-regrade-batch58", "job": "grade", "args": {"name": "batch58"}},
+ {"id": "2026-12-07-regrade-batch58-reference", "job": "grade", "args": {"name": "batch58"}}
 ]
