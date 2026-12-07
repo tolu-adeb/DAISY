@@ -3409,3 +3409,40 @@ keeps more of the Sharpe on less exposure, as it did for Form D. A variant that 
 1.0 would be a candidate for an exam, not a pass.
 
 Batch 47 fingerprint: `2929023ebc488b38`
+
+## Batch 52: scalps on NQ futures, second-level bars (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, holding style scalp)
+
+Origin: Toluwani asked (Dec 7) that the futures search also look for scalp strategies (trades of about 5 minutes or
+less) and label them as such. One-minute bars cannot say whether a stop or a target was hit first inside a minute, so
+this batch uses NQ 1-second bars (Databento GLBX.MDP3 ohlcv-1s, continuous front contract, bought with his account's
+free sign-up credit after his choice on a decision card: 09:30-11:30 and 15:00-16:00 New York, every business day
+2020-01-02 to 2025-06-30, plus a 20-day trades sample; research only, on the server, not in the repo). Registered while
+the download was still running: no bar of it had been read. Four counted trials, ledger 327 -> 331, bar 3.7893 (alpha t
+vs SPY and DSR >= 0.95). 2025-07-01 on is the sealed futures holdout and is not in the folder.
+
+Fill rules for every book (scripts/fut_scalp_batch52.py, docstring and SPEC): signal at a second's close, market entry
+at the next second's open; a stop fills one tick worse than its price (or at the open on a gap); a target fills only
+when price trades one tick through it; stop and target in the same second counts as the stop; time exit at the open
+after the hold limit; one position at a time; 4x notional; cost 1 NQ point a side, stress 2x/3x.
+
+- scalp_open_drive: at 09:31:00, if NQ is 0.10% or more away from the 09:30:00 open, follow it. Stop 0.08%, target
+  0.12%, at most 5 minutes. One trade a day.
+- scalp_vol_burst: 5-second volume at least 8x the average of the previous 5 minutes with a 5-second move of 0.04% or
+  more: follow it. Stop 0.05%, target 0.08%, at most 3 minutes; up to 5 a window.
+- scalp_trend_pullback: price above the window's VWAP and up 0.15%+ over 15 minutes, a dip of 0.05%+ from the 15-minute
+  high within the last 2 minutes, then a close above the previous 10 seconds' high: long (short the mirror). Stop
+  0.06%, target 0.10%, at most 5 minutes; up to 3 a window.
+- scalp_failed_break: price pokes at least a tick past the window's high (as it stood a minute ago) and within 30
+  seconds closes back under it: short, stop two ticks past the poke (0.03% to 0.10% away, else no trade), target 1.5x
+  the stop distance, at most 5 minutes; long the mirror at the low; up to 3 a window.
+
+Extra for scalps, only stricter than v3.3 (shown to Toluwani in the design doc before the run): "passes" and "kept"
+also need 300 trades and a Sharpe above 95% of 200 random-entry runs (same windows and counts, random second and side,
+same stop, target and hold). Report only: spread check from the trades sample, exits, average hold, years, correlation
+with SPY and batch 48's noise_ref.
+
+Expectations written first: 2 points a round trip is 20% to 30% of these stops, so each rule needs roughly a 60% hit
+rate at its own payoff to stand still; the likeliest outcome is that all four are below, with costs as the reason. A
+result that is positive before costs and beats the random entries would still be worth knowing.
+
+Batch 52 fingerprint: `16346704c92249d5`
