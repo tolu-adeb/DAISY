@@ -551,5 +551,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch72",
+  "script": "scripts/repeat_drop_batch72.py",
+  "fingerprint": "630276e723486341",
+  "ledger_before": 400,
+  "steps": [
+   "run"
+  ]
  }
 ]

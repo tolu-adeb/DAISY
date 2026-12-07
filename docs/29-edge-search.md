@@ -5002,3 +5002,22 @@ check: serial_raise 1.34 (written 0.9-1.3, above); unreg_repeat 1.59 (1.2-1.6, m
 written). Nothing replaces a tracked book. Next: the drop guard is the only thing between the 3.02 repeat book and a
 pass, so batch 72 tests whether a shorter hold or the burn state cuts the drop (variants), and a hindsight mix with the
 repeat leg in place of unreg_sale20_short.
+
+## Batch 72: can the repeat 8-K share-sale short lose its drop, and the repeat leg in the mix (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue)
+
+Follows batch 71 (unreg_repeat20_short 1.59, 31%/yr, regime robust, alpha t 4.58, DSR 0.99, blocked from a pass by its
+-25% worst drop). Script scripts/repeat_drop_batch72.py, three trials, ledger 400 -> 403, bar 3.8379. Same event book,
+pool and costs; the repeat book is rebuilt and checked against batch 71's stored series (corr >= 0.95) before anything
+is scored, as are the mix parts against theirs.
+- unreg_repeat10_short (variant): the same events held 10 sessions. Parent unreg_repeat20_short.
+- unreg_repeat_burn20_short (variant): the same events kept for cash burners (batch 62 state, 400-day window). Parent
+  unreg_repeat20_short.
+- blend_v72 (HINDSIGHT): blend_v32's parts with unreg_repeat20_short in place of unreg_sale20_short, batch 3's blend
+  rule; blend_v32 rebuilt on the same sample as the reference (no trial). Hindsight: the leg was chosen after its result.
+References, 0 trials, hindsight: true: unreg_repeat20_short (batch 71), unreg_sale20_short (batch 24), blend_v32.
+Variants earn an exam if they reach the passes tier or beat their parent by more than one SE; the mix never passes.
+Expectations, written first: unreg_repeat10 1.2-1.6 with a drop of -12% to -20% (a pass needs both the drop and the
+return to hold); unreg_repeat_burn 1.3-1.7, drop -20% to -30% (the burn state did not fix the parent's drop in batch
+62); blend_v72 1.9-2.2 (v32 reads 1.92 on this sample; the repeat leg carries 31%/yr against 18%).
+
+Batch 72 fingerprint: `630276e723486341`
