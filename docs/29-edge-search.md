@@ -5598,3 +5598,19 @@ The bot's own management (half off at 1R, the rest to break-even) does not rescu
 -0.051R net with management vs -0.038R without (263 signals, 80% filled; continuation -0.12R, reversal -0.00R). Posted
 wins still fill only 64% and posted stops 99%. October was the one good month (+0.43R, 17 filled), too few to lean on.
 The picture is unchanged: the posted record depends on limit fills that the tape mostly does not give on the winners.
+
+### Batch 82 result (runner, Dec 7 2026 6:22 PM ET; ledger 430, bar 3.854; NQ 1-minute 2020-01-02 to 2026-03-31; asset futures)
+
+Nothing kept (hindsight-designed from the legs map).
+
+| book | Sharpe | return/yr (SPY / NQ hold) | PF monthly | worst drop | pts/trade gross / net | trades/yr | win rate | corr NQ | alpha t | 2x / 3x cost Sharpe | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_first30_follow | 0.51 (±0.43) | 13.2% (13.6% / 17.6%) | 1.67 | -33.3% | +6.1 / +4.1 | 249 | 40.5% | 0.00 | 1.45 | 0.24 / -0.04 | below |
+| fut_first30_follow_wide | 0.13 (±0.40) | 3.6% | 1.29 | -42.0% | +5.0 / +3.0 | 85 | 44.0% | -0.01 | 0.36 | 0.00 / -0.13 | below |
+
+- Every-day follow: small, real-looking lean (+6 points gross, PF per trade 1.09) with zero correlation to NQ (it made
+  +33% in 2022 when NQ lost 32%) and 0.44 with Cervo-style noise_ref. Half the trades end at the stop (797 of 1,551);
+  median trade -38 points, so the profit is a few big trend days. Too thin: halves at 1.9x costs, alpha t 1.45, drop -33%.
+- Wide-days filter made it worse (0.13): wide first half hours have bigger moves but no better direction.
+- Expectation check: +5 to +15 gross (met, low end); Sharpe 0.0-0.5 (every day 0.51, at the top; wide 0.13); wide
+  bigger points (missed); neither passes (met).

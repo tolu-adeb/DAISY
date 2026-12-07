@@ -1776,6 +1776,45 @@
     "Take away: the 1-second windows hold no usable direction signal at 10:00 or 15:30 that this kind of model can find."
    ],
    "variants": {}
+  },
+  {
+   "key": "futures_big_leg",
+   "title": "Futures: calling the day's big NQ move (legs map and first-half-hour follow)",
+   "matches": [
+    "nq_legs_map",
+    "fut_first30_follow",
+    "fut_first30_follow_wide",
+    "batch82"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-07",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_first30_follow": "intraday",
+    "fut_first30_follow_wide": "intraday"
+   },
+   "what": "Most NQ sessions have a 100+ point one-way move. A map measured when it happens and what predicts its direction; batch 82 trades the only clue with a lean: the first half hour's direction, held to the close.",
+   "why": "Toluwani's idea: time the day's big move and call its direction.",
+   "rules": [
+    "Map (report only): biggest one-way move of each session, its timing, and clues known before it.",
+    "At 10:00 trade in the direction of 09:30 open to 09:59 close; stop at the other end of the 09:30-10:00 range (0.3%-1.2%); exit 15:59; 2x notional.",
+    "Wide-days version: only when the first half hour's range is in the top third of the past 60 sessions.",
+    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026."
+   ],
+   "result": "Map: a 100+ point move on 92% of sessions (median 208); gap, overnight and prior day call the rest of the day 48-52%, the first half hour 53.4%. Batch 82 (ledger 430, bar 3.854): every-day follow Sharpe 0.51, 13.2%/yr, +6.1 points gross a trade, worst drop -33%, no correlation with NQ; wide days 0.13.",
+   "watch": [
+    "Half the trades are stopped out; the profit comes from a few strong trend days.",
+    "The rule was picked after the map, so it is hindsight; it is also sensitive to costs (half the Sharpe at 1.9x)."
+   ],
+   "lesson": "The size of the day's NQ move is easy to predict, its direction is not; following the first half hour has a small lean that does not move with NQ.",
+   "worked": false,
+   "summary": [
+    "None passed. Following the first half hour made +6 points a trade before costs and 13%/yr, unrelated to NQ's own direction, but with a -33% drop.",
+    "Waiting for a wide first half hour did not help.",
+    "Take away: a small, independent edge that might help as part of a mix but not alone."
+   ],
+   "variants": {}
   }
  ]
 }
