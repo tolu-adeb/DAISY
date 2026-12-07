@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-07T00:40:03-05:00",
+ "checked": "2026-12-07T00:45:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
   "at": "2026-12-07T00:40:02-05:00",
@@ -9,9 +9,9 @@
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T00:40:03-05:00",
+  "at": "2026-12-07T00:45:03-05:00",
   "step": "waiting",
-  "words": "test site has served fb7a3cf for 0 of 10 minutes",
+  "words": "test site has served 85e1046 for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
@@ -34,5 +34,15 @@
    "ended": "2026-12-06T09:45:07-05:00"
   }
  ],
+ "maint": {
+  "issues": [],
+  "decisions": {},
+  "switch": {
+   "automerge": false,
+   "since": null,
+   "paused": null
+  },
+  "rescue": null
+ },
  "note": "Written by the test site's ops tick when something changes. Research, not advice."
 }
