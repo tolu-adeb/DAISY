@@ -4521,3 +4521,28 @@ true_gap_go 0.2 to 0.7, a little above gap_go's +5 points; trend_day_pm -0.3 to 
 selloff_overnight 0 to 0.6, 20-50 points a trade. The likeliest to reach 30 points a trade is the dip buy.
 
 Batch 67 fingerprint: `bba1f67f96fa4226`
+
+## Batch 63: the diversified supply and crowding count books counting only cash-burning issuers (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; variants of batches 55-56)
+
+Batch 62 put the supply shorts' return with cash-burning issuers. The diversified track's best clean books count the
+same supply events per name (supply6_weighted_short 1.13, batch 55; crowd_weighted_short 1.25 with FINRA bursts,
+batch 56), both kept, both short of the deflated-Sharpe bar. Does counting only burning issuers' events sharpen them?
+Rules, fixed first (scripts/burn_crowding_batch63.py, no fetch; batch 56's engine, filters, costs and burst rule;
+batch 62's state rule, latest 10-K/10-Q filed on or before the event and within 400 days, burning = net loss and
+negative operating cash flow; events with no filing in reach count in neither half):
+- supply6_burn_weighted_short: >= 2 burning-issuer supply events in 126 sessions, weights by count, SPY long.
+- supply6_noburn_weighted_short: the same with non-burning issuers' events only (falsification).
+- crowd_burn_weighted_short: score = burning-issuer supply count + 2 x burst count, >= 2, weights by score.
+References, 0 trials: the stored series of batch55_supply6_weighted_short and batch56_crowd_weighted_short scored on
+the same days (hindsight: true on reference rows); each variant prints its correlation with and Sharpe lift over its
+parent. Every result is a "(variant)". Exam rule written first: a variant earns an exam if it reaches the passes tier
+or reads above its parent by more than one standard error; otherwise the parents stand and the burn state is noted as
+a filter idea only. Under a 30-name median or 252 sessions reads "not in data" and the trial counts. Three trials,
+ledger 377 -> 380 (the futures thread's batch 67, queued first, runs 373 -> 377), bar 3.8235 (unrounded).
+
+Expectations written first: the burn half held 72% of Form D and 66% of 3.02 events with a state, so the burn-only
+count book keeps most of the parent's names and its Sharpe should land within 0.3 of the parent (1.0-1.5); the
+non-burning book should read below 0.8; the crowding version 1.1-1.6. Reaching the passes tier would need the deflated
+Sharpe to clear 0.95, which the parents missed at 0.73 and 0.81, so a pass is the less likely outcome.
+
+Batch 63 fingerprint: `e86ccc54e8ba6445`

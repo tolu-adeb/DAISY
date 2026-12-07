@@ -475,5 +475,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch63",
+  "script": "scripts/burn_crowding_batch63.py",
+  "fingerprint": "e86ccc54e8ba6445",
+  "ledger_before": 377,
+  "steps": [
+   "run"
+  ]
  }
 ]
