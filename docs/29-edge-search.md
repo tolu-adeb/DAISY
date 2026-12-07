@@ -5180,3 +5180,35 @@ rsplit60 0.5-1.0 with a deeper drop; rsplit_burn 0.9-1.4 (open question: the bur
 fsplit_long -0.3 to 0.5 (below).
 
 Batch 76 fingerprint: `022ce789d1473acc`
+
+## Batch 77: TB-ICT continuation rule on QQQ and NQ (Lab request c4ddb74b2d), registered Dec 7 2026, before it runs
+
+Source: an approved "Ask the Lab" request (TB-ICT, 6 files: a summary of a third-party ICT-style NQ continuation
+signal bot, its paper log, the submitter's real fills, and a mechanical rule written for testing). The Lab cannot
+build intraday rules, so this script is hand-written: `scripts/tb_ict_batch77.py`. It tests the submitter's
+mechanical rule (4_rule_to_test.txt) exactly, with every unstated detail fixed in the docstring before any return is
+read. Two counted trials, 415 -> 417, bar 3.846:
+
+- tb_ict_qqq: the rule as written. QQQ 5-minute bars from the 1-minute archive, 2011-04-01 to 2025-06-30, 1 bp a side.
+- tb_ict_nq: the same rule on NQ front-month 5-minute bars, 2020-01-02 to 2026-03-31, 1 NQ point a side, tick 0.25
+  (asset futures, hold style intraday).
+
+Rule in brief: bias at 09:35 from the 60- and 15-minute charts (last body close beyond a confirmed 3-bar swing), trade
+only when both agree. Setup 09:35-12:00: a 5-minute body close beyond the latest unbroken swing that leaves a fair value
+gap; limit at the gap's midpoint, cancelled after 4 bars; stop 1 tick beyond the latest swing on the other side, kept
+only if 0.07%-0.21% of price; half at 1R then break-even, rest at 2.2R or 15:55; 3 trades a day, stop after 2 losers;
+risk 0.5% of equity a trade. Limits fill on a 1-tick trade-through; a bar touching stop and target is a stop.
+
+Not replayed: the submitter's paper log and real fills (May-Nov 2026) sit inside the sealed windows (stocks from
+2025-07-01, futures exam 2026-04-01 to 2026-10-22), so they are "not in data" for this test. Their own record, scored
+on their posted prices only, is context, not evidence. The owner put TB-ICT on internal paper by his own decision
+(Dec 7, 3:53 PM ET), labelled untested and not a pass; this test does not change that label either way.
+
+Context, not a trial: Cervo (KH's project) already rebuilt the full ICT continuation model on the same NQ data and
+found no paying rule on its 2024-2026 development years (three frozen finalists, -0.03R to -0.08R a trade). The
+noise-band momentum model in the same summary is the family tested in batches 29 and 61 and gets no new trial here.
+
+Expectations, written first: tb_ict_qqq -0.5 to 0.5 (below; 5-minute FVG retrace fills are adverse selection);
+tb_ict_nq -0.5 to 0.6 (below), average under +0.1R net a trade.
+
+Batch 77 fingerprint: `cba694145befebdf`

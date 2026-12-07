@@ -601,5 +601,16 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch77",
+  "script": "scripts/tb_ict_batch77.py",
+  "fingerprint": "cba694145befebdf",
+  "ledger_before": 415,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "lab": "c4ddb74b2d"
  }
 ]
