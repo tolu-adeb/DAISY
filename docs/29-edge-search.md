@@ -3079,3 +3079,26 @@ shifted-level runs (median shifted Sharpe -3.89), so the levels carry no informa
 sessions, 4 under 200 bars. What it settles: a fixed 0.07% stop with a 5-minute no-profit exit on QQQ, using levels
 computed from prior-day and prior-week data, does not reproduce the callers' record. Their record's edge sits in
 runners and discretion (see the NQ replay next), not in touching these levels.
+
+## Lab build 1 hand-check (lab_6e2f5ab46b, weekly stock momentum, Dec 7 2026 12:50 AM ET; ledger 304)
+
+The first strategy the Lab's general engine (scripts/lab_build.py, engine lab-build-1) ran: "each week, buy the top 10% of
+liquid stocks by 30-session return skipping the last 21", long only, no hedge. Result: recent WF Sharpe 0.11, full 0.24,
+5.0%/yr vs SPY 14.4%, worst drop -55%, monthly PF 1.14, alpha t -1.58, DSR 0.12, tier below. Checked by reading the engine
+against the batch scripts' conventions (the cloud has no market data, so this is a code reading, not a rerun):
+same as the batches: 10 bps a side on stocks, 0.75 bps on SPY, 5%/yr borrow on shorts; decided on a close and earning
+from the next session (the batch 22 event book does the same); the clean pool with its delisting bars (-30% rule), so a
+name that stops trading takes its loss; walk-forward scoring, alpha t vs SPY, DSR at the ledger count (bar 3.768 at 304
+is right), PF keys, correlation with the stored books. Differences and gaps, none of which change the verdict: (1) the
+liquidity filter is stricter than the event books' ($5 and $5m median dollar volume over 63 sessions against $2 and
+$0.5m), as the card's word "liquid" says; (2) weights are held fixed between rebalances, which assumes free daily
+rebalancing back to equal weight, so turnover cost is slightly understated (small at a weekly rebalance; larger for
+monthly books with volatile names); (3) a name whose price goes missing inside a week is dropped to zero weight without
+renormalising the rest, so gross drifts down a little; (4) there is no volatility target or gross cap, so a long-only
+unhedged card is a 100% equity book and its Sharpe is mostly market beta plus the signal; (5) the run log prints only
+the summary, nothing a person can sanity-check (names held per rebalance, average count, turnover, cost drag): asked the
+build thread to add those and PROGRESS lines. The number itself is plausible: one month of return, lagged one month, on
+liquid names, fully invested through 2020 and 2022, with a -55% drop, is what a weak long-only momentum sort looks like.
+Read as checked: the engine's conventions match the batches'; its results are still "untested" in the Lab until a
+second build with a known answer (e.g. the kept rebal_flow_ls or late_filer20_short rebuilt as cards) matches the stored
+series, which is the proper test and is recommended.
