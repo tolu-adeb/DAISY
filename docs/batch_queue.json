@@ -403,5 +403,15 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch59",
+  "script": "scripts/sec_comment_batch59.py",
+  "fingerprint": "d8a9fdf373dc3ac1",
+  "ledger_before": 353,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

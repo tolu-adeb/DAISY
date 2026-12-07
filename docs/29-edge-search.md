@@ -4134,3 +4134,33 @@ labels the result hindsight). The grade on the runner-results branch predates th
 
 Not done, by rule: no weights changed, no holdout look (the parts' holdout is spent), no paper tracking of blend_v58
 until the crowding book has a nightly FINRA input (design pending).
+
+## Batch 59: SEC staff comment letters (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; new data)
+
+Back to new data for the pass itself. The SEC's Division of Corporation Finance reviews filings and sends comment
+letters; EDGAR publishes the staff letters (form type UPLOAD) and the company's answers (CORRESP) together, no earlier
+than 20 business days after a review closes, so the form.idx filing date is the first day the market could read them.
+The review is private until then; the release is the news. Nothing on the server has read these rows before.
+
+Rules, fixed first (scripts/sec_comment_batch59.py; fetch writes research/sec_index_comment, UPLOAD and CORRESP rows
+2015 to the current quarter for pool CIKs only; events are one row per company per release day):
+- cl20_short: short 20 sessions after a release day, at most one release per company per 90 days (one review's letters
+  are posted in a burst). Batch 22 engine: 2% an event, short gross cap 50%, SPY hedge, 5% borrow, 10 bps a side.
+- cl20_long: the same release days, long 20 sessions. Registered so that a sign surprise is a trial, not a free look.
+- cl_heavy20_short: short 20 sessions after a release day when the company has had 4 or more release days in the
+  trailing 126 sessions, this one included (a long or repeated review), one per company per 90 days.
+- cl_count12_short: batch 54's monthly book: at each month end every eligible name (price >= $5, 63-day median dollar
+  volume >= $2m) with 3 or more release days in the trailing 252 sessions, equal-weight short, SPY long, 10% vol target,
+  gross cap 2, 10 bps + 5%/yr borrow on stocks, 3 bps on SPY.
+Scoring v3.3 with the per-year PF line and the 2.0 stretch flag; an event book under 200 events used or a count book
+under a 30-name median reads "not in data" and its trial counts. Sample: wide_clean26 to 2026-11-30 (v3.4). No blend,
+no hindsight. Four trials, ledger 353 -> 357, bar 3.8081 (unrounded).
+
+Expectations written first: the published studies on comment letters find a small negative drift after release,
+concentrated in letters about revenue recognition and restatement risk, which form.idx cannot tell apart; most pool
+companies get routine reviews. So cl20_short should read between 0 and 0.5, cl20_long the mirror, cl_heavy20_short
+0.3 to 0.9 if repeated reviews mark trouble, cl_count12_short 0.2 to 0.8 with a broad book. Anything at or above 1.0
+on the clean count book would be the first new family in this track since the Form D short and gets an exam next;
+all below 0.5 closes the family.
+
+Batch 59 fingerprint: `d8a9fdf373dc3ac1`
