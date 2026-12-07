@@ -319,6 +319,12 @@
    "key": "kept_mixes",
    "title": "The kept mixes (SPY plus bond flows plus filing shorts)",
    "matches": [
+    "batch23",
+    "batch25",
+    "batch58",
+    "blend_flow_long",
+    "blend_v10",
+    "blend_v22",
     "blend_v23",
     "blend_v24",
     "blend_v25",
@@ -329,17 +335,11 @@
     "blend_v32",
     "blend_v33",
     "blend_v34",
-    "blend_flow_long",
+    "blend_v58",
     "blend_v6",
     "blend_v6_clean",
-    "blend_v10",
-    "blend_v22",
     "exam_v23",
-    "exam_v25a",
-    "batch23",
-    "batch25",
-    "batch58",
-    "blend_v58"
+    "exam_v25a"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -350,18 +350,19 @@
     "Legs re-weighted monthly by inverse trailing volatility; 10% annual volatility target; gross capped at 2x; costs charged on every rebalance.",
     "A mix built from legs chosen after their results are seen is labelled hindsight and cannot pass without a forward exam."
    ],
-   "result": "blend_v25a (SPY, TLT month-end, rebal flow, late-filer short, share-sale short): since 2020 Sharpe 1.66 (give or take 0.66), 20.0% a year, worst drop -15.2%, alpha t 4.26, deflated Sharpe 0.999, regime robust; first 'passes' tier, hindsight; exam passed every step. blend_v32 (v25a parts + Form D): 1.94, 22.4% a year, PF 5.12, worst drop -14.9%, hindsight. blend_v24 1.49, blend_v23 1.40 (exam failed on regimes: stress windows 1 of 3), blend_v28 1.46 with a -23% drop, blend_v30 1.53 with -22.5%, blend_v33 1.92 and blend_v34 1.74 both fail the drop guard. Older: blend_flow_long 1.07 since 2003 (kept); blend_v6 1.29 whose one holdout look failed (-0.13), so its parts can never use the holdout again.",
+   "result": "blend_v25a (SPY, TLT month-end, rebal flow, late-filer short, share-sale short): since 2020 Sharpe 1.66 (give or take 0.66), 20.0% a year, worst drop -15.2%, alpha t 4.26, deflated Sharpe 0.999, regime robust; first 'passes' tier, hindsight; exam passed every step. blend_v32 (v25a parts + Form D): 1.94, 22.4% a year, PF 5.12, worst drop -14.9%, hindsight. blend_v24 1.49, blend_v23 1.40 (exam failed on regimes: stress windows 1 of 3), blend_v28 1.46 with a -23% drop, blend_v30 1.53 with -22.5%, blend_v33 1.92 and blend_v34 1.74 both fail the drop guard. Older: blend_flow_long 1.07 since 2003 (kept); blend_v6 1.29 whose one holdout look failed (-0.13), so its parts can never use the holdout again. Batch 58 (Dec 7, sample to Nov 2026): blend_v58 = v32 parts + the crowding book, 2.03 +/- 0.67, 23.8% a year, PF 5.70, worst drop -15.5%, every bar passed, first mix on the stretch line (2.0), but hindsight twice over (every part chosen after its result; the crowding book's exam did not pass); blend_v32 rerun on the same sample 1.92.",
    "watch": [
     "Hindsight: adding the best new leg after each batch is a form of selection; the exam and forward paper are the controls.",
     "The bond legs' holdout was spent on blend_v6 and failed; nothing about them is out of sample any more.",
-    "Mixes with more shorts take -22% to -29% drops in squeeze tapes and fail the -20% guard."
+    "Mixes with more shorts take -22% to -29% drops in squeeze tapes and fail the -20% guard.",
+    "blend_v58 in paper tracking once the crowding book has a nightly FINRA feed; the parts' correlations (crowding book 0.71 with the share-sale short) mean the added leg is partly the same bet"
    ],
    "lesson": "A mix is as good as its weakest assumption: the legs were found in the same data they are now combined on. Only forward results can turn these numbers into evidence.",
    "worked": true,
    "summary": [
     "Mixing SPY with two bond month-end flow legs and the filing shorts (late filers, 8-K share sales, Form D) gives Sharpe 1.4 to 1.9 since 2020 at 17-22% a year, because the legs barely correlate.",
     "Every mix that passes was assembled after its legs were seen (hindsight), so the numbers are a fit to what worked, not a forecast; the exams of blend_v25a passed, blend_v23 failed on regimes.",
-    "Take away: diversification across unrelated small edges is the only thing that has reached the goal numbers here, and paper trading is the only honest test of it."
+    "Take away: diversification across unrelated small edges is the only thing that has reached the goal numbers here, and now the stretch line (2.03, blend_v58), but every one of those mixes was assembled after its parts were seen, so paper trading is the only honest test of it."
    ],
    "variants": {
     "blend_v23": "SPY + bonds + late filer, 1.40, 17.3%/yr, dd -10%, kept; exam failed on regimes.",
@@ -370,13 +371,13 @@
     "blend_v26": "v24 + ML ranker, 1.48, no gain.",
     "blend_v28": "v25a + bad-news union, 1.46, dd -23%, fails the drop guard.",
     "blend_v30": "v25a + supply union, 1.53, dd -22.5%.",
-    "blend_v32": "v25a + Form D, 1.94, 22.4%/yr, PF 5.12, dd -14.9%, passes (hindsight), near the 2.0 stretch.",
+    "blend_v32": "v25a + Form D, 1.94, 22.4%/yr, PF 5.12, dd -14.9%, passes (hindsight), near the 2.0 stretch. On the sample to Nov 2026 (reference rerun, no trial): 1.92, 21.9%/yr, PF 5.47, dd -14.1%.",
     "blend_v33": "v32 + resale union, 1.92, dd -20.8%, fails the guard by 0.8 points.",
     "blend_v34": "v32 + month-end stock flow, 1.74, a dead leg added.",
     "blend_flow_long": "SPY + TLT month-end + rebal flow since 2003, 1.07, kept by name.",
     "blend_v6": "flow mix + residual stock books, 1.29; holdout failed -0.13; spent.",
     "blend_v10": "ETF calendar mix, 0.86, close to goal, paper tracked on the laptop.",
-    "blend_v58": "batch 58: blend_v32's parts plus the guarded crowding book, hindsight, on the sample to Nov 2026 (untested, queued)."
+    "blend_v58": "v32 parts + crowd_guard63_short (batch 57 crowding book with the squeeze stand-aside), 2.03 +/- 0.67 since 2020, 23.8%/yr vs SPY 14.3%, PF monthly 5.70, dd -15.5%, alpha t 5.65, DSR 0.99998; first result on the stretch line (2.0), hindsight of a hindsight mix, part exam not passed; on the sample to Nov 2026."
    }
   },
   {

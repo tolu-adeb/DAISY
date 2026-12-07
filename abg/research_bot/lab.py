@@ -111,6 +111,18 @@ def _stats(v: dict) -> dict | None:
 TIER_VERDICT = {"passes": "passes", "kept": "candidate, not a pass", "close to goal": "candidate, not a pass", "below": "fails"}
 
 
+def _hindsight_label(v: dict) -> str | None:
+    """The registration's hindsight label. Scripts write a sentence, a bare True (batches 32 and 58) or only the tier
+    text "passes (hindsight)"; any of the three marks the result hindsight, so it is never shown as proven."""
+    h = v.get("hindsight")
+    if isinstance(h, str) and h.strip():
+        return h
+    tier = next((v[k] for k in ("tier_v33", "tier_v32", "tier") if isinstance(v.get(k), str)), "")
+    if h is True or "(hindsight" in tier:
+        return "labelled hindsight at registration: a part was picked after its result was known"
+    return None
+
+
 def _verdict(v: dict, checks: dict | None) -> str:
     """The registered verdict as stored. A v3.1/v3.2 score carries a tier instead: only the tier "passes" is a pass."""
     if isinstance(v.get("verdict"), str):
@@ -193,7 +205,7 @@ def tests(data_dir: Path) -> list[dict]:
                         "verdict": _verdict(v, checks),
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
-                        "hindsight": v.get("hindsight") if isinstance(v.get("hindsight"), str) else None,
+                        "hindsight": _hindsight_label(v),
                         "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
                         "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "tier": next((v[k] for k in ("tier_v32", "tier") if isinstance(v.get(k), str)), None), "twin_caveat": twin_caveat(data_dir, name),
                         "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv,

@@ -4101,3 +4101,36 @@ Reading:
   answer is that scalps on NQ at these sizes are a cost problem first. Costs are 2 points against moves of 0 to 0.7.
 
 Against the goals: no contribution; ledger 353. Futures exam (2026-04-01 on) stays sealed.
+
+### Batch 58 result (runner, Dec 7 2026 9:54 AM ET; ledger 349, row committed by the runner; sample to 2026-11-30)
+
+Every rebuilt part matched its stored series (correlations 0.995 to 1.0). Walk-forward since 2020, SPY-hedged mixes,
+costs on; SE in brackets; bar 3.8025 at 348 trials.
+
+| mix | Sharpe 2020-on | %/yr vs SPY 14.3% | PF monthly vs SPY 1.89 | PF daily | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| blend_v32 (reference, no trial) | 1.92 (0.64) | 21.9% | 5.47 | 1.46 | -14.1% | 5.45 | 0.99998 | robust 14/14, stress 3/3, down beta 0.04 | passes (hindsight; reference) |
+| blend_v58 = v32 parts + crowd_guard63_short | 2.03 (0.67) | 23.8% | 5.70 | 1.48 | -15.5% | 5.65 | 0.99998 | robust, down beta 0.03 | passes (HINDSIGHT) |
+
+Per-year PF (blend_v58): 2020 1.05, 2021 1.26, 2022 1.49, 2023 1.71, 2024 2.00, 2025 1.64, 2026 1.51 (mean 1.52, every
+year above 1.0). blend_v32: 1.10, 1.20, 1.41, 1.66, 2.13, 1.73, 1.41. Crash drops: covid -6.0%, 2022 -4.8% (v58).
+
+Stretch line (2.0): blend_v58 2.03 is the first result on it; blend_v32 1.92 (near). Both labels stand: the mix is
+hindsight (every part picked after its result, and the added part's exam did not pass), so this is not a pass at the
+stretch goal, and nothing is selected from it. The lift over v32 (+0.11 Sharpe, +1.9%/yr, drop 1.4 points worse) sits
+inside one standard error.
+
+Part correlations since 2020 (daily): crowd_guard63_short with unreg_sale20_short 0.71, formd20_short 0.48,
+late_filer20_short 0.41; the ETF legs near zero with everything. So the crowding book is partly the same bet as the
+share-sale short (both catch serial issuers), which is why the gain is small; its diversification value is lower than
+batch 57's 0.3 correlation with formd20_short alone suggested.
+
+Expectation check: v32 on the longer sample 1.92 (written 1.9-2.1, met); lift 0.11 (written 0.1-0.3, at the low end);
+drop -15.5% (written near -15%, met); stretch crossed by a hindsight mix of a hindsight mix (written as possible).
+
+Lab note: the Lab read the result's `hindsight: true` flag as absent (it accepted only a sentence) and graded blend_v58
+and blend_v32 "proven"; fixed the same morning in abg/research_bot/lab.py (a bare true or a tier text "(hindsight" now
+labels the result hindsight). The grade on the runner-results branch predates the fix.
+
+Not done, by rule: no weights changed, no holdout look (the parts' holdout is spent), no paper tracking of blend_v58
+until the crowding book has a nightly FINRA input (design pending).
