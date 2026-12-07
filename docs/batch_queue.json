@@ -686,5 +686,16 @@
   ],
   "asset": "futures",
   "lab": "c4ddb74b2d"
+ },
+ {
+  "name": "batch82",
+  "script": "scripts/fut_first30_batch82.py",
+  "fingerprint": "3d25989c0ece74ac",
+  "ledger_before": 428,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

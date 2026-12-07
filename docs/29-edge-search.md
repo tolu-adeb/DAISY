@@ -5546,3 +5546,31 @@ comes from booking entries at prices that a follower at validation does not get 
 fill on the runaway winners). The submitter's own +0.28R (market, before commission) sits inside this range's upper
 end. No rule is changed and nothing is counted. Next: look for which validated signals do pay (grade, regime, time,
 slippage) on this sample, and test anything found on 2020-Mar 2026 as counted hindsight trials.
+
+### NQ legs map result (runner, Dec 7 2026 6:04 PM ET; report only, 0 trials; 1,483 NQ sessions 2020-01-03 to 2026-03-31)
+
+- Biggest one-way leg of the session (09:30-15:59): median 208 points (1.35%); 100+ points on 92% of sessions (81-83% in
+  2020-21, 94-100% since 2022); up legs 52%. 59% of legs start before 10:00 (872 in the 09:30-09:59 bin) and most end in
+  the last half hour (538 in 15:30-15:59). A 100+ point leg is still ahead at 10:00 on 88% of sessions.
+- Direction clues against the 10:00-to-close move: gap 50.9%, overnight move 51.8%, prior day 48.4%, first half hour
+  53.4% (against the whole leg: 50.1%, 50.7%, 47.6%, 60.9%; the leg column is not tradable).
+- Size clues: after a high-tercile overnight range 98% of sessions still have a 100+ point leg after 10:00 (low tercile
+  75%); first half-hour range high tercile 97.8% (low 74.1%). Release days: 93.5% vs 91.7%, median 228 vs 202 points.
+- Reading: the size of the day's move is predictable, its direction is close to a coin flip; the first half hour is the
+  only clue with a lean. Chart research/futures/nq-legs-map.png.
+
+## Batch 82: follow the first half hour into the big NQ move of the day (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday)
+
+Designed from the legs map above (hindsight on the clue; each rule a counted trial). Script `scripts/fut_first30_batch82.py`
+(selftest: planted carry-on found, wide filter uses earlier days only and trades about a third of days; fake-data dry
+run of the whole run step passed). 2 trials, 428 -> 430, Bonferroni bar 3.854.
+
+- `fut_first30_follow`: at 10:00 trade in the direction of 09:59 close vs 09:30 open; entry at the 10:00 bar's open; stop
+  at the other end of the 09:30-09:59 range, clipped to 0.3%-1.2%; exit at the 15:59 close; 2x notional; every day.
+- `fut_first30_follow_wide`: the same, only when the first half hour's range (% of open) is at or above the 67th
+  percentile of the previous 60 sessions.
+- NQ 1 point a side (2x/3x stress); points a trade against the 30-point goal; NQ buy and hold beside SPY.
+- Expectations: 53% direction with ~150 points of movement left gives roughly +5 to +15 points a trade gross before stops;
+  Sharpe 0.0-0.5 for both; the wide version bigger points, fewer trades; neither passes the bar.
+
+Batch 82 fingerprint: `3d25989c0ece74ac`
