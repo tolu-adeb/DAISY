@@ -2890,3 +2890,25 @@ shorts (short sellers hedging a registered offering or a PIPE would make this th
 another window) and whether the drop is a 2020-21 artefact or structural; both are exam questions (report only), so
 the next entry is an exam of sv_spike20_short, not another trial. Chart
 /mnt/project-files/research/sharpe-search/batch42-finra-shvol.png.
+
+## Exam of sv_spike20_short (registered Dec 7 2026 before any number is read; report only, 0 trials)
+
+Batch 42's sv_spike20_short is "kept", not a pass (alpha t 2.78 under the 3.762 bar, DSR 0.81, worst drop -44%, not
+regime robust), so this is not the protocol's own exam of a pass; it is a report-only check of the two questions the
+batch 42 reading left open, run on the server (scripts/exam_svspike.py, one look), marks fixed here first. Nothing is
+selected, reweighted or tuned; the tier cannot rise; any variant that follows is a new registered trial. Steps and marks:
+(1) ticker halves (sha256(symbol) even/odd), the book rebuilt on each half: 2020-on walk-forward Sharpe >= 0.35 and alpha
+t >= 1.0 on both; (2) costs at 3x: Sharpe >= 1.0 and positive excess; (3) deflated Sharpe at the ledger count when it
+runs (297 or more, never fewer) >= 0.95; (4) the every-regime rule; (5) overlap: the share of spike events with a Form D,
+an 8-K 3.02 or an NT 10-K/Q event for the same company within +/- 10 calendar days, the daily return correlation since
+2020 with formd20_short, unreg_sale20_short, late_filer20_short and blend_v32, and the book rebuilt on the spike events
+with no SEC event within +/- 10 days (a diagnostic series, exam_svspike_ex_overlap_diag, never a strategy name): passes
+if every correlation with the SEC books is <= 0.70 and the ex-overlap book has 2020-on Sharpe >= 0.35 and alpha t >= 1.0;
+(6) drop: 2020-on worst drop >= -20% (the protocol's crash guard, expected to fail at -44%), with return by calendar year,
+the worst 63-session window and its dates, and the share of events inside it, so the reading can say whether the drop is
+the 2020-21 squeeze tape or structural; (7) 2020-on Sharpe above the equal-weight S&P 500 (RSP) when it is in data, else
+"not in data". Rebuild check: the rebuilt book must match batch 42's stored series within 1e-5 a day before anything is
+scored. Exam passed = every step with data passes (step 6 is expected to fail; then the exam fails and the book stays
+kept). Queued on the runner at ledger 297, before batch 43.
+
+Exam svspike fingerprint: `f8dba82d05ebe4e5`

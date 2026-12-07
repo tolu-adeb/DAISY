@@ -188,5 +188,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "exam_svspike",
+  "script": "scripts/exam_svspike.py",
+  "fingerprint": "f8dba82d05ebe4e5",
+  "ledger_before": 297,
+  "steps": [
+   "run"
+  ]
  }
 ]
