@@ -5,5 +5,12 @@
  "ledger_before": 428,
  "commit": "e08e0fd",
  "ledger_rows": [],
- "ended": "2026-12-07T18:08:13-05:00"
+ "ended": "2026-12-07T18:08:13-05:00",
+ "published": {
+  "batch": "tb_replay_report_1b",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-07T23:10:02+00:00",
+  "graded": null
+ }
 }
