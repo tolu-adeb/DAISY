@@ -3271,13 +3271,13 @@ exit may leave too little to clear SPY; a pass needs the entry to keep beating r
 
 Batch 49 fingerprint: `7e147f3f81b7bb8a`
 
-## Batch 49: futures outside the usual hours, and a VWAP trend, on NQ (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures)
+## Batch 50: futures outside the usual hours, and a VWAP trend, on NQ (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures)
 
-Follows batch 48 under the auto-queue rule. Three counted trials, ledger 316 -> 319, bar 3.7801 (alpha t vs SPY and DSR
+Follows batch 48 under the auto-queue rule. Three counted trials, ledger 317 -> 320 (after batch 49, the day desk's once-a-day NQ fade), bar 3.7809 (alpha t vs SPY and DSR
 >= 0.95). Same files and windows as batch 48 (sample 2020-01-02 to 2025-06-30; futures holdout from 2025-07-01 sealed;
 nothing from 2026-10-23 on is loaded). What batch 48 showed and what this batch may use of it: its three ideas are
 closed and none is re-run or mirrored here; its noise_ref series is used only to measure overlap. Rules in
-scripts/fut_hours_batch49.py (docstring and SPEC):
+scripts/fut_hours_batch50.py (docstring and SPEC):
 
 - fut_overnight_long: long NQ from the 18:00 open to the 09:29 close, every globex day, 1x. Why: the overnight drift
   (most of the index's long-run return has come outside cash hours). The SPY version (overnight_spy) failed on auction
@@ -3299,4 +3299,4 @@ Expectations written first: fut_overnight_long is mostly market exposure at nigh
 against SPY, which is unlikely in six years; fut_vwap_trend will probably score but overlap the noise band; the Asia
 breakout has the weakest prior.
 
-Batch 49 fingerprint: `75d7f7727b79c2ad`
+Batch 50 fingerprint: `b670dc6210ee1941`

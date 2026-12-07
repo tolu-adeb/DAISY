@@ -1,4 +1,4 @@
-"""Batch 49 (docs/29, "Batch 49: futures outside the usual hours, and a VWAP trend"), server runner, protocol v3.3.
+"""Batch 50 (docs/29, "Batch 50: futures outside the usual hours, and a VWAP trend"), server runner, protocol v3.3.
 Registered first. Asset futures (shown apart from the stock books).
 
 NQ front-month 1-minute bars (same files and windows as batch 48: sample 2020-01-02 to 2025-06-30; 2025-07-01 to
@@ -23,9 +23,9 @@ References (0 trials): nq_buy_hold rebuilt so roll days keep their return (the f
 the same contract's previous close, from all contracts; batch 48's version dropped roll-day returns, e.g. March 2020),
 checked against QQQ from the bar store (correlation, yearly gap); batch 48's stored noise_ref series for the overlap.
 
-  cd ~/abg-next && .venv/bin/python scripts/fut_hours_batch49.py fetch | fingerprint | run
-  python scripts/fut_hours_batch49.py selftest           # synthetic minutes, no data, no ledger
-Writes research/books/batch49.json ("asset": "futures") and batch49_<name>.csv. Research, not advice.
+  cd ~/abg-next && .venv/bin/python scripts/fut_hours_batch50.py fetch | fingerprint | run
+  python scripts/fut_hours_batch50.py selftest           # synthetic minutes, no data, no ledger
+Writes research/books/batch50.json ("asset": "futures") and batch50_<name>.csv. Research, not advice.
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ import fut_search_batch48 as F  # noqa: E402  (loader, trade record, statistics:
 
 DOC = ROOT / "docs" / "29-edge-search.md"
 SPEC = {
-    "batch": "batch49", "protocol": "v3.3", "asset": "futures", "market": "NQ",
+    "batch": "batch50", "protocol": "v3.3", "asset": "futures", "market": "NQ",
     "source": "Databento OHLCV-1m csv.gz under the futures root, front month by globex-day volume, spreads dropped",
     "since": "2020-01-02", "holdout_from": "2025-07-01", "never_from": "2026-10-23", "score_from": "2020-01-06",
     "books": {
@@ -57,7 +57,7 @@ SPEC = {
     "references": {"nq_buy_hold": {"close": "15:59", "check": "QQQ"}, "noise_ref": "batch48_noise_ref.csv"},
     "cost_pts_side": {"NQ": 1.0}, "multiplier_usd": {"NQ": 20.0}, "same_edge_corr": 0.7, "min_days": 200,
     "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219,
-    "ledger": {"before": 316, "this_batch": 3, "alpha": 0.05},
+    "ledger": {"before": 317, "this_batch": 3, "alpha": 0.05},
 }
 NAMES = list(SPEC["books"])
 
@@ -72,7 +72,7 @@ def fingerprint() -> str:
 
 
 def registered() -> str | None:
-    m = re.search(r"Batch 49 fingerprint: `([0-9a-f]{16})`", DOC.read_text(encoding="utf-8")) if DOC.exists() else None
+    m = re.search(r"Batch 50 fingerprint: `([0-9a-f]{16})`", DOC.read_text(encoding="utf-8")) if DOC.exists() else None
     return m.group(1) if m else None
 
 
@@ -203,7 +203,7 @@ BOOKS = {"fut_overnight_long": book_overnight, "fut_vwap_trend": book_vwap, "fut
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] not in ("fetch", "fingerprint", "run", "selftest"):
-        sys.exit("usage: python scripts/fut_hours_batch49.py fetch | fingerprint | run | selftest")
+        sys.exit("usage: python scripts/fut_hours_batch50.py fetch | fingerprint | run | selftest")
     if argv[0] == "selftest":
         return selftest()
     import run_guard as RG
@@ -230,15 +230,15 @@ def main(argv=None) -> None:
     if data.name == "abg-data":
         sys.exit(f"refusing to run against the live data directory ({data}); run from ~/abg-next")
     if registered() != fingerprint():
-        sys.exit(f"not registered: write 'Batch 49 fingerprint: `{fingerprint()}`' in docs/29 and commit it first")
+        sys.exit(f"not registered: write 'Batch 50 fingerprint: `{fingerprint()}`' in docs/29 and commit it first")
     RG.require_clean()
-    RG.assert_not_run(name="batch49", spec_fingerprint=fingerprint())
+    RG.assert_not_run(name="batch50", spec_fingerprint=fingerprint())
     if RG.trials() != SPEC["ledger"]["before"]:
         sys.exit(f"ledger has {RG.trials()} trials, SPEC expects {SPEC['ledger']['before']}: register again")
     folder = data / "research" / "books"
-    res_file = folder / "batch49.json"
+    res_file = folder / "batch50.json"
     if res_file.exists():
-        sys.exit("batch 49 already ran; a rerun would be a new trial. Register a new batch instead")
+        sys.exit("batch 50 already ran; a rerun would be a new trial. Register a new batch instead")
     files = sorted(root.glob("NQ_*.csv.gz"))
     prov = RG.provenance(Path(__file__), files + [data / "research" / "dtb3.csv"], base=root.parent)
     cut, st, sf = pd.Timestamp(SPEC["holdout_from"]), pd.Timestamp(SPEC["since"]), pd.Timestamp(SPEC["score_from"])
@@ -309,11 +309,11 @@ def main(argv=None) -> None:
         res["regimes"][name] = regime_score(r, rf, spy_ret)
         res["yearly"][name] = F.yearly(r)
         res["monthly"][name] = {str(k): round(float(v), 5) for k, v in ((1 + r).groupby(r.index.to_period("M")).prod() - 1).items()}
-        book.dropna().rename("ret").to_csv(folder / f"batch49_{name}.csv", header=True)
+        book.dropna().rename("ret").to_csv(folder / f"batch50_{name}.csv", header=True)
     res["results"]["spy_same_days"] = {**F.simple_stats(spy_ret[spy_ret.index >= sf].fillna(0.0), rf), "reference": True}
     res_file.write_text(json.dumps(res, default=str, indent=1))
-    row = RG.record(name="batch49", script=Path(__file__), spec_fingerprint=fingerprint(), trials_added=SPEC["ledger"]["this_batch"],
-                    where="server", provenance=prov, result_file=res_file, note="docs/29 batch 49: futures overnight, VWAP trend, Asia-range breakout on NQ (asset futures)")
+    row = RG.record(name="batch50", script=Path(__file__), spec_fingerprint=fingerprint(), trials_added=SPEC["ledger"]["this_batch"],
+                    where="server", provenance=prov, result_file=res_file, note="docs/29 batch 50: futures overnight, VWAP trend, Asia-range breakout on NQ (asset futures)")
     print(json.dumps({k: res[k] for k in ("asset", "trials_after", "ledger_t_bar", "last_bar", "nq_days")}))
     keys = ("from", "recent_wf_sharpe", "recent_wf_se", "spy_recent_sharpe", "recent_cagr", "spy_recent_cagr", "pf_monthly_recent", "spy_pf_monthly_recent",
             "pf_daily_recent", "recent_max_dd", "full_wf_sharpe", "full_max_dd", "crash_dd", "alpha_pa", "beta", "alpha_t", "sharpe_diff_t", "dsr",
