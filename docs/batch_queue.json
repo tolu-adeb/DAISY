@@ -259,5 +259,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch49",
+  "script": "scripts/fut_fade_batch49.py",
+  "fingerprint": "7e147f3f81b7bb8a",
+  "ledger_before": 316,
+  "steps": [
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

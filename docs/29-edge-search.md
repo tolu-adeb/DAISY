@@ -3253,3 +3253,20 @@ Reading:
 
 Against the goals: no contribution; ledger 316, bar rises to 3.778. Futures holdout (2025-07-01 to 2026-10-22) stays
 sealed.
+
+## Batch 49: NQ fade, once a day, wide stop, exit at VWAP (registered Dec 7 2026 before any number is read; protocol v3.3)
+
+The follow-up to batch 46 that Toluwani approved (Dec 7). Batch 46's entry beat 98.5% of random entries, but its
+breakeven stop scratched most trades and ~630 trades a year cost more than the gross edge. This keeps batch 46's entry
+exactly and changes only trade count and exits. One counted trial, ledger 316 -> 317, bar 3.7786 (alpha t vs SPY and
+DSR >= 0.95). NQ front month 2020-01-02 to 2025-06-30 (same files and window as batch 46).
+
+- fade_ny_once: first batch 46 signal of the day only (09:45-11:30 ET); enter at the next minute's open; stop 0.12%
+  (30 NQ points at 25,000), never moved; exit everything at session VWAP as it stood at the signal minute (limit, one
+  tick through), else at 12:59's close; 4x notional, T-bills otherwise; 1 NQ point a side, stress 2x/3x.
+
+Report only: random-entry control (same days, one random minute and side, same exits, 200 runs). Expectations written
+first: about 1,000 trades instead of ~2,700 cuts costs by ~60%; batch 46's gross Sharpe was 0.1-0.4, so even a clean
+exit may leave too little to clear SPY; a pass needs the entry to keep beating random entries under these exits.
+
+Batch 49 fingerprint: `7e147f3f81b7bb8a`
