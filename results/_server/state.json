@@ -1,19 +1,17 @@
 {
- "checked": "2026-12-07T04:45:06-05:00",
- "summary": "runner ran: batch55",
+ "checked": "2026-12-07T04:50:02-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T04:44:02-05:00",
-  "did": "ran",
-  "batch": "batch55",
-  "status": "done",
-  "why": null
+  "at": "2026-12-07T04:50:00-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T04:45:06-05:00",
+  "at": "2026-12-07T04:50:02-05:00",
   "step": "synced",
-  "words": "Live updated to 99bf605 (Batch 55 registered and queued at 336 (faster supply-count books: 3-month, recency-weighte); no restart needed; rollback tag pre-sync-2026-12-07-0445; GitHub main pushed.",
+  "words": "Live updated to 7243d74 (Ledger: batch55 row, trials 340 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-07-0450; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
