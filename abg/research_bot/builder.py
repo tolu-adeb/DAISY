@@ -58,6 +58,10 @@ NOT_IN_DATA = (("option", "options prices"), ("implied vol", "options prices"), 
                ("p/e", "company fundamentals history"), ("book value", "company fundamentals history"))
 
 
+INTRADAY_MARKS = ("1-minute", "5-minute", "one-minute", "five-minute", "minute bar", "minute chart", "30-minute", "intraday", "day trade", "day-trade",
+                  "vwap", "opening range", "scalp", "futures", "limit order", "stop:", "target:", " points", "regular session", "london hours")
+
+
 # --------------------------------------------------------------------------- reading a document
 def read_upload(data_dir: Path, name: str, b64: str) -> dict:
     """Text from an uploaded file (PDF, .docx, .txt, .md). The file is kept in the data folder only. A scanned PDF
@@ -99,7 +103,8 @@ def read_upload(data_dir: Path, name: str, b64: str) -> dict:
     except Exception as e:  # noqa: BLE001 - a broken file reads as "could not read", never a guess
         why = f"could not read this file ({type(e).__name__})"
     text = text.strip() if ext in ("csv", "tsv") else re.sub(r"[ \t]+", " ", text).strip()
-    return {"file": name, "sha": sha, "bytes": len(raw), "text": "" if why else text[:MAX_TEXT], "truncated": len(text) > MAX_TEXT,
+    cap = LOG_TEXT if ext in ("csv", "tsv") else MAX_TEXT
+    return {"file": name, "sha": sha, "bytes": len(raw), "text": "" if why else text[:cap], "truncated": len(text) > cap,
             "could_not_read": why}
 
 
@@ -154,6 +159,8 @@ def describe(card: dict) -> str:
                 + (", hedged with SPY" if p["hedge_spy"] else "") + ".")
     if k == "event":
         return f"{'Short' if p['side'] == 'short' else 'Buy'} each stock after a {EVENTS[p['event']]} filing for {p['hold_days']} sessions, 2% each, hedged with SPY."
+    if card.get("intraday"):
+        return "An intraday strategy (entries and exits inside one day): it needs a hand-written test on minute bars."
     return "Not a kind the Lab can build yet: it needs a new test script."
 
 
@@ -175,6 +182,14 @@ def read_keywords(text: str) -> dict:
     pct = _num(t, [r"top (\d+)%", r"(\d+)% of", r"bottom (\d+)%", r"worst (\d+)%"])
     look = int(months * 21) if months else int(days) if days else None
     kind, params = None, {}
+    marks = [w for w in INTRADAY_MARKS if w in t] + (["a time of day"] if re.search(r"\b\d{1,2}:\d{2}\s*(?:am|pm)\b", t) else [])
+    if len(marks) >= 2:                                      # entries and exits inside one day: none of the five engines does that
+        missing = sorted({what for w, what in NOT_IN_DATA if w in t})
+        return {"kind": "none", "params": {}, "by": "keywords", "not_in_data": missing, "intraday": True,
+                "notes": ["read as intraday from: " + ", ".join(marks[:6])],
+                "why": ("This reads as an intraday strategy: entries and exits inside one day, at set levels or times, with stops and targets. "
+                        "The Lab's engines all trade at the daily close, so none of them can build it; it needs a hand-written test on minute bars. "
+                        "In data for that: 5-minute bars for SPY, QQQ and IWM from 2016, and the 1-minute archive to March 2026. Futures prices are not in data.")}
     if any(w in t for w in ("late filer", "nt 10-k", "nt 10-q", "late filing", "s-3", "shelf", "form d", "private placement", "follow-on", "secondary offering",
                             "lockup", "lock-up", "8-k", "sec filing", "edgar")):
         kind = "event"
@@ -255,9 +270,12 @@ def read_summary(text: str, settings=None) -> dict:
 
 def finish(card: dict) -> dict:
     c, errs = normalize(card)
+    if card.get("intraday"):
+        c, errs = {**c, "intraday": True}, []
     k = KINDS.get(c["kind"])
     return {**card, **c, "notes": list(dict.fromkeys((card.get("notes") or []) + errs)), "words": describe(c),
-            "kind_words": k["words"] if k else "Needs a new test script", "data": k["data"] if k else "to be checked",
+            "kind_words": k["words"] if k else "Intraday strategy: needs a hand-written test on minute bars" if card.get("intraday") else "Needs a new test script",
+            "data": k["data"] if k else "minute bars (5-minute index ETFs from 2016; 1-minute archive to March 2026)" if card.get("intraday") else "to be checked",
             "buildable": bool(k), "fingerprint": fingerprint(c) if k else None, "trials": 1 if k else 0,
             "param_ranges": {p: ({"choices": d[1]} if isinstance(d[1], list) else {"min": d[1], "max": d[2]}) for p, d in (k["params"].items() if k else [])}}
 
@@ -271,7 +289,7 @@ LEADERS = ("blend_v25a", "blend_v24", "blend_v29")
 
 def compare(card: dict, tests: list[dict]) -> dict:
     """The closest stored results for the card's family and the current leaders, side by side. Costs no trial."""
-    keys = FAMILY_FILES.get(card.get("kind"), ())
+    keys = ("batch27", "batch29", "intraday", "orb", "noise") if card.get("intraday") else FAMILY_FILES.get(card.get("kind"), ())
 
     def row(t):
         g = t.get("pf_goal") or {}
@@ -314,57 +332,275 @@ def builds(data_dir: Path) -> dict:
 
 
 # --------------------------------------------------------------------------- track record check (a past trade log)
-LOG_COLS = {"date": ("date", "entry_date", "open_date", "time", "datetime", "entry time", "opened"), "ticker": ("ticker", "symbol", "sym", "stock"),
-            "side": ("side", "direction", "action", "type", "position"), "entry": ("entry", "entry_price", "buy", "open", "open_price", "price in", "entry px"),
-            "exit": ("exit", "exit_price", "sell", "close", "close_price", "price out", "exit px"),
-            "exit_date": ("exit_date", "close_date", "exit time", "closed", "date out"), "size": ("size", "qty", "quantity", "shares", "amount")}
+LOG_COLS = {"date": ("date", "trade_date", "trade_date_et", "entry_date", "open_date", "datetime", "opened", "day"),
+            "ticker": ("ticker", "symbol", "sym", "stock", "instrument", "contract", "market", "asset"),
+            "side": ("side", "direction", "action", "type", "position"),
+            "entry": ("entry", "entry_price", "buy", "open", "open_price", "price in", "entry px", "fill_price", "avg_entry"),
+            "exit": ("exit", "exit_price", "sell", "close", "close_price", "price out", "exit px", "avg_exit"),
+            "exit_date": ("exit_date", "close_date", "closed", "date out"), "size": ("size", "qty", "quantity", "shares", "amount", "contracts"),
+            "points": ("result_pts", "points", "pts", "result_points", "pnl_points", "net_points", "points_result"),
+            "time": ("time", "entry_time", "fill_time", "fill_time_et", "entry time", "open_time", "first_call_time_et", "time_et"),
+            "exit_time": ("exit_time", "close_time", "exit time", "exit_time_et"),
+            "caller": ("caller", "trader", "author", "source", "channel", "strategy", "setup")}
 LOG_LABEL = "Past log, not pre-registered: a track record check, never a pass. It cannot pass the rules on its own."
+LOG_TEXT = 3_000_000                      # a CSV log is read whole (the reader keeps 2,000 trades), not cut at MAX_TEXT
+
+# Futures DAISY has no prices for: dollars per point, the ETF that follows the same index (for a rough check only),
+# the tick size, and the assumed round-trip cost in points (one tick of slippage each side plus commission).
+FUTURES = {"NQ": (20, "QQQ", 0.25, 4.5), "MNQ": (2, "QQQ", 0.25, 1.5), "ES": (50, "SPY", 0.25, 4.5), "MES": (5, "SPY", 0.25, 1.5),
+           "YM": (5, "DIA", 1.0, 4.5), "MYM": (0.5, "DIA", 1.0, 1.5), "RTY": (50, "IWM", 0.1, 4.5), "M2K": (5, "IWM", 0.1, 1.5),
+           "CL": (1000, "USO", 0.01, 4.5), "MCL": (100, "USO", 0.01, 1.5), "GC": (100, "GLD", 0.1, 4.5), "MGC": (10, "GLD", 0.1, 1.5)}
+_FUT_RE = re.compile(r"^/?(MNQ|NQ|MES|ES|MYM|YM|M2K|RTY|MCL|CL|MGC|GC)(?:[FGHJKMNQUVXZ]\d{1,2}|1!|!)?$")
+FUTURE_HEADS = ("instrument", "contract", "market")
+FAMILY = {"MNQ": "NQ", "MES": "ES", "MYM": "YM", "M2K": "RTY", "MCL": "CL", "MGC": "GC"}   # a micro counts as one full contract, as signal records do
+
+
+def fut_root(ticker: str, header: str = "") -> str | None:
+    """'NQ', '/NQZ6', 'MNQ1!' -> the futures root. ES, CL and GC are also stock tickers: those count as futures only when
+    the column is named like a futures column (instrument, contract, market) or the log has a points column."""
+    m = _FUT_RE.match(str(ticker or "").upper().strip())
+    if not m:
+        return None
+    root = m.group(1)
+    if root in ("ES", "CL", "GC") and header not in FUTURE_HEADS and str(ticker).upper().strip() == root:
+        return None
+    return root
+
+
+def cost_points(root: str) -> float:
+    mult, _, tick, comm = FUTURES[root]
+    return round(2 * tick + comm / mult, 4)
+
+
+def _clock(v) -> str | None:
+    """'9:35:04 AM', '14:05', '2026-09-01T09:35' -> '09:35:04'. None when no time is in the cell."""
+    t = str(v or "").strip()
+    m = re.search(r"(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?", t)
+    if not m:
+        return None
+    h, mi, se = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
+    if m.group(4):
+        h = h % 12 + (12 if m.group(4).lower() == "pm" else 0)
+    return f"{h:02d}:{mi:02d}:{se:02d}" if h < 24 and mi < 60 else None
 
 
 def parse_log(text: str) -> tuple[list[dict], list[str]]:
     """Rows of a CSV trade log or signal list. Column names are matched loosely; the reader confirms the rows."""
     import csv
-    lines = [ln for ln in str(text or "").splitlines() if ln.strip()]
+    lines = str(text or "").splitlines()
+    lines = [ln for ln in lines if ln.strip()]
     if len(lines) < 2:
         raise ValueError("the log needs a header row and at least one trade")
     rd = csv.DictReader(io.StringIO("\n".join(lines)), delimiter="\t" if lines[0].count("\t") > lines[0].count(",") else ",")
     heads = {h: h.strip().lower() for h in rd.fieldnames or []}
-    pick = {k: next((h for h, low in heads.items() if low in names), None) for k, names in LOG_COLS.items()}
+    pick = {}
+    for k, names in LOG_COLS.items():                       # the first name in the list that is a header wins
+        pick[k] = next((h for n in names for h, low in heads.items() if low == n), None)
     if not pick["date"] or not pick["ticker"]:
         raise ValueError("could not find a date and a ticker column (expected names like date, ticker, side, entry, exit)")
     rows, warns = [], []
     for i, r in enumerate(rd, 2):
         def num(k):
-            v = str(r.get(pick[k]) or "").replace("$", "").replace(",", "").strip() if pick[k] else ""
+            v = str(r.get(pick[k]) or "").replace("$", "").replace(",", "").replace("\u2212", "-").strip() if pick[k] else ""
             try:
                 return float(v) if v else None
             except ValueError:
                 return None
         side = str(r.get(pick["side"]) or "long").strip().lower() if pick["side"] else "long"
         side = "short" if side.startswith(("short", "sell short", "s")) and not side.startswith("sell to close") else "long"
+        raw_d = str(r.get(pick["date"]) or "").strip()
         try:
-            d = datetime.fromisoformat(str(r.get(pick["date"])).strip().replace("/", "-")[:19]).date().isoformat()
+            d = datetime.fromisoformat(raw_d.replace("/", "-")[:19]).date().isoformat()
         except ValueError:
             try:
-                d = datetime.strptime(str(r.get(pick["date"])).strip()[:10], "%m-%d-%Y").date().isoformat()
+                d = datetime.strptime(raw_d[:10], "%m-%d-%Y").date().isoformat()
             except ValueError:
-                warns.append(f"line {i}: date {r.get(pick['date'])!r} not read")
-                continue
+                if num("points") is None and (num("entry") is None or num("exit") is None):
+                    warns.append(f"line {i}: date {raw_d!r} not read" if raw_d else f"line {i}: no date")
+                    continue
+                d = None
+                warns.append(f"line {i}: no date (counted in the totals, not in the day-by-day figures)")
         xd = None
         if pick["exit_date"] and r.get(pick["exit_date"]):
             try:
                 xd = datetime.fromisoformat(str(r.get(pick["exit_date"])).strip().replace("/", "-")[:19]).date().isoformat()
             except ValueError:
                 warns.append(f"line {i}: exit date not read")
-        t = re.sub(r"[^A-Z.]", "", str(r.get(pick["ticker"]) or "").upper())
+        raw_t = str(r.get(pick["ticker"]) or "").upper().strip()
+        t = re.sub(r"[^A-Z0-9.!/]", "", raw_t)
+        root = fut_root(t, heads.get(pick["ticker"], "")) or (fut_root(t, "instrument") if pick["points"] else None)
+        t = root or re.sub(r"[^A-Z.]", "", t)
         if not t:
             warns.append(f"line {i}: no ticker")
             continue
-        rows.append({"line": i, "date": d, "ticker": t, "side": side, "entry": num("entry"), "exit": num("exit"), "exit_date": xd, "size": num("size")})
+        tm = _clock(r.get(pick["time"])) if pick["time"] else _clock(raw_d)
+        xt = _clock(r.get(pick["exit_time"])) if pick["exit_time"] else None
+        rows.append({"line": i, "date": d, "ticker": t, "side": side, "entry": num("entry"), "exit": num("exit"), "exit_date": xd,
+                     "size": num("size"), "points": num("points"), "time": tm, "exit_time": xt, "future": bool(root),
+                     "caller": str(r.get(pick["caller"]) or "").strip()[:40] if pick["caller"] else ""})
     return rows[:2000], warns[:50]
 
 
+def score_logged(rows: list[dict], frame=None) -> dict:
+    """Score trades on the log's OWN prices (or its points column), for futures and intraday calls that DAISY's daily
+    stock bars cannot replay. Futures are counted per 1 contract, in points and dollars, after an assumed round-trip cost
+    (one tick of slippage each side plus commission). With ``frame``, a rough check compares each futures price with the
+    ETF that follows the same index (scaled by the log's own median ratio): it only catches typos, not bad fills."""
+    out, skipped = [], []
+    for r in rows:
+        sign = 1 if r["side"] == "long" else -1
+        fut = bool(r.get("future")) and r["ticker"] in FUTURES     # ES, CL, GC without a futures column stay stocks
+        fam = FAMILY.get(r["ticker"], r["ticker"])
+        if r.get("points") is not None:
+            pts = r["points"]
+        elif r.get("entry") is not None and r.get("exit") is not None:
+            pts = sign * (r["exit"] - r["entry"])
+        else:
+            skipped.append({**r, "why": "no exit price and no points: an intraday call cannot be scored without its exit"})
+            continue
+        cost = cost_points(fam) if fut else (2 * 10 / 1e4 * r["entry"] if r.get("entry") else 0.0)
+        net = pts - cost
+        ret = net / r["entry"] if r.get("entry") else None
+        dollars = net * FUTURES[fam][0] if fut else None
+        mismatch = (r.get("points") is not None and r.get("entry") is not None and r.get("exit") is not None
+                    and abs(r["points"] - sign * (r["exit"] - r["entry"])) > 0.5 * (FUTURES[r["ticker"]][2] if fut else 0.01) + 1e-9)
+        out.append({**r, "is_future": fut, "family": fam if fut else r["ticker"], "pts": round(pts, 4), "net_pts": round(net, 4), "cost_pts": round(cost, 4), "usd_1": None if dollars is None else round(dollars, 2),
+                    "ret": None if ret is None else round(ret, 6), "points_differ": bool(mismatch)})
+    out.sort(key=lambda t: (t["date"] or "9999", t.get("time") or ""))
+    futs = [t for t in out if t["is_future"]]
+
+    def stats(ts, key):
+        vals = [t[key] for t in ts if t.get(key) is not None]
+        if not vals:
+            return None
+        w = [v for v in vals if v > 0]
+        lo = [-v for v in vals if v < 0]
+        eq = peak = dd = 0.0
+        for v in vals:
+            eq += v
+            peak = max(peak, eq)
+            dd = min(dd, eq - peak)
+        top = sorted(vals, reverse=True)[:10]
+        days: dict = {}
+        for t in ts:
+            if t.get(key) is not None and t.get("date"):
+                days[t["date"]] = days.get(t["date"], 0.0) + t[key]
+        return {"trades": len(vals), "wins": len(w), "losses": len(lo), "flat": len(vals) - len(w) - len(lo),
+                "hit_rate": round(len(w) / (len(w) + len(lo)), 3) if w or lo else None,
+                "profit_factor": round(sum(w) / sum(lo), 3) if lo and sum(lo) > 0 else None,
+                "avg_win": round(sum(w) / len(w), 3) if w else None, "avg_loss": round(-sum(lo) / len(lo), 3) if lo else None,
+                "net": round(sum(vals), 3), "worst_drop": round(dd, 3),
+                "top10_share": round(sum(top) / sum(vals), 3) if sum(vals) > 0 else None,
+                "days": len(days), "green_days": sum(1 for v in days.values() if v > 0), "worst_day": round(min(days.values()), 3) if days else None}
+
+    def by(key, ts, unit):
+        groups: dict = {}
+        for t in ts:
+            groups.setdefault(t.get(key) or "not in data", []).append(t)
+        return [{"name": k, **(stats(v, unit) or {})} for k, v in sorted(groups.items(), key=lambda kv: -len(kv[1]))]
+
+    fams = sorted({t["family"] for t in futs})
+    head = "net_pts" if len(fams) == 1 else "usd_1" if futs else "ret"
+    main = [t for t in out if t["family"] == fams[0]] if len(fams) == 1 else out
+    gross = None
+    if futs:
+        g = stats(main, "pts" if head == "net_pts" else "usd_1")
+        if head == "usd_1":                                   # gross dollars: add the cost back
+            g = stats([{**t, "g": (t["pts"]) * FUTURES[t["family"]][0]} for t in futs], "g")
+        gross = {k: g[k] for k in ("profit_factor", "net", "hit_rate")} if g else None
+    # the rough plausibility check against the matching ETF's daily range (futures trade nearly 24 hours, so wide)
+    rough = {"checked": 0, "flagged": [], "note": "not run: no daily prices for the matching ETF"}
+    if frame is not None and futs:
+        flagged, checked = [], 0
+        for root in fams:
+            etf = FUTURES[root][1]
+            try:
+                f = frame(etf)
+            except Exception:  # noqa: BLE001
+                f = None
+            if f is None or len(f) == 0:
+                continue
+            days = {str(x)[:10]: k for k, x in enumerate(f.index)}
+            ratio_of = [t for t in futs if t["family"] == FAMILY.get(root, root)]
+            ratios = [t["entry"] / float(f["close"].iloc[days[t["date"]]]) for t in ratio_of if t.get("entry") and t["date"] in days]
+            if len(ratios) < 5:
+                continue
+            ratios.sort()
+            ratio = ratios[len(ratios) // 2]
+            for t in ratio_of:
+                if t["date"] not in days:
+                    continue
+                k = days[t["date"]]
+                lo = min(float(f["low"].iloc[max(0, k - 1)]), float(f["low"].iloc[k])) * ratio * 0.97
+                hi = max(float(f["high"].iloc[max(0, k - 1)]), float(f["high"].iloc[k])) * ratio * 1.03
+                for nm in ("entry", "exit"):
+                    px = t.get(nm)
+                    if px is not None:
+                        checked += 1
+                        if not (lo <= px <= hi):
+                            flagged.append({**t, "why": f"{nm} {px:g} is far from where {etf} traded that day (scaled range {lo:,.0f} to {hi:,.0f})"})
+        rough = {"checked": checked, "flagged": flagged[:10], "n_flagged": len(flagged),
+                 "note": "Rough check only: each futures price against the matching ETF's range that day and the day before, scaled by the log's median ratio, 3% either side. It catches typos, not bad fills."}
+    dates = [t["date"] for t in out if t["date"]]
+    spy = None
+    if frame is not None and dates:
+        try:
+            sf = frame("QQQ" if any(FUTURES[t["ticker"]][1] == "QQQ" for t in futs) else "SPY")
+            sd = [str(x)[:10] for x in sf.index]
+            a = next(k for k, d in enumerate(sd) if d >= min(dates))
+            b = max(k for k, d in enumerate(sd) if d <= max(dates))
+            spy = {"symbol": "QQQ" if any(FUTURES[t["ticker"]][1] == "QQQ" for t in futs) else "SPY",
+                   "ret": round(float(sf["close"].iloc[b] / sf["close"].iloc[a] - 1), 4)}
+        except Exception:  # noqa: BLE001
+            spy = None
+    return {"mode": "as_logged", "label": LOG_LABEL, "trades": len(rows), "used": len(out), "skipped": len(skipped), "examples_skipped": skipped[:10],
+            "unit": (f"{fams[0]} points per 1 contract" if head == "net_pts" else "dollars per 1 full-size contract" if futs else "% per trade"),
+            "futures": fams, "overall": stats(main, head), "gross": gross,
+            "usd_per_contract": stats(futs, "usd_1") if futs else None,
+            "by_instrument": [{**b, **{"in": "points"}} for b in by("family", out, "net_pts" if futs else "ret")],
+            "by_caller": by("caller", main, head) if any(t.get("caller") for t in out) else [],
+            "undated": sum(1 for t in out if not t["date"]),
+            "points_differ": sum(1 for t in out if t["points_differ"]),
+            "costs": {r: {"points_round_trip": cost_points(r), "usd_round_trip": round(cost_points(r) * FUTURES[r][0], 2)} for r in fams}
+                     or {"bps_a_side": 10},
+            "rough_check": rough, "benchmark_same_span": spy, "span": (min(dates), max(dates)) if dates else None,
+            "intraday": any(t.get("time") for t in out),
+            "note": ("Scored on the log's own prices: DAISY has no futures prices (the 1-minute archive holds stocks and ETFs and ends "
+                     "March 2026), so these trades are not replayed. Points are per 1 contract after the assumed costs (a micro counts as one "
+                     "full-size contract, as signal records do); a points column, "
+                     "when the log has one, is used as written (it already includes partial exits). Trades are summed in time order, so the "
+                     "worst drop is measured from a running peak, in the unit shown." if futs else
+                     "Scored on the log's own entry and exit prices with 10 bp a side of costs, because the log has times of day: "
+                     "a daily-bar replay would turn intraday trades into close-to-close holds.")}
+
+
+def log_line(c: dict) -> str:
+    """One line for a stored strategy: what the track record check found."""
+    o = c.get("overall") if c.get("mode") == "as_logged" else c
+    pf = (o or {}).get("profit_factor")
+    if c.get("mode") == "as_logged":
+        return (f"{c.get('used')} trades scored as logged ({c.get('unit')}), after costs: profit factor {pf if pf is not None else 'not in data'}, "
+                f"net {(o or {}).get('net')}, hit rate {(o or {}).get('hit_rate')}")[:200]
+    return f"{c.get('used')} trades replayed on daily prices: profit factor {pf if pf is not None else 'not in data'}, compounded {c.get('compounded')}"[:200]
+
+
 def check_log(rows: list[dict], frame, cost_bps: float = 10.0, hold_days_if_no_exit: int = 1) -> dict:
+    """Futures, or a log with times of day, are scored on the log's own prices (``score_logged``): DAISY has no futures
+    prices, and a daily replay would turn a 20-minute call into a close-to-close hold. Stock rows of a daily log are
+    replayed as below; a mixed log returns both parts.
+    """
+    if any(r.get("future") or r.get("time") for r in rows):
+        own = [bool(r.get("future") or r.get("time")) for r in rows]
+        intraday = [r for r, o in zip(rows, own) if o]
+        rest = [r for r, o in zip(rows, own) if not o]
+        out = score_logged(intraday, frame)
+        if rest:
+            out["daily_part"] = _replay(rest, frame, cost_bps, hold_days_if_no_exit)
+        return out
+    return _replay(rows, frame, cost_bps, hold_days_if_no_exit)
+
+
+def _replay(rows: list[dict], frame, cost_bps: float = 10.0, hold_days_if_no_exit: int = 1) -> dict:
     """Replay each logged trade on DAISY's own daily bars (``frame(sym)`` -> DataFrame with high/low/close by day).
     A logged price outside that day's low-high range is an impossible fill; a ticker or day without bars is unmatched.
     Missing prices are taken at that day's close. Costs ``cost_bps`` a side."""
@@ -382,7 +618,7 @@ def check_log(rows: list[dict], frame, cost_bps: float = 10.0, hold_days_if_no_e
             unmatched.append({**r, "why": "no bars for this ticker"})
             continue
         days = [str(x)[:10] for x in f.index]
-        if r["date"] not in days:
+        if not r["date"] or r["date"] not in days:
             unmatched.append({**r, "why": "no bar on the entry day (not a trading day, or before the data starts)"})
             continue
         i = days.index(r["date"])
@@ -422,7 +658,7 @@ def check_log(rows: list[dict], frame, cost_bps: float = 10.0, hold_days_if_no_e
             spy = round(float(sf["close"].iloc[b] / sf["close"].iloc[a] - 1), 4)
         except Exception:  # noqa: BLE001
             spy = None
-    return {"label": LOG_LABEL, "trades": len(rows), "replayed": len(out), "used": len(good), "unmatched": len(unmatched), "impossible_fills": len(impossible),
+    return {"mode": "replayed", "label": LOG_LABEL, "trades": len(rows), "replayed": len(out), "used": len(good), "unmatched": len(unmatched), "impossible_fills": len(impossible),
             "hit_rate": round(len(wins) / len(good), 3) if good else None,
             "profit_factor": round(sum(wins) / sum(losses), 3) if losses and sum(losses) > 0 else None,
             "avg_trade": round(sum(t["ret"] for t in good) / len(good), 5) if good else None,

@@ -144,6 +144,79 @@ async def lab_upload(request: Request, body: dict = Body(...)):
         raise HTTPException(400, str(e))
 
 
+def _read_files(request: Request, files: list, mode: str = "") -> tuple[list[dict], list[dict], list[str]]:
+    """Each uploaded file: a trade log gets its own check, a document's text joins the summary. Returns (files, checks, texts)."""
+    from . import builder as BD
+    data = Path(request.app.state.settings.data_dir).expanduser()
+    meta, checks, texts = [], [], []
+    for f in (files or [])[:10]:
+        if not isinstance(f, dict):
+            continue
+        up = BD.read_upload(data, str(f.get("name") or "upload.txt"), str(f.get("b64") or ""))
+        row = {k: up.get(k) for k in ("file", "sha", "bytes", "truncated", "could_not_read")}
+        if up.get("could_not_read"):
+            meta.append({**row, "kind": "not read"})
+            continue
+        is_log = mode == "tradelog" or up["file"].lower().endswith((".csv", ".tsv"))
+        if not is_log and up["file"].lower().endswith(".txt") and mode != "summary":
+            try:
+                is_log = bool(BD.parse_log(up["text"])[0])
+            except ValueError:
+                is_log = False
+        if is_log:
+            try:
+                chk = _log_check(request, up["text"])
+                checks.append({"file": up["file"], "check": chk})
+                meta.append({**row, "kind": "trade log", "summary": BD.log_line(chk)})
+            except ValueError as e:
+                meta.append({**row, "kind": "not read", "could_not_read": str(e)[:200]})
+        else:
+            texts.append(f"[{up['file']}]\n{up['text']}")
+            meta.append({**row, "kind": "document"})
+    return meta, checks, texts
+
+
+@router.post("/lab/read-many")
+async def lab_read_many(request: Request, body: dict = Body(...)):
+    """Several files (documents and trade logs) plus pasted text and notes for ONE strategy. Each trade log gets its own
+    track record check; the documents, the pasted summary and the notes are read together into one strategy card.
+    Files are kept under the data folder, never in git. Nothing runs; no trial."""
+    from . import builder as BD
+    mode = str(body.get("mode") or "")
+    text, notes = str(body.get("text") or "").strip(), str(body.get("notes") or "").strip()[:4000]
+    try:
+        meta, checks, texts = _read_files(request, body.get("files") or [], mode)
+        if text and mode == "tradelog":
+            checks.append({"file": "pasted log", "check": _log_check(request, text)})
+        elif text:
+            texts.insert(0, text)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if notes:
+        texts.append("[notes]\n" + notes)
+    out = {"mode": "many", "files": meta, "checks": checks, "notes": notes}
+    if texts:
+        card = BD.read_summary("\n\n".join(texts)[:BD.MAX_TEXT], request.app.state.settings)
+        out.update(card=card, compare=BD.compare(card, _lab_tests(request)))
+    if not texts and not checks:
+        raise HTTPException(400, "Nothing to read: paste a summary, add notes or choose files.")
+    return out
+
+
+@router.post("/lab/attach")
+async def lab_attach(request: Request, body: dict = Body(...)):
+    """Add files and notes to a queued strategy (admin only by the write rule). Logs are checked; nothing runs."""
+    from . import lab as LB
+    try:
+        meta, checks, _ = _read_files(request, body.get("files") or [], str(body.get("mode") or ""))
+        return LB.attach(Path(request.app.state.settings.data_dir).expanduser(), str(body.get("id") or ""), meta,
+                         str(body.get("notes") or ""), body.get("by") or "")
+    except KeyError:
+        raise HTTPException(404, "no such request")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/lab/compare")
 async def lab_compare(request: Request, body: dict = Body(...)):
     """Re-check an edited card (clamped to the engine's ranges) and compare it again. Nothing runs; no trial."""

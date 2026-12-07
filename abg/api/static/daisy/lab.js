@@ -217,8 +217,39 @@ function paramInput(k, v, rg) {
     : `<input id="${id}" data-param="${esc(k)}" type="number" min="${rg.min}" max="${rg.max}" step="1" value="${esc(String(v))}" style="width:7em">`;
   return `<div><label for="${id}">${esc(k.replace(/_/g, " "))}${rg.choices ? "" : ` <span class="muted small">${rg.min} to ${rg.max}</span>`}</label>${field}</div>`;
 }
-function logBox(c) {
-  const ex = (a) => a.map((r) => `<li>line ${r.line}: ${esc(r.ticker)} ${esc(r.date)}: ${esc(r.why)}</li>`).join("");
+function loggedBox(c) {
+  const ex = (a) => a.map((r) => `<li>line ${r.line}: ${esc(r.ticker)} ${esc(r.date || "no date")}: ${esc(r.why)}</li>`).join("");
+  const usd = /dollars/.test(c.unit), u = (v) => nd(v, (x) => usd ? `${x < 0 ? "-" : ""}$${Math.abs(Math.round(x)).toLocaleString("en-US")}` : /points/.test(c.unit) ? num(x, 1) : pct(x, 2));
+  const o = c.overall || {}, g = c.gross || {};
+  const row = (b, money) => [esc(b.name), String(b.trades ?? ""), nd(b.hit_rate, (x) => pct(x, 0)), nd(b.profit_factor, (x) => num(x, 2)), money(b.avg_win), money(b.avg_loss), money(b.net), money(b.worst_drop), nd(b.top10_share, (x) => x > 1 ? "more than all" : pct(x, 0))];
+  const heads = ["", "Trades", "Hit rate", "PF", "Avg win", "Avg loss", "Net", "Worst drop", "Top 10 share"];
+  const costs = Object.entries(c.costs || {}).filter(([k]) => k !== "bps_a_side").map(([k, v]) => `${esc(k)} ${num(v.points_round_trip, 2)} points ($${num(v.usd_round_trip, 2)})`).join(", ");
+  const rc = c.rough_check || {};
+  return `<div class="lab-draft"><p><b>Track record check, scored as logged.</b> <span class="down">${esc(c.label)}</span></p>
+    <p class="small">${c.trades} trades read, ${c.used} scored on the log's own prices${c.skipped ? `, ${c.skipped} skipped (no exit and no points)` : ""}${c.undated ? `, ${c.undated} without a date (in the totals only)` : ""}. Unit: <b>${esc(c.unit)}</b>${c.futures && c.futures.length ? `, futures ${c.futures.map(esc).join(", ")}` : ""}.</p>
+    <div class="nw-chips">
+      <span class="nw-chip"><b>${nd(o.profit_factor, (x) => num(x, 2))}</b> profit factor after costs</span>
+      <span class="nw-chip"><b>${nd(g.profit_factor, (x) => num(x, 2))}</b> before costs</span>
+      <span class="nw-chip"><b>${u(o.net)}</b> net after costs</span>
+      <span class="nw-chip"><b>${nd(o.hit_rate, (x) => pct(x, 0))}</b> winners (${nd(g.hit_rate, (x) => pct(x, 0))} before costs)</span>
+      <span class="nw-chip"><b>${u(o.worst_drop)}</b> worst drop</span>
+      <span class="nw-chip"><b>${o.green_days ?? "?"} of ${o.days ?? "?"}</b> days green</span>
+      ${c.benchmark_same_span ? `<span class="nw-chip"><b>${pct(c.benchmark_same_span.ret, 1)}</b> ${esc(c.benchmark_same_span.symbol)}, same dates</span>` : ""}</div>
+    ${(c.by_instrument || []).length > 1 ? table("By instrument (points after costs)", heads, c.by_instrument.map((b) => row(b, (v) => nd(v, (x) => num(x, 1)))), { numeric: [1, 2, 3, 4, 5, 6, 7, 8] }) : ""}
+    ${(c.by_caller || []).length ? table(`By caller (${c.unit})`, heads, c.by_caller.map((b) => row(b, u)), { numeric: [1, 2, 3, 4, 5, 6, 7, 8] }) : ""}
+    <p class="small muted">PF is profit factor after costs. Top 10 share is how much of the net came from the ten best trades.</p>
+    <p class="small"><b>Costs assumed:</b> ${costs || "10 bp a side"} a round trip (one tick of slippage each side plus commission).${c.points_differ ? ` ${c.points_differ} trades list points that differ from exit minus entry (partial exits or adds): the points column is used as written.` : ""}</p>
+    <p class="small"><b>Rough check:</b> ${rc.checked ? `${rc.checked} prices checked against the matching ETF, ${rc.n_flagged} far off.` : "not run (no ETF prices for these days)."} <span class="muted">${esc(rc.note || "")}</span></p>
+    ${(rc.flagged || []).length ? `<details><summary class="small">Far-off prices (${rc.n_flagged})</summary><ul class="small">${ex(rc.flagged)}</ul></details>` : ""}
+    ${(c.examples_skipped || []).length ? `<details><summary class="small">Skipped (${c.skipped})</summary><ul class="small">${ex(c.examples_skipped)}</ul></details>` : ""}
+    ${(c.warnings || []).length ? `<details><summary class="small">Reader notes (${c.warnings.length})</summary><p class="small muted">${c.warnings.slice(0, 20).map(esc).join("; ")}</p></details>` : ""}
+    <p class="small muted">${esc(c.note)}</p>
+    ${c.daily_part ? `<h4>Stock trades in the same log, replayed on daily prices</h4>${logBox(c.daily_part, true)}` : ""}
+    <p><button class="btn small" type="button" id="lb-rule">Turn it into a rule to test</button> <span class="small muted">Write the rule the trades follow; the Lab reads it into a card, and it is tested like any other idea, before its result is known.</span></p></div>`;
+}
+function logBox(c, inner) {
+  if (c.mode === "as_logged") return loggedBox(c);
+  const ex = (a) => a.map((r) => `<li>line ${r.line}: ${esc(r.ticker)} ${esc(r.date || "no date")}: ${esc(r.why)}</li>`).join("");
   return `<div class="lab-draft"><p><b>Track record check.</b> <span class="down">${esc(c.label)}</span></p>
     <p class="small">${c.trades} trades read, ${c.used} replayed on our prices with ${num(c.cost_bps_a_side, 0)} bp a side of costs. ${c.unmatched} not matched to our data, ${c.impossible_fills} with an impossible fill (a price outside that day's range).</p>
     ${c.used ? table("Track record check", ["Hit rate", "Profit factor", "Average trade", "Compounded", "SPY, same dates", "Worst drop", "Dates"],
@@ -227,12 +258,21 @@ function logBox(c) {
     ${c.examples_impossible.length ? `<details><summary class="small">Impossible fills (${c.impossible_fills})</summary><ul class="small">${ex(c.examples_impossible)}</ul></details>` : ""}
     ${(c.warnings || []).length ? `<p class="small muted">${c.warnings.slice(0, 5).map(esc).join("; ")}</p>` : ""}
     <p class="small muted">${esc(c.note)}</p>
-    <p><button class="btn small" type="button" id="lb-rule">Turn it into a rule to test</button> <span class="small muted">Write the rule the trades follow; the Lab reads it into a card, and it is tested like any other idea, before its result is known.</span></p></div>`;
+    ${inner ? "" : `<p><button class="btn small" type="button" id="lb-rule">Turn it into a rule to test</button> <span class="small muted">Write the rule the trades follow; the Lab reads it into a card, and it is tested like any other idea, before its result is known.</span></p>`}</div>`;
 }
+const fileList = (fs) => fs.length ? `<ul class="small">${fs.map((f) => `<li><b>${esc(f.file)}</b>: ${esc(f.kind)}${f.summary ? `, ${esc(f.summary)}` : ""}${f.could_not_read ? ` <span class="down">${esc(f.could_not_read)}</span>` : ""}${f.truncated ? " (first part only)" : ""}</li>`).join("")}</ul>` : "";
 function buildOut(o) {
   if (!o) return "";
   if (o.mode === "unread") return `<p class="down small">${esc(o.upload.could_not_read)}</p>`;
   if (o.mode === "tradelog") return logBox(o.check);
+  if (o.mode === "many") {
+    return `${o.files.length ? `<p class="small"><b>Files for this strategy:</b></p>${fileList(o.files)}` : ""}${o.notes ? `<p class="small"><b>Notes:</b> ${esc(o.notes)}</p>` : ""}
+      ${o.checks.map((x) => `<h4>${esc(x.file)}</h4>${logBox(x.check)}`).join("")}
+      ${o.card ? cardOut(o) : `<p class="small muted">No summary, document or notes to read into a strategy card. Add a few lines on the rule, or use "Turn it into a rule to test".</p>`}`;
+  }
+  return cardOut(o);
+}
+function cardOut(o) {
   const c = o.card, cm = o.compare;
   const up = o.upload ? `<p class="small muted">Read from ${esc(o.upload.file)} (${num(o.upload.bytes / 1000, 0)} kB)${o.upload.truncated ? ", first part only" : ""}.</p>` : "";
   const heads = ["Strategy", "Sharpe", "A year", "SPY a year", "Monthly PF", "Worst drop", "Verdict"];
@@ -248,18 +288,19 @@ function buildOut(o) {
     <h4>Closest stored results (free: no trial)</h4>${cm.family.length ? table("Closest stored results", heads, cmpRows(cm.family), { numeric: [1, 2, 3, 4, 5] }) : empty("No stored result in this family yet.")}
     <h4>Current leaders</h4>${cm.leaders.length ? table("Current leaders", heads, cmpRows(cm.leaders), { numeric: [1, 2, 3, 4, 5] }) : empty("No leader in data.")}
     <p class="small muted">${esc(cm.note)} SPY's numbers are on each row.</p>
-    <p><button class="btn" type="button" id="lb-queue">Queue this build</button> <span class="small muted">It waits for an admin's yes, then the batch runner builds and runs it on the test site.</span></p>`;
+    <p><button class="btn" type="button" id="lb-queue">${c.buildable ? "Queue this build" : "Queue it for a hand-written test"}</button> <span class="small muted">${c.buildable ? "It waits for an admin's yes, then the batch runner builds and runs it on the test site." : "It waits for an admin's yes, then for a test script written and registered by hand. The files and notes stay with it."}</span></p>`;
 }
 function buildBox() {
   const admin = isAdmin();
   return `<div class="lab-ask"><h3 style="margin-top:0">Build from a summary, a document or a trade log</h3>
-    <p class="small">Paste a strategy write-up (from an article, a paper, a friend), upload one (PDF, Word .docx, .txt, .md), or give a trade log or signal list (CSV: a date and a ticker column, with side and prices if you have them). The Lab reads it into a strategy card you can edit, shows how close results already did, and queues one build after a yes. A trade log is replayed on our prices instead.</p>
+    <p class="small">Paste a strategy write-up (from an article, a paper, a friend), upload one (PDF, Word .docx, .txt, .md), or give a trade log or signal list (CSV: a date and a ticker column, with side and prices if you have them). The Lab reads it into a strategy card you can edit, shows how close results already did, and queues one build after a yes. A trade log gets a track record check: stock trades are replayed on our daily prices; futures and intraday calls (with times of day) are scored on the log's own prices and points, after costs. Several files and notes can go with one strategy, and more can be added to a queued one.</p>
     ${admin ? "" : `<p class="small down">Reading and uploading need the admin key on this browser.</p>`}
     <div class="stack" style="max-width:720px">
       <div><label for="lb-text">Summary, or a pasted trade log</label><textarea id="lb-text" maxlength="20000" rows="6" placeholder="Example: Buy TLT for the last four trading days of every month and sit in cash otherwise."></textarea></div>
+      <div><label for="lb-notes">Notes (optional): where it came from, what you know about it</label><textarea id="lb-notes" maxlength="4000" rows="3" placeholder="Example: NQ futures calls from a signal group; the bot's record says profit factor 3.5; trades last about 30 minutes."></textarea></div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end">
-        <div><label for="lb-mode">This is</label><select id="lb-mode"><option value="summary">a strategy summary</option><option value="tradelog">a trade log or signal list</option></select></div>
-        <div><label for="lb-file">Or upload a file (5 MB at most)</label><input id="lb-file" type="file" accept=".pdf,.docx,.txt,.md,.csv,.tsv"></div>
+        <div><label for="lb-mode">The pasted text is</label><select id="lb-mode"><option value="summary">a strategy summary</option><option value="tradelog">a trade log or signal list</option></select></div>
+        <div><label for="lb-file">Files (several at once: documents and trade logs, 5 MB each, 10 at most)</label><input id="lb-file" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.tsv"></div>
         <div><button class="btn" type="button" id="lb-read"${admin ? "" : " disabled"}>Read it</button></div></div>
       <div id="lb-out">${buildOut(BLD.out)}</div></div>
     <p class="muted small">Untested: the reader and the general test engine are new. Excel files are not read yet: save as CSV. Files stay on the server's data folder, never in the code.</p></div>`;
@@ -268,7 +309,7 @@ const b64 = (file) => new Promise((ok, no) => { const r = new FileReader(); r.on
 function editedCard(box) {
   const c = BLD.out.card, params = { ...c.params };
   box.querySelectorAll("[data-param]").forEach((el) => { const rg = c.param_ranges[el.dataset.param]; params[el.dataset.param] = rg.choices ? (rg.choices.find((x) => String(x) === el.value) ?? el.value) : Number(el.value); });
-  return { kind: c.kind, params };
+  return { kind: c.kind, params, intraday: !!c.intraday, why: c.why || "" };
 }
 async function buildClick(e, box) {
   const id = e.target.id, out = $("#lb-out", box);
@@ -276,15 +317,19 @@ async function buildClick(e, box) {
   BLD.busy = true; e.target.disabled = true;
   try {
     if (id === "lb-read") {
-      const f = $("#lb-file", box).files[0], mode = $("#lb-mode", box).value;
-      out.innerHTML = `<p class="small muted">Reading.</p>`;
-      BLD.out = f ? await post("/api/research-bot/lab/upload", { name: f.name, b64: await b64(f), mode: f.name.toLowerCase().endsWith(".csv") ? "" : mode })
-                  : await post("/api/research-bot/lab/read", { text: $("#lb-text", box).value, mode });
+      const fs = Array.from($("#lb-file", box).files).slice(0, 10), mode = $("#lb-mode", box).value;
+      out.innerHTML = `<p class="small muted">Reading${fs.length ? ` ${fs.length} file${fs.length === 1 ? "" : "s"}` : ""}.</p>`;
+      const files = [];
+      for (const f of fs) files.push({ name: f.name, b64: await b64(f) });
+      BLD.out = await post("/api/research-bot/lab/read-many", { files, text: $("#lb-text", box).value, notes: $("#lb-notes", box).value, mode });
     } else if (id === "lb-recheck") {
       BLD.out = { ...BLD.out, ...(await post("/api/research-bot/lab/compare", { card: editedCard(box) })) };
     } else if (id === "lb-queue") {
-      const card = editedCard(box), up = BLD.out.upload;
-      await post("/api/research-bot/lab/request", { idea: "", by: ($("#li-n", box) || {}).value || "", goals: { ...G }, variants: 1, card, source: up ? { file: up.file, sha: up.sha, kind: "upload" } : { kind: "pasted summary" } });
+      const card = editedCard(box), up = BLD.out.upload, o = BLD.out;
+      const source = o.mode === "many" ? { kind: o.files.length ? "files and notes" : "pasted summary", files: o.files, notes: o.notes }
+        : up ? { file: up.file, sha: up.sha, kind: "upload" } : { kind: "pasted summary" };
+      const idea = card.kind === "none" ? (o.notes || $("#lb-text", box).value || "").trim().slice(0, 600) : "";
+      await post("/api/research-bot/lab/request", { idea, by: ($("#li-n", box) || {}).value || "", goals: { ...G }, variants: 1, card, source });
       toast("Queued. It waits for an admin's yes."); BLD.out = null; seen = ""; load(box); return true;
     } else if (id === "lb-rule") {
       $("#lb-mode", box).value = "summary"; $("#lb-file", box).value = "";
@@ -296,10 +341,34 @@ async function buildClick(e, box) {
   finally { BLD.busy = false; e.target.disabled = false; }
   return true;
 }
+// several files and notes per strategy: what came with it, what was added later, and a form to add more
+function attachBox(r) {
+  const src = r.source || {}, att = r.attachments || [];
+  const files = (src.files || []).concat(...att.map((a) => a.files || []));
+  const notes = [src.notes, ...att.map((a) => a.notes)].filter(Boolean);
+  const n = files.length + notes.length;
+  const form = isAdmin() ? `<div class="stack" style="margin-top:6px"><input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.tsv" data-att-files="${esc(r.id)}">
+      <textarea rows="2" maxlength="4000" data-att-notes="${esc(r.id)}" placeholder="Notes"></textarea>
+      <button class="btn small" type="button" data-attach="${esc(r.id)}">Add to this strategy</button></div>` : "";
+  return `<details class="small"><summary>Files and notes (${n})</summary>${src.file ? `<p>From ${esc(src.file)}.</p>` : ""}${fileList(files)}${notes.map((x) => `<p>${esc(x)}</p>`).join("")}${form}</details>`;
+}
+async function attachClick(e, box) {
+  const el = e.target.closest("[data-attach]");
+  if (!el) return false;
+  const id = el.dataset.attach, inp = box.querySelector(`[data-att-files="${CSS.escape(id)}"]`), nt = box.querySelector(`[data-att-notes="${CSS.escape(id)}"]`);
+  el.disabled = true;
+  try {
+    const files = [];
+    for (const f of Array.from(inp.files).slice(0, 10)) files.push({ name: f.name, b64: await b64(f) });
+    await post("/api/research-bot/lab/attach", { id, files, notes: nt.value, by: ($("#li-n", box) || {}).value || "" });
+    toast("Added to the strategy. Trade logs were checked; nothing runs."); seen = ""; load(box);
+  } catch (x) { toast(x.message); el.disabled = false; }
+  return true;
+}
 function queueBox(d) {
   const qs = d.queue || [];
   const rows = qs.map((r) => [esc(String(r.at || "").slice(0, 10)), esc(r.by || ""), `${esc(r.idea)}${r.draft ? `<br><span class="small muted">${esc(r.draft.family_words)} · ${r.draft.trials} trial${r.draft.trials === 1 ? "" : "s"} · bar after ${nd(r.draft.bar_after, (v) => num(v, 2))}</span>` : ""}`, `<b>${esc(r.status)}</b><br><span class="small muted">${esc(r.note || "")}</span>${r.build && r.build.summary ? `<br><span class="small">Since 2020 Sharpe ${sh(r.build.summary.recent_wf_sharpe)}, full ${sh(r.build.summary.full_wf_sharpe)}, ${nd(r.build.summary.cagr, (x) => pct(x, 1))} a year, worst drop ${nd(r.build.summary.max_dd, (x) => pct(x, 0))}</span>` : ""}`,
-    r.status === "waiting for approval" && isAdmin() ? `<button class="btn small" type="button" data-decide="approved" data-id="${esc(r.id)}">Approve</button> <button class="btn small" type="button" data-decide="denied" data-id="${esc(r.id)}">Deny</button>` : ""]);
+    (r.status === "waiting for approval" && isAdmin() ? `<button class="btn small" type="button" data-decide="approved" data-id="${esc(r.id)}">Approve</button> <button class="btn small" type="button" data-decide="denied" data-id="${esc(r.id)}">Deny</button>` : "") + attachBox(r)]);
   return `<div class="lab-ask"><h3 style="margin-top:0">Ask the Lab</h3>
     ${ASK.parent ? `<p class="small">Variant of <b>${esc(ASK.parentName)}</b> <button class="btn small quiet" type="button" id="li-unparent">not a variant</button></p>` : ""}
     <form id="lab-idea" class="stack" style="max-width:720px">
@@ -517,6 +586,7 @@ export async function lab([t0] = []) {
     bind(box, "click", async (e) => {
       if (await act(e, () => load(box))) return;
       if (await buildClick(e, box)) return;
+      if (await attachClick(e, box)) return;
       const nk = e.target.closest("[data-nw-kind]");
       if (nk) { NEW.kind = nk.dataset.nwKind; $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
       if (e.target.id === "nw-seen") { try { localStorage.setItem("lab-new-seen", new Date().toISOString()); } catch (x) { /* a convenience only */ } $("#lab-new", box).innerHTML = newBox(NEW.o); return; }

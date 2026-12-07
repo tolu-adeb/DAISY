@@ -317,6 +317,10 @@ def queue(data_dir: Path) -> list[dict]:
         except ValueError:
             continue
         if isinstance(r, dict) and r.get("id"):
+            if "attach" in r:                                              # added files and notes pile up in order
+                cur = rows.setdefault(r["id"], {"id": r["id"]})
+                cur["attachments"] = cur.get("attachments", []) + [r["attach"]]
+                continue
             rows[r["id"]] = {**rows.get(r["id"], {}), **r}                # later lines update a request's status
     led = _ledger_rows()
     for r in rows.values():
@@ -423,7 +427,7 @@ def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None, v
     from . import builder as BD
     idea, by = " ".join(str(idea or "").split())[:MAX_IDEA], " ".join(str(by or "").split())[:40]
     if card and len(idea) < 12:
-        idea = BD.describe(BD.normalize(card)[0])[:MAX_IDEA]
+        idea = BD.describe({**BD.normalize(card)[0], "intraday": bool(card.get("intraday"))})[:MAX_IDEA]
     if len(idea) < 12:
         raise ValueError("Describe the idea in a sentence or two.")
     row = {"id": uuid.uuid4().hex[:10], "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "by": by or "not given",
@@ -432,8 +436,8 @@ def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None, v
            "note": "Not run. If approved it is registered in docs/29 with a fingerprint and counted as a trial before it runs."}
     if card:
         c = BD.finish(card)
-        row["card"] = {k: c.get(k) for k in ("kind", "params", "words", "kind_words", "data", "buildable", "fingerprint", "not_in_data", "notes")}
-        row["source"] = {k: str(v)[:200] for k, v in (source or {}).items() if k in ("file", "sha", "kind")}
+        row["card"] = {k: c.get(k) for k in ("kind", "params", "words", "kind_words", "data", "buildable", "fingerprint", "not_in_data", "notes", "intraday", "why")}
+        row["source"] = _source(source)
         if c["buildable"]:
             row["draft"] = {**row["draft"], "trials": 1, "ledger_after": None if row["draft"]["ledger_before"] is None else row["draft"]["ledger_before"] + 1,
                             "bar_after": None if row["draft"]["ledger_before"] is None else bar_at(row["draft"]["ledger_before"] + 1)}
@@ -441,8 +445,38 @@ def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None, v
                            "fingerprint, the ledger count and the bar before any return is computed. Untested engine.")
         else:
             row["note"] = "Not run. The Lab cannot build this kind by itself: if approved it needs a new test script, written and registered by hand."
+    elif source:
+        row["source"] = _source(source)
     _append(data_dir, row)
     return row
+
+
+def _files(files) -> list[dict]:
+    return [{k: str(f.get(k))[:200] for k in ("file", "sha", "kind", "summary", "could_not_read") if f.get(k) is not None}
+            for f in (files or [])[:10] if isinstance(f, dict)]
+
+
+def _source(source: dict | None) -> dict:
+    """Where a strategy came from: one file, or several files plus notes (each file's kind and, for a log, its check)."""
+    src = {k: str(v)[:200] for k, v in (source or {}).items() if k in ("file", "sha", "kind")}
+    if isinstance((source or {}).get("files"), list):
+        src["files"] = _files(source["files"])
+    if (source or {}).get("notes"):
+        src["notes"] = str(source["notes"])[:4000]
+    return src
+
+
+def attach(data_dir: Path, rid: str, files: list, notes: str = "", by: str = "") -> dict:
+    """Add files and notes to a queued strategy: one log line; the queue keeps every attachment in order."""
+    if not any(r["id"] == rid for r in queue(data_dir)):
+        raise KeyError(rid)
+    fs, notes = _files(files), str(notes or "").strip()[:4000]
+    if not fs and not notes:
+        raise ValueError("Add a file or a note.")
+    att = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "by": " ".join(str(by or "").split())[:40] or "not given",
+           "files": fs, "notes": notes}
+    _append(data_dir, {"id": rid, "attach": att})
+    return {"id": rid, "attached": att}
 
 
 def decide(data_dir: Path, rid: str, decision: str, by: str = "") -> dict:

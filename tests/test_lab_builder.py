@@ -172,3 +172,81 @@ def test_api_read_compare_upload(monkeypatch, tmp_path):
         assert q["card"]["buildable"] and q["draft"]["trials"] == 1
         log = c.post("/api/research-bot/lab/upload", json={"name": "trades.csv", "b64": base64.b64encode(b"date,ticker,side\n2024-01-02,ZZA,buy\n").decode()}).json()
         assert log["mode"] == "tradelog" and log["check"]["label"] == BD.LOG_LABEL and log["check"]["unmatched"] == 1
+
+
+# A futures signal log (made-up rows): points per contract, times of day, a micro contract and a row with no date.
+FUT_LOG = ("signal_no,trade_date_et,caller,instrument,side,result_pts,entry_price,exit_price,fill_time_et\n"
+           "1,2024-01-02,zz_a,NQ,Long,40.0,17000,17040,9:35:04 AM\n"
+           "2,2024-01-02,zz_a,NQ,Short,-20.0,17050,17070,2:10:00 PM\n"
+           "3,2024-01-03,zz_b,MNQ,Long,12.5,17100,17130,10:01:00 AM\n"     # trimmed half: points differ from exit - entry
+           "4,2024-01-03,zz_b,ES,Short,5.0,4800,4795,11:00:00 AM\n"
+           "5,,zz_b,NQ,Long,10.0,17200,17210,\n")                          # no date: in the totals only
+
+
+def test_futures_log_is_scored_as_logged_not_replayed_on_daily_bars():
+    rows, warns = BD.parse_log(FUT_LOG)
+    assert [r["ticker"] for r in rows] == ["NQ", "NQ", "MNQ", "ES", "NQ"] and all(r["future"] for r in rows)
+    assert rows[0]["time"] == "09:35:04" and rows[1]["time"] == "14:10:00" and rows[4]["date"] is None and any("no date" in w for w in warns)
+    out = BD.check_log(rows, lambda s: (_ for _ in ()).throw(KeyError(s)))       # no bars at all: still scored
+    assert out["mode"] == "as_logged" and out["used"] == 5 and out["undated"] == 1 and out["futures"] == ["ES", "NQ"]
+    assert out["unit"] == "dollars per 1 full-size contract" and out["points_differ"] == 1
+    nq = next(b for b in out["by_instrument"] if b["name"] == "NQ")              # the micro counts with NQ
+    cost = BD.cost_points("NQ")
+    assert nq["trades"] == 4 and abs(nq["net"] - (40 - 20 + 12.5 + 10 - 4 * cost)) < 1e-6
+    assert abs(nq["profit_factor"] - (40 + 12.5 + 10 - 3 * cost) / (20 + cost)) < 1e-3
+    assert out["gross"]["profit_factor"] > out["overall"]["profit_factor"] and out["overall"]["days"] == 2
+    assert {b["name"] for b in out["by_caller"]} == {"zz_a", "zz_b"} and "not replayed" in out["note"]
+
+
+def test_one_instrument_reads_in_points_and_rough_check_flags_a_typo():
+    text = ("date,instrument,side,entry,exit,time\n" + "".join(f"2024-01-{d:02d},NQ,long,{17000 + 10 * d},{17030 + 10 * d},09:40\n" for d in range(2, 10) if d not in (6, 7))
+            + "2024-01-10,NQ,long,1710,1740,09:40\n")                            # a dropped digit
+    rows, _ = BD.parse_log(text)
+    idx = pd.bdate_range("2024-01-02", periods=10)
+    qqq = pd.DataFrame({"open": 415.0, "high": 418.0, "low": 412.0, "close": 415.0}, index=idx)
+    out = BD.check_log(rows, lambda s: qqq if s == "QQQ" else (_ for _ in ()).throw(KeyError(s)))
+    assert out["unit"] == "NQ points per 1 contract" and out["overall"]["trades"] == 7 and out["overall"]["losses"] == 0
+    assert out["rough_check"]["n_flagged"] == 2 and out["benchmark_same_span"]["symbol"] == "QQQ"
+
+
+def test_stock_log_with_times_is_scored_on_its_own_prices_and_es_stays_a_stock_without_a_futures_column():
+    rows, _ = BD.parse_log("date,ticker,side,entry,exit,entry_time\n2024-01-02,ES,buy,60,61.2,09:45\n2024-01-02,ZZA,short,100,101,10:15\n")
+    assert not rows[0]["future"] and rows[0]["ticker"] == "ES"
+    out = BD.check_log(rows, lambda s: (_ for _ in ()).throw(KeyError(s)))
+    assert out["mode"] == "as_logged" and out["unit"] == "% per trade" and out["overall"]["wins"] == 1 and out["overall"]["losses"] == 1
+    daily, _ = BD.parse_log("date,ticker,side\n2024-01-02,ZZA,buy\n")           # a daily stock log still replays
+    assert BD.check_log(daily, lambda s: (_ for _ in ()).throw(KeyError(s)))["mode"] == "replayed"
+
+
+def test_api_many_files_notes_and_attach(monkeypatch, tmp_path):
+    for k, v in {"ABG_ALLOW_SYNTHETIC": "true", "ABG_PROVIDER_ORDER": "synthetic", "ABG_CACHE_DIR": str(tmp_path / "c"),
+                 "ABG_DATA_DIR": str(tmp_path / "d"), "ABG_MONITOR_ON_SERVE": "false", "ABG_NOTIFY_DESKTOP": "false", "ABG_AI_ENABLED": "false"}.items():
+        monkeypatch.setenv(k, v)
+    from fastapi.testclient import TestClient
+    from abg.api.server import app
+    b = lambda x: base64.b64encode(x.encode()).decode()
+    with TestClient(app) as c:
+        r = c.post("/api/research-bot/lab/read-many", json={"notes": "Calls from a made-up signal group.", "files": [
+            {"name": "calls.csv", "b64": b(FUT_LOG)}, {"name": "rule.md", "b64": b("Buy QQQ for the last 3 trading days of each month.")}]}).json()
+        assert r["mode"] == "many" and [f["kind"] for f in r["files"]] == ["trade log", "document"]
+        assert r["checks"][0]["check"]["mode"] == "as_logged" and "profit factor" in r["files"][0]["summary"]
+        assert r["card"]["params"]["symbol"] == "QQQ" and r["notes"].startswith("Calls")
+        q = c.post("/api/research-bot/lab/request", json={"idea": "", "card": r["card"], "source": {"kind": "files and notes", "files": r["files"], "notes": r["notes"]}}).json()
+        assert len(q["source"]["files"]) == 2 and q["source"]["notes"]
+        a = c.post("/api/research-bot/lab/attach", json={"id": q["id"], "notes": "More context.", "files": [{"name": "more.csv", "b64": b(FUT_LOG)}]}).json()
+        assert a["attached"]["files"][0]["kind"] == "trade log"
+        row = next(x for x in c.get("/api/research-bot/lab").json()["queue"] if x["id"] == q["id"])
+        assert row["status"] == "waiting for approval" and len(row["attachments"]) == 1 and row["attachments"][0]["notes"] == "More context."
+        assert c.post("/api/research-bot/lab/attach", json={"id": "nope", "notes": "x"}).status_code == 404
+        assert c.post("/api/research-bot/lab/read-many", json={}).status_code == 400
+        only = c.post("/api/research-bot/lab/read-many", json={"files": [{"name": "calls.csv", "b64": b(FUT_LOG)}]}).json()
+        assert "card" not in only and len(only["checks"]) == 1
+
+
+def test_an_intraday_write_up_is_not_read_as_a_daily_engine():
+    text = ("Level rejection day trade on QQQ. 1-minute bars, regular session. Entries are limit orders at yesterday's high and low between "
+            "9:45 AM and 12:00 PM ET. Stop: 0.07% beyond the level. Target: 0.25% from entry, half off at session VWAP. Momentum fades by midday.")
+    c = BD.read_summary(text)
+    assert c["kind"] == "none" and c["intraday"] and not c["buildable"] and "minute bars" in c["kind_words"] and "daily close" in c["why"]
+    assert BD.read_summary("Each month buy the top 10% of stocks by 12-month momentum, skip the last month.")["kind"] == "stock_momentum"
+    assert BD.read_summary("Buy TLT for the last 4 trading days of every month and sit in cash otherwise.")["kind"] == "calendar"
