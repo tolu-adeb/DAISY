@@ -4164,3 +4164,38 @@ on the clean count book would be the first new family in this track since the Fo
 all below 0.5 closes the family.
 
 Batch 59 fingerprint: `d8a9fdf373dc3ac1`
+
+## Batch 60: second round of NQ scalps, bigger moves (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, holding style scalp)
+
+Toluwani asked to keep testing scalp strategies. Batch 52 showed NQ scalps are a cost problem first: the 2-point round
+trip the protocol charges is large against moves of 0 to 0.7 points, and only the opening push had an edge before
+costs (+0.69 points a trade). This round asks one question: do scalps that wait for bigger moves, with stops and
+targets of roughly 10 to 60 points, clear the same 2-point cost? Everything else is batch 52's, unchanged: the same
+1-second NQ windows (09:30-11:30 and 15:00-16:00 New York, 2020-01-02 to 2026-03-31), fill rules, 4x notional, cost 1
+point a side with 2x/3x stress, scalp extras (300 trades and beat 95% of 200 random-entry runs), and the sealed exam
+from 2026-04-01. The cost is not changed to the measured ~0.5 points: that is a rule change and needs a before-and-after
+back-test and Toluwani's yes.
+
+Rules, fixed first (scripts/fut_scalp_batch60.py, engine imported from scripts/fut_scalp_batch52.py):
+- scalp_open_drive_big: LABELLED VARIANT of batch 52's scalp_open_drive, picked after its gross edge was seen, so it is
+  counted as its own trial. At 09:31:00, if the first minute moved 0.15% or more, follow it. Stop 0.12%, target 0.25%,
+  hold limit 5 minutes, one trade a day.
+- scalp_pm_drive: the same shape on the last hour: at 15:01:00, if 15:00's minute moved 0.06% or more, follow it. Stop
+  0.08%, target 0.16%, 5 minutes, one a day.
+- scalp_ten_jump: the 10:00 release second, every day: if price moved 0.06% or more from 09:59:59 to 10:00:30, follow
+  it. Stop 0.08%, target 0.16%, 5 minutes, one a day. (The calendar file has no release times, so the move itself
+  picks the days.)
+- scalp_squeeze_break: from 10:00 (am) and 15:30 (pm): when the last 10 minutes' range is at most 0.6x the average of
+  the two 10-minute ranges before, and price closes a tick beyond that 10-minute high (long) or low (short), follow it.
+  Stop at the other side of the range, clipped to 0.05%-0.15%; target 2x the stop; 5 minutes; cooldown 5 minutes, at
+  most 2 a window. Random runs for this book use a 0.10% stop and 0.20% target.
+
+Four trials, ledger 357 -> 361, bar 3.8108 (unrounded 3.81082). Queued after batch 59 (353 -> 357).
+
+Expectations written first: bigger targets need fewer moves to pay the cost, but follow-through after a big first
+minute is not known to be stronger than after a small one. scalp_open_drive_big between -0.5 and 0.5 (it is the
+best-placed, at about 0.6-1.2 points of cost per 20-50 points at stake); scalp_pm_drive and scalp_ten_jump between -1.0
+and 0.3; scalp_squeeze_break between -1.5 and 0.3. Anything kept would be a first; all below means NQ scalps at the
+protocol's cost are closed at both small and large sizes, and the only open scalp question is the cost rule itself.
+
+Batch 60 fingerprint: `132cb9463a1fbaaf`

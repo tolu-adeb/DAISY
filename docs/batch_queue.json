@@ -413,5 +413,16 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch60",
+  "script": "scripts/fut_scalp_batch60.py",
+  "fingerprint": "132cb9463a1fbaaf",
+  "ledger_before": 357,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
