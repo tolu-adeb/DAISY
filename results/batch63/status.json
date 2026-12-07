@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch63,scripts/burn_crowding_batch63.py,e86ccc54e8ba6445,3,380,server,908a4a833455bc1b,9c17ad2b26642d2d292a9adeabd510cff3313adca334c2dc70ca665a9de99fe2,2026-12-07T18:31:14Z,docs/29 batch 63: supply and crowding count books counting only cash-burning issuers (variants of batches 55-56); sample to 2026-11"
  ],
- "ended": "2026-12-07T13:31:15-05:00"
+ "ended": "2026-12-07T13:31:15-05:00",
+ "published": {
+  "batch": "batch63",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T18:32:06+00:00",
+  "graded": null
+ }
 }
