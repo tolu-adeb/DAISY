@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "7ec3358a7177c815",
+ "started": "2026-12-06T21:10:02-05:00",
+ "ledger_before": 290,
+ "commit": "b61109c",
+ "ledger_rows": [
+  "batch41,scripts/borrow_check_batch41.py,7ec3358a7177c815,4,294,server,5b0d74ce41c7495a,5a01cace7de84205accd4f545cbac26bcb53bf73e7f7f02bb22109dc258f29b8,2026-12-07T02:11:59Z,docs/29 batch 41: SEC short edges without hard-to-borrow names; union sleeve"
+ ],
+ "ended": "2026-12-06T21:11:59-05:00"
+}
