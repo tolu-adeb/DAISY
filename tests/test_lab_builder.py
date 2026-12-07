@@ -329,7 +329,12 @@ def test_an_idea_linked_to_a_registered_batch_runs_by_itself(tmp_path, monkeypat
     monkeypatch.setattr(LB, "_linked_batches", lambda: {"zz calls": "batch999"})
     q = next(x for x in LB.queue(tmp_path) if x["id"] == r["id"])
     assert q["batch"] == "batch999" and q["next"]["who"] == "the Lab" and "batch999" in q["next"]["words"]
-    assert isinstance(LB._linked_batches.__wrapped__ if hasattr(LB._linked_batches, "__wrapped__") else {}, dict)
+    import hashlib, re
+    monkeypatch.setattr(LB, "_linked_batches", lambda: {"t:" + hashlib.sha256(b"zz calls").hexdigest()[:12]: "batch998"})   # a title kept out of the repo
+    assert next(x for x in LB.queue(tmp_path) if x["id"] == r["id"])["batch"] == "batch998"
+    monkeypatch.undo()
+    committed = json.loads((LB.Path(LB.__file__).resolve().parents[2] / "docs" / "batch_queue.json").read_text())
+    assert all(re.fullmatch(r"t:[0-9a-f]{12}|[0-9a-f]{10}", str(e["lab"])) for e in committed if e.get("lab")), "the public queue file links ideas by id or title hash, never by a title"
 
 
 def test_the_runner_adopts_a_build_approved_on_live_once(tmp_path, monkeypatch):

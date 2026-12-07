@@ -409,7 +409,8 @@ def queue(data_dir: Path) -> list[dict]:
     names = {str(x.get("name")) for x in led}
     for r in rows.values():
         r["title"] = _title(r)
-        b = linked.get(r["id"]) or linked.get(r["title"].strip().lower())
+        b = (linked.get(r["id"]) or linked.get(r["title"].strip().lower())           # by id, by title, or by the title's hash
+             or linked.get("t:" + hashlib.sha256(r["title"].strip().lower().encode()).hexdigest()[:12]))   # ("t:<12 hex>": keeps a private title out of the public repo)
         if b and r.get("status") == "approved":                # a research thread wrote its test and queued it as this batch
             r["batch"] = b
             if b in names:
@@ -505,7 +506,8 @@ def _title(r: dict) -> str:
 
 
 def _linked_batches() -> dict:
-    """docs/batch_queue.json entries may carry "lab": a queued idea's id or its exact title. Maps both to the batch name."""
+    """docs/batch_queue.json entries may carry "lab": a queued idea's id, its exact title, or "t:" + the first 12 hex characters of
+    sha256(title in lower case) when the title must not appear in the public repo. Maps each to the batch name."""
     try:
         q = json.loads((Path(__file__).resolve().parents[2] / "docs" / "batch_queue.json").read_text())
     except (OSError, ValueError):
