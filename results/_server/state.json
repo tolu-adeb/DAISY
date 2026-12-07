@@ -1,26 +1,20 @@
 {
- "checked": "2026-12-07T01:10:06-05:00",
- "summary": "running batch48 (None)",
+ "checked": "2026-12-07T01:27:39-05:00",
+ "summary": "runner ran: news_probe",
  "runner_last_tick": {
-  "at": "2026-12-07T01:08:02-05:00",
+  "at": "2026-12-07T01:27:36-05:00",
   "did": "ran",
-  "batch": "batch46",
+  "batch": "news_probe",
   "status": "done",
   "why": null
  },
- "running": [
-  {
-   "name": "batch48",
-   "step": null,
-   "started": "2026-12-07T01:10:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T01:10:06-05:00",
-  "step": "waiting",
-  "words": "test site has served 5f16f2c for 0 of 10 minutes",
-  "light": "running"
+  "at": "2026-12-07T01:27:39-05:00",
+  "step": "synced",
+  "words": "Live updated to 1db6e2b (Futures hours batch renumbered 50 (317 -> 320): 49 was taken by the day desk's NQ fade at ); restarted, health 200; rollback tag pre-sync-2026-12-07-0127; GitHub main pushed.",
+  "light": "success"
  },
  "ops_latest": [
   {
