@@ -126,6 +126,7 @@ function explainedBox(t, open = false) {
   const part = (v) => (Array.isArray(v) ? `<ul>${v.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : `<p>${esc(v)}</p>`);
   return `<details class="lab-ex"${open ? " open" : ""}><summary>Explained${open ? `: ${esc(x.title)}` : ""}${x.untested ? ' <span class="pill">untested engine</span>' : ""}</summary>
     ${open ? "" : `<p class="small"><b>${esc(x.title)}</b></p>`}${x.variant ? `<p class="small"><b>This version:</b> ${esc(x.variant)}</p>` : ""}
+    ${x.summary ? `<div class="lab-ex-sum lab-ex-${x.worked === true ? "yes" : x.worked === false ? "no" : "mixed"}"><h4>${x.worked === true ? "Why it worked" : x.worked === false ? "Why it did not work" : "Why it worked, or did not"}</h4><div class="small">${part(x.summary)}</div></div>` : ""}
     ${EX.filter(([k]) => x[k]).map(([k, h]) => `<h4>${h}</h4><div class="small">${part(x[k])}</div>`).join("")}
     <p class="small muted">${x.by ? `Written by the ${esc(x.by)}` : "Written from the research record"}${x.updated ? `, ${esc(x.updated)}` : ""}. An explanation, not a signal.</p></details>`;
 }

@@ -35,14 +35,15 @@ def test_futures_are_tagged_and_kept_out_of_the_stock_counts(tmp_path, monkeypat
 def test_each_test_carries_its_familys_explanation(tmp_path, monkeypatch):
     ex = tmp_path / "ex.json"
     ex.write_text(json.dumps({"families": [
-        {"key": "zzfam", "title": "A made-up family", "matches": ["zzstock"], "what": "It buys a made-up thing.", "rules": ["rule one", "rule two"],
+        {"key": "zzfam", "title": "A made-up family", "matches": ["zzstock"], "what": "It buys a made-up thing.", "summary": ["It failed for a made-up reason."], "worked": False, "rules": ["rule one", "rule two"],
          "variants": {"zz_b": "The version with a made-up twist."}, "by": "tester", "updated": "2026-12-07", "untested": True},
         {"no_key": True}, "junk"]}))
     monkeypatch.setattr(LB, "EXPLAINED", ex)
     by = {t["name"]: t for t in LB.view(_books(tmp_path))["tests"]}
     a, b = by["zz_a"]["explained"], by["zz_b"]["explained"]
     assert a["title"] == "A made-up family" and a["what"].startswith("It buys") and a["rules"] == ["rule one", "rule two"] and a["why"] is None
+    assert a["summary"] == ["It failed for a made-up reason."] and a["worked"] is False
     assert a["variant"] is None and b["variant"].startswith("The version") and a["untested"] is True and by["zz_nq"]["explained"] is None
     monkeypatch.setattr(LB, "EXPLAINED", LB.Path(LB.__file__).resolve().parents[2] / "docs" / "lab_explained.json")
     fams = LB.explained()["families"]                                                          # the committed file is well formed
-    assert fams and all(f.get("title") and f.get("matches") and f.get("what") and f.get("result") for f in fams)
+    assert fams and all(f.get("title") and f.get("matches") and f.get("what") and f.get("result") and f.get("summary") and isinstance(f.get("worked"), bool) for f in fams)

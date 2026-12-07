@@ -1,5 +1,5 @@
 {
- "note": "One entry per strategy family, written by the thread that ran it, from docs/29. The Lab shows it as the Explained panel. Never put fund positions or private names here.",
+ "note": "One entry per strategy family, written by the thread that ran it, from docs/29. The Lab shows it as the Explained panel. Never put fund positions or private names here. Each entry carries a short summary (why it worked or did not) and worked: true or false.",
  "families": [
   {
    "key": "level_rejection_day",
@@ -25,7 +25,13 @@
     "Hundreds of trades a year: costs and stop-outs compound fast.",
     "A track record of what callers did is not the same as a rule a computer can follow. The group's log read as profit factor 3.19; the written rule did not."
    ],
-   "lesson": "A discretionary record can be real and still not be a mechanical edge. Before trusting a rule, compare it with the same rule on shifted or random levels."
+   "lesson": "A discretionary record can be real and still not be a mechanical edge. Before trusting a rule, compare it with the same rule on shifted or random levels.",
+   "worked": false,
+   "summary": [
+    "The levels did not turn price often enough: 19% of trades won, and the wins were too small to pay for the losses.",
+    "Levels moved to random places lost about the same, so the rule had no edge of its own.",
+    "Take away: a caller's good record does not prove the written rule works. Test the rule against random levels first."
+   ]
   },
   {
    "key": "stock_momentum_lab",
@@ -49,7 +55,13 @@
     "A 30-session lookback is short for momentum: the classic effect uses 6 to 12 months.",
     "A worst drop past -50% fails the -20% limit before anything else is asked."
    ],
-   "lesson": "Plain price momentum on free daily data is one of the most crowded ideas there is. Without a hedge and a risk cap it is mostly market exposure."
+   "lesson": "Plain price momentum on free daily data is one of the most crowded ideas there is. Without a hedge and a risk cap it is mostly market exposure.",
+   "worked": false,
+   "summary": [
+    "It was mostly a bet on the market going up, with no hedge and no risk cap, so it fell 55% when stocks fell.",
+    "A one-month lookback is too short for momentum and the idea is crowded on free data.",
+    "Take away: a long-only stock picker has to beat SPY after its falls, not just rise with it."
+   ]
   },
   {
    "key": "form_d_short",
@@ -73,7 +85,13 @@
     "About 3 in 10 of its events also appear in the 8-K share sale book, so the two are not independent.",
     "Short books depend on shares being available to borrow; that is assumed, not measured."
    ],
-   "lesson": "The edges that have held here come from filings that force supply onto the market, not from price patterns."
+   "lesson": "The edges that have held here come from filings that force supply onto the market, not from price patterns.",
+   "worked": true,
+   "summary": [
+    "A private share sale adds supply and signals a need for cash, and the price takes weeks to adjust.",
+    "The effect showed up in both halves of the stocks, in every market regime tested and at three times the costs.",
+    "Take away: it passed the back-test with no hindsight, but it is small and paper trading is still its final exam."
+   ]
   }
  ]
 }

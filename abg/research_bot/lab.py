@@ -40,13 +40,14 @@ FUT_UNITS = ["Futures are scored apart from stock books and never ranked against
              "Benchmark: buy and hold of the same contract over the same sessions (its ETF where futures prices are not in data), named on each card.",
              "The pass bars are the same registered ones (protocol v3.3): Sharpe 1.2 beside the profit factor goal, the evidence bar at the ledger count, cost stress and regimes."]
 EXPLAINED = Path(__file__).resolve().parents[2] / "docs" / "lab_explained.json"
-EXPLAIN_PARTS = ("what", "why", "rules", "result", "watch", "lesson")
+EXPLAIN_PARTS = ("summary", "what", "why", "rules", "result", "watch", "lesson")
 
 
 def explained() -> dict:
     """docs/lab_explained.json: one entry per strategy family, written by the thread that ran it (from docs/29).
     {"families": [{"key", "title", "matches": [test names, result files or batch names], "what", "why", "rules", "result",
-    "watch", "lesson", "variants": {test name: one line}, "untested": bool, "by", "updated"}]}. Read only."""
+    "watch", "lesson", "summary" (why it worked or did not, a few plain lines), "worked": bool, "variants": {test name: one line},
+    "untested": bool, "by", "updated"}]}. Read only."""
     d = _load(EXPLAINED) if EXPLAINED.exists() else None
     fams = d.get("families") if isinstance(d, dict) else None
     return {"families": [f for f in fams if isinstance(f, dict) and f.get("key")] if isinstance(fams, list) else []}
@@ -58,6 +59,7 @@ def _explain_for(t: dict, fams: list[dict]) -> dict | None:
         m = {str(x) for x in f.get("matches") or []} | {str(x) for x in (f.get("variants") or {})}
         if keys & m:
             out = {"key": f["key"], "title": str(f.get("title") or f["key"])[:120], "untested": bool(f.get("untested")),
+                   "worked": f.get("worked") if isinstance(f.get("worked"), bool) else None,
                    "by": str(f.get("by") or "")[:60], "updated": str(f.get("updated") or "")[:10],
                    "variant": str((f.get("variants") or {}).get(t.get("name")) or "")[:400] or None}
             for k in EXPLAIN_PARTS:
