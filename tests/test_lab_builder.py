@@ -102,16 +102,16 @@ def test_request_with_card_builds_after_a_yes(tmp_path):
     card = {"kind": "calendar", "params": {"symbol": "TLT", "days_before_month_end": 4}}
     r = LB.add_request(tmp_path, "", "ZZ tester", card=card, source={"kind": "pasted summary"})
     assert r["card"]["buildable"] and r["draft"]["trials"] == 1 and "TLT" in r["idea"]
-    assert not (tmp_path / "research_bot" / "lab_builds" / f"{r['id']}.json").exists()
+    assert not BD.build_file(tmp_path, r["id"]).exists()
     LB.decide(tmp_path, r["id"], "approved", "admin")
-    b = json.loads((tmp_path / "research_bot" / "lab_builds" / f"{r['id']}.json").read_text())
+    b = json.loads((tmp_path / "research" / "lab_builds" / f"{r['id']}.json").read_text())
     assert b["status"] == "approved" and b["fingerprint"] == r["card"]["fingerprint"]
     q = next(x for x in LB.queue(tmp_path) if x["id"] == r["id"])
     assert q["build"]["status"] == "approved" and "batch runner" in q["note"]
     # a card the engine cannot build is queued for a hand-written script, and approval makes no build file
     r2 = LB.add_request(tmp_path, "Sell covered calls every week on the index", "ZZ", card={"kind": "options"})
     LB.decide(tmp_path, r2["id"], "approved")
-    assert not (tmp_path / "research_bot" / "lab_builds" / f"{r2['id']}.json").exists()
+    assert not BD.build_file(tmp_path, r2["id"]).exists()
 
 
 def test_compare_finds_family_and_leaders():
@@ -250,3 +250,69 @@ def test_an_intraday_write_up_is_not_read_as_a_daily_engine():
     assert c["kind"] == "none" and c["intraday"] and not c["buildable"] and "minute bars" in c["kind_words"] and "daily close" in c["why"]
     assert BD.read_summary("Each month buy the top 10% of stocks by 12-month momentum, skip the last month.")["kind"] == "stock_momentum"
     assert BD.read_summary("Buy TLT for the last 4 trading days of every month and sit in cash otherwise.")["kind"] == "calendar"
+
+
+def test_queue_rows_have_a_title_an_author_and_a_plain_next_step(tmp_path):
+    r = LB.add_request(tmp_path, "", "", card={"kind": "none", "intraday": True}, source={"kind": "upload", "file": "zz_signal_calls.csv"})
+    q = next(x for x in LB.queue(tmp_path) if x["id"] == r["id"])
+    assert q["title"] == "zz signal calls" and q["next"]["who"] == "you"
+    LB.decide(tmp_path, r["id"], "approved")
+    q = next(x for x in LB.queue(tmp_path) if x["id"] == r["id"])
+    assert q["next"]["who"] == "a person" and "Will not run by itself" in q["next"]["words"] and "minute bars" in q["next"]["words"]
+    LB.rename(tmp_path, r["id"], "ZZ futures calls", "ZZ tester")
+    q = next(x for x in LB.queue(tmp_path) if x["id"] == r["id"])
+    assert q["title"] == "ZZ futures calls" and q["by"] == "ZZ tester" and q["status"] == "approved"
+    b = LB.add_request(tmp_path, "", "ZZ", card={"kind": "stock_momentum", "params": {"lookback_days": 30}}, title="ZZ momentum")
+    assert b["draft"]["family_words"].startswith("Stock momentum") and b["title"] == "ZZ momentum"
+    LB.decide(tmp_path, b["id"], "approved")
+    q = next(x for x in LB.queue(tmp_path) if x["id"] == b["id"])
+    assert q["next"]["who"] == "the Lab" and "ahead of the next research batch" in q["next"]["words"]
+    plain = LB.add_request(tmp_path, "Sell covered calls every week on the index and roll them", "ZZ")
+    assert next(x for x in LB.queue(tmp_path) if x["id"] == plain["id"])["title"].startswith("Sell covered calls every week")
+
+
+def test_a_build_approved_on_live_lands_where_the_runner_looks(tmp_path):
+    test_data, live = tmp_path / "test", tmp_path / "live"
+    (test_data / "research" / "books").mkdir(parents=True)
+    (live / "research").mkdir(parents=True)
+    (live / "research" / "books").symlink_to(test_data / "research" / "books")
+    r = LB.add_request(live, "", "ZZ", card={"kind": "calendar", "params": {"symbol": "TLT"}})
+    LB.decide(live, r["id"], "approved")
+    assert (test_data / "research" / "lab_builds" / f"{r['id']}.json").exists() and r["id"] in BD.builds(test_data)
+    # one approved before the change sits in live's own folder: reading the queue puts it where the runner looks, once
+    old = LB.add_request(live, "", "ZZ", card={"kind": "calendar", "params": {"symbol": "IEF"}})
+    LB._append(live, {"id": old["id"], "status": "approved"})
+    d = live / "research_bot" / "lab_builds"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{old['id']}.json").write_text(json.dumps({"id": old["id"], "status": "approved", "fingerprint": "ffff", "card": {"kind": "calendar", "params": {}}, "approved_at": "2026-12-06T00:00:00+00:00"}))
+    LB.queue(live)
+    assert json.loads((test_data / "research" / "lab_builds" / f"{old['id']}.json").read_text())["fingerprint"] == "ffff"
+    # a finished build in the old folder is never put back as approved
+    done = LB.add_request(live, "", "ZZ", card={"kind": "calendar", "params": {"symbol": "GLD"}})
+    LB._append(live, {"id": done["id"], "status": "approved"})
+    (d / f"{done['id']}.json").write_text(json.dumps({"id": done["id"], "status": "done", "fingerprint": "eeee", "card": {"kind": "calendar", "params": {}}}))
+    row = next(x for x in LB.queue(live) if x["id"] == done["id"])
+    assert row["status"] == "built and run" and not (test_data / "research" / "lab_builds" / f"{done['id']}.json").exists()
+
+
+def test_an_approved_build_goes_ahead_of_the_next_registered_batch(tmp_path, monkeypatch):
+    import batch_runner as BR
+    rd = tmp_path / "research" / "runner"
+    rd.mkdir(parents=True)
+    ran = []
+    monkeypatch.setattr(BR, "ledger_trials", lambda: 300)
+    monkeypatch.setattr(BR, "load_queue", lambda: [{"name": "batch99", "script": "scripts/zz.py", "fingerprint": "a" * 16, "ledger_before": 300, "steps": ["run"]}])
+    monkeypatch.setattr(BR, "valid_entry", lambda e: None)
+    monkeypatch.setattr(BR, "_run_batch", lambda rd, e, now: ran.append(e["name"]) or {"did": "ran", "batch": e["name"]})
+    monkeypatch.setattr(BR, "_git", lambda *a: None)
+    monkeypatch.setattr(BR, "_publish", lambda rd: None)
+    import abg.research_bot.ops as OPS
+    monkeypatch.setattr(OPS, "pull_next", lambda root, tries=3: (0, ""))
+    now = BR.dt.datetime(2026, 12, 7, 10, 0, tzinfo=BR.NY)
+    assert BR._tick(rd, now)["batch"] == "batch99"                    # no build waiting: the batch runs
+    BD.save_build(tmp_path, "abc1234567", {"kind": "calendar", "params": {}}, "admin")
+    out = BR._tick(rd, now)
+    assert out["batch"] == "lab_abc1234567" and out["ahead_of"] == "batch99" and ran == ["batch99", "lab_abc1234567"]
+    monkeypatch.setattr(BR, "ledger_trials", lambda: 301)             # the build added a trial: the batch must be registered again
+    (rd / "lab_abc1234567.json").write_text(json.dumps({"status": "done"}))
+    assert "registered again" in BR._tick(rd, now)["why"]

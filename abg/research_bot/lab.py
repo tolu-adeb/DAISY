@@ -329,13 +329,23 @@ def queue(data_dir: Path) -> list[dict]:
             r["status"], r["ledger_row"] = "registered and run", {k: row.get(k) for k in ("name", "trials_added", "trials_after", "recorded_at")}
             r["note"] = f"Run as {row.get('name')}: {row.get('trials_added')} trials, ledger now {row.get('trials_after')}. Its result shows on the Strategies tab."
         elif r.get("status") == "approved" and not r.get("card", {}).get("buildable"):
-            r["note"] = "Approved. It waits to be written as a rule, fingerprinted and given a ledger row; the batch runner then runs it."
+            r["note"] = "Approved, and waiting for a person: its test has to be written by hand, registered and queued."
     try:
         from . import builder as BD
         bs = BD.builds(data_dir)
-    except OSError:
+        for r in rows.values():        # an approved build whose file is not where the runner looks (approved on live before
+            if r.get("status") != "approved" or not (r.get("card") or {}).get("buildable"):      # Dec 7 2026): put it there, once
+                continue
+            shared = BD.builds_dir(data_dir) / f"{r['id']}.json"
+            if r["id"] not in bs:
+                bs[r["id"]] = BD.save_build(data_dir, r["id"], r["card"], r.get("decided_by") or "admin")
+            elif bs[r["id"]].get("status") == "approved" and not shared.exists():
+                shared.write_text(json.dumps(bs[r["id"]], indent=1))
+    except (OSError, ValueError):
         bs = {}
     for r in rows.values():
+        if (r.get("card") or {}).get("buildable") and r.get("draft") and r["draft"].get("family") == "other":
+            r["draft"] = {**r["draft"], "family_words": r["card"].get("kind_words") or r["draft"]["family_words"]}
         b = bs.get(r["id"])
         if b is None:
             continue
@@ -346,7 +356,9 @@ def queue(data_dir: Path) -> list[dict]:
         elif b.get("status") == "failed":
             r["note"] = "The build failed: " + str(b.get("error") or "see the runner log")[:200]
         elif b.get("status") == "approved":
-            r["note"] = "Approved. Waiting for the batch runner on the test site (it runs builds when no registered batch is waiting)."
+            r["note"] = "Approved. The batch runner on the test site builds and runs it ahead of the next research batch."
+    for r in rows.values():
+        r["title"], r["next"] = _title(r), _next_step(r)
     return sorted(rows.values(), key=lambda r: r.get("at") or "", reverse=True)
 
 
@@ -420,8 +432,62 @@ def draft(idea: str, variants: int = 1, ledger_now: int | None = None) -> dict:
                      "Fewer, sharper variants keep the bar lower.")}
 
 
+def _title(r: dict) -> str:
+    """A short name for a queued idea: the one given, else the first file's name, else the idea's first words."""
+    if str(r.get("title") or "").strip():
+        return " ".join(str(r["title"]).split())[:80]
+    src = r.get("source") or {}
+    name = next((f.get("file") for f in src.get("files") or [] if f.get("file")), None) or src.get("file")
+    if name:
+        stem = re.sub(r"^[0-9a-f]{16}_", "", str(name)).rsplit(".", 1)[0]
+        return re.sub(r"[_\-]+", " ", stem).strip()[:80] or "Uploaded strategy"
+    kw = str((r.get("card") or {}).get("kind_words") or "")
+    if (r.get("card") or {}).get("buildable") and ":" in kw:
+        return f"{kw.split(':')[0]} build"[:80]
+    words = str(r.get("idea") or "").split()
+    return (" ".join(words[:9]) + ("…" if len(words) > 9 else ""))[:80] or "Untitled idea"
+
+
+def _next_step(r: dict) -> dict:
+    """Plain words for what happens to a queued idea next, and who does it: 'you', 'the Lab' (by itself) or 'a person'."""
+    st, card = r.get("status"), r.get("card") or {}
+    b = (r.get("build") or {}).get("status")
+    if st == "waiting for approval":
+        return {"who": "you", "words": "Waiting for your Approve or Deny. Nothing runs until then."}
+    if st == "denied":
+        return {"who": "nobody", "words": "Denied. It will not run."}
+    if st in ("registered and run", "built and run") or b == "done":
+        return {"who": "nobody", "words": "Done. Its result is on the Strategies tab."}
+    if b == "failed":
+        return {"who": "a person", "words": "The build failed. It needs a look before it can run again."}
+    if card.get("buildable"):
+        return {"who": "the Lab", "words": "On the test site it goes ahead of the next research batch, usually within the hour. "
+                                           "The result then shows here and on the Strategies tab."}
+    if card.get("intraday") or "intraday" in str((r.get("draft") or {}).get("family") or ""):
+        return {"who": "a person", "words": "Will not run by itself. It trades inside the day, so a research thread has to write its test by hand on "
+                                            "minute bars (QQQ, SPY and IWM are in data; futures prices such as NQ are not, so a futures idea is tested on the matching ETF). "
+                                            "Once written and registered, the batch runner runs it."}
+    return {"who": "a person", "words": "Will not run by itself. None of the Lab's five engines fits it, so a research thread has to write its test by hand, "
+                                        "register it with a fingerprint and a ledger row, and queue it. The batch runner then runs it."}
+
+
+def rename(data_dir: Path, rid: str, title: str = "", by: str = "") -> dict:
+    """Give a queued idea a title and an author (one log line; the idea itself is unchanged)."""
+    if not any(r["id"] == rid for r in queue(data_dir)):
+        raise KeyError(rid)
+    upd = {"id": rid}
+    if " ".join(str(title or "").split()):
+        upd["title"] = " ".join(str(title).split())[:80]
+    if " ".join(str(by or "").split()):
+        upd["by"] = " ".join(str(by).split())[:40]
+    if len(upd) == 1:
+        raise ValueError("Give a title or a name.")
+    _append(data_dir, upd)
+    return upd
+
+
 def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None, variants: int = 1, parent: str | None = None,
-                card: dict | None = None, source: dict | None = None) -> dict:
+                card: dict | None = None, source: dict | None = None, title: str | None = None) -> dict:
     """``card`` is a strategy card from the builder (read from a summary, a document or by hand). A buildable card is
     built by the general test engine after an admin's yes, with no hand-written script; one trial."""
     from . import builder as BD
@@ -434,12 +500,14 @@ def add_request(data_dir: Path, idea: str, by: str, goals: dict | None = None, v
            "idea": idea, "goals": goals or {}, "status": "waiting for approval",
            "parent": str(parent)[:200] if parent else None, "draft": draft(idea, variants),
            "note": "Not run. If approved it is registered in docs/29 with a fingerprint and counted as a trial before it runs."}
+    if " ".join(str(title or "").split()):
+        row["title"] = " ".join(str(title).split())[:80]
     if card:
         c = BD.finish(card)
         row["card"] = {k: c.get(k) for k in ("kind", "params", "words", "kind_words", "data", "buildable", "fingerprint", "not_in_data", "notes", "intraday", "why")}
         row["source"] = _source(source)
         if c["buildable"]:
-            row["draft"] = {**row["draft"], "trials": 1, "ledger_after": None if row["draft"]["ledger_before"] is None else row["draft"]["ledger_before"] + 1,
+            row["draft"] = {**row["draft"], "family": c["kind"], "family_words": c["kind_words"], "data": c["data"], "trials": 1, "ledger_after": None if row["draft"]["ledger_before"] is None else row["draft"]["ledger_before"] + 1,
                             "bar_after": None if row["draft"]["ledger_before"] is None else bar_at(row["draft"]["ledger_before"] + 1)}
             row["note"] = ("Not run. If approved, the Lab's test engine builds it from this card (one trial): it is registered with a "
                            "fingerprint, the ledger count and the bar before any return is computed. Untested engine.")

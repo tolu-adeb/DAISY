@@ -227,11 +227,19 @@ def _tick(rd: Path, now: dt.datetime) -> dict:
         if nb and now < dt.datetime.fromisoformat(nb).replace(tzinfo=NY):
             return {"did": "nothing", "why": f"{e['name']} is set not to start before {nb} New York time"}
         have = ledger_trials()
+        # A build a person approved in the Lab goes ahead of the next registered batch that has not started (Dec 7 2026:
+        # with a batch always queued, builds never got a turn). It adds one trial, so that batch then waits to be
+        # registered again at the new count; every waiting build runs before it, so it is displaced once.
+        if have >= e["ledger_before"] and prev.get("status") != "running":
+            lb = next_lab_build(rd)
+            if isinstance(lb, dict):
+                return {**_run_batch(rd, lb, now), "ahead_of": e["name"]}
         if have != e["ledger_before"]:
             return {"did": "nothing", "why": f"{e['name']} expects the ledger at {e['ledger_before']}, it reads {have}: "
-                                              "waiting for the earlier row to be committed on next"}
+                                              + ("waiting for the earlier row to be committed on next" if have < e["ledger_before"] else
+                                                 "a Lab build or another run added trials; it must be registered again at the new count")}
         return _run_batch(rd, e, now)
-    e = next_lab_build(rd)                                # the Lab's approved builds run only when the git queue is empty
+    e = next_lab_build(rd)                                # no registered batch is waiting: the Lab's approved builds
     if isinstance(e, str):
         return {"did": "nothing", "why": e}
     if e is not None:

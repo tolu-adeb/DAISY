@@ -305,9 +305,22 @@ def compare(card: dict, tests: list[dict]) -> dict:
 
 # --------------------------------------------------------------------------- approved builds (the runner's second queue)
 def builds_dir(data_dir: Path) -> Path:
-    d = Path(data_dir) / "research_bot" / "lab_builds"
+    """Approved builds live in the research folder the batch runner reads. On the live site that folder is the test
+    site's (live's research/books is a link into it), so a build approved on live is seen by the runner too."""
+    from .ops import research_home
+    d = research_home(Path(data_dir)) / "lab_builds"
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def _old_builds_dir(data_dir: Path) -> Path:
+    return Path(data_dir) / "research_bot" / "lab_builds"            # where builds were kept before Dec 7 2026 (site-local)
+
+
+def build_file(data_dir: Path, rid: str) -> Path:
+    """The build's file: the shared folder, or the old site-local one when it is only there."""
+    new, old = builds_dir(data_dir) / f"{rid}.json", _old_builds_dir(data_dir) / f"{rid}.json"
+    return old if old.exists() and not new.exists() else new
 
 
 def save_build(data_dir: Path, rid: str, card: dict, by: str) -> dict:
@@ -323,7 +336,8 @@ def save_build(data_dir: Path, rid: str, card: dict, by: str) -> dict:
 
 def builds(data_dir: Path) -> dict:
     out = {}
-    for f in sorted(builds_dir(data_dir).glob("*.json")):
+    old = _old_builds_dir(data_dir)
+    for f in (sorted(old.glob("*.json")) if old.exists() else []) + sorted(builds_dir(data_dir).glob("*.json")):   # the shared file wins
         try:
             out[f.stem] = json.loads(f.read_text())
         except ValueError:

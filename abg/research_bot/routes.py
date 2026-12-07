@@ -84,7 +84,19 @@ async def lab_request(request: Request, body: dict = Body(...)):
                               body.get("goals") if isinstance(body.get("goals"), dict) else None,
                               int(body.get("variants") or 1), body.get("parent") or None,
                               body.get("card") if isinstance(body.get("card"), dict) else None,
-                              body.get("source") if isinstance(body.get("source"), dict) else None)
+                              body.get("source") if isinstance(body.get("source"), dict) else None, body.get("title") or None)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/lab/rename")
+async def lab_rename(request: Request, body: dict = Body(...)):
+    """Give a queued idea a title and an author (admin only by the write rule). One log line; nothing runs."""
+    from . import lab as LB
+    try:
+        return LB.rename(Path(request.app.state.settings.data_dir).expanduser(), str(body.get("id") or ""), body.get("title") or "", body.get("by") or "")
+    except KeyError:
+        raise HTTPException(404, "no such request")
     except ValueError as e:
         raise HTTPException(400, str(e))
 

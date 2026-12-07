@@ -170,7 +170,7 @@ def event(p: dict, data: Path, C: pd.DataFrame, V: pd.DataFrame, spy: pd.Series,
 def load_build(data: Path, bid: str) -> dict:
     if not ID_RE.fullmatch(bid or ""):
         raise SystemExit("not a build id")
-    f = BD.builds_dir(data) / f"{bid}.json"
+    f = BD.build_file(data, bid)
     if not f.exists():
         raise SystemExit(f"no approved build {bid}")
     b = json.loads(f.read_text())
@@ -289,7 +289,7 @@ def main(argv=None) -> None:
     r.rename("ret").to_csv(folder / f"{name}_{name}.csv", header=True)
     RG.record(name=name, script=Path(__file__), spec_fingerprint=b["fingerprint"], trials_added=1, where="server", provenance=prov,
               result_file=res_file, note=f"lab:{b['id']} Lab build: {b['words'][:120]}")
-    bf = BD.builds_dir(data) / f"{b['id']}.json"
+    bf = BD.build_file(data, b["id"])
     bf.write_text(json.dumps({**b, "status": "done", "result": name, "tier": sc["tier_v33"], "ran_at": reg["at"],
                               "summary": {k: sc.get(k) for k in ("recent_wf_sharpe", "full_wf_sharpe", "cagr", "max_dd", "alpha_t", "dsr", "pf_monthly_recent")}}, indent=1))
     print(json.dumps({"build": b["id"], "trials_after": n_tr, "ledger_t_bar": round(bar, 3), "tier": sc["tier_v33"],
@@ -303,7 +303,7 @@ def _mark_failed(err: str) -> None:
         if len(sys.argv) > 2 and sys.argv[1] == "run":
             from abg.config import Settings
             data = Path(Settings().data_dir).expanduser()
-            bf = BD.builds_dir(data) / f"{sys.argv[2]}.json"
+            bf = BD.build_file(data, sys.argv[2])
             if bf.exists():
                 b = json.loads(bf.read_text())
                 if b.get("status") != "done":

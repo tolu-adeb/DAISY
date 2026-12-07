@@ -168,7 +168,8 @@ def publish_results(rd: Path, name: str, st: dict) -> str:
     g = rd / f"{name}.grade.json"
     if g.exists():
         (out / "grade.json").write_text(g.read_text())
-    b = rd.parents[1] / "research_bot" / "lab_builds" / f"{name[4:]}.json"
+    from abg.research_bot.builder import build_file
+    b = build_file(rd.parents[1], name[4:])
     if name.startswith("lab_") and b.exists():                  # a Lab build: its card and parameters, for the hand check
         (out / "build.json").write_text(b.read_text())
     log = rd / f"{name}.log"

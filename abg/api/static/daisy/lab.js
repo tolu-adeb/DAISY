@@ -297,6 +297,8 @@ function buildBox() {
     ${admin ? "" : `<p class="small down">Reading and uploading need the admin key on this browser.</p>`}
     <div class="stack" style="max-width:720px">
       <div><label for="lb-text">Summary, or a pasted trade log</label><textarea id="lb-text" maxlength="20000" rows="6" placeholder="Example: Buy TLT for the last four trading days of every month and sit in cash otherwise."></textarea></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:2;min-width:220px"><label for="lb-title">Name this strategy</label><input id="lb-title" type="text" maxlength="80" placeholder="Example: NQ calls from a signal group"></div>
+        <div style="flex:1;min-width:160px"><label for="lb-by">Your name</label><input id="lb-by" type="text" maxlength="40" value="${esc(myName())}"></div></div>
       <div><label for="lb-notes">Notes (optional): where it came from, what you know about it</label><textarea id="lb-notes" maxlength="4000" rows="3" placeholder="Example: NQ futures calls from a signal group; the bot's record says profit factor 3.5; trades last about 30 minutes."></textarea></div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end">
         <div><label for="lb-mode">The pasted text is</label><select id="lb-mode"><option value="summary">a strategy summary</option><option value="tradelog">a trade log or signal list</option></select></div>
@@ -329,7 +331,8 @@ async function buildClick(e, box) {
       const source = o.mode === "many" ? { kind: o.files.length ? "files and notes" : "pasted summary", files: o.files, notes: o.notes }
         : up ? { file: up.file, sha: up.sha, kind: "upload" } : { kind: "pasted summary" };
       const idea = card.kind === "none" ? (o.notes || $("#lb-text", box).value || "").trim().slice(0, 600) : "";
-      await post("/api/research-bot/lab/request", { idea, by: ($("#li-n", box) || {}).value || "", goals: { ...G }, variants: 1, card, source });
+      const by = keepName(($("#lb-by", box) || {}).value || ($("#li-n", box) || {}).value || "");
+      await post("/api/research-bot/lab/request", { idea, by, title: ($("#lb-title", box) || {}).value || "", goals: { ...G }, variants: 1, card, source });
       toast("Queued. It waits for an admin's yes."); BLD.out = null; seen = ""; load(box); return true;
     } else if (id === "lb-rule") {
       $("#lb-mode", box).value = "summary"; $("#lb-file", box).value = "";
@@ -342,6 +345,16 @@ async function buildClick(e, box) {
   return true;
 }
 // several files and notes per strategy: what came with it, what was added later, and a form to add more
+const WHO_KEY = "lab-my-name";
+const myName = () => { try { return localStorage.getItem(WHO_KEY) || ""; } catch (e) { return ""; } };
+const keepName = (v) => { try { if (v) localStorage.setItem(WHO_KEY, v); } catch (e) { /* private window */ } return v; };
+const WHO_DOT = { you: "var(--warn)", "the Lab": "#4e9af1", "a person": "var(--warn)", nobody: "var(--muted)" };
+const WHO_WORDS = { you: "Needs you", "the Lab": "Runs by itself", "a person": "Needs a person", nobody: "Nothing more to do" };
+function nextLine(r) {
+  const n = r.next;
+  if (!n) return "";
+  return `<br><span class="small"><i class="nw-sw" style="background:${WHO_DOT[n.who] || "var(--muted)"}"></i> <b>${esc(WHO_WORDS[n.who] || "")}.</b> ${esc(n.words)}</span>`;
+}
 function attachBox(r) {
   const src = r.source || {}, att = r.attachments || [];
   const files = (src.files || []).concat(...att.map((a) => a.files || []));
@@ -349,10 +362,21 @@ function attachBox(r) {
   const n = files.length + notes.length;
   const form = isAdmin() ? `<div class="stack" style="margin-top:6px"><input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.tsv" data-att-files="${esc(r.id)}">
       <textarea rows="2" maxlength="4000" data-att-notes="${esc(r.id)}" placeholder="Notes"></textarea>
-      <button class="btn small" type="button" data-attach="${esc(r.id)}">Add to this strategy</button></div>` : "";
-  return `<details class="small"><summary>Files and notes (${n})</summary>${src.file ? `<p>From ${esc(src.file)}.</p>` : ""}${fileList(files)}${notes.map((x) => `<p>${esc(x)}</p>`).join("")}${form}</details>`;
+      <button class="btn small" type="button" data-attach="${esc(r.id)}">Add to this strategy</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><div><label>Title</label><input type="text" maxlength="80" data-ren-title="${esc(r.id)}" value="${esc(r.title || "")}"></div>
+      <div><label>Asked by</label><input type="text" maxlength="40" data-ren-by="${esc(r.id)}" value="${esc(r.by && r.by !== "not given" ? r.by : myName())}"></div>
+      <button class="btn small quiet" type="button" data-rename="${esc(r.id)}">Save title and name</button></div>` : "";
+  return `<details class="small"><summary>Files, notes and title (${n})</summary>${src.file ? `<p>From ${esc(src.file)}.</p>` : ""}${fileList(files)}${notes.map((x) => `<p>${esc(x)}</p>`).join("")}${form}</details>`;
 }
 async function attachClick(e, box) {
+  const rn = e.target.closest("[data-rename]");
+  if (rn) {
+    const id = rn.dataset.rename, q = (a) => box.querySelector(`[${a}="${CSS.escape(id)}"]`).value.trim();
+    rn.disabled = true;
+    try { await post("/api/research-bot/lab/rename", { id, title: q("data-ren-title"), by: keepName(q("data-ren-by")) }); toast("Saved."); seen = ""; load(box); }
+    catch (x) { toast(x.message); rn.disabled = false; }
+    return true;
+  }
   const el = e.target.closest("[data-attach]");
   if (!el) return false;
   const id = el.dataset.attach, inp = box.querySelector(`[data-att-files="${CSS.escape(id)}"]`), nt = box.querySelector(`[data-att-notes="${CSS.escape(id)}"]`);
@@ -360,26 +384,26 @@ async function attachClick(e, box) {
   try {
     const files = [];
     for (const f of Array.from(inp.files).slice(0, 10)) files.push({ name: f.name, b64: await b64(f) });
-    await post("/api/research-bot/lab/attach", { id, files, notes: nt.value, by: ($("#li-n", box) || {}).value || "" });
+    await post("/api/research-bot/lab/attach", { id, files, notes: nt.value, by: ($("#li-n", box) || {}).value || myName() });
     toast("Added to the strategy. Trade logs were checked; nothing runs."); seen = ""; load(box);
   } catch (x) { toast(x.message); el.disabled = false; }
   return true;
 }
 function queueBox(d) {
   const qs = d.queue || [];
-  const rows = qs.map((r) => [esc(String(r.at || "").slice(0, 10)), esc(r.by || ""), `${esc(r.idea)}${r.draft ? `<br><span class="small muted">${esc(r.draft.family_words)} · ${r.draft.trials} trial${r.draft.trials === 1 ? "" : "s"} · bar after ${nd(r.draft.bar_after, (v) => num(v, 2))}</span>` : ""}`, `<b>${esc(r.status)}</b><br><span class="small muted">${esc(r.note || "")}</span>${r.build && r.build.summary ? `<br><span class="small">Since 2020 Sharpe ${sh(r.build.summary.recent_wf_sharpe)}, full ${sh(r.build.summary.full_wf_sharpe)}, ${nd(r.build.summary.cagr, (x) => pct(x, 1))} a year, worst drop ${nd(r.build.summary.max_dd, (x) => pct(x, 0))}</span>` : ""}`,
+  const rows = qs.map((r) => [esc(String(r.at || "").slice(0, 10)), r.by && r.by !== "not given" ? esc(r.by) : `<span class="muted">no name</span>`, `<b>${esc(r.title || "Untitled idea")}</b><br>${esc(r.idea)}${r.draft ? `<br><span class="small muted">${esc(r.draft.family_words)} · ${r.draft.trials} trial${r.draft.trials === 1 ? "" : "s"} · bar after ${nd(r.draft.bar_after, (v) => num(v, 2))}</span>` : ""}`, `<b>${esc(r.status)}</b>${nextLine(r)}${r.next ? "" : `<br><span class="small muted">${esc(r.note || "")}</span>`}${r.build && r.build.summary ? `<br><span class="small">Since 2020 Sharpe ${sh(r.build.summary.recent_wf_sharpe)}, full ${sh(r.build.summary.full_wf_sharpe)}, ${nd(r.build.summary.cagr, (x) => pct(x, 1))} a year, worst drop ${nd(r.build.summary.max_dd, (x) => pct(x, 0))}</span>` : ""}`,
     (r.status === "waiting for approval" && isAdmin() ? `<button class="btn small" type="button" data-decide="approved" data-id="${esc(r.id)}">Approve</button> <button class="btn small" type="button" data-decide="denied" data-id="${esc(r.id)}">Deny</button>` : "") + attachBox(r)]);
   return `<div class="lab-ask"><h3 style="margin-top:0">Ask the Lab</h3>
     ${ASK.parent ? `<p class="small">Variant of <b>${esc(ASK.parentName)}</b> <button class="btn small quiet" type="button" id="li-unparent">not a variant</button></p>` : ""}
     <form id="lab-idea" class="stack" style="max-width:720px">
       <div><label for="li-t">Describe a strategy to test, in plain words</label><textarea id="li-t" name="idea" maxlength="600" required placeholder="Example: each month hold the three sectors with the best six-month return, and move to Treasuries when SPY is under its 200-day average.">${esc(ASK.text)}</textarea></div>
       <div style="display:flex;gap:16px;flex-wrap:wrap"><div><label for="li-v">How many variants</label><select id="li-v" name="variants">${[1, 2, 3, 4, 6, 8, 12].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></div>
-      <div><label for="li-n">Your name</label><input id="li-n" name="by" type="text" maxlength="40"></div></div>
+      <div><label for="li-n">Your name</label><input id="li-n" name="by" type="text" maxlength="40" value="${esc(myName())}"></div></div>
       <div id="li-draft">${draftBox(ASK.draft)}</div>
       <div><button class="btn">Add to the queue</button></div></form>
     <p class="muted small">The Lab reads your idea as you type: which family it looks like, the data it needs and what it costs in trials. It does not run from here. It waits for an admin's yes, is then written as a rule with its pass bars, registered with a fingerprint and a ledger row, and only then run by the batch runner. Your goals are saved with it.</p></div>
     ${buildBox()}
-    <h3>Queued ideas</h3>${rows.length ? table("Test ideas and their status", ["Asked", "By", "Idea", "Status", ""], rows) : empty("No idea is queued.")}`;
+    <h3>Queued ideas</h3>${rows.length ? table("Test ideas and their status", ["Asked", "By", "Idea", "Status and what happens next", ""], rows) : empty("No idea is queued.")}`;
 }
 // how fresh the page is: when this page last read the server, the newest result file and the last paper close
 const etNow = () => new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
@@ -600,7 +624,7 @@ export async function lab([t0] = []) {
       if (e.target.id !== "lab-idea") return;
       e.preventDefault();
       const f = new FormData(e.target);
-      try { await post("/api/research-bot/lab/request", { idea: f.get("idea"), by: f.get("by"), goals: { ...G }, variants: Number(f.get("variants") || 1), parent: ASK.parent }); toast("Queued. It waits for approval."); Object.assign(ASK, { parent: null, parentName: "", text: "", draft: null }); seen = ""; load(box); } catch (x) { toast(x.message); }
+      try { await post("/api/research-bot/lab/request", { idea: f.get("idea"), by: keepName(f.get("by")), goals: { ...G }, variants: Number(f.get("variants") || 1), parent: ASK.parent }); toast("Queued. It waits for approval."); Object.assign(ASK, { parent: null, parentName: "", text: "", draft: null }); seen = ""; load(box); } catch (x) { toast(x.message); }
     });
   };
   const tabs = `<nav class="lab-tabs" aria-label="Lab sections">${TABS.map(([k, v]) => `<a href="#/lab${k ? "/" + k : ""}"${k === tab ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`;
