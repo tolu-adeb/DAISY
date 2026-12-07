@@ -4951,3 +4951,24 @@ Reading:
   the only rules that beat buy and hold on risk are long-only trend filters, which give up return.
 
 Against the goals: no contribution; ledger 396. Futures exam stays sealed.
+## Batch 71: serial raisers across raise kinds, and joined to the burn state (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue)
+
+Follows batch 69's finding (a second Form D within 365 days reads 1.61, kept (variant)). Script
+scripts/serial_raise_batch71.py, four trials, ledger 396 -> 400, bar 3.8361. Same event book, pool and costs as
+batches 62-69; repeat = the issuer had a qualifying event strictly before, within 365 days; state from
+research/sec_xbrl/filings_batch43.csv (fast = burning and rate <= -0.25). Under 200 events used reads "not in data"
+and the trial counts.
+- serial_raise20_short: raise events of any kind (Form D, 8-K 3.02, 424B5 takedown; one a day a name) shorted when the
+  issuer had a raise of any kind in the previous 365 days. A union, no parent on the ledger; exam only by passing.
+- unreg_repeat20_short (variant): 8-K 3.02 with another 8-K 3.02 in the previous 365 days. Parent unreg_sale20_short.
+- formd_repeat_fast20_short (variant): repeat Form D by a fast burner. Parent formd_fastburn20_short.
+- formd_first20_short (variant): Form D with no other Form D in the previous 365 days (the complement of batch 69's
+  repeat book). Parent formd20_short.
+References, 0 trials, hindsight: true: formd20_short (batch 30), unreg_sale20_short (batch 24), formd_repeat20_short
+(batch 69), formd_fastburn20_short (batch 65). Variants earn an exam if they reach the passes tier or beat their parent
+by more than one SE. No blend; nothing replaces a tracked book.
+Expectations, written first: serial_raise 0.9-1.3 (the 424B5 part dilutes it); unreg_repeat 1.2-1.6 (the drop guard is
+the risk: the parent reads -31%); formd_repeat_fast 1.6-2.0 or not in data (the two readings overlap); formd_first
+1.2-1.5 (under the parent if the repeat rule adds information, level with it if not).
+
+Batch 71 fingerprint: `823695e5aa5ab3dd`

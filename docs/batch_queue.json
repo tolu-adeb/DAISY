@@ -542,5 +542,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch71",
+  "script": "scripts/serial_raise_batch71.py",
+  "fingerprint": "823695e5aa5ab3dd",
+  "ledger_before": 396,
+  "steps": [
+   "run"
+  ]
  }
 ]
