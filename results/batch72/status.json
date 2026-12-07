@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "630276e723486341",
+ "started": "2026-12-07T14:46:02-05:00",
+ "ledger_before": 400,
+ "commit": "4468b97",
+ "ledger_rows": [
+  "batch72,scripts/repeat_drop_batch72.py,630276e723486341,3,403,server,9b5734b27549b93c,2c7d7915026e1ae008b1547ba27b28ad83be1236fb9d84da8e237cfc90d11bea,2026-12-07T19:46:45Z,docs/29 batch 72: repeat 8-K 3.02 short held 10 sessions and filtered to cash burners (variants); hindsight mix blend_v72 = v32 parts with the repeat leg; sample to 2026-11"
+ ],
+ "ended": "2026-12-07T14:46:45-05:00"
+}
