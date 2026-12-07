@@ -5330,3 +5330,28 @@ beats 95% of shuffled-label models, no effect beats none; a fake-data dry run of
   showed the first minutes carry a little information (entries beat random) but not enough to pay 2 points.
 
 Batch 80 fingerprint: `f746cf87ce8746f4`
+
+### Batch 78 result (runner, Dec 7 2026 5:05 PM ET; ledger 421, row by the runner; sample to 2026-11-30; bar 3.8487)
+
+Fetch: 381 requests, all 200; 373,790 dividend rows, 66,836 for pool symbols (2,302 names, 729 special), 250 spin-off
+rows (156 touching the pool, 78 children in it), 2016-01-04 to 2026-11-23, cached at research/alpaca_ca/dividends.csv
+and spinoffs.csv. Events: 59,695 regular payments by 2,121 names; 1,317 cuts (201 in 2020, 60-90 a year since),
+950 omissions (355 in 2020), 583 initiations (107 in 2017 falling to 21 in 2026), 76 children in the pool.
+
+| book | events used (names) | gross | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF by year mean / worst | worst drop | alpha t (3.85) | DSR | regimes | 3x costs | corr w/ formd20 | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| divcut20_short | 1,131 (618) | 16% | -0.07 (0.38) | 2.5% | 1.98 | 1.24 / 0.91 (2022) | -15.1% | 0.30 | 0.02 | not robust (3/7) | -0.21 | 0.04 | below |
+| divomit20_short | 626 (517) | 8% | -0.24 (0.39) | 1.8% | 1.65 | 1.50 / 0.80 (2021) | -16.5% | -0.51 | 0.00 | not robust | -0.34 | 0.04 | below |
+| divinit20_long | 463 (463) | 7% | -0.01 (0.38) | 2.9% | 3.68 | 1.64 / 0.94 | -2.9% | -0.82 | 0.00 | not robust | -0.51 | - | below |
+| spinoff60_long | 24 (22) | 1% | -0.12 (0.38) | 2.7% | 4.03 | - | -4.2% | -0.46 | 0.01 | not robust | -0.13 | - | not in data |
+
+Reference (hindsight: true, 0 trials): formd20_short 1.51. Stretch line: nothing.
+
+Reading. Dividend actions carry nothing at the ex-date on this pool: cuts -0.07, omissions -0.24 (the 2020 wave of
+355 omissions sits in the recovery window, the book's worst), initiations long -0.01, spin-off children too few (24
+tradeable). The hedged books are flat with small drops: not losers, just no signal left by the time the ex-date comes
+(cuts are announced weeks earlier, and the feed has no declaration date). Expectations check: divcut -0.07 (written
+0.5-1.0, NOT met); divomit -0.24 (0.4-0.9 or not in data, NOT met); divinit -0.01 (-0.2 to 0.5, met); spinoff not in
+data (as written). Closed: dividend cuts, omissions, initiations, spin-off children. Lesson: a corporate action read
+at its effective date is stale; the SEC filing is the first public mark and the only one that has paid here. Both
+feed tables stay cached for later joins (for example a dividend-paying state as a filter).

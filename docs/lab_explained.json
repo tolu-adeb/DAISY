@@ -1699,6 +1699,40 @@
     "tb_ict_qqq": "The rule exactly as written: QQQ 5-minute bars, 1 bp a side.",
     "tb_ict_nq": "Same rule on NQ futures 5-minute bars, tick 0.25, 1 point a side."
    }
+  },
+  {
+   "key": "dividend_actions",
+   "title": "Dividend cuts, omissions, initiations and spin-offs (Alpaca corporate-actions feed)",
+   "matches": [
+    "batch78",
+    "divcut20_short",
+    "divomit20_short",
+    "divinit20_long",
+    "spinoff60_long"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "worked": false,
+   "summary": [
+    "Batch 78 read the cash-flow actions in Alpaca's feed: short 20 sessions after a dividend cut of 25% or more, short after a missed payment (read from silence), buy after a first dividend, and hold a spun-off child 60 sessions.",
+    "All flat or below at the ex-date: cuts -0.07, omissions -0.24, initiations -0.01, spin-offs too few to count.",
+    "Take away: by the ex-date the news is weeks old; the SEC filing that first reveals a company's cash need is the only mark that has paid here. Closed."
+   ],
+   "what": "Events from Alpaca's corporate-actions feed (cash_dividend and spin_off, 2016 on, pool symbols, cached at research/alpaca_ca/); a cut is a regular rate at least 25% under the previous one within 400 days; an omission is a missing payment past 1.5 times the issuer's median gap after at least four payments; an initiation is the first regular dividend with none before it in the feed; the event day is the ex-date.",
+   "why": "A cut or omission is the cash-hunger signal of a company that used to pay; the published drift after cuts is negative and slow.",
+   "rules": [
+    "20 sessions (60 for spin-off children) from the close after the ex-date, 2% an event, gross capped at 50%, SPY hedge, 10 bps a side, 5%/yr borrow on shorts",
+    "Scored on the sample to Nov 2026 (protocol v3.4); bar 3.85 at 421 trials"
+   ],
+   "result": "divcut20_short -0.07 (give or take 0.38), drop -15%; divomit20_short -0.24; divinit20_long -0.01; spinoff60_long 24 events, not in data. 1,317 cuts, 950 omissions, 583 initiations found. Closed Dec 7 2026.",
+   "lesson": "An action read at its effective date is stale; the filing that first reveals the need is where the edge lives.",
+   "variants": {
+    "divcut20_short": "cut of 25%+, -0.07, below",
+    "divomit20_short": "missed payment, -0.24, below",
+    "divinit20_long": "first dividend long, -0.01, below",
+    "spinoff60_long": "child long 60 d, 24 events, not in data"
+   }
   }
  ]
 }
