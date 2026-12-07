@@ -1619,6 +1619,41 @@
     "Take away: these two inputs add nothing; rates and dollar data are the inputs still untested."
    ],
    "variants": {}
+  },
+  {
+   "key": "reverse_splits",
+   "title": "Reverse splits and forward splits (Alpaca corporate-actions feed)",
+   "matches": [
+    "batch76",
+    "rsplit20_short",
+    "rsplit60_short",
+    "rsplit_burn20_short",
+    "fsplit20_long"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "worked": false,
+   "summary": [
+    "A reverse split is what a company does when its price is too low to keep its listing; batch 76 shorted pool names for 20 and 60 sessions after one (and the cash-burning subset), and bought names after a forward split as a control.",
+    "Everything read below: 0.23 and 0.36 for the shorts with -35% to -40% drops and squeezes in every stress window; the burn subset 0.35; forward splits long -0.13.",
+    "Take away: the published drift lives in names under $2 that the book cannot trade; the raise filings (Form D, 8-K 3.02) carry an edge the corporate action behind them does not. Closed."
+   ],
+   "what": "Events from Alpaca's corporate-actions feed (types reverse_split and forward_split, 2016 on, pool symbols, cached at research/alpaca_ca/splits.csv); the event day is the ex-date; the burn variant keeps issuers whose latest 10-K/10-Q showed a net loss and negative operating cash flow.",
+   "why": "Reverse splits are a listing-compliance move by cash-hungry companies, and studies report negative drift after them; forward splits are the opposite signal.",
+   "rules": [
+    "20 or 60 sessions from the close after the ex-date, 2% an event, gross capped at 50%, SPY hedge, 10 bps a side, 5%/yr borrow",
+    "Pool filters at entry: price at least $2, median daily dollar volume at least $0.5m (most reverse splitters fail these)",
+    "Scored on the sample to Nov 2026 (protocol v3.4); bar 3.85 at 415 trials"
+   ],
+   "result": "rsplit20_short 0.23 (give or take 0.39), 5.1% a year, drop -35%; rsplit60_short 0.36, drop -40%, down beta +0.39; rsplit_burn20_short 0.35 on 205 events, drop -9%; fsplit20_long -0.13. 1,483 pool reverse splits found (409 in 2026 alone), 438 tradeable. Closed Dec 7 2026.",
+   "lesson": "A corporate action that follows the distress is not the same signal as the filing that creates share supply.",
+   "variants": {
+    "rsplit20_short": "20 sessions, 0.23, below",
+    "rsplit60_short": "60 sessions, 0.36, below",
+    "rsplit_burn20_short": "cash burners, 0.35, below (variant)",
+    "fsplit20_long": "forward splits long, -0.13, below"
+   }
   }
  ]
 }

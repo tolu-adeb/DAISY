@@ -5212,3 +5212,31 @@ Expectations, written first: tb_ict_qqq -0.5 to 0.5 (below; 5-minute FVG retrace
 tb_ict_nq -0.5 to 0.6 (below), average under +0.1R net a trade.
 
 Batch 77 fingerprint: `cba694145befebdf`
+
+### Batch 76 result (runner, Dec 7 2026 3:34 PM ET; ledger 415, row by the runner; sample to 2026-11-30; bar 3.8451)
+
+Fetch: 12 requests, all 200, yearly windows accepted; 6,766 split rows, 1,754 for pool symbols (1,483 reverse, 271
+forward), 2016-01-04 to 2026-11-30, cached at research/alpaca_ca/splits.csv. Reverse splits by year: 51, 41, 38, 58,
+58, 29, 90, 178, 258, 272, 409 (2016 to 2026: the count has risen eightfold since 2021); median ratio 1-for-12; 753 by
+cash burners, 238 not, 491 without a filing in reach. Only 438 of 1,482 reverse-split events pass the book's price and
+liquidity filters at entry ($2, $0.5m median daily dollar volume): most reverse splitters are below $2 the day they
+split, which is the point of the split.
+
+| book | events used (names) | gross | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF by year mean / worst | worst drop | alpha t (3.85) | DSR | regimes | 3x costs | corr | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| rsplit20_short | 438 (367) | 6% | 0.23 (0.39) | 5.1% | 1.55 | 1.32 / 0.86 (2025) | -35.3% | 0.87 | 0.17 | not robust (stress 1/3) | 0.26 | 0.09 w/ formd20 | below |
+| rsplit60_short | 438 (367) | 18% | 0.36 (0.39) | 8.2% | 1.63 | 1.12 / 0.90 | -39.8% | 1.42 | 0.30 | not robust (stress 0/3, down beta +0.39) | 0.43 | 0.12 | below |
+| rsplit_burn20_short | 205 (173) | 3% | 0.35 (0.39) | 5.1% | 2.21 | 1.45 / 1.03 | -9.4% | 1.21 | 0.18 | not robust | 0.32 | 0.44 w/ rsplit20 | below (variant) |
+| fsplit20_long | 251 (208) | 4% | -0.13 (0.38) | 2.7% | 3.33 | 1.81 / 0.91 | -3.8% | -0.75 | 0.00 | not robust | -0.31 | - | below |
+
+Reference (hindsight: true, 0 trials): formd20_short 1.51. Stretch line: nothing.
+
+Reading. The published post-reverse-split drift does not survive the pool's own filters and costs: the names that
+remain tradeable after a reverse split read 0.23 over 20 sessions and 0.36 over 60, with -35% to -40% drops (the
+family squeezes in every stress window; the 60-session book's down beta is +0.39, the wrong sign for a short). The burn
+filter cuts the drop (-9%) but not the noise (0.35, 205 events). Forward splits long read -0.13 (a hedged long on
+companies that have already run). The feed itself is good (clean, yearly windows, 2016 on) and stays cached for other
+corporate actions. Expectations check: rsplit20 0.23 (written 0.6-1.2, NOT met, under); rsplit60 0.36 (0.5-1.0, under);
+rsplit_burn 0.35 (0.9-1.4, NOT met); fsplit_long -0.13 (-0.3 to 0.5, met). Closed: reverse splits (20 and 60 sessions,
+burn variant) and forward splits long. Lesson: the raise filings carry an edge that the corporate action behind them
+does not: the drift the literature reports lives mostly in names under $2, where the book cannot trade.
