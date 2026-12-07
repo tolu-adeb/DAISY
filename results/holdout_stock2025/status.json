@@ -5,5 +5,11 @@
  "ledger_before": 327,
  "commit": "382902a",
  "ledger_rows": [],
- "ended": "2026-12-07T02:48:39-05:00"
+ "ended": "2026-12-07T02:48:39-05:00",
+ "published": {
+  "batch": "holdout_stock2025",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-07T07:50:05+00:00"
+ }
 }
