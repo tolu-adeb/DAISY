@@ -5614,3 +5614,21 @@ Nothing kept (hindsight-designed from the legs map).
 - Wide-days filter made it worse (0.13): wide first half hours have bigger moves but no better direction.
 - Expectation check: +5 to +15 gross (met, low end); Sharpe 0.0-0.5 (every day 0.51, at the top; wide 0.13); wide
   bigger points (missed); neither passes (met).
+
+## Batch 84: variations of the first-half-hour follow (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday)
+
+Toluwani (Dec 7 6:27 PM ET): "queue up other variations of this strat". All five are LABELLED VARIANTS of batch 82's
+fut_first30_follow (0.51, +6.1 points gross, corr 0 with NQ), chosen after its result; each a counted trial. Script
+`scripts/fut_first30v_batch84.py` (batch 82's engine; selftest checks the fixed stop, the strong-day filter, the mix's
+1x sizing and that planted effects are found; fake-data dry run passed). 5 trials, 432 -> 437, Bonferroni bar 3.863.
+
+- `fut_first15_follow`: decide at 09:45 on the first 15 minutes.
+- `fut_first60_follow`: decide at 10:30 on the first hour.
+- `fut_first30_wide_stop`: stop fixed at 1.2% (batch 82 stopped out half its trades).
+- `fut_first30_strong`: only when the first half hour moved at least 0.4% from the open.
+- `fut_first30_mix`: half the capital in batch 82's rule (1x), half in NQ held long (roll-aware buy and hold).
+- Expectations: 09:45 and 10:30 within 0.3 of 0.51; wide stop 0.3-0.6; strong days fewer trades, bigger points
+  (+10-25 gross), Sharpe 0.2-0.6; mix Sharpe 0.7-0.9 with a smaller drop than NQ hold (two uncorrelated parts). None
+  expected to reach the alpha bar.
+
+Batch 84 fingerprint: `da73992863d41961`
