@@ -1,0 +1,46 @@
+{
+ "batch": "batch64",
+ "graded": "2026-12-07T12:15:03-05:00",
+ "rows": [
+  {
+   "id": "batch64:results/scalp_moc_flow",
+   "name": "scalp moc flow",
+   "test": "scalp_moc_flow",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.889,
+   "cagr": -0.0111,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.1906,
+   "pf_monthly": 0.828,
+   "pf_goal_met": false,
+   "evidence_t": -2.2,
+   "bar": 3.81,
+   "dsr": 8.186914076535681e-05,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.89 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch64:results/scalp_or15_break",
+   "name": "scalp or15 break",
+   "test": "scalp_or15_break",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.251,
+   "cagr": -0.0932,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.5208,
+   "pf_monthly": 0.509,
+   "pf_goal_met": false,
+   "evidence_t": -3.09,
+   "bar": 3.81,
+   "dsr": 1.7416821318084507e-06,
+   "hindsight": false,
+   "why": "Its Sharpe of -1.25 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch64: 2 results; scalp moc flow failed (-0.89), scalp or15 break failed (-1.25)"
+}
