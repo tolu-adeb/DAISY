@@ -5482,3 +5482,17 @@ Nothing kept; both models CLOSED.
   (both far under). 
 - Futures search total: eleven rounds (batches 48-80), 37 rules, nothing kept. The 1-second windows have now been used by
   11 hand-written scalp rules and a trained model; none found a usable signal in the first 30 minutes of a window.
+
+## NQ legs map (report only, 0 trials; registered Dec 7 2026 before it runs)
+
+Toluwani (Dec 7 6:00 PM ET): "there's usually a 100+pt move in a direction over each session, try timing/calculating
+when it's gonna happen and in which direction and making plays from this, could be long over the day". Step 1 is a map,
+not a rule: `scripts/nq_legs_map.py` finds each NQ session's biggest one-way leg (09:30-15:59, 1-minute closes, front
+month, 2020-01-02 to 2026-03-31) and reports how often it is 100+ points (and its size in %), when it starts and ends
+(30-minute bins), how often a 100+ point leg is still ahead at 10:00, and how often clues known beforehand match its
+direction: at 09:30 the gap, the overnight move and range, the prior day's direction, release days; at 10:00 the first
+half hour's direction and range. The trap written first: a leg is only known afterwards, so "matches the leg" is not
+tradable; the 10:00-to-close column is what a rule could use, and ~50% means no call. Selftest checks the leg finder
+against brute force. Rules that try to call the leg (step 2) are registered after this map, as counted trials.
+
+NQ legs map fingerprint: `fa8faaaaeaf943d7`

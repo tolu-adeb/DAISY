@@ -665,5 +665,15 @@
   ],
   "asset": "futures",
   "lab": "c4ddb74b2d"
+ },
+ {
+  "name": "nq_legs_map",
+  "script": "scripts/nq_legs_map.py",
+  "fingerprint": "fa8faaaaeaf943d7",
+  "ledger_before": 428,
+  "steps": [
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
