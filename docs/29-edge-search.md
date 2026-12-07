@@ -2730,3 +2730,37 @@ files, cached under research/ftd as CSV of the pool's rows), research/sec_formd,
 (286 -> 290), bar 3.7563. Queued on the runner.
 
 Batch 40 fingerprint: `2759623c4bf740f4`
+
+### Batch 40 result (batch runner on the test copy, Dec 6 2026 8:04 PM ET; ledger 290, bar 3.756, provenance in results/batch40; row committed by the runner)
+
+Trials 286 -> 290. **Fails-to-deliver spikes carry no edge in either direction, and the Form D drift does not depend
+on the form being first with the news: the fresh and stale tails score alike and are both too small to grade.** Fails
+data: 192 of 228 half-month files fetched (2017-06b to 2025-06b; the 35 files from 2016-01 to 2017-06a and 2019-10a
+are not at either URL pattern, so the fails books start in mid-2017), 2.84m pool rows, 4,820 pool names with a fail
+on some day; the top-2% cut is a failed balance of about 1.9 times a day's dollar volume; 4,507 spikes, 2,705 after
+the 60-day rule, 814 used after the price and volume filters (338 names). Form D lag: 4,308 documents with a
+first-sale date, 128 "yet to occur"; the lag's median is 13 days with quartiles 8 and 15, so 3,005 of 4,308 filings
+sit in the 5-15 day band that was left out, leaving 488 fresh and 736 stale filings before the filters (148 and 125
+used). Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80, per-year PF x1.21):
+
+| Book | Events used | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.756) | DSR | Regime robust | 3x costs | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ftd_spike20_short | 814 | 0.24 +/- 0.43 | 5.1% | 1.47 / 1.12 | x1.23, worst x0.80 | -35% | 0.94 | 0.25 | yes (86%, 2/3) | 0.30 | below (closed) |
+| ftd_spike20_long | 814 | -0.37 +/- 0.44 | -5.6% | 0.79 / 0.93 | x0.94, worst x0.78 | -52% | -1.31 | 0.01 | no (14%) | -0.53 | below (closed) |
+| formd20_short (reference, batch 30; not a trial) | 1,031 | 1.51 +/- 0.63 | 17.2% | 3.45 / 1.38 | x1.42, worst x1.16 | -13.5% | 3.84 | 0.989 | yes | 1.26 | passes (batch 30) |
+| formd_fresh20_short (lag <= 4 days or sale to come) | 148 | 1.09 +/- 0.54 | 5.4% | 5.72 / 1.62 (148 events) | x1.70, worst x1.22 | -2.4% | 2.44 | 0.71 | yes | 0.75 | not in data |
+| formd_stale20_short (lag >= 16 days) | 125 | 1.23 +/- 0.57 | 6.0% | 11.9 / 1.69 (125 events) | x1.84, worst x1.15 | -3.3% | 3.30 | 0.89 | no (71%, 2/3) | 1.01 | not in data |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading. Fails to deliver: the short side is a weak positive (5%/yr with a -35% drop through the 2020-21 tape) and
+the long side a clear loser, so a fails spike is neither a sell signal nor a squeeze signal at a 20-session horizon
+on this pool; the names that fail are the same crowded small names every broad short book holds, and the two-week
+publication delay leaves nothing. Closed in both directions; the 2016-17 files would not change a 0.24. Form D
+timing: the drift is there whether the form arrives with the sale (1.09) or weeks after it (1.23), which is what a
+supply or selection story predicts and an information story does not; combined with batch 39 (equity yes, raise
+size no), the edge reads as "a listed company that takes private money is a company to be short of for a month",
+not as news flow. Both tails are under the 200-event minimum and are recorded as not in data, not as kept variants.
+formd20_short stays as it is. Chart /mnt/project-files/research/sharpe-search/batch40-ftd-formd-lag.png. Next:
+batch 41 asks the implementation question the fails data can actually answer, whether the three SEC short edges
+survive without the names that were hard to borrow at the time.
