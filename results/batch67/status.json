@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "bba1f67f96fa4226",
+ "started": "2026-12-07T13:28:02-05:00",
+ "ledger_before": 373,
+ "commit": "b4d41a9",
+ "ledger_rows": [
+  "batch67,scripts/fut_dir_batch67.py,bba1f67f96fa4226,4,377,server,c835912d2c6f6468,c84c10a6f1abe209390e28fc9a887f0533ac062cbbccd4be408aea6aca1e5134,2026-12-07T18:28:23Z,\"docs/29 batch 67: NQ entries with a directional reason, aimed at 30+ points (asset futures)\""
+ ],
+ "ended": "2026-12-07T13:28:24-05:00"
+}
