@@ -292,6 +292,15 @@
   ]
  },
  {
+  "name": "formd_examples",
+  "script": "scripts/formd_examples.py",
+  "fingerprint": "273dd3512e2cd746",
+  "ledger_before": 323,
+  "steps": [
+   "run"
+  ]
+ },
+ {
   "name": "holdout_stock2025",
   "script": "scripts/holdout_stock2025.py",
   "fingerprint": "88d2e3f1ba8952b7",
