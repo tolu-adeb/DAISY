@@ -2943,3 +2943,31 @@ in earlier long event books. Fetch is about 5,000 companyfacts documents at the 
 runner after the exam of sv_spike20_short.
 
 Batch 43 fingerprint: `7c6db42303031127`
+
+### Exam of sv_spike20_short: result (batch runner, Dec 6 2026 11:30 PM ET; DSR at 297; provenance a650d03a2464be13)
+
+**Exam not passed (4 of 6 steps with data fail); tier stays "kept".** What it settles: the dollar short burst is NOT the SEC
+short edge seen through another window, and its -44% drop is one window, the Nov 2020 to Feb 2021 squeeze tape. Rebuild
+matched batch 42's series exactly (2,386 days, max diff 0). (1) Halves: A (745 events, 270 names) 2020-on Sharpe 0.94
++/- 0.51, 20.2%/yr, PF 2.60, dd -39%, alpha t 1.95; B (860 events, 310 names) 1.15 +/- 0.55, 21.4%/yr, PF 2.47, dd -32%,
+alpha t 2.60: both over the 0.35 / 1.0 marks, pass. (2) Costs: 1.05 / 1.01 / 0.97 at 1x/2x/3x (Sharpe halves at 14.8x
+costs): fails the 1.0 mark at 3x by 0.03. (3) DSR 0.81 at 297: fail. (4) Regimes: 5 of 7 windows positive, 2 of 3 stress,
+worst covid -11.2%, down beta -0.03: fail (71% under the 75% mark). (5) Overlap: only 188 of 1,605 spike events (12%)
+have a Form D, 8-K 3.02 or NT 10-K/Q event for the same company within 10 days; daily correlation since 2020 with
+formd20_short 0.30, unreg_sale20_short 0.35, late_filer20_short 0.24, blend_v32 0.34; the ex-overlap book (1,417 events,
+536 names) 0.95 +/- 0.52, 25.5%/yr, PF 2.19, dd -45%, alpha t 2.06: pass (marks 0.70 / 0.35 / 1.0). So 88% of the bursts
+are not around a filing we track, and the book keeps its return without them: a new family, with about a tenth of its
+variance shared with the SEC shorts. (6) Drop: -44.4% from 2020-11-16 to 2021-02-17 (the worst 63-session window exactly;
+76 events inside it; SPY +10% over the same window); return by calendar year 2020 -18%, 2021 +12%, 2022 +46%, 2023 +45%,
+2024 +112%, 2025 (to June) +40%: fails the -20% guard; every year after the squeeze is positive and 2024's +112% on a
+25% gross book says the return is concentrated in a few names and months (check before any variant: per-event return
+distribution). (7) RSP not in data.
+
+Reading. The burst is real information from a source outside the SEC stores and it survives the SEC-overlap test, which
+is what the free-sources decision was for; it is not a strategy by this protocol: under the alpha bar, DSR 0.81, one
+crash-size drop when crowded shorts were squeezed, and a return profile that leans on 2024. The honest next step is a
+registered variant batch, not more exams: (a) the burst with a squeeze guard (skip entries when the name is up more than
+x% over the prior 5 sessions, or when the pool's short books are drawing down), (b) the burst excluding hard-to-borrow
+names (batch 41's finding), (c) hold 10 instead of 20. Each is a trial; all are variants of a kept book and replace
+nothing. They go after batch 43 (XBRL) and the news batch so the free-sources order holds. Chart
+/mnt/project-files/research/sharpe-search/exam-svspike.png.
