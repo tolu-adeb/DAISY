@@ -3801,3 +3801,34 @@ of speed and is expected to lose to costs; count weighting concentrates in seria
 little and the drop as well. A variant over 1.0 with a drop better than -20% would be a candidate for an exam.
 
 Batch 55 fingerprint: `304fdd4daf9d4139`
+
+### Batch 55 result (batch runner, Dec 7 2026 4:44 AM ET; ledger 340; bar 3.7960; provenance 3050bbae15ba6cc0; diversified 3 of 5; variants of batch 54)
+
+**Speed does not help the supply-count book; concentration does. Weighting the shorts by the count (serial issuers
+get more weight) lifts it from 0.93 to 1.13 since 2020 with a monthly profit factor of 2.75 and a profit factor above
+x1.0 in every year: "kept (variant)", the first kept diversified book. The recency-weighted score ties the plain
+book (0.93), the weekly rebalance (0.74) and the 3-month any-event book (0.54) lose to turnover.** Reference
+(batch 54 supply6_short, same engine): 0.93, 13.0%/yr, PF 2.43, drop -25%. Since 2020 to Nov 2026 (SPY: Sharpe 0.63,
+14.3%/yr, monthly PF 1.89):
+
+| Book (variant) | Shorts a period (median, range) | Corr with batch 54 | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.7960) | DSR | Regime robust | 2x / 3x costs (full Sharpe) | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| supply6_weighted_short (weights by count) | 39 (15-135) | 0.97 | 1.13 +/- 0.49 | 15.4% | 2.75 / 1.26 | x1.27, worst x1.03 (2020) | -25% | 3.33 | 0.73 | no (71%, stress 3/3) | 0.56 / 0.28 | kept (variant) |
+| supply_decay_short (recency score >= 3) | 51 (22-150) | 0.92 | 0.93 +/- 0.46 | 13.0% | 2.36 / 1.22 | x1.23, worst x1.01 (2020) | -26% | 2.63 | 0.44 | no (57%) | 0.22 / -0.16 | close to goal (variant) |
+| supply6_weekly_short (weekly rebalance) | 39 (13-143) | 0.95 | 0.74 +/- 0.43 | 10.7% | 2.09 / 1.18 | x1.20, worst x0.94 (2024) | -28% | 1.93 | 0.21 | no (57%) | 0.08 / -0.23 | below |
+| supply3_short (any event in 63 sessions) | 85 (41-209) | 0.88 | 0.54 +/- 0.41 | 8.4% | 1.82 / 1.14 | x1.16, worst x0.89 (2020) | -31% | 1.58 | 0.11 | no (57%) | -0.12 / -0.51 | below |
+
+Stretch line (Sharpe 2.0): none. Per-year profit factor, supply6_weighted_short: 2020 x1.03, 2021 x1.13, 2022 x1.35,
+2023 x1.53, 2024 x1.20, 2025 x1.18, 2026 (to Nov) x1.47.
+
+Reading against the expectations written first: the opposite of the speed hypothesis. The 3-month book was expected
+at 0.9-1.2 and came in at 0.54; the weekly rebalance lost to costs as expected; the decay score was expected to beat
+0.93 and tied it. The information in a supply count is therefore not mainly in the freshest filing (that part the
+event books already take) but in the persistence: a name with three or four supply events in six months is a serial
+issuer, and the count-weighted book, which leans on exactly those names, is the best of the family (alpha t 3.33,
+still under the 3.80 bar; deflated Sharpe 0.73). It is 0.97 correlated with the plain book, so it is a reweighting,
+not a new source; its -25% drop (2020-21) is unchanged. Against the goal: not an improvement on the best kept
+(formd20_short 1.51) but the diversified track is improving (0.47 in batch 53, 0.93 in batch 54, 1.13 here).
+Diversified count: 3 of 5. Next (batch 56): a second crowding source on the same engine: FINRA short-volume bursts
+counted per name (the batch 42 signal as a slow book), alone and combined with the supply count, on the sample to Nov
+2026. Chart /mnt/project-files/research/sharpe-search/batch55-supply-speed.png.
