@@ -153,14 +153,16 @@
    "key": "form_d_short",
    "title": "Short after a private share sale notice (Form D)",
    "matches": [
-    "formd20_short",
     "batch30",
     "batch36",
     "batch39",
     "batch40",
     "exam_formd",
-    "holdout_stock2025",
-    "formd_examples"
+    "formd20_short",
+    "formd_burn20_short",
+    "formd_examples",
+    "formd_noburn20_short",
+    "holdout_stock2025"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -173,7 +175,7 @@
     "Filters: price at least $2 and median daily dollar volume at least $0.5m over 20 sessions.",
     "Costs: 10 basis points a side on the stock, 0.75 on SPY, 5% a year to borrow."
    ],
-   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met.",
+   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met. Batch 62 (Dec 7): split by the seller's cash burn, the burning half carries the whole edge (1.60, PF 6.1, drop -9%, passes as a variant) and the non-burning half reads 0.36; formd20_short stays the tracked book because the Sharpe lift is inside one standard error.",
    "watch": [
     "The error band on the Sharpe is wide (0.63): the true number could be near 1.0.",
     "Half B of the names scored only 0.87, so the edge is uneven across companies.",
@@ -181,7 +183,7 @@
     "About 8 names at a time; a fund of size would move these stocks.",
     "The holdout look is spent: its 17 months now join the search sample and can never again count as unseen evidence for this book or any mix of it."
    ],
-   "lesson": "The edges that have held in this search come from filings that force supply onto the market or reveal a need for cash, not from price patterns. A small, dull filing on small names is where the market is slowest.",
+   "lesson": "The edges that have held in this search come from filings that force supply onto the market or reveal a need for cash, not from price patterns. A small, dull filing on small names is where the market is slowest. Who sells matters: a private placement by a company burning cash is the signal; one by a profitable company is noise.",
    "worked": true,
    "summary": [
     "A private share sale adds supply and says the company needs cash; the price takes about four weeks to finish adjusting.",
@@ -202,7 +204,9 @@
     "formd_fresh20_short": "batch 40: filed within 4 days of the first sale, too few events, not in data.",
     "formd_stale20_short": "batch 40: filed 16 or more days after the first sale, too few events, not in data.",
     "formd_exhtb20_short": "batch 41: without hard-to-borrow names 1.20, still kept (variant).",
-    "examples": "Report (Dec 7): one ordinary trade per half-year, e.g. CTRM Jul 2020 -36% stock / +39% hedged, ICU Jul 2024 -36% / +39%, TECX Feb 2025 -31% / +22%, ATER Mar 2022 +145% squeeze / -145% per unit (a 2% position); 59% of events fall over the hold, median stock move -3.5%."
+    "examples": "Report (Dec 7): one ordinary trade per half-year, e.g. CTRM Jul 2020 -36% stock / +39% hedged, ICU Jul 2024 -36% / +39%, TECX Feb 2025 -31% / +22%, ATER Mar 2022 +145% squeeze / -145% per unit (a 2% position); 59% of events fall over the hold, median stock move -3.5%.",
+    "formd_burn20_short": "Form D sellers whose latest 10-K/10-Q showed a net loss and negative operating cash flow (72% of those with a filing): 1.60 +/- 0.57, 15.8%/yr, PF 6.1, drop -9%, alpha t 4.63, DSR 0.995, regimes 7/7: passes (variant, batch 62), half the parent's events, corr 0.87 with it; lift inside one SE so no exam earned, parent stays the book.",
+    "formd_noburn20_short": "Form D sellers that were not burning cash: 0.36, 3.9%/yr, below (batch 62). The edge sits with cash-hungry sellers."
    }
   },
   {
@@ -1212,7 +1216,8 @@
    "watch": [
     "Worst drop -25% in 2020-21: serial issuers were the squeeze names.",
     "Sharpe halves at 2x the assumed costs.",
-    "supply6_weighted_short is 0.97 correlated with the plain book: a reweighting, not a new source."
+    "supply6_weighted_short is 0.97 correlated with the plain book: a reweighting, not a new source.",
+    "Batch 62 showed the Form D and 8-K 3.02 edges sit with cash-burning issuers (burning halves 1.60 / 1.23, non-burning 0.36 / 0.45): counting only burning issuers' events is the next variant for the count books"
    ],
    "lesson": "Breadth with information that has an edge beats breadth with published factors, and for a supply count the edge sits in the serial issuers, not in the freshest filing; speeding the book up only adds turnover.",
    "variants": {

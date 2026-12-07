@@ -4458,3 +4458,38 @@ Reading:
   The 20-day swing also loses its position at every contract roll (written into the rules).
 
 Against the goals: no contribution; ledger 373. Futures exam stays sealed.
+
+### Batch 62 result (runner, Dec 7 2026 12:22 PM ET; ledger 369, row by the runner; sample to 2026-11-30; bar 3.8162)
+
+Both parents rebuilt to their stored series (corr 0.999 / 0.997). States: Form D 4,366 events = 1,991 burning, 762 not
+burning, 1,613 no filing in reach (37%; median filing age 53 days); 8-K 3.02 12,228 = 7,206 / 3,670 / 1,352 (11%). So
+among issuers with a state, 72% of Form D sellers and 66% of 3.02 sellers were burning cash.
+
+| book | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly vs SPY 1.89 | PF by year 2020-26 (worst) | worst drop | alpha t | DSR | regimes | costs (3x) | corr w/ parent | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| formd20_short (reference) | 1.52 (0.56) | 18.1% | 3.79 | 1.16 | -13.5% | 4.36 | 0.992 | robust | | | passes (reference) |
+| formd_burn20_short | 1.60 (0.57) | 15.8% | 6.10 | 1.23 | -9.0% | 4.63 | 0.995 | robust 7/7 | 1.37 | 0.87 | passes (variant) |
+| formd_noburn20_short | 0.36 (0.39) | 3.9% | 2.92 | 0.92 | -5.0% | 1.19 | 0.13 | not robust | 0.15 | 0.47 | below (variant) |
+| unreg_sale20_short (reference) | 1.33 (0.52) | 22.5% | 3.20 | 0.86 | -31.9% | 4.34 | 0.975 | not robust | | | kept (reference) |
+| unreg_burn20_short | 1.23 (0.50) | 25.3% | 2.94 | 0.84 | -31.2% | 3.68 | 0.941 | not robust | 1.01 | 0.88 | kept (variant) |
+| unreg_noburn20_short | 0.45 (0.40) | 7.0% | 1.78 | 0.97 | -24.0% | 1.73 | 0.24 | not robust | 0.17 | 0.66 | below (variant) |
+
+Events used: formd_burn 639 (gross 9%), formd_noburn 447, unreg_burn 2,704, unreg_noburn 2,548. Stretch line: nothing.
+
+Reading. The edge of both supply shorts sits with issuers that are burning cash: the non-burning halves read 0.36 and
+0.45 with alpha t near 1, the burning halves carry the parents' whole return. That corrects batch 39's reading: the
+fact of a private sale matters, and it matters because of who sells (a company that needs the money). formd_burn20_short
+clears every pass bar (alpha t 4.63 vs 3.816, DSR 0.995, PF 6.1 and above 1.2 in every year, drop -9%, costs almost
+irrelevant at 10 bps on 9% gross) with no hindsight in its registration, so it is the second pre-registered pass on
+the ledger; but it is a subset of the first (corr 0.87, half its events) and its Sharpe lift over the parent (+0.08) is
+far inside one standard error (0.57), so by the criterion written first ("a burn half above its parent by more than
+one SE with the noburn half below 1.0 earns an exam") it does NOT earn an exam, and formd20_short stays the tracked
+book. The 8-K 3.02 split moves the same way but the burn half is below its parent (1.23 vs 1.33, drop unchanged): the
+3.02 edge is less about the state. Expectations check: no-state share 37% (written 20-40%, met); burners the majority
+(met); formd_burn 1.60 (written 1.5 or more if cash hunger, met) and noburn 0.36 (written below 1.0, met): the
+cash-hunger reading holds for Form D; the 3.02 pair moved the same way (met) without a lift.
+
+Not done, by rule: no replacement of formd20_short, no exam queued, nothing paper-tracked. Open to Toluwani: whether a
+cash-burn filter on the Form D short deserves its own exam (halves, DSR at the then count, overlap with the parent,
+costs) as a candidate beside the parent; the filter would cut the sleeve to half the events and 9% gross, and its lower
+drop (-9% vs -13.5%) and PF (6.1 vs 3.8) are the case for it, the small lift in Sharpe is the case against.
