@@ -1,23 +1,17 @@
 {
- "checked": "2026-12-07T05:55:01-05:00",
- "summary": "running batch56 (None)",
+ "checked": "2026-12-07T06:00:07-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T05:52:02-05:00",
+  "at": "2026-12-07T06:00:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch56",
-   "step": null,
-   "started": "2026-12-07T05:54:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T05:55:01-05:00",
+  "at": "2026-12-07T06:00:07-05:00",
   "step": "synced",
-  "words": "Live updated to 6d88857 (Batch 56 registered and queued at 340 (FINRA short-selling bursts counted per name as a sl); no restart needed; rollback tag pre-sync-2026-12-07-0555; GitHub main pushed.",
+  "words": "Live updated to 38be1a6 (Ledger: batch56 row, trials 344 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-07-0600; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
