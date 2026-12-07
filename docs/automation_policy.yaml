@@ -18,7 +18,7 @@ lanes:
     - build the daily digest
     - publish each finished batch to GitHub (its ledger row to next only when it follows the committed count, else held for a person; status, grade and logs to the runner-results branch)
     - run a Lab build he approved, ahead of the next registered batch (one trial each, registered before it runs)
-    - keep live and GitHub main on the version the test site serves (his standing yes of Dec 6 2026, until he says stop), only after the test site has been healthy on it for 3 minutes, fast-forward only, a rollback tag first, automatic rollback and a hold if live's health check fails, never during the daily pass (16:20-17:05 New York time) or the morning catch-up (06:25-07:00); the pause file is research/ops/LIVE_SYNC_PAUSE
+    - keep live and GitHub main on the version the test site serves (his standing yes of Dec 6 2026, until he says stop), only after the test site has been healthy on it for 10 minutes, fast-forward only, a rollback tag first, automatic rollback and a hold if live's health check fails, never during the daily pass (16:20-17:05 New York time) or the morning catch-up (06:25-07:00); the pause file is research/ops/LIVE_SYNC_PAUSE
   2_reports_only:
     - paper results against SPY and the back-test
     - new trials and the ledger count; graded batches; near misses
