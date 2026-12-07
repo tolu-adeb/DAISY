@@ -1,17 +1,23 @@
 {
- "checked": "2026-12-07T11:05:07-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T11:10:01-05:00",
+ "summary": "running batch59 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T11:04:02-05:00",
+  "at": "2026-12-07T11:06:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch59",
+   "step": null,
+   "started": "2026-12-07T11:08:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T11:05:07-05:00",
+  "at": "2026-12-07T11:10:01-05:00",
   "step": "waiting",
-  "words": "test site has served dc12cb5 for 0 of 10 minutes",
+  "words": "test site has served 3053fc2 for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
