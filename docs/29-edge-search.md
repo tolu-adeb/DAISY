@@ -3195,3 +3195,25 @@ pool symbols, for five of those one at a time, batch 45's exact first request (2
 the symbols; then the archive's row counts by source and mode. It changes no data except research/news/probe.json.
 
 News probe fingerprint: `6d5cae61312c3c4f`
+
+### Batch 46 result (batch runner, Dec 7 2026 1:09 AM ET; ledger 313; provenance 4d92d2a743c6613d)
+
+**All four below; closed as written.** 2020-01-06 to 2025-06-30, NQ front month, 1,417 days.
+
+| Book | Sharpe before costs | Sharpe after costs | %/yr | Monthly PF | Worst drop | Trades | Win rate | PF per trade |
+|---|---|---|---|---|---|---|---|---|
+| fade_ny | 0.11 | -1.85 | -22.0% | 0.31 | -75.6% | 2,719 | 7.1% | 0.70 |
+| fade_ny_filtered | 0.13 | -0.68 | -1.7% | 0.77 | -21.2% | 489 (194 days) | 6.5% | 0.74 |
+| fade_ny_stop10 | -0.02 | -2.36 | -23.7% | 0.21 | -78.5% | 2,773 | 5.0% | 0.61 |
+| fade_ny_stop20 | 0.43 | -1.22 | -17.4% | 0.44 | -69.2% | 2,668 | 9.5% | 0.80 |
+
+SPY same days: Sharpe 0.61, +14.3%/yr, monthly PF 1.79. Exits (base): stop 1,426, breakeven 1,105, flat 95, no
+reaction 52, runner to the extreme 41. Control: the base beat 98.5% of 200 random-entry runs with the same exits
+(random median -3.13, 95th percentile -2.07).
+
+What it settles: the entry (fade a stretched 15-minute move near the day's extreme) does carry information, since it
+beats random entries clearly, but the exits as written cannot monetise it: the stop goes to breakeven at +1R and most
+trades come back to it, so only 7% end in profit, and ~630 trades a year at 2 points round trip are larger than the
+gross edge. A wider stop helps before costs (0.43 at 20 points). The filters cut losses mostly by trading on fewer
+days. Any follow-up (a counted trial): same entry, fewer trades (first signal of the day only), wider stop, no
+breakeven move, exit at session VWAP or by time. Chart /mnt/project-files/research/intraday/batch46-nq-fade.png.

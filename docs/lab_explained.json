@@ -952,6 +952,42 @@
     "Take away: not adopted; the machine found the same filings and paid more to trade them."
    ],
    "variants": {}
+  },
+  {
+   "key": "nq_fade_extreme",
+   "title": "Fading the move at the day's high or low on NQ futures",
+   "asset": "futures",
+   "matches": [
+    "batch46",
+    "fade_ny",
+    "fade_ny_filtered",
+    "fade_ny_stop10",
+    "fade_ny_stop20"
+   ],
+   "by": "intraday search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "worked": false,
+   "what": "On Nasdaq futures (NQ) in the New York morning, buy after a sharp 15-minute drop that has taken price to the day's low and below VWAP (sell the mirror), and manage the trade the way discretionary day traders describe: stop to breakeven early, half off at VWAP, a runner to the other side of the day's range. The entry pattern came from replaying a group of day traders' logged entries; tested on 2020 to mid-2025, which that replay never touched.",
+   "why": "A stretched move into the day's extreme often snaps back a little, and taking profit in pieces while protecting the entry should keep losses small and let a few winners run.",
+   "rules": [
+    "Entries 9:45 to 11:30 ET: the last 15 minutes moved at least 0.10% against the trade, price within 0.04% of the session low (longs) or high (shorts), and on the stretched side of session VWAP.",
+    "Stop 0.06% (15 points at 25,000); moved to breakeven after +1R; half off at VWAP, the rest at the day's opposite extreme; out after 5 minutes without +0.5R; flat at 1 PM; up to 3 entries a day.",
+    "Variants: news days, VIX outside 18-22 and ES disagreeing filtered out; 10- and 20-point stops.",
+    "Cost 1 NQ point a side (2 points round trip)."
+   ],
+   "result": "Failed. All four lost after costs: the base -1.85 Sharpe and -22% a year since 2020, with 2,719 trades and only 7% winners. Before costs it was about break-even (Sharpe 0.11; 0.43 with a 20-point stop). The entries were better than chance: the base beat 98.5% of 200 runs with random entries and the same exits.",
+   "watch": [
+    "Breakeven stops after +1R turned most trades into scratches, which still pay costs.",
+    "About 630 trades a year at 2 points each costs more than the whole gross edge.",
+    "The traders' own record leans on re-entries, judgment and a few big runners that fixed rules do not copy."
+   ],
+   "lesson": "The entry idea is real but small; the exit rules gave it away. A follow-up would trade once a day with a wider stop and no breakeven move.",
+   "summary": [
+    "Fading a stretched move at the day's extreme picks better entries than chance.",
+    "The early-breakeven exits and costs turned that into steady losses.",
+    "Take away: keep the entry, rethink exits and trade far less often."
+   ]
   }
  ]
 }
