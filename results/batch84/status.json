@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch84,scripts/fut_first30v_batch84.py,da73992863d41961,5,437,server,04b6af24addb2156,9a290ced17c5f0a31faf833ef60e15286fd0a2f0347562ecba918610e764dec8,2026-12-07T23:30:24Z,\"docs/29 batch 84: variations of the first-half-hour follow (09:45, 10:30, wide stop, strong days, mix with NQ hold; asset futures)\""
  ],
- "ended": "2026-12-07T18:30:24-05:00"
+ "ended": "2026-12-07T18:30:24-05:00",
+ "published": {
+  "batch": "batch84",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T23:32:07+00:00",
+  "graded": null
+ }
 }
