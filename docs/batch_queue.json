@@ -197,5 +197,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch43",
+  "script": "scripts/xbrl_fundamentals_batch43.py",
+  "fingerprint": "7c6db42303031127",
+  "ledger_before": 297,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

@@ -2912,3 +2912,34 @@ scored. Exam passed = every step with data passes (step 6 is expected to fail; t
 kept). Queued on the runner at ledger 297, before batch 43.
 
 Exam svspike fingerprint: `f8dba82d05ebe4e5`
+
+## Batch 43 (registered Dec 7 2026 before any number is read; protocol v3.3; auto queue)
+
+Second free source from the Dec 6 decision: the SEC's structured financial statements (XBRL companyfacts, data.sec.gov,
+free, no key), joined to the clean pool as 20-session event books with the batch 22 engine (entry at the close of the
+first session after the filing's `filed` date, SPY hedge at full stock weight, 10 bps stock / 0.75 bps SPY / 5%/yr
+borrow, the usual price and liquidity filters). Point in time by construction: every value is the one FIRST reported,
+and a filing is used only from its filed date, so restatements never leak back. Forms 10-K, 10-Q, 10-KT, 10-QT, 20-F and
+40-F; amendments excluded. Script scripts/xbrl_fundamentals_batch43.py (fetch writes research/sec_xbrl/facts/<cik>.csv
+for pool CIKs only). Five trials, no blend, ledger 297 -> 302, bar 3.7665 (unrounded, alpha t vs SPY and DSR >= 0.95);
+fewer than 200 events used reads "not in data" and the trial still counts:
+
+- issue20_short: the filing's cover share count (dei EntityCommonStockSharesOutstanding, classes summed) is >= 5% above
+  the company's previous filing, previous filing within 200 days: short 20 sessions. The fundamentals twin of the 8-K
+  3.02 and Form D edges (dilution confirmed in the share count rather than announced).
+- buyback20_long: cover share count <= 2% below the previous filing: long 20 sessions.
+- agrow20_short: total assets at the filing's balance-sheet date against the first-reported value 320-410 days earlier,
+  growth in the top 10% of all pool filings filed in the previous 365 days (cutoff from the past only, at least 100
+  filings in the window): short 20 sessions.
+- burn_issue20_short: net income and operating cash flow over the filing's longest reported period (>= 80 days) both
+  negative, and the share count >= 2% above the previous filing: short 20 sessions.
+- gprof20_long: gross profit (or revenue less cost of revenue over the same period) over the filing's longest period,
+  annualised, divided by total assets, in the top 10% of pool filings filed in the previous 365 days: long 20 sessions.
+
+Expectations written first: issue and burn_issue are the ones with a mechanism this search has already found (share
+supply), so they are the likeliest to hold; asset growth and gross profitability are the classic published anomalies
+and will be judged as published-factor variants if they show anything; the long books carry the SPY-hedge penalty seen
+in earlier long event books. Fetch is about 5,000 companyfacts documents at the SEC's pace (~15 minutes). Queued on the
+runner after the exam of sv_spike20_short.
+
+Batch 43 fingerprint: `7c6db42303031127`
