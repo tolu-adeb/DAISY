@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "823695e5aa5ab3dd",
+ "started": "2026-12-07T14:34:02-05:00",
+ "ledger_before": 396,
+ "commit": "5861cd3",
+ "ledger_rows": [
+  "batch71,scripts/serial_raise_batch71.py,823695e5aa5ab3dd,4,400,server,55e6c26b61336091,5138795e454aa82c95943d937884e630789a3f916750c8f29e52e91ac9a4a025,2026-12-07T19:34:44Z,\"docs/29 batch 71: serial raisers across Form D, 8-K 3.02 and 424B5; repeat 8-K 3.02; repeat Form D by fast burners; first-time Form D (variants); sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T14:34:44-05:00"
+}
