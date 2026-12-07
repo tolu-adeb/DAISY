@@ -8,30 +8,32 @@
     "batch44",
     "level_reject_qqq"
    ],
-   "by": "build thread",
+   "by": "intraday search",
    "updated": "2026-12-07",
    "untested": false,
-   "what": "Inside the day, when price runs into a level marked in advance and turns back, take the trade away from the level with a tight stop and a target a few times larger. The idea came from a signal group's NQ futures calls; it was tested on QQQ one-minute bars as a stand-in.",
-   "why": "Levels where many traders have orders (prior highs and lows, round numbers) can turn price, and a tight stop keeps each loss small. If the turns are real, a few large wins pay for many small losses.",
+   "what": "Inside the morning, when QQQ comes up to a price level marked before the open and is expected to turn back, sell at the level (or buy when it comes down to one), with a very tight stop and a target about three and a half times larger. It was a written reading of how some discretionary NQ futures day traders work, tested on QQQ one-minute bars from 2011 to mid-2025 as a stand-in for NQ.",
+   "why": "Prices where many traders have orders (yesterday's high and low, last week's high, low, VWAP and busiest price) can stall a move. If they do, a stop of 0.07% loses little each time and a 0.25% target pays for several losses.",
    "rules": [
-    "Mark the day's levels before the open from earlier sessions.",
-    "Enter when a one-minute bar touches a level and closes back through it.",
-    "Stop just beyond the level, target a multiple of the stop, flat by the close.",
-    "Costs charged on every entry and exit."
+    "Levels fixed before the open: yesterday's high and low; last week's high, low, VWAP and busiest price (point of control).",
+    "Entries 9:45 to 11:59: a limit order at the level against the approach, filled only if price trades one cent through it; at most two entries per level a day, one position at a time.",
+    "Stop 0.07% beyond the level; target 0.25%, with half taken at the day's VWAP when it lies on the way.",
+    "Out after 5 minutes if not in profit, and flat by 1 PM.",
+    "4x notional per trade; costs 0.5 bps a side on limit fills, 1 bp on stops and time exits, plus commission."
    ],
-   "result": "Failed. Since 2020 it lost about 25% a year with a Sharpe of -3.28. It took 4,921 trades over the test, won 19% of them, and about 7 in 10 ended at the stop. Its profit factor per trade was 0.59. Levels shifted to random places did about as badly, so the levels themselves added nothing a computer could find.",
+   "result": "Failed. Since 2020 it lost about 25% a year (Sharpe -3.28; -4.0 over the whole test; -1.6 even before costs). 4,921 trades, 19% won, 72% ended at the stop; profit factor per trade 0.59. Every level type and every year lost. The same rules on levels moved 0.25% to 1% at random did about as badly: the real levels beat only 32% of 200 shifted runs.",
    "watch": [
-    "A win rate under 25% needs wins about four times the size of losses just to break even; here wins were about 2.5 times.",
-    "Hundreds of trades a year: costs and stop-outs compound fast.",
-    "A track record of what callers did is not the same as a rule a computer can follow. The group's log read as profit factor 3.19; the written rule did not."
+    "With a 19% win rate, wins must be about 4.3 times the losses to break even; here they were about 2.5 times.",
+    "The stop was smaller than one minute's normal wiggle, so most trades were stopped by noise, not by the idea being wrong.",
+    "A record of what traders did is not a rule a computer can follow; a replay of their entries on NQ showed they do not cluster at these levels at all."
    ],
-   "lesson": "A discretionary record can be real and still not be a mechanical edge. Before trusting a rule, compare it with the same rule on shifted or random levels.",
+   "lesson": "Test the levels against shifted levels before trusting a level strategy. Here the levels carried no information, and a replay of the traders' own entries showed they fade the last 15 minutes' move near the day's extreme instead (tested next as batch 46 on NQ).",
    "worked": false,
    "summary": [
-    "The levels did not turn price often enough: 19% of trades won, and the wins were too small to pay for the losses.",
-    "Levels moved to random places lost about the same, so the rule had no edge of its own.",
-    "Take away: a caller's good record does not prove the written rule works. Test the rule against random levels first."
-   ]
+    "The levels did not turn price: 19% of trades won and the wins were too small to pay for the losses.",
+    "Levels moved to random places lost about the same, so the levels added nothing.",
+    "Take away: the traders' real pattern is fading a stretched move near the day's high or low, not textbook levels; that is batch 46."
+   ],
+   "asset": "futures"
   },
   {
    "key": "stock_momentum_lab",
@@ -91,6 +93,80 @@
     "A private share sale adds supply and signals a need for cash, and the price takes weeks to adjust.",
     "The effect showed up in both halves of the stocks, in every market regime tested and at three times the costs.",
     "Take away: it passed the back-test with no hindsight, but it is small and paper trading is still its final exam."
+   ]
+  },
+  {
+   "key": "index_etf_day_books",
+   "title": "Day trading the index ETFs (SPY, QQQ, IWM)",
+   "matches": [
+    "batch27",
+    "lasthalf_rod",
+    "lasthalf_fh",
+    "lasthalf_rod_big",
+    "noise_long",
+    "noise_both",
+    "gap_fade",
+    "blend_v27"
+   ],
+   "by": "intraday search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "worked": false,
+   "what": "Six published intraday patterns on SPY, QQQ and IWM five-minute bars, 2016 to mid-2025: the last half hour following the rest of the day, the noise-band breakout (trade only when price leaves its usual intraday range), and fading the opening gap.",
+   "why": "Research papers report that the last half hour tends to follow the day's direction (hedging flows near the close) and that moves beyond the normal intraday range keep going. Gaps are said to partly fill.",
+   "rules": [
+    "Last half hour: if the day so far is up (or the first half hour is up), hold 3:30 to 4:00 in that direction.",
+    "Noise band: long when price breaks above the open plus the average intraday range of the past 14 days (short the mirror), checked every 30 minutes, flat at the close.",
+    "Gap fade: trade against the overnight gap at the open, out when filled or at noon.",
+    "Costs 1.5 to 2 bps a side, stress at 2x and 3x."
+   ],
+   "result": "Failed. Every book lost after costs. The noise band had a real edge before costs (Sharpe about 1.2 to 1.3) but trading costs took all of it. The last half hour was weak (about 0.44 before costs). Gap fade lost even before costs. Mixing the best day book into the stock mix lowered it (0.69).",
+   "watch": [
+    "A day book trades hundreds of times a year, so a 2 bps cost assumption decides the result.",
+    "Published intraday edges often fade after publication."
+   ],
+   "lesson": "The noise band is a real edge with a cost problem. That led to batch 29: the same signal through 3x ETFs, which buy more exposure per dollar of cost.",
+   "summary": [
+    "The noise-band breakout works before costs but the costs eat it.",
+    "The last half hour and gap fades were too weak.",
+    "Take away: the fix to try was cheaper exposure (batch 29)."
+   ]
+  },
+  {
+   "key": "leveraged_noise_band",
+   "title": "Noise-band breakout through 3x ETFs (and blend v29)",
+   "matches": [
+    "batch29",
+    "noise_lev_long",
+    "noise_lev_both",
+    "noise_lev_slow_long",
+    "noise_slow_long",
+    "lasthalf_lev_highvol",
+    "blend_v29",
+    "exam_v29"
+   ],
+   "by": "intraday search",
+   "updated": "2026-12-07",
+   "untested": false,
+   "worked": true,
+   "what": "The noise-band breakout from batch 27, with the signal read on SPY and QQQ but traded through UPRO and TQQQ (3x ETFs), so each dollar of trading cost buys three times the exposure. blend_v29 adds this day book to the best stock mix (blend v25a).",
+   "why": "The signal's edge before costs was real; the problem was cost per unit of exposure. Measured spreads later showed TQQQ around 1 bp a side, below the 2 bps assumed.",
+   "rules": [
+    "Long UPRO or TQQQ when SPY or QQQ breaks above the open plus the 14-day average intraday range; flat at the close.",
+    "Costs assumed 2 to 3 bps a side on the 3x ETFs, stress 2x and 3x.",
+    "Slower bands and a last-half-hour variant were tested alongside and failed."
+   ],
+   "result": "noise_lev_long: Sharpe 1.26 since 2020, 12.0% a year, profit factor 4.31, worst drop -5.9%, but alpha t 2.44 is under the bar: kept, not passed. blend_v29: Sharpe 1.98 +/- 0.74, 21.3% a year vs SPY 14.4%, profit factor 5.63, worst drop -12.2%: passes every bar but is a hindsight variant. Its exam passed: 1.98 / 1.81 / 1.64 / 1.47 at 1x to 4x day-leg costs, against 1.66 for the stock mix alone.",
+   "watch": [
+    "Cost-sensitive: the day leg's Sharpe halves at about 1.9x the assumed cost.",
+    "Hindsight: the mix was built after seeing the parts, so forward paper trading with real intraday fills is the real test.",
+    "The holdout (July 2025 on) is still sealed."
+   ],
+   "lesson": "A real edge killed by costs can come back with a cheaper instrument. Measure costs before believing either way.",
+   "summary": [
+    "Trading the noise band through 3x ETFs keeps the edge after costs.",
+    "Added to the stock mix it lifts Sharpe from 1.66 to 1.98 in the back-test.",
+    "Take away: promising but hindsight and cost-sensitive; paper trading with intraday fills decides."
    ]
   }
  ]
