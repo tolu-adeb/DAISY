@@ -1,17 +1,29 @@
 {
- "checked": "2026-12-07T13:45:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T13:55:01-05:00",
+ "summary": "running exam_burn (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T13:44:02-05:00",
+  "at": "2026-12-07T13:52:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "batch68",
+    "regrade": "pushed"
+   }
+  ]
  },
- "running": [],
+ "running": [
+  {
+   "name": "exam_burn",
+   "step": null,
+   "started": "2026-12-07T13:54:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T13:45:03-05:00",
+  "at": "2026-12-07T13:55:01-05:00",
   "step": "synced",
-  "words": "Live updated to ceb6079 (docs/29: batch 67 result (dip buy 3d +35.6 pts/trade, first over the 30-pt line, but Sharp); no restart needed; rollback tag pre-sync-2026-12-07-1345; GitHub main pushed.",
+  "words": "Live updated to 27a44c3 (Lab Explained: batch 63 variants under the supply and crowding count families); no restart needed; rollback tag pre-sync-2026-12-07-1355; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
