@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "1e0280d12d53797d",
+ "started": "2026-12-07T05:54:02-05:00",
+ "ledger_before": 340,
+ "commit": "6d88857",
+ "ledger_rows": [
+  "batch56,scripts/crowding_batch56.py,1e0280d12d53797d,4,344,server,2898ccfc6bebc5fa,92a06e3556d7a5d822c96cfe1a61161a15c2ca208d18a1d521847e9475a66b38,2026-12-07T10:56:25Z,\"docs/29 batch 56: FINRA short-selling bursts counted per name as a slow book, alone and with the supply count\""
+ ],
+ "ended": "2026-12-07T05:56:26-05:00"
+}
