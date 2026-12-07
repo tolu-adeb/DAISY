@@ -1,0 +1,34 @@
+{
+ "id": "6e2f5ab46b",
+ "card": {
+  "kind": "stock_momentum",
+  "params": {
+   "lookback_days": 30,
+   "skip_days": 21,
+   "top_pct": 10,
+   "side": "long",
+   "rebalance": "weekly",
+   "hedge_spy": false
+  }
+ },
+ "words": "Each week, buy the top 10% of liquid stocks by 30-session return skipping the last 21.",
+ "fingerprint": "fa62a9f57cdf09d3",
+ "engine": "lab-build-1",
+ "trials": 1,
+ "status": "done",
+ "approved_by": "admin",
+ "approved_at": "2026-12-07T04:48:15+00:00",
+ "note": "Waits for the batch runner on the test site. It is registered (fingerprint, ledger count, bar) just before it runs.",
+ "result": "lab_6e2f5ab46b",
+ "tier": "below",
+ "ran_at": "2026-12-07T05:50:06+00:00",
+ "summary": {
+  "recent_wf_sharpe": 0.111,
+  "full_wf_sharpe": 0.235,
+  "cagr": 0.0498,
+  "max_dd": -0.555,
+  "alpha_t": -1.5839466972056526,
+  "dsr": 0.11662498548616734,
+  "pf_monthly_recent": 1.135
+ }
+}

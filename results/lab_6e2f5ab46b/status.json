@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "fa62a9f57cdf09d3",
+ "started": "2026-12-07T00:50:02-05:00",
+ "ledger_before": 303,
+ "commit": "9c24115",
+ "ledger_rows": [
+  "lab_6e2f5ab46b,scripts/lab_build.py,fa62a9f57cdf09d3,1,304,server,2e3e6ba8906d79ba,ee3be4a9faac9db11242888696fa8b6beb424e3db853ca44c4dabf5ecf80232e,2026-12-07T05:50:14Z,\"lab:6e2f5ab46b Lab build: Each week, buy the top 10% of liquid stocks by 30-session return skipping the last 21.\""
+ ],
+ "ended": "2026-12-07T00:50:14-05:00"
+}

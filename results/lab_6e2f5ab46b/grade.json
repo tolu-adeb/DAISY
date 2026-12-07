@@ -1,0 +1,27 @@
+{
+ "batch": "lab_6e2f5ab46b",
+ "graded": "2026-12-07T00:55:03-05:00",
+ "rows": [
+  {
+   "id": "lab_6e2f5ab46b:results/lab_6e2f5ab46b",
+   "name": "lab 6e2f5ab46b",
+   "test": "lab_6e2f5ab46b",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.111,
+   "cagr": 0.0498,
+   "spy_cagr": 0.1435,
+   "max_dd": -0.555,
+   "pf_monthly": 1.135,
+   "pf_goal_met": false,
+   "evidence_t": -1.58,
+   "bar": 3.77,
+   "dsr": 0.11662498548616734,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.11 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "lab_6e2f5ab46b: 1 results; lab 6e2f5ab46b failed (0.11)"
+}

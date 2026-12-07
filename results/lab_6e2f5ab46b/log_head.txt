@@ -1,0 +1,5 @@
+$ scripts/lab_build.py fingerprint
+{"build": "6e2f5ab46b", "fingerprint": "fa62a9f57cdf09d3", "words": "Each week, buy the top 10% of liquid stocks by 30-session return skipping the last 21."}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/lab_build.py run 6e2f5ab46b
+{"build": "6e2f5ab46b", "trials_after": 304, "ledger_t_bar": 3.768, "tier": "below", "recent_wf_sharpe": 0.111, "full_wf_sharpe": 0.235, "alpha_t": -1.5839466972056526, "pf_monthly_recent": 1.135, "max_dd": -0.555}
