@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "748cd81501c01c66",
+ "started": "2026-12-07T18:40:02-05:00",
+ "ledger_before": 440,
+ "commit": "aa5844a",
+ "ledger_rows": [
+  "batch86,scripts/hungry_hold_batch86.py,748cd81501c01c66,2,442,server,f0492af4d4be947b,1efb8bf53fee68cd0561663d42ef4b30fdf5936616c732546c8f91289c327d35,2026-12-07T23:40:26Z,docs/29 batch 86: hold 10 and hold 40 variants of the hungry-issuer Form D short (batch 81); sample to 2026-11"
+ ],
+ "ended": "2026-12-07T18:40:26-05:00"
+}
