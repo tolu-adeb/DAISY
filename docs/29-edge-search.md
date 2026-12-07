@@ -4417,4 +4417,11 @@ data; how much survives 2020-26 is open), ~40-60 trades a year, average move cau
 one index future is weak in most published tests) but the largest points per trade (100+). The 30-point line is most
 likely met by the swing book; a Sharpe at the 1.2 goal from any of them would be a surprise.
 
-Batch 66 fingerprint: `36f53194b2c525a5`
+Batch 66 fingerprint (retired): `36f53194b2c525a5`
+
+Batch 66 re-registered (Dec 7 2026 1:10 PM ET, before any number was read): the first run stopped at its first scoring
+line with a missing SPEC key (`references`, the reference file names copied from batch 50), wrote no result and no
+ledger row. The key is added; no rule, parameter, window or cost changed. Script now dry-run end to end on synthetic
+data before queuing. Old fingerprint 36f53194b2c525a5 retired. Still four trials, ledger 369 -> 373, bar 3.8189.
+
+Batch 66 fingerprint: `39aefcdc757bac73`

@@ -68,6 +68,7 @@ SPEC = {
                              "variant_of": "batch60 scalp_pm_drive"},
         "fut_20d_breakout": {"lookback": 20, "hold": 5, "stop": 0.025, "notional": 1.0, "hold_style": "swing"},
     },
+    "references": {"nq_buy_hold": {"close": "15:59", "check": "QQQ"}, "noise_ref": "batch48_noise_ref.csv"},
     "pts_goal": 30.0,
     "cost_pts_side": {"NQ": 1.0}, "multiplier_usd": {"NQ": 20.0}, "min_days": 200,
     "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219,
@@ -420,7 +421,7 @@ def _fake(seed: int, ndays: int, plant: bool) -> dict:
     rng = np.random.default_rng(seed)
     out, px, trend = {}, 20000.0, 0
     hist = []
-    for gday in pd.bdate_range("2021-01-04", periods=ndays):
+    for gday in pd.bdate_range("2020-01-02", periods=ndays):
         mm = np.arange(-6 * 60, 17 * 60)
         r = rng.normal(0, 2e-4, len(mm))
         r[mm == MIN("15:00")] += rng.normal(0, 8e-4)
