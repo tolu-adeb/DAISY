@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "b670dc6210ee1941",
+ "started": "2026-12-07T01:30:02-05:00",
+ "ledger_before": 317,
+ "commit": "64dbb2b",
+ "ledger_rows": [
+  "batch50,scripts/fut_hours_batch50.py,b670dc6210ee1941,3,320,server,f529cfb7b14fe935,99b9b3a8395871991bd49d10c71959c8eaf4bf41fccf5c23f6319b118382eac7,2026-12-07T06:30:25Z,\"docs/29 batch 50: futures overnight, VWAP trend, Asia-range breakout on NQ (asset futures)\""
+ ],
+ "ended": "2026-12-07T01:30:26-05:00"
+}
