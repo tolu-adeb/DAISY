@@ -1,32 +1,17 @@
 {
- "checked": "2026-12-07T00:15:04-05:00",
- "summary": "running batch44 (None)",
+ "checked": "2026-12-07T00:30:06-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-06T23:40:02-05:00",
-  "did": "ran",
-  "batch": "batch43",
-  "status": "done",
-  "why": null,
-  "published": [
-   {
-    "batch": "exam_svspike",
-    "ledger": "no ledger row",
-    "results": "pushed"
-   }
-  ]
+  "at": "2026-12-07T00:30:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch44",
-   "step": null,
-   "started": "2026-12-07T00:11:22-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T00:15:04-05:00",
+  "at": "2026-12-07T00:30:06-05:00",
   "step": "waiting",
-  "words": "test site has served 6778c26 for 0 of 10 minutes",
+  "words": "test site has served 0c304b2 for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
