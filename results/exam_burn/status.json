@@ -1,0 +1,9 @@
+{
+ "status": "done",
+ "fingerprint": "012838d7713a0e13",
+ "started": "2026-12-07T13:54:02-05:00",
+ "ledger_before": 382,
+ "commit": "27a44c3",
+ "ledger_rows": [],
+ "ended": "2026-12-07T13:55:23-05:00"
+}
