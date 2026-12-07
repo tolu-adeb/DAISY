@@ -4004,3 +4004,41 @@ drop >= -20%, return by year, worst 63-session window; (8) 2020-on Sharpe above 
 record is the exam that counts for a rule that fired twice in eleven years. Queued on the runner at ledger 348.
 
 Exam crowd guard63 fingerprint: `6d44f014236c3472`
+
+### Exam of crowd_guard63_short: result (batch runner, Dec 7 2026 8:45 AM ET; report only, 0 trials; ledger 348)
+
+**Not passed: 4 of 7 steps with data pass (halves, regimes, overlap, drop), 3 fail (costs, deflated Sharpe, marker
+fragility). Tier stays "kept (variant)".** Rebuild: 2,661 sessions, correlation 1.000, max difference 0.0, marker
+fired 2020-12-31 and 2021-01-29 as stored.
+
+| Step | Mark | Result | Pass |
+|---|---|---|---|
+| 1 halves (by ticker hash) | each half 2020-on Sharpe >= 0.60, alpha t >= 1.5 | A 1.48 (alpha t 4.12, 28 names a month), B 1.21 (2.90) | yes |
+| 2 costs | 3x Sharpe >= 1.0, excess > 0 | 1x 1.08, 2x 0.81, 3x 0.54 (excess +5.7%/yr); Sharpe halves at 3.0x, excess zero at 5.1x | no |
+| 3 deflated Sharpe at 348 | >= 0.95 | 0.917 | no |
+| 4 regimes | every-regime rule | 86% of windows positive, stress 3/3, down beta 0.01 | yes |
+| 5 marker fragility | all 9 neighbours Sharpe >= 1.0 and drop >= -25% | see grid: two neighbours never fire (1.25, -29%), range 1.25 to 1.61 | no |
+| 6 overlap | corr with each event book <= 0.70 | formd20_short 0.45, unreg_sale20_short 0.68, late_filer20_short 0.43; base 0.97 | yes |
+| 7 drop | 2020-on >= -20% | -16.3% (trough 2021-03-01); worst 63 sessions 2020-03-19 to 06-17, -11.6% | yes |
+| 8 equal weight | above RSP | RSP not in data | n/a |
+
+Marker grid (window in sessions, threshold of pool-minus-SPY return; firings at month ends; 2020-on Sharpe; drop):
+
+| | 10% | 15% (registered at 63) | 20% |
+|---|---|---|---|
+| 42 sessions | 2 (Nov, Dec 2020); 1.38; -24% | 0; 1.25; -29% | 0; 1.25; -29% |
+| 63 sessions | 4 (Nov 2020 to Feb 2021); 1.61; -16% | 2 (Dec 2020, Jan 2021); 1.49; -16% | 1 (Jan 2021); 1.32; -25% |
+| 84 sessions | 6 (Jul 2020, Nov 2020 to Mar 2021); 1.42; -19% | 3 (Dec 2020 to Feb 2021); 1.56; -16% | 2 (Jan, Feb 2021); 1.34; -25% |
+
+The two flat months avoided base losses of -11.0% (Jan 2021, SPY -1.1%) and -3.2% (Feb 2021, SPY +2.7%). Returns by
+year: 2020 -5.4%, 2021 +26.3%, 2022 +25.5%, 2023 +35.3%, 2024 +17.4%, 2025 +14.0%, 2026 to Nov +27.7%.
+
+Reading. The signal survives the honest tests (both halves, every regime, low overlap with the event books), and the
+guard's effect is real in the sense that it did avoid the two worst months; but every neighbouring setting that would
+also have been a reasonable rule gives a different answer, from never firing to 1.61, and nothing fires after Feb
+2021, so the back-test cannot say which of them is the rule. That, with costs (the book pays about 2.6%/yr in trading
+at 1x and dies at 5x) and the deflated Sharpe, is why it stays kept. What the family has earned: the unguarded
+crowd_weighted_short (1.25, -29%) and this guarded version both go onto the forward paper record when paper_track can
+carry a monthly book with FINRA input (design step, not yet built), and one labelled hindsight mix trial with the event
+books follows so the combination is on the ledger. Fewer names at 2% would not fix the costs: it is the monthly
+rotation, not the position size. Files research/books/exam_crowd_guard63.json, exam_crowd_guard63_*.csv.
