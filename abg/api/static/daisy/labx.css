@@ -9,3 +9,4 @@
 .lab-page .lab-ex h4 { font-size: .9375rem; } .lab-page .lab-ex .small { font-size: .9375rem; line-height: 1.55; }
 .lab-ex-sum { border-left: 3px solid var(--muted); padding: 2px 0 2px 12px; margin: 8px 0 4px; } .lab-ex-sum h4 { margin-top: 0; }
 .lab-ex-sum.lab-ex-yes { border-left-color: var(--up); } .lab-ex-sum.lab-ex-no { border-left-color: var(--down); }
+.pill.lab-hold { margin-right: 6px; text-transform: capitalize; } .pill.lab-hold-scalp { border-color: #e06c9f; color: #e06c9f; }

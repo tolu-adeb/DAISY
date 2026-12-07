@@ -34,7 +34,21 @@ POOL_CAVEAT = ("Its stock pool was registered as US common stock but also let in
 # one book); the files below were futures ideas run before that key existed.
 ASSET_BY_FILE = {"batch44": "A futures idea (NQ) tested on QQQ as a stand-in: futures prices were not on the server when it ran."}
 FUT_KEYS = ("instrument", "contract_multiplier_usd", "points_per_trade", "usd_per_contract_per_trade", "cost_per_contract_usd", "trades",
-            "sessions", "win_rate", "pf_per_trade", "benchmark", "benchmark_sharpe", "benchmark_cagr")
+            "sessions", "win_rate", "pf_per_trade", "benchmark", "benchmark_sharpe", "benchmark_cagr", "hold_style", "avg_hold_min")
+HOLD_STYLES = ("scalp", "intraday", "overnight", "swing")
+SCALP_MINUTES = 5.0              # his rule (Dec 7 2026): an average hold of about 5 minutes or less is a scalp
+
+
+def hold_style(t: dict) -> dict | None:
+    """A futures test's holding style: the measured average hold decides a scalp; otherwise the style its own result
+    stored, else the one its family's explanation gives. None when nothing says."""
+    f = t.get("futures") or {}
+    avg = f.get("avg_hold_min") if isinstance(f.get("avg_hold_min"), (int, float)) else None
+    said = f.get("hold_style") if f.get("hold_style") in HOLD_STYLES else (t.get("explained") or {}).get("hold_style")
+    style = "scalp" if avg is not None and avg <= SCALP_MINUTES else said if said in HOLD_STYLES else None
+    if style is None and avg is None:
+        return None
+    return {"style": style, "avg_hold_min": avg, "basis": "measured average hold" if avg is not None else "as its write-up labels it"}
 FUT_UNITS = ["Futures are scored apart from stock books and never ranked against them.",
              "Units: points per contract and dollars per contract after costs charged per contract (commission, fees and slippage in ticks), counted by session.",
              "Benchmark: buy and hold of the same contract over the same sessions (its ETF where futures prices are not in data), named on each card.",
@@ -61,7 +75,8 @@ def _explain_for(t: dict, fams: list[dict]) -> dict | None:
             out = {"key": f["key"], "title": str(f.get("title") or f["key"])[:120], "untested": bool(f.get("untested")),
                    "worked": f.get("worked") if isinstance(f.get("worked"), bool) else None,
                    "by": str(f.get("by") or "")[:60], "updated": str(f.get("updated") or "")[:10],
-                   "variant": str((f.get("variants") or {}).get(t.get("name")) or "")[:400] or None}
+                   "variant": str((f.get("variants") or {}).get(t.get("name")) or "")[:400] or None,
+                   "hold_style": (f.get("hold_style") or {}).get(t.get("name")) if isinstance(f.get("hold_style"), dict) else None}
             for k in EXPLAIN_PARTS:
                 v = f.get(k)
                 out[k] = [str(x)[:600] for x in v][:12] if isinstance(v, list) else (str(v)[:1500] if v else None)
@@ -185,7 +200,8 @@ def tests(data_dir: Path) -> list[dict]:
                         "asset": "futures" if "futures" in (v.get("asset"), d.get("asset")) or f.stem in ASSET_BY_FILE else "stocks",
                         "asset_note": ASSET_BY_FILE.get(f.stem),
                         "futures": ({k: fu.get(k) for k in FUT_KEYS if fu.get(k) is not None} or None)
-                        if isinstance((fu := v.get("futures") if isinstance(v.get("futures"), dict) else d.get("futures")), dict) else None})
+                        if isinstance((fu := v.get("futures") if isinstance(v.get("futures"), dict) else d.get("futures") if isinstance(d.get("futures"), dict)
+                                       else (d.get("trade_stats") or {}).get(name) if isinstance(d.get("trade_stats"), dict) else None), dict) else None})   # batch 46 keeps its per-book trade figures under "trade_stats"
     return out
 
 
@@ -895,6 +911,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     fams = explained()["families"]
     for t in rows:
         t["explained"] = _explain_for(t, fams)
+        t["hold"] = hold_style(t) if t["asset"] == "futures" else None
     ledger_bar = max((t["t_bar"] for t in rows if t["t_bar"]), default=None)     # the trial ledger's bar today applies to every test
     for t in rows:
         t["t_bar_own"], t["t_bar"] = t["t_bar"], ledger_bar or t["t_bar"]
@@ -929,7 +946,8 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     q = queue(data_dir)
     fut_ideas = [{k: r.get(k) for k in ("id", "title", "status", "at", "batch", "next")} for r in q if _futures_idea(r)]
     futures = {"tests": [t["id"] for t in fut], "groups": {g: [t["id"] for t in fut if t["card"]["group"] == g and not t["card"]["hidden"]] for g in order},
-               "ideas": fut_ideas, "units": FUT_UNITS, "with_units": sum(1 for t in fut if t["futures"]),
+               "ideas": fut_ideas, "units": FUT_UNITS, "scalp_minutes": SCALP_MINUTES,
+               "styles": {(s or "not labelled"): sum(1 for t in fut if (t["hold"] or {}).get("style") == s) for s in (*HOLD_STYLES, None)}, "with_units": sum(1 for t in fut if t["futures"]),
                "line": (f"{len(fut)} futures result{'' if len(fut) == 1 else 's'} listed, {sum(1 for t in fut if t['card']['badge'] == 'pass')} passed every bar. "
                         f"{len(fut_ideas)} futures idea{'' if len(fut_ideas) == 1 else 's'} in the Lab's queue.")}
     groups = {g: [t["id"] for t in cards if t["card"]["group"] == g and not t["card"]["hidden"]] for g in order}

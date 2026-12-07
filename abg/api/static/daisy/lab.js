@@ -133,23 +133,33 @@ function explainedBox(t, open = false) {
 // stocks and futures are listed apart: d.tests is the stock list, d.fut the futures list
 function split(d) { d.all = d.tests; d.fut = d.tests.filter((t) => t.asset === "futures"); d.tests = d.tests.filter((t) => t.asset !== "futures"); return d; }
 const futPill = `<span class="pill lab-fut">futures</span>`;
+// holding style of a futures test (scalp = an average hold of about 5 minutes or less), computed in Python
+const FH = { show: "all" };
+const holdPill = (t) => { const h = t.hold; if (!h || !h.style) return "";
+  return `<span class="pill lab-hold lab-hold-${esc(h.style)}" title="${h.avg_hold_min != null ? `Average hold ${num(h.avg_hold_min, 1)} minutes (measured)` : "As its write-up labels it; the average hold is not in data"}">${esc(h.style)}</span>`; };
 function futLines(t) {
   const f = t.futures;
   if (t.asset !== "futures") return "";
   if (!f) return `<p class="small muted" style="margin:0">${esc(t.asset_note || "Points and dollars per contract: not in data for this result.")}</p>`;
   const bits = [f.instrument && `<b>${esc(f.instrument)}</b>`, f.points_per_trade != null && `${num(f.points_per_trade, 2)} points a trade`, f.usd_per_contract_per_trade != null && `$${num(f.usd_per_contract_per_trade, 0)} a contract a trade after costs`,
     f.cost_per_contract_usd != null && `costs $${num(f.cost_per_contract_usd, 2)} a contract`, f.trades != null && `${num(f.trades, 0)} trades`, f.sessions != null && `${num(f.sessions, 0)} sessions`,
-    f.win_rate != null && `wins ${pct(f.win_rate, 0)}`, f.pf_per_trade != null && `profit factor per trade ${num(f.pf_per_trade, 2)}`,
+    f.win_rate != null && `wins ${pct(f.win_rate, 0)}`, f.avg_hold_min != null && `average hold ${num(f.avg_hold_min, 1)} min`, f.pf_per_trade != null && `profit factor per trade ${num(f.pf_per_trade, 2)}`,
     f.benchmark && `benchmark: ${esc(f.benchmark)}${f.benchmark_sharpe != null ? ` (Sharpe ${num(f.benchmark_sharpe, 2)})` : ""}`].filter(Boolean);
   return `<p class="small" style="margin:0">${bits.join(" · ")}</p>${t.asset_note ? `<p class="small muted" style="margin:0">${esc(t.asset_note)}</p>` : ""}`;
 }
 function futBox(d) {
   const f = d.futures || {}, by = Object.fromEntries((d.fut || []).map((t) => [t.id, t]));
-  const order = ["proven", "hindsight", "promising", "failed"].flatMap((g) => (f.groups || {})[g] || []).map((id) => by[id]).filter(Boolean);
+  const all = ["proven", "hindsight", "promising", "failed"].flatMap((g) => (f.groups || {})[g] || []).map((id) => by[id]).filter(Boolean);
+  const styleOf = (t) => (t.hold && t.hold.style) || "not labelled", st = f.styles || {};
+  const order = FH.show === "all" ? all : all.filter((t) => styleOf(t) === FH.show);
+  const chips = all.length ? `<p class="lab-chips" role="group" aria-label="Show by holding style"><button type="button" class="lab-chip${FH.show === "all" ? " on" : ""}" data-fut-hold="all">All ${all.length}</button>`
+    + Object.keys(st).filter((k) => st[k] || k === "scalp").map((k) => `<button type="button" class="lab-chip${FH.show === k ? " on" : ""}" data-fut-hold="${esc(k)}">${esc(k[0].toUpperCase() + k.slice(1))} ${num(st[k], 0)}</button>`).join("")
+    + ` <span class="small muted">Scalp: an average hold of about ${num(f.scalp_minutes, 0)} minutes or less.</span></p>` : "";
   const ideas = (f.ideas || []).map((r) => `<li><b>${esc(r.title || "Untitled idea")}</b> <span class="pill">${esc(r.status || "")}</span>${r.batch ? ` <span class="small muted">${esc(r.batch)}</span>` : ""}<br><span class="small">${esc((r.next || {}).words || "")}</span></li>`).join("");
   return `<p><b>${esc(f.line || "No futures result yet.")}</b></p>
     <ul class="small lab-fut-units">${(f.units || []).map((u) => `<li>${esc(u)}</li>`).join("")}</ul>
-    ${order.length ? `<div class="cards">${order.map(card).join("")}</div>` : empty("No futures strategy has been tested yet. Results appear here, apart from the stock list, as soon as a futures batch runs.")}
+    ${chips}${all.length && !order.length ? `<p class="muted">No futures strategy has this holding style yet.</p>` : ""}
+    ${order.length ? `<div class="cards">${order.map(card).join("")}</div>` : all.length ? "" : empty("No futures strategy has been tested yet. Results appear here, apart from the stock list, as soon as a futures batch runs.")}
     ${order.length && !f.with_units ? `<p class="small muted">Points and dollars per contract: not in data yet. No stored futures result carries those figures; the futures search adds them from its first batch.</p>` : ""}
     <h3>Futures ideas in the Lab's queue</h3>${ideas ? `<ul class="lab-fut-ideas">${ideas}</ul>` : `<p class="muted small">None yet. Add one on the Ask the Lab tab.</p>`}
     <p class="muted small">Stock strategies are on the Stock strategies tab. Nothing on this page places an order.</p>`;
@@ -164,7 +174,7 @@ function card(t) {
   if (t.max_dd != null) rows.push(line(term("dd", "Worst drop"), pct(t.max_dd, 1)));
   if (t.t != null) rows.push(line(term("bar", "Evidence bar"), `${num(t.t, 2)}${t.t_bar != null ? ` <span class="muted">needs ${num(t.t_bar, 2)}</span>` : ""}`));
   return `<article class="card sm lab-card" style="border-left:3px solid ${b[1]}" data-card="${esc(t.id)}">
-    <div class="card-top"><h3 style="margin:0">${open(t, c.plain_name)}</h3><span>${t.asset === "futures" ? futPill : ""}${pillFor(t)}</span></div>
+    <div class="card-top"><h3 style="margin:0">${open(t, c.plain_name)}</h3><span>${t.asset === "futures" ? futPill + holdPill(t) : ""}${pillFor(t)}</span></div>
     <p class="small muted" style="margin:0">${esc(t.name)} · ${esc(t.batch)}</p>
     <p style="margin:2px 0 0">${light(c)} ${paperBadge(c)}</p>
     <div class="small">${rows.join("")}</div>${fanMini(c.fan_1y)}
@@ -660,6 +670,8 @@ export async function lab([t0] = []) {
       if (await act(e, () => load(box))) return;
       if (await buildClick(e, box)) return;
       if (await attachClick(e, box)) return;
+      const fh = e.target.closest("[data-fut-hold]");
+      if (fh) { FH.show = fh.dataset.futHold; $("#lab-fut", box).innerHTML = futBox(data); return; }
       const nk = e.target.closest("[data-nw-kind]");
       if (nk) { NEW.kind = nk.dataset.nwKind; $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
       if (e.target.id === "nw-seen") { try { localStorage.setItem("lab-new-seen", new Date().toISOString()); } catch (x) { /* a convenience only */ } $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
