@@ -418,7 +418,7 @@ def board(data_dir: Path, desk: str, lab_view: dict, paper_view: dict, day_files
     ids["paper"] = [t["id"] for t in shown if t["card"]["paper_status"] != "none"]
     paper = []
     for b in paper_view.get("books") or []:
-        if style.get(b["id"], "swing") != desk:
+        if style.get(b["id"], "swing") != desk or b.get("waiting"):      # listed on the paper page until its first run
             continue
         c = b.get("curve") or []
         paper.append({**{k: b.get(k) for k in ("id", "name", "where", "track_from", "as_of", "sessions", "equity", "total_return", "spy_return", "vs_spy", "curve", "spy_curve")},

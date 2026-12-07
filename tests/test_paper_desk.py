@@ -37,7 +37,7 @@ def make(tmp_path, alpaca="dry"):
 
 def test_lists_every_paper_book_and_marks_the_alpaca_three(tmp_path):
     v = PD.view(make(tmp_path))
-    ids = [b["id"] for b in v["books"]]
+    ids = [b["id"] for b in v["books"] if not b.get("waiting")]
     assert set(ids) == {"tlt_month_end", "rebal_flow_ls", "blend_flow_long", "zz_mix"} and ids[-1] == "zz_mix"
     on = {b["id"]: b["where"] for b in v["books"]}
     assert on["tlt_month_end"] == "Alpaca paper (dry run)" and on["zz_mix"] == "Inside DAISY only"
@@ -63,7 +63,7 @@ def test_sending_and_stopped_modes(tmp_path):
 
 def test_nothing_on_paper_says_so(tmp_path):
     v = PD.view(tmp_path)
-    assert v["available"] is False and "not in data" in v["why"] and v["alpaca"]["mode"] == "not started"
+    assert all(b["waiting"] for b in v["books"]) and "not in data" in v["why"] and v["alpaca"]["mode"] == "not started"
 
 
 def test_projection_gets_a_realistic_line_and_spy(tmp_path):
@@ -135,3 +135,18 @@ def test_alpaca_plan_zeroes_a_stopped_book():
     rows = {r["symbol"]: r for r in p["books"]["tlt_month_end"]["rows"]}
     assert p["books"]["tlt_month_end"]["reduce_only"] and all(r["target_shares"] == 0 for r in rows.values())
     assert not p["books"]["rebal_flow_ls"]["reduce_only"] and any("stopped from the site" in f for f in p["flags"])
+
+
+def test_every_tracked_book_is_listed_before_its_first_run(tmp_path):
+    """A book scripts/paper_track.py puts on paper shows on the page even before the nightly run writes it. Made-up data."""
+    import json as _j
+    from abg.research_bot import paper_desk as P
+    names = P.tracked_books()
+    assert {"formd_burn20_short", "formd_fastburn20_short", "unreg_burn20_short", "blend_v6_clean", "tlt_month_end"} <= set(names)
+    paper = tmp_path / "research" / "paper"
+    paper.mkdir(parents=True)
+    (paper / "late_filer20_short.json").write_text(_j.dumps({"status": "data fetch failed"}))
+    v = P.view(tmp_path)
+    got = {b["id"]: b for b in v["books"]}
+    assert set(names) <= set(got) and v["available"]
+    assert got["formd_burn20_short"]["waiting"] and got["late_filer20_short"]["waiting_pill"] == "waiting for data"

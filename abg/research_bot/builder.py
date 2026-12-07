@@ -59,6 +59,17 @@ KINDS = {
               "data": "EDGAR filing index and daily stock closes: in data for the listed events",
               "params": {"event": ("late_filer", list(EVENTS)), "hold_days": (20, 5, 40), "side": ("short", ["short", "long"])}},
 }
+# NQ and ES 1-minute bars (Databento) are on the server for research batches (Dec 7 2026); other contracts are not in data.
+FUTURES_DATA = ("NQ and ES futures: 1-minute bars on the server, searched 2020 to March 2026; April to October 2026 is the sealed "
+                "futures exam, and later dates are never read. Other futures contracts are not in data.")
+
+
+def nq_es(t: str) -> bool:
+    """An idea about NQ or ES (Nasdaq-100 or S&P 500 futures, minis or micros): those prices are in data."""
+    import re as _re
+    return bool(_re.search(r"\b(m?nq|m?es|nasdaq|s&p|e-mini|emini|spx|ndx)\b", str(t).lower()))
+
+
 NOT_IN_DATA = (("option", "options prices"), ("implied vol", "options prices"), ("crypto", "crypto prices"), ("bitcoin", "crypto prices"),
                ("futures", "futures prices"), ("forex", "currency prices"), ("short interest", "short interest"), ("borrow fee", "borrow fees"),
                ("order book", "order book data"), ("level 2", "order book data"), ("tick data", "tick data"), ("intraday", "intraday stock bars (index ETFs only)"),
@@ -294,12 +305,12 @@ def read_keywords(text: str) -> dict:
     kind, params = None, {}
     marks = [w for w in INTRADAY_MARKS if w in t] + (["a time of day"] if re.search(r"\b\d{1,2}:\d{2}\s*(?:am|pm)\b", t) else [])
     if len(marks) >= 2:                                      # entries and exits inside one day: none of the five engines does that
-        missing = sorted({what for w, what in NOT_IN_DATA if w in t})
+        missing = sorted({what for w, what in NOT_IN_DATA if w in t and not (what == "futures prices" and nq_es(t))})
         return {"kind": "none", "params": {}, "by": "keywords", "not_in_data": missing, "intraday": True,
                 "notes": ["read as intraday from: " + ", ".join(marks[:6])],
                 "why": ("This reads as an intraday strategy: entries and exits inside one day, at set levels or times, with stops and targets. "
                         "The Lab's engines all trade at the daily close, so none of them can build it; it needs a hand-written test on minute bars. "
-                        "In data for that: 5-minute bars for SPY, QQQ and IWM from 2016, and the 1-minute archive to March 2026. Futures prices are not in data.")}
+                        "In data for that: 5-minute bars for SPY, QQQ and IWM from 2016, and the 1-minute archive to March 2026. " + FUTURES_DATA)}
     if any(w in t for w in ("late filer", "nt 10-k", "nt 10-q", "late filing", "s-3", "shelf", "form d", "private placement", "follow-on", "secondary offering",
                             "lockup", "lock-up", "8-k", "sec filing", "edgar")):
         kind = "event"
@@ -326,7 +337,7 @@ def read_keywords(text: str) -> dict:
         params = {"lookback_days": look or 252, "skip_days": 21 if ("skip" in t or "excluding the last month" in t) else 0, "top_pct": int(pct) if pct else 10,
                   "side": "long_short" if ("short the" in t or "long-short" in t or "long/short" in t) else "long",
                   "rebalance": "weekly" if "week" in t else "monthly", "hedge_spy": not ("unhedged" in t or "no hedge" in t)}
-    missing = sorted({what for w, what in NOT_IN_DATA if w in t})
+    missing = sorted({what for w, what in NOT_IN_DATA if w in t and not (what == "futures prices" and nq_es(t))})
     card, errs = normalize({"kind": kind, "params": params}) if kind else ({"kind": "none", "params": {}}, ["no building block matched the summary"])
     return {**card, "by": "keywords", "not_in_data": missing, "notes": errs}
 
@@ -726,8 +737,8 @@ def score_logged(rows: list[dict], frame=None) -> dict:
                      or {"bps_a_side": 10},
             "rough_check": rough, "benchmark_same_span": spy, "span": (min(dates), max(dates)) if dates else None,
             "intraday": any(t.get("time") for t in out),
-            "note": ("Scored on the log's own prices: DAISY has no futures prices (the 1-minute archive holds stocks and ETFs and ends "
-                     "March 2026), so these trades are not replayed. Points are per 1 contract after the assumed costs (a micro counts as one "
+            "note": ("Scored on the log's own prices: these trades are not replayed here (DAISY's NQ and ES 1-minute bars are "
+                     "research data used by hand-written batches, not by this check; other contracts are not in data). Points are per 1 contract after the assumed costs (a micro counts as one "
                      "full-size contract, as signal records do); a points column, "
                      "when the log has one, is used as written (it already includes partial exits). Trades are summed in time order, so the "
                      "worst drop is measured from a running peak, in the unit shown." if futs else

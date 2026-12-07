@@ -57,3 +57,39 @@ def lines(data_dir: Path, own_file: Path) -> list[str]:
         except OSError:
             continue
     return out
+
+
+def ro_db(data_dir: Path, rel: str):
+    """Live's sqlite file opened read-only (rows as sqlite3.Row), or None. A fresh connection each call: cheap, and it
+    always sees live's latest saved rows."""
+    import sqlite3
+    live = live_dir(data_dir)
+    if live is None:
+        return None
+    f = live / rel
+    try:
+        if not f.is_file() or f.resolve() == (Path(data_dir).expanduser() / rel).resolve():
+            return None
+        c = sqlite3.connect(f"file:{f}?mode=ro", uri=True, timeout=2.0, check_same_thread=False)
+        c.row_factory = sqlite3.Row
+        return c
+    except (OSError, sqlite3.Error):
+        return None
+
+
+def ro_rows(data_dir: Path, rel: str, sql: str, args: tuple = ()) -> list:
+    """Rows from live's sqlite file (read-only), or [] when there is none or the read fails."""
+    import sqlite3
+    c = ro_db(data_dir, rel)
+    if c is None:
+        return []
+    try:
+        return c.execute(sql, args).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        c.close()
+
+
+LIVE_TAG = " (live)"
+READ_ONLY = "This record was logged on the live site. The test site shows it read-only: change it on the live site."

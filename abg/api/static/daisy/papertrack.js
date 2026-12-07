@@ -24,6 +24,7 @@ function allChart(d) {
 
 function bookBox(d, b) {
   if (!b) return "";
+  if (b.waiting) return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.waiting_pill)}</span></h3><p class="small">${esc(b.waiting)}</p>${b.tier ? `<p class="small muted">${esc(b.tier)}</p>` : ""}<p class="small muted">Its account, chart and holdings show here after its first tracked session.</p></div>`;
   const s = [{ name: b.name, color: COLORS[d.books.indexOf(b) % COLORS.length], pts: b.curve }];
   if (b.spy_curve.length) s.push({ name: "SPY, same days", color: "var(--muted)", dash: true, pts: b.spy_curve });
   const pos = b.positions == null ? `<p class="muted small">This account follows the book's tracked daily return, so its holdings are not listed share by share.</p>`
@@ -78,15 +79,15 @@ function render(d) {
   if (!d.available) return empty(d.why || "not in data yet");
   const b = d.books.find((x) => x.id === pick) || d.books[0];
   pick = b ? b.id : null;
-  const nA = d.books.filter((x) => x.on_alpaca).length;
+  const nA = d.books.filter((x) => x.on_alpaca).length, nW = d.books.filter((x) => x.waiting).length;
   const tiles = `<div class="pt-tiles"><div><span class="small muted">Alpaca paper</span><b>${esc(d.alpaca.mode)}</b></div>
-    <div><span class="small muted">Books on paper</span><b>${d.books.length}</b><span class="small muted">${nA} also on Alpaca</span></div>
+    <div><span class="small muted">Books on paper</span><b>${d.books.length}</b><span class="small muted">${nA} also on Alpaca${nW ? `, ${nW} not started yet` : ""}</span></div>
     <div><span class="small muted">Best since start</span><b>${esc(d.books[0] ? [...d.books].sort((x, y) => (y.total_return ?? -9) - (x.total_return ?? -9))[0].name : "none")}</b></div>
     <div><span class="small muted">Last paper close</span><b>${esc(d.books.map((x) => x.as_of).filter(Boolean).sort().pop() || "not in data")}</b></div></div>`;
-  const lv = (x) => { const m = L && L.available && (L.books || {})[x.id]; if (x.stopped) return `<span class="muted small">stopped</span>`;
+  const lv = (x) => { const m = L && L.available && (L.books || {})[x.id]; if (x.stopped) return `<span class="muted small">stopped</span>`; if (x.waiting) return `<span class="muted small">not started</span>`;
     return m && m.available && m.today_pct != null && x.equity != null ? `${money(x.equity * (1 + m.today_pct))} <span class="small">${pc(m.today_pct)}</span>` : `<span class="muted small">${L && L.available ? "no live trade" : "not in data"}</span>`; };
   const rows = d.books.map((x) => [`<button type="button" class="lab-pick${x.id === pick ? " on" : ""}" data-pt="${esc(x.id)}">${esc(x.name)}</button>`,
-    x.stopped ? `<span class="pt-where">Stopped</span>` : x.on_alpaca ? `<span class="pt-where pt-al">${esc(x.where)}</span>` : `<span class="pt-where">${esc(x.where)}</span>`,
+    x.waiting ? `<span class="pt-where pt-wait">${esc(x.waiting_pill)}</span>` : x.stopped ? `<span class="pt-where">Stopped</span>` : x.on_alpaca ? `<span class="pt-where pt-al">${esc(x.where)}</span>` : `<span class="pt-where">${esc(x.where)}</span>`,
     money(x.equity), lv(x), pc(x.total_return), pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
   return `<p class="small">${esc(d.note)}</p>${tiles}
     <h3>Every paper account against SPY</h3>${allChart(d)}

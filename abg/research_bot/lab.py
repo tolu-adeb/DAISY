@@ -506,7 +506,8 @@ def draft(idea: str, variants: int = 1, ledger_now: int | None = None) -> dict:
     low = f" {str(idea or '').lower()} "
     hits = [(k, words, label, data) for k, keys, label, data in FAMILIES for words in [[w for w in keys if w in low]] if words]
     fam = max(hits, key=lambda h: len(h[1])) if hits else None
-    missing = sorted({what for w, what in NOT_IN_DATA if w in low})
+    from .builder import nq_es
+    missing = sorted({what for w, what in NOT_IN_DATA if w in low and not (what == "futures prices" and nq_es(low))})
     v = max(1, min(MAX_VARIANTS, int(variants or 1)))
     n0 = ledger_now if ledger_now is not None else ledger_count()
     return {"family": fam[0] if fam else "other", "family_words": fam[2] if fam else "Not like any family tried so far: it will need a new test script",
@@ -564,7 +565,7 @@ def _next_step(r: dict) -> dict:
                                            "The result then shows here and on the Strategies tab."}
     if card.get("intraday") or "intraday" in str((r.get("draft") or {}).get("family") or ""):
         return {"who": "a person", "words": "Will not run by itself. It trades inside the day, so a research thread has to write its test by hand on "
-                                            "minute bars (QQQ, SPY and IWM are in data; futures prices such as NQ are not, so a futures idea is tested on the matching ETF). "
+                                            "minute bars (QQQ, SPY and IWM are in data, and NQ and ES futures 1-minute bars from 2020; other futures are not). "
                                             "Once written and registered, the batch runner runs it."}
     return {"who": "a person", "words": "Will not run by itself. None of the Lab's five engines fits it, so a research thread has to write its test by hand, "
                                         "register it with a fingerprint and a ledger row, and queue it. The batch runner then runs it."}

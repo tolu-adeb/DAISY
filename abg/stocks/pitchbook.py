@@ -14,6 +14,8 @@ no equity, no P&L in dollars and no holdings.
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 import pandas as pd
 
@@ -227,8 +229,37 @@ def spread(rows: list[dict], top: int = 3) -> dict:
 
 # --------------------------------------------------------------------------- storage
 class PitchBook:
-    def __init__(self, db: DeskDB):
+    def __init__(self, db: DeskDB, data_dir=None):
         self.db = db
+        self.data_dir = data_dir                   # set on a site that mirrors live's analyst pitches (the test site)
+        self._pulled = 0.0
+
+    def pull_live(self, force: bool = False) -> list[str]:
+        """On the test site: copy analyst pitches filed on the live site into this book, once each, with their memo
+        files, so they show here at once. Reads live's folder only (never writes there). At most every 15 seconds."""
+        import shutil
+        import time
+        if self.data_dir is None or (not force and time.monotonic() - self._pulled < 15):
+            return []
+        self._pulled = time.monotonic()
+        from abg.research_bot.livemirror import live_dir, ro_rows
+        rows = ro_rows(self.data_dir, "stocks/desk.sqlite3", "SELECT * FROM pitch WHERE book='analyst'")
+        took = []
+        for r in rows:
+            if self.db.q("SELECT 1 FROM pitch WHERE id=?", (r["id"],)):
+                continue
+            row = {**self._row(r), "from_live": True}
+            self.save(row)
+            self.db.log("pitch", row["id"], row["status"], "filed on the live site (copied to the test site)", at=row.get("opened_at") or now_iso())
+            took.append(row["id"])
+            live, own = live_dir(self.data_dir), Path(self.data_dir) / "stocks" / "memos"
+            src = live / "stocks" / "memos" if live else None
+            if src is not None and src.is_dir() and re.fullmatch(r"[\w.^-]+", row["id"]):
+                own.mkdir(parents=True, exist_ok=True)
+                for f in src.glob(f"{row['id']}*"):
+                    if f.is_file() and f.suffix in (".md", ".json", ".png") and not (own / f.name).exists():
+                        shutil.copyfile(f, own / f.name)
+        return took
 
     def _row(self, r) -> dict:
         d = json.loads(r["data"])
@@ -238,6 +269,7 @@ class PitchBook:
         return d
 
     def rows(self, status: tuple | None = None, limit: int = 2000) -> list[dict]:
+        self.pull_live()
         sql, args = "SELECT * FROM pitch", ()
         if status:
             sql += f" WHERE status IN ({','.join('?' * len(status))})"
@@ -245,6 +277,7 @@ class PitchBook:
         return [self._row(r) for r in self.db.q(sql + " ORDER BY as_of, id LIMIT ?", args + (limit,))]
 
     def get(self, pid: str) -> dict | None:
+        self.pull_live()
         r = self.db.q("SELECT * FROM pitch WHERE id=?", (pid,))
         return self._row(r[0]) if r else None
 

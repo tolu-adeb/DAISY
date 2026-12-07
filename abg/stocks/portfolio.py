@@ -59,29 +59,74 @@ def clean(body: dict, partial: bool = False) -> dict:
     return out
 
 
+class _LiveRO:
+    """Live's desk database, read-only: on the test site the fund portfolio is live's record (Toluwani, Dec 7 2026)."""
+    def __init__(self, data_dir):
+        self.data_dir = data_dir
+
+    def q(self, sql: str, args: tuple = ()) -> list:
+        from abg.research_bot.livemirror import ro_rows
+        return ro_rows(self.data_dir, "stocks/desk.sqlite3", sql, args)
+
+    def kv_get(self, k: str, default=None):
+        import json
+        r = self.q("SELECT v FROM kv WHERE k=?", (k,))
+        try:
+            return json.loads(r[0]["v"]) if r else default
+        except ValueError:
+            return default
+
+
 class Portfolio:
-    def __init__(self, db: DeskDB):
-        self.db = db
+    def __init__(self, db: DeskDB, data_dir=None):
+        self._own = db
+        self.data_dir = data_dir
+
+    @property
+    def live(self) -> bool:
+        """True on the test site when live's desk database is readable here: then every read is live's record."""
+        if self.data_dir is None:
+            return False
+        from abg.research_bot.livemirror import ro_db
+        c = ro_db(self.data_dir, "stocks/desk.sqlite3")
+        if c is None:
+            return False
+        c.close()
+        return True
+
+    @property
+    def db(self):
+        return _LiveRO(self.data_dir) if self.live else self._own
+
+    def _w(self):
+        """Writes go to this site's own record, which is refused while the live record is shown."""
+        if self.live:
+            from abg.research_bot.livemirror import READ_ONLY
+            raise ValueError(READ_ONLY)
+        return self._own
 
     def rows(self, status: str | None = None) -> list[dict]:
         sql, args = "SELECT * FROM holding", ()
         if status:
             sql, args = sql + " WHERE status=?", (status,)
-        return [dict(r) for r in self.db.q(sql + " ORDER BY status DESC, symbol, opened, id", args)]
+        live = self.live
+        return [{**dict(r), **({"from_live": True} if live else {})} for r in self.db.q(sql + " ORDER BY status DESC, symbol, opened, id", args)]
 
     def get(self, hid: int) -> dict | None:
         r = self.db.q("SELECT * FROM holding WHERE id=?", (int(hid),))
         return dict(r[0]) if r else None
 
     def add(self, body: dict) -> dict:
+        own = self._w()
         v = clean(body)
-        self.db.x("INSERT INTO holding(symbol, shares, cost, opened, note, pitch_id, status, updated) VALUES(?,?,?,?,?,?,?,?)",
+        own.x("INSERT INTO holding(symbol, shares, cost, opened, note, pitch_id, status, updated) VALUES(?,?,?,?,?,?,?,?)",
                   (v["symbol"], v["shares"], v["cost"], v["opened"], v.get("note"), v.get("pitch_id"), "open", now_iso()))
-        row = dict(self.db.q("SELECT * FROM holding ORDER BY id DESC LIMIT 1")[0])
-        self.db.log("holding", str(row["id"]), "open", f"logged {v['shares']:g} {v['symbol']} at ${v['cost']:,.2f}")
+        row = dict(own.q("SELECT * FROM holding ORDER BY id DESC LIMIT 1")[0])
+        own.log("holding", str(row["id"]), "open", f"logged {v['shares']:g} {v['symbol']} at ${v['cost']:,.2f}")
         return row
 
     def update(self, hid: int, body: dict) -> dict:
+        own = self._w()
         row = self.get(hid)
         if row is None:
             raise KeyError(hid)
@@ -89,41 +134,45 @@ class Portfolio:
         if not v:
             raise ValueError("nothing to change")
         sets = ", ".join(f"{k}=?" for k in v)
-        self.db.x(f"UPDATE holding SET {sets}, updated=? WHERE id=?", tuple(v.values()) + (now_iso(), int(hid)))
-        self.db.log("holding", str(hid), row["status"], "edited: " + ", ".join(f"{k} {row.get(k)!r} -> {val!r}" for k, val in v.items()))
+        own.x(f"UPDATE holding SET {sets}, updated=? WHERE id=?", tuple(v.values()) + (now_iso(), int(hid)))
+        own.log("holding", str(hid), row["status"], "edited: " + ", ".join(f"{k} {row.get(k)!r} -> {val!r}" for k, val in v.items()))
         return self.get(hid)
 
     def close(self, hid: int, exit_price, closed=None) -> dict:
+        own = self._w()
         row = self.get(hid)
         if row is None:
             raise KeyError(hid)
         px, day = _num(exit_price, "exit price"), _day(closed or date.today().isoformat(), "the date sold")
-        self.db.x("UPDATE holding SET status='closed', exit_price=?, closed=?, updated=? WHERE id=?", (px, day, now_iso(), int(hid)))
-        self.db.log("holding", str(hid), "closed", f"sold at ${px:,.2f} on {day}")
+        own.x("UPDATE holding SET status='closed', exit_price=?, closed=?, updated=? WHERE id=?", (px, day, now_iso(), int(hid)))
+        own.log("holding", str(hid), "closed", f"sold at ${px:,.2f} on {day}")
         return self.get(hid)
 
     def reopen(self, hid: int) -> dict:
+        own = self._w()
         if self.get(hid) is None:
             raise KeyError(hid)
-        self.db.x("UPDATE holding SET status='open', exit_price=NULL, closed=NULL, updated=? WHERE id=?", (now_iso(), int(hid)))
-        self.db.log("holding", str(hid), "open", "reopened")
+        own.x("UPDATE holding SET status='open', exit_price=NULL, closed=NULL, updated=? WHERE id=?", (now_iso(), int(hid)))
+        own.log("holding", str(hid), "open", "reopened")
         return self.get(hid)
 
     def delete(self, hid: int) -> bool:
+        own = self._w()
         row = self.get(hid)
         if row is None:
             raise KeyError(hid)
-        self.db.x("DELETE FROM holding WHERE id=?", (int(hid),))
-        self.db.log("holding", str(hid), "removed", f"removed the {row['symbol']} entry (logged by mistake)")
+        own.x("DELETE FROM holding WHERE id=?", (int(hid),))
+        own.log("holding", str(hid), "removed", f"removed the {row['symbol']} entry (logged by mistake)")
         return True
 
     def cash(self) -> float:
         return float(self.db.kv_get("portfolio_cash") or 0.0)
 
     def set_cash(self, x) -> float:
+        own = self._w()
         v = _num(x, "cash", positive=False)
-        self.db.kv_set("portfolio_cash", v)
-        self.db.log("holding", "cash", "open", f"cash set to ${v:,.2f}")
+        own.kv_set("portfolio_cash", v)
+        own.log("holding", "cash", "open", f"cash set to ${v:,.2f}")
         return v
 
     # ---- money in and out (deposits are positive, withdrawals negative)
@@ -131,6 +180,7 @@ class Portfolio:
         return [dict(r) for r in self.db.q("SELECT id, day, amount, note FROM flow ORDER BY day, id")]
 
     def add_flow(self, day, amount, note=None) -> dict:
+        own = self._w()
         try:
             amt = float(str(amount).replace("$", "").replace(",", ""))
         except (TypeError, ValueError):
@@ -139,15 +189,16 @@ class Portfolio:
             raise ValueError("the amount cannot be zero")
         d = _day(day or date.today().isoformat(), "the date")
         note = " ".join(str(note or "").split())[:200] or None
-        self.db.x("INSERT INTO flow(day, amount, note) VALUES(?,?,?)", (d, amt, note))
-        self.db.log("holding", "cash", "open", f"{'deposit' if amt > 0 else 'withdrawal'} of ${abs(amt):,.2f} on {d}")
-        return dict(self.db.q("SELECT id, day, amount, note FROM flow ORDER BY id DESC LIMIT 1")[0])
+        own.x("INSERT INTO flow(day, amount, note) VALUES(?,?,?)", (d, amt, note))
+        own.log("holding", "cash", "open", f"{'deposit' if amt > 0 else 'withdrawal'} of ${abs(amt):,.2f} on {d}")
+        return dict(own.q("SELECT id, day, amount, note FROM flow ORDER BY id DESC LIMIT 1")[0])
 
     def delete_flow(self, fid: int) -> bool:
-        if not self.db.q("SELECT 1 FROM flow WHERE id=?", (int(fid),)):
+        own = self._w()
+        if not own.q("SELECT 1 FROM flow WHERE id=?", (int(fid),)):
             raise KeyError(fid)
-        self.db.x("DELETE FROM flow WHERE id=?", (int(fid),))
-        self.db.log("holding", "cash", "open", "removed a deposit/withdrawal entry")
+        own.x("DELETE FROM flow WHERE id=?", (int(fid),))
+        own.log("holding", "cash", "open", "removed a deposit/withdrawal entry")
         return True
 
     def log(self, limit: int = 60) -> list[dict]:

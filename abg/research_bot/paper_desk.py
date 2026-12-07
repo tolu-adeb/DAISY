@@ -31,6 +31,51 @@ NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill
         "SPY is the same days held from the same start.")
 
 
+def tracked_books() -> list[str]:
+    """Every book scripts/paper_track.py puts on paper, read from its source (the names it appends), so a book added
+    there shows on the page before its first nightly run. Order kept; the v6 "_clean" copies included."""
+    f = Path(__file__).resolve().parents[2] / "scripts" / "paper_track.py"
+    try:
+        src = f.read_text()
+    except OSError:
+        return []
+    out: list[str] = []
+    for m in re.finditer(r"names(?:\.append\(|\s*\+?=\s*\[)([^\n]*)", src):
+        out += re.findall(r'"([a-z][a-z0-9_]+)"', m.group(1).split("]")[0] if "[" in m.group(0) else m.group(1))
+    v6 = re.search(r"v6_names\s*=\s*\(([^)]*)\)", src)
+    if v6:
+        out += [f"{x}_clean" for x in re.findall(r'"([a-z][a-z0-9_]+)"', v6.group(1))]
+    return list(dict.fromkeys(out))
+
+
+def _next_run() -> str:
+    """When the nightly paper run next goes: 10:40 PM ET on weekdays."""
+    now = datetime.now(NY)
+    if now.weekday() < 5 and (now.hour, now.minute) < (22, 40):
+        return "tonight's paper run (10:40 PM ET)"
+    from datetime import timedelta
+    d = now + timedelta(days=1)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return f"the paper run on {d.strftime('%A')} at 10:40 PM ET"
+
+
+def _waiting(paper: Path, bid: str) -> dict:
+    """A book on paper with no account to show yet, and why, in plain words."""
+    rec = _load(paper / f"{bid}.json")
+    if not isinstance(rec, dict):
+        why, pill = f"Added to paper. It starts with {_next_run()}.", "starts tonight" if "tonight" in _next_run() else "starts next run"
+    elif rec.get("status") == "data fetch failed":
+        why, pill = "On paper, but the last nightly run could not fetch its data, so it has no account value yet. It retries at the next run.", "waiting for data"
+    else:
+        why, pill = f"On paper from {rec.get('track_from') or 'its start'}: its first tracked session is still to come ({_next_run()}).", "first session to come"
+    return {"id": bid, "name": PLAIN.get(bid, bid.replace("_", " ")), "where": "Inside DAISY only", "on_alpaca": False, "waiting": why,
+            "waiting_pill": pill, "tier": rec.get("tier") if isinstance(rec, dict) else None, "as_of": None,
+            "track_from": rec.get("track_from") if isinstance(rec, dict) else None, "equity": None, "pnl": None, "total_return": None,
+            "sessions": 0, "spy_return": None, "vs_spy": None, "curve": [], "spy_curve": [], "positions": None, "orders": [], "n_orders": 0,
+            "alpaca_slice": None, "alpaca_plan": None, "flags": [], "stopped": None, "sat_out": []}
+
+
 def _load(p: Path, default=None):
     try:
         return json.loads(p.read_text())
@@ -227,8 +272,10 @@ def view(data_dir: Path) -> dict:
             "stopped": None if not spans or spans[-1][1] is not None else {"at": log[bid][-1]["at"], "by": log[bid][-1].get("by"), "last_session_in": spans[-1][0]},
             "sat_out": [list(x) for x in spans]})
     books.sort(key=lambda b: (not b["on_alpaca"], -(b["total_return"] if b["total_return"] is not None else -9)))
+    running, have = bool(books), {b["id"] for b in books}
+    books += [_waiting(paper, bid) for bid in tracked_books() if bid not in have]      # on paper, no account yet: listed, marked
     return {"label": "Research, not a signal. Research, not advice.", "note": NOTE, "available": bool(books),
-            "why": None if books else "not in data yet: the paper accounts fill in after the next nightly paper run (10:40 PM ET on weekdays)",
+            "why": None if running else "not in data yet: the paper accounts fill in after the next nightly paper run (10:40 PM ET on weekdays)",
             "books": books, "alpaca": al, "spy_in_data": bool(spy)}
 
 

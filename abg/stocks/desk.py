@@ -64,9 +64,9 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
         self.dir = Path(settings.data_dir).expanduser() / "stocks"
         self.store = BarStore.from_settings(settings)
         self.db = DeskDB(self.dir / "desk.sqlite3")
-        self.book = PB.PitchBook(self.db)
+        self.book = PB.PitchBook(self.db, Path(settings.data_dir).expanduser())
         from .portfolio import Portfolio
-        self.portfolio = Portfolio(self.db)          # the fund's real, hand-logged positions (docs/22.12)
+        self.portfolio = Portfolio(self.db, Path(settings.data_dir).expanduser())   # the fund's real, hand-logged positions (docs/22.12)
         self._migrate_pitches()
         self.u = Universe.load(self.store)
         if symbols_fn:

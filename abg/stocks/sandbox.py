@@ -271,12 +271,23 @@ class SandboxMixin:
         return P.pitch_cfg(self.cfg)
 
     # -------------------------------------------------------------- saved drafts (desk database, key test_pitches)
-    def test_pitches(self) -> list[dict]:
-        return list(self.db.kv_get("test_pitches") or [])
+    def test_pitches(self, own_only: bool = False) -> list[dict]:
+        own = list(self.db.kv_get("test_pitches") or [])
+        if own_only:
+            return own
+        from abg.research_bot.livemirror import ro_rows             # on the test site: live's saved drafts too (read-only)
+        r = ro_rows(self.dir.parent, "stocks/desk.sqlite3", "SELECT v FROM kv WHERE k='test_pitches'")
+        try:
+            live = json.loads(r[0]["v"]) if r else []
+        except ValueError:
+            live = []
+        ids = {x.get("id") for x in own}
+        live = [{**x, "from_live": True} for x in (live or []) if isinstance(x, dict) and x.get("id") not in ids]
+        return sorted(own + live, key=lambda x: str(x.get("at") or "")) if live else own
 
     def save_test_pitch(self, body: dict) -> dict:
         v = clean_query(body)
-        rows = self.test_pitches()
+        rows = self.test_pitches(own_only=True)
         rid = str(body.get("id") or "") or f"tp-{datetime.now(NY).strftime('%Y%m%d%H%M%S')}-{v['symbol']}"
         item = {"id": rid, "at": datetime.now(NY).isoformat(timespec="seconds"),
                 "input": {**{k: v.get(k) for k in ("symbol", "direction", "horizon_days", "entry", "stop", "t1", "t2")},
@@ -289,7 +300,7 @@ class SandboxMixin:
         return item
 
     def delete_test_pitch(self, rid: str) -> bool:
-        rows = self.test_pitches()
+        rows = self.test_pitches(own_only=True)
         keep = [r for r in rows if r["id"] != rid]
         self.db.kv_set("test_pitches", keep)
         return len(keep) != len(rows)

@@ -21,3 +21,4 @@
 .lb-drop { border: 1px dashed var(--stroke-strong); border-radius: 10px; padding: 12px 14px; max-width: 720px; }
 .lb-drop.on { border-color: var(--accent); background: rgba(127, 127, 127, .08); } .lb-drop label { display: block; margin-bottom: 8px; }
 .lb-picked { list-style: none; padding: 0; margin: 8px 0 4px; } .lb-picked li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; border-top: var(--hair) solid var(--stroke); }
+.pt-wait { color: var(--warn, #c8b43a); font-weight: 600; }

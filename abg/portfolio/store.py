@@ -177,6 +177,27 @@ class PortfolioStore:
         with self._lock:
             return self._db.execute(sql, args).fetchall()
 
+    # On the test site the portfolio's holdings, trades and watchlist are the live site's, read-only (Toluwani, Dec 7
+    # 2026): live's portfolio.sqlite3 is read with mode=ro and never written. Alert rules and signals stay this site's own.
+    def _live(self) -> bool:
+        from abg.research_bot.livemirror import ro_db
+        c = ro_db(self.path.parent, self.path.name)
+        if c is None:
+            return False
+        c.close()
+        return True
+
+    def _rq(self, sql: str, args: tuple = ()) -> list:
+        if self._live():
+            from abg.research_bot.livemirror import ro_rows
+            return ro_rows(self.path.parent, self.path.name, sql, args)
+        return self._q(sql, args)
+
+    def _own(self) -> None:
+        if self._live():
+            from abg.research_bot.livemirror import READ_ONLY
+            raise PortfolioError(READ_ONLY)
+
     def _x(self, sql: str, args: tuple = ()) -> int:
         with self._lock:
             cur = self._db.execute(sql, args)
@@ -194,6 +215,7 @@ class PortfolioStore:
     # ------------------------------------------------------------------ transactions
     def add_transaction(self, portfolio: str, symbol: str, side: str, shares: float, price: float,
                         fees: float = 0.0, ts: float | None = None, notes: str | None = None) -> Transaction:
+        self._own()
         pf = self.ensure(portfolio)
         sym = normalize_symbol(symbol)
         side = side.upper()
@@ -212,6 +234,7 @@ class PortfolioStore:
         return Transaction(tid, pf, sym, side, float(shares), float(price), float(fees), ts, notes)
 
     def delete_transaction(self, portfolio: str, tx_id: int) -> bool:
+        self._own()
         pf = self.ensure(portfolio)
         row = self._q("SELECT * FROM transactions WHERE id=? AND portfolio=?", (tx_id, pf))
         if not row:
@@ -223,7 +246,7 @@ class PortfolioStore:
 
     def transactions(self, portfolio: str, symbol: str | None = None) -> list[Transaction]:
         pf = self.ensure(portfolio)
-        rows = self._q("SELECT * FROM transactions WHERE portfolio=? AND (? IS NULL OR symbol=?) ORDER BY ts, id",
+        rows = self._rq("SELECT * FROM transactions WHERE portfolio=? AND (? IS NULL OR symbol=?) ORDER BY ts, id",
                        (pf, symbol, symbol))
         return [Transaction(r["id"], r["portfolio"], r["symbol"], r["side"], r["shares"], r["price"], r["fees"],
                             r["ts"], r["notes"]) for r in rows]
@@ -231,7 +254,7 @@ class PortfolioStore:
     def positions(self, portfolio: str, include_closed: bool = False) -> list[Position]:
         pf = self.ensure(portfolio)
         pos = compute_positions(self.transactions(pf))
-        meta = {r["symbol"]: r for r in self._q("SELECT * FROM position_meta WHERE portfolio=?", (pf,))}
+        meta = {r["symbol"]: r for r in self._rq("SELECT * FROM position_meta WHERE portfolio=?", (pf,))}
         out = []
         for sym, p in sorted(pos.items()):
             if p.shares <= 1e-9 and not include_closed:
@@ -247,6 +270,7 @@ class PortfolioStore:
 
     def set_position_meta(self, portfolio: str, symbol: str, stop_loss: float | None = None,
                           take_profit: float | None = None, notes: str | None = None, clear: bool = False) -> None:
+        self._own()
         pf = self.ensure(portfolio)
         sym = normalize_symbol(symbol)
         cur = self._q("SELECT * FROM position_meta WHERE portfolio=? AND symbol=?", (pf, sym))
@@ -260,6 +284,7 @@ class PortfolioStore:
 
     # ------------------------------------------------------------------ watchlist
     def watch(self, portfolio: str, symbol: str, notes: str | None = None) -> str:
+        self._own()
         pf = self.ensure(portfolio)
         sym = normalize_symbol(symbol)
         self._x("INSERT OR IGNORE INTO watchlist (portfolio, symbol, added_at, notes) VALUES (?,?,?,?)",
@@ -267,11 +292,12 @@ class PortfolioStore:
         return sym
 
     def unwatch(self, portfolio: str, symbol: str) -> bool:
+        self._own()
         return self._x("DELETE FROM watchlist WHERE portfolio=? AND symbol=?",
                        (self.ensure(portfolio), normalize_symbol(symbol))) > 0
 
     def watchlist(self, portfolio: str) -> list[dict]:
-        return [dict(r) for r in self._q("SELECT symbol, added_at, notes FROM watchlist WHERE portfolio=? ORDER BY symbol",
+        return [dict(r) for r in self._rq("SELECT symbol, added_at, notes FROM watchlist WHERE portfolio=? ORDER BY symbol",
                                          (self.ensure(portfolio),))]
 
     def symbols(self, portfolio: str) -> list[str]:
@@ -391,6 +417,7 @@ class PortfolioStore:
     def import_(self, data: dict, portfolio: str | None = None, replace: bool = False) -> dict:
         if data.get("format") != "abg-portfolio-v1":
             raise PortfolioError("not an abg-portfolio-v1 export")
+        self._own()
         pf = self.ensure(portfolio or data.get("portfolio") or "main")
         with self._lock:
             if replace:

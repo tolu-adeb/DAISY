@@ -782,7 +782,13 @@ class DayMixin:
 
     # ================================================================== team notes and votes
     def notes(self, pitch_id: str) -> list[dict]:
-        return [dict(r) for r in self.db.q("SELECT id, at, name, vote, text FROM note WHERE pitch_id=? ORDER BY id", (pitch_id,))]
+        own = [dict(r) for r in self.db.q("SELECT id, at, name, vote, text FROM note WHERE pitch_id=? ORDER BY id", (pitch_id,))]
+        from abg.research_bot.livemirror import ro_rows             # on the test site: live's notes and votes too (read-only)
+        live = [{**dict(r), "id": f"live-{r['id']}", "from_live": True} for r in
+                ro_rows(self.dir.parent, "stocks/desk.sqlite3", "SELECT id, at, name, vote, text FROM note WHERE pitch_id=? ORDER BY id", (pitch_id,))]
+        if not live:
+            return own
+        return sorted(own + live, key=lambda n: str(n.get("at") or ""))
 
     def add_note(self, pitch_id: str, name: str, vote: str | None, text: str | None) -> dict:
         name = " ".join((name or "").split())[:40]
