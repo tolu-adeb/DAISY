@@ -3904,3 +3904,34 @@ squeeze drop. Diversified count: 4 of 5. Next and last of the five (batch 57): t
 marker written in advance from outside the book (the pool's own breadth), applied as a stand-aside rule to
 crowd_weighted_short, plus a wider overlap rule (>= 1 supply and >= 1 burst over 12 months) to see whether the overlap
 reading survives on enough names. Chart /mnt/project-files/research/sharpe-search/batch56-crowding.png.
+
+## Batch 57: the squeeze drop handled from outside the book, and the overlap on more names (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; diversified 5 of 5)
+
+Every short-crowding book of batches 54-56 shares one drop, the Nov 2020 to Feb 2021 squeeze (-25% to -31%), which
+is what keeps the best of them (crowd_weighted_short, 1.25, kept) from the pass tier. Batch 47 showed a guard written
+on the book's own history cannot remove it. This batch tries a marker from outside the book, the pool's own tape, and
+a wider overlap rule. Script scripts/squeeze_guard_batch57.py; base book = batch 56's crowd_weighted_short (score =
+supply count + 2 x short-selling bursts over 126 sessions, names with score >= 2, short weights by score, long SPY;
+same engine, costs and filters). Markers, read at each month's last session from the equal-weight return of every
+eligible pool name: ew21 = trailing 21-session return; ew63x = trailing 63-session return minus SPY's. Four trials,
+ledger 344 -> 348, bar 3.8017 (unrounded). Each result carries "(variant)" (the first two of crowd_weighted_short, the
+last two of crowd_both_short); none replaces a base book without an exam. Under 30 shorts a month (median) or under 252
+sessions reads "not in data" and the trial counts. The run prints at which month ends each marker fired.
+
+- crowd_guard21_short: the base book, but flat (T-bills) for the coming month when ew21 > +10% at the rebalance.
+- crowd_guard63_short: flat when ew63x > +15%.
+- crowd_overlap12_short: names with >= 1 supply event and >= 1 burst over 252 sessions, equal weight (batch 56's
+  overlap, which held 4 names on a 6-month window with one event each required twice, widened).
+- crowd_overlap12_weighted_short: the same names, weights by score.
+
+Expectations written first. A broad small-cap melt-up is what a squeeze looks like from outside, so ew21 > 10% should
+fire at a handful of month ends (late 2020, early 2021, perhaps one or two others) and cut the worst drop toward -20%
+at the cost of a few points of return; a marker that fires at more than a tenth of month ends is a timing rule, not a
+guard, and its result is read that way. ew63x is slower and should fire later and less. The 12-month overlap should
+hold 15-40 names; if it reaches 30 it is a real test of the strongest crowding reading (batch 56: 1.34 on 4 names) and
+the expectation is 1.0-1.3 with a drop near -20%; under 30 it reads "not in data" again. A guarded book that keeps the
+Sharpe above 1.2 with a drop better than -20% and clears the profit-factor rule would be a candidate for an exam, not
+a pass (alpha t must also clear 3.80). This is the fifth diversified batch: whatever it shows, the next post gives
+Toluwani the plain reading of the five against the best kept clean book (formd20_short 1.51).
+
+Batch 57 fingerprint: `fa1ce7d33639c0d2`

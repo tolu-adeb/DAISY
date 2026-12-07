@@ -1219,7 +1219,12 @@
     "burst6_short",
     "burst6_weighted_short",
     "crowd_weighted_short",
-    "crowd_both_short"
+    "crowd_both_short",
+    "batch57",
+    "crowd_guard21_short",
+    "crowd_guard63_short",
+    "crowd_overlap12_short",
+    "crowd_overlap12_weighted_short"
    ],
    "worked": true,
    "untested": false,
@@ -1246,7 +1251,11 @@
    "variants": {
     "burst6_short": "batch 56: bursts only, 1.21 on 4 names, not in data.",
     "burst6_weighted_short": "batch 56: bursts only weighted, 1.21, not in data.",
-    "crowd_both_short": "batch 56: supply and burst overlap, 1.34, drop -17%, 4 names, not in data."
+    "crowd_both_short": "batch 56: supply and burst overlap, 1.34, drop -17%, 4 names, not in data.",
+    "crowd_guard21_short": "batch 57: flat for a month when the pool's equal-weight 21-session return is over +10% (untested, queued).",
+    "crowd_guard63_short": "batch 57: flat when the pool beats SPY by 15% over 63 sessions (untested, queued).",
+    "crowd_overlap12_short": "batch 57: supply and burst overlap over 12 months, equal weight (untested, queued).",
+    "crowd_overlap12_weighted_short": "batch 57: the same, weights by score (untested, queued)."
    }
   }
  ]

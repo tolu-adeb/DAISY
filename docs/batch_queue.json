@@ -365,5 +365,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch57",
+  "script": "scripts/squeeze_guard_batch57.py",
+  "fingerprint": "fa1ce7d33639c0d2",
+  "ledger_before": 344,
+  "steps": [
+   "run"
+  ]
  }
 ]
