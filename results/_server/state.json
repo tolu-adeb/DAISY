@@ -1,26 +1,33 @@
 {
- "checked": "2026-12-07T00:10:01-05:00",
- "summary": "running batch43 (None)",
+ "checked": "2026-12-07T00:15:04-05:00",
+ "summary": "running batch44 (None)",
  "runner_last_tick": {
-  "at": "2026-12-06T23:30:02-05:00",
+  "at": "2026-12-06T23:40:02-05:00",
   "did": "ran",
-  "batch": "exam_svspike",
+  "batch": "batch43",
   "status": "done",
-  "why": null
+  "why": null,
+  "published": [
+   {
+    "batch": "exam_svspike",
+    "ledger": "no ledger row",
+    "results": "pushed"
+   }
+  ]
  },
  "running": [
   {
-   "name": "batch43",
+   "name": "batch44",
    "step": null,
-   "started": "2026-12-06T23:40:02-05:00"
+   "started": "2026-12-07T00:11:22-05:00"
   }
  ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T00:10:01-05:00",
-  "step": "synced",
-  "words": "Live updated to 472d845 (Policy draft: the live sync line is one plain sentence again (a colon had turned it into a); restarted, health 200; rollback tag pre-sync-2026-12-07-0010; GitHub main pushed.",
-  "light": "success"
+  "at": "2026-12-07T00:15:04-05:00",
+  "step": "waiting",
+  "words": "test site has served 6778c26 for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
