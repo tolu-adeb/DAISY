@@ -2856,3 +2856,37 @@ events used reads "not in data" and the trial still counts. Data: FINRA CNMSshvo
 reported), bars before 2025-07-01. Trials 3 (294 -> 297), bar 3.7623. Queued on the runner.
 
 Batch 42 fingerprint: `3fbf657b13765957`
+
+### Batch 42 result (batch runner on the test copy, Dec 6 2026 10:19 PM ET; ledger 297, bar 3.762, provenance in results/batch42; row committed by the runner)
+
+Trials 294 -> 297. **A lead from the first new data source: an abnormal burst of dollar short selling in a name
+(sv_spike20_short) is followed by weakness worth Sharpe 1.31 and 38% a year since 2020, but with a -44% worst drop,
+alpha t 2.78 against a bar of 3.76 and DSR 0.81: kept, not a pass, and the first new family lead since Form D. The
+share of a stock's volume sold short, high or low, says nothing.** Data: 1,738 daily files fetched, 674 business days
+missing (every day from 2016-04-01 to 2017-12-28: FINRA's older files are not at the cdn address used here, so the
+series starts 2017-12-29; the 2020-on headline is unaffected), 6.07m pool rows, 4,822 pool names seen; the pool's
+median 5-session short-volume share is 47%, the top-1% cut 77%, the bottom-1% cut 17%. Since 2020 (SPY: Sharpe 0.61,
+14.4%/yr, monthly PF 1.80, per-year PF x1.21):
+
+| Book | Events used (names) | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.762) | DSR | Regime robust | 3x costs | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| svr_top20_short (enters top 1% by short share, >= 1.2x own median) | 8,811 (2,503) | -0.32 +/- 0.44 | 0.1% | 1.04 / 1.01 | x1.03, worst x0.89 | -19% | -0.84 | 0.00 | no (14%) | -0.71 | below (closed) |
+| svr_bottom20_long (enters bottom 1%, <= 0.8x own median) | 8,775 (2,618) | -0.57 +/- 0.46 | -6.2% | 0.73 / 0.94 | x0.91, worst x0.63 | -40% | -1.32 | 0.00 | no (29%) | -0.92 | below (closed) |
+| **sv_spike20_short (5-session dollar short volume >= 3x own median and top 1% vs daily volume)** | 1,588 (578; gross 25%) | **1.31 +/- 0.58** | **37.8%** | **2.69 / 1.36** | x1.37, worst x0.83 (2020) | **-44%** | 2.78 | 0.81 | no (71%, stress 2/3; worst covid -11%) | 0.97 | **kept** |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading. The ratio books fail in the way the literature on daily short-volume ratios warns: the FINRA share counts
+market-maker and arbitrage shorting as much as directional shorting, so a high or low share is noise about the
+future, and both books lose after costs with two thousand names each. The dollar burst is different: a name whose
+short selling in dollars jumps to three times its own norm and into the top 1% of the pool against its usual volume
+is a name where someone is selling short in size, and the next twenty sessions are weak enough to pay 38% a year on
+a 25% gross book (1,588 events, 578 names, about 200 a year). The book is not a pass and should not be read as one:
+its worst drop is -44% (the 2020-21 squeeze tape, when crowded shorts were run in; 2020's profit factor is x0.83),
+its alpha t is a full point under the bar, its deflated Sharpe 0.81, and it fails the regime rule. It is the
+first lead from a source outside the SEC stores since the search began, which is what the free-sources decision was
+for. Two things to establish before any variant is registered: whether these bursts are the same events as the SEC
+shorts (short sellers hedging a registered offering or a PIPE would make this the Form D and 3.02 edge seen through
+another window) and whether the drop is a 2020-21 artefact or structural; both are exam questions (report only), so
+the next entry is an exam of sv_spike20_short, not another trial. Chart
+/mnt/project-files/research/sharpe-search/batch42-finra-shvol.png.
