@@ -1329,6 +1329,44 @@
     "Take away: scalping NQ with fixed rules is a cost problem first; a bot for it would not be worth building on these results."
    ],
    "variants": {}
+  },
+  {
+   "key": "sec_comment_letters",
+   "title": "SEC staff comment letters (UPLOAD and CORRESP releases)",
+   "matches": [
+    "cl20_short",
+    "cl20_long",
+    "cl_heavy20_short",
+    "cl_count12_short"
+   ],
+   "worked": false,
+   "summary": [
+    "When the SEC finishes reviewing a company's filings it publishes its letters and the company's answers; batch 59 shorted or bought pool names for 20 sessions after that release, and also counted letters per name.",
+    "The short side earned a Sharpe of 0.93 since 2020 but less than SPY's return, with a weak 2020 and half the evidence bar; the long side lost heavily; more letters (heavy reviews, trailing counts) made it worse.",
+    "Take away: a comment letter is a mild attention-and-uncertainty mark, not a supply signal like Form D or late filings, so the family is closed with cl20_short on file as close to goal."
+   ],
+   "what": "Events are the day a company's SEC correspondence became public (form types UPLOAD, the staff's letter, and CORRESP, the company's reply), one per company per 90 days; a heavy version needs 4 or more release days in the trailing 126 sessions; a monthly book shorted every eligible name with 3 or more release days in the trailing 252 sessions.",
+   "why": "The review itself is private; its release is new public information about disclosure quality, and published studies found a small negative drift after letters about revenue recognition and restatement risk.",
+   "rules": [
+    "Short or long 20 sessions from the close after the release day, 2% an event, short gross capped at 50%, SPY hedge, 5%/yr borrow, 10 bps a side",
+    "Release = first UPLOAD or CORRESP day for the company in 90 days",
+    "Count book: month-end rebalance, equal weight, 10% vol target, gross cap 2",
+    "Scored on the sample to Nov 2026 (protocol v3.4); bar 3.81 at 357 trials"
+   ],
+   "result": "cl20_short 0.93 (give or take 0.46), 11.1% a year vs SPY 14.3%, PF monthly 2.78, worst drop -25%, alpha t 1.95 vs bar 3.81, deflated Sharpe 0.36, regimes not robust: close to goal, kept on file, not a candidate. cl20_long -1.77; cl_heavy20_short 0.42 (blew up before 2020); cl_count12_short 0.29 on 491 names. Family closed Dec 7 2026.",
+   "watch": [
+    "A release joined to a supply event (Form D, 8-K 3.02) is a possible later variant, not queued"
+   ],
+   "lesson": "Persistence helped the supply family and hurt here: repeated letters mean a slow review, not more share supply.",
+   "variants": {
+    "cl20_short": "release short, 0.93, close to goal",
+    "cl20_long": "release long, -1.77, below",
+    "cl_heavy20_short": "4+ release days in 126 sessions, 0.42, below",
+    "cl_count12_short": "monthly count book, 3+ in 252 sessions, 0.29, below"
+   },
+   "untested": false,
+   "by": "strategy search",
+   "updated": "2026-12-07"
   }
  ]
 }

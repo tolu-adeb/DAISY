@@ -444,5 +444,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch62",
+  "script": "scripts/burn_state_batch62.py",
+  "fingerprint": "6804882d2c66d861",
+  "ledger_before": 365,
+  "steps": [
+   "run"
+  ]
  }
 ]

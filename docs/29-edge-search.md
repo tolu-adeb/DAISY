@@ -4302,3 +4302,61 @@ the next step proposed to Toluwani is the cost question (a report-only before-an
 than more rules.
 
 Batch 64 fingerprint: `07974463798fb50b`
+
+### Batch 59 result (runner, Dec 7 2026 11:08 AM ET; ledger 357, row by the runner; sample to 2026-11-30; bar 3.8081)
+
+Fetch: 70,023 UPLOAD/CORRESP rows for pool CIKs 2015-2026Q4 (cached under research/sec_index_comment); 62,965
+release days, 4,134 names; 20,019 releases after the 90-day rule (1,300-2,400 a year), 8,719 heavy-review releases.
+Event books used about half the releases (the rest fail the price/volume filters); 2,310 eligible names a month for the
+count book, which held a median 491 names.
+
+| book | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly vs SPY 1.89 | PF by year 2020-26 | worst drop | alpha t | DSR | regimes | costs | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cl20_short | 0.93 (0.46) | 11.1% | 2.78 | 0.93 1.13 1.22 1.30 1.42 1.31 1.61 | -25% | 1.95 | 0.36 | 4/7, not robust | halves at 2.3x | close to goal |
+| cl20_long | -1.77 (0.61) | -11.9% | 0.31 | all under 1 | -62% | -4.87 | 0.00 | 0/7 | n/a | below |
+| cl_heavy20_short | 0.42 (0.40) | 7.2% | 1.78 | 0.77 1.05 1.16 1.53 1.12 1.22 1.45 | -40% | -0.91 | 0.00 | not robust | negative at 1x full sample | below |
+| cl_count12_short | 0.29 (0.39) | 5.5% | 1.54 | 0.90 1.12 1.17 1.16 1.17 1.10 1.09 | -32% | 0.02 | 0.00 | not robust | negative at 1x full sample | below |
+
+Full sample (2016-07 on): cl20_short 0.54, cl_heavy20_short -0.32 (a drop past -100% of starting capital before 2020,
+i.e. the book blew up in 2016-19), cl_count12_short -0.13. Stretch line: nothing at or above 1.8.
+
+Reading: a public comment-letter release carries a small negative drift (the long side loses -1.8 Sharpe after costs and
+the hedge; the short side keeps 0.9 since 2020, 0.5 over the whole sample), but it is a 2020-on effect with a weak
+start (PF 0.93 in 2020), it earns less than SPY, its alpha t is half the bar and its deflated Sharpe is 0.36. Repeated
+or long reviews (cl_heavy) and persistence (cl_count12) make it worse, the opposite of the supply family where
+persistence was the edge: so a comment letter is not a supply signal, it is a mild attention-and-uncertainty mark.
+Expectations check: cl20_short 0.93 (written 0 to 0.5, above), cl20_long mirror (met), cl_heavy 0.42 (written 0.3 to
+0.9, met at the low end), count book 0.29 (written 0.2 to 0.8, met at the low end); nothing at 1.0, so by the rule
+written first the family CLOSES with cl20_short kept on file as "close to goal" and no variants. Nothing is selected.
+The store (research/sec_index_comment) stays for a later join (a release joined to a supply event is a variant idea,
+not queued).
+
+## Batch 62: the kept supply shorts split by the issuer's reported cash burn (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; variants)
+
+Numbers 60, 61 and 64 belong to the futures and intraday threads; 62 is the next free number. Batch 39 showed the Form D
+edge is the fact of a private sale, not the raise's size; batch 43 showed XBRL fundamentals alone carry no edge. The
+join is untested: does a share sale by a company that is burning cash carry a worse drift than one by a company that is
+not? The state is read from the issuer's latest 10-K/10-Q in research/sec_xbrl/filings_batch43.csv (batch 43's
+companyfacts fetch, first-reported values, filed date), the one filed on or before the event day and at most 400 days
+before it. Burning = net income < 0 and operating cash flow < 0 in that filing. Events with no filing in reach are left
+out of both halves and counted ("no state").
+
+Rules, fixed first (scripts/burn_state_batch62.py, no fetch):
+- formd_burn20_short / formd_noburn20_short: batch 30's Form D events at burning / non-burning issuers, short 20
+  sessions, batch 22 engine (2% an event, short gross cap 50%, SPY hedge, 5% borrow, 10 bps a side).
+- unreg_burn20_short / unreg_noburn20_short: batch 24's 8-K item 3.02 events, the same split.
+- References, 0 trials: formd20_short and unreg_sale20_short rebuilt on the sample to 2026-11-30 and checked against
+  their stored series (corr >= 0.95 or the run stops); each variant's correlation with its parent is printed. Reference
+  rows carry hindsight: true (a rerun of a book already on the ledger is never a new pass).
+Scoring v3.3 with the per-year PF line and the 2.0 stretch flag; under 200 events used reads "not in data" and the trial
+counts. Every result is a "(variant)": a variant replaces its parent only after its own exam. Four trials, ledger
+365 -> 369, bar 3.8162 (unrounded).
+
+Expectations written first: about a third of Form D issuers in the pool are small companies without recent XBRL
+income statements (the "no state" share could be 20-40%); among those with a state, burners should be the majority.
+If the edge is cash hunger, formd_burn reads above formd20_short (1.5 or more) and formd_noburn below 1.0; if the edge
+is the supply fact alone (batch 39's reading), both halves read near the parent and the split adds nothing. The 8-K
+3.02 pair should move the same way. A burn half above its parent by more than one SE with the noburn half below 1.0
+earns an exam; equal halves close the join.
+
+Batch 62 fingerprint: `6804882d2c66d861`
