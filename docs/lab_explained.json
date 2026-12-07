@@ -271,7 +271,12 @@
     "svr_top20_short",
     "svr_bottom20_long",
     "batch42",
-    "exam_svspike"
+    "exam_svspike",
+    "batch47",
+    "svspike_tapeguard20_short",
+    "svspike_nameguard20_short",
+    "svspike_exhtb20_short",
+    "svspike10_short"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -287,18 +292,23 @@
    "watch": [
     "A squeeze tape (crowded shorts run in) is its failure mode: -44% in three months.",
     "2024's +112% on a 25% gross book means a few names and months carry much of the return.",
-    "Sharpe falls under 1.0 at three times the costs."
+    "Sharpe falls under 1.0 at three times the costs.",
+    "Batch 47: four guards written in advance (tape, name, borrow, shorter hold) did not remove the squeeze drop; the risk is in the signal itself."
    ],
-   "lesson": "A new data source can hold a real signal and still not be a strategy: the burst is information, the drop is the risk, and the rule has to handle the second before the first is worth anything.",
+   "lesson": "A new data source can hold a real signal and still not be a strategy: the burst is information, the drop is the risk, and four rules written in advance to handle the second each cost more of the first than they saved. No more variant trials; a squeeze marker from outside the book would be a new family.",
    "worked": true,
    "summary": [
     "When the dollars sold short in a name jump to three times its own norm and into the top 1% of the pool, someone is shorting in size and the next four weeks are weak: Sharpe 1.31 and 38% a year since 2020.",
     "But one window, the Nov 2020 to Feb 2021 squeeze, cost -44%, and the evidence bar, deflated Sharpe and regime test all fail; the share of volume sold short (high or low) says nothing.",
-    "Take away: kept, not a pass; a new family of information outside the SEC filings, which needs a squeeze guard before it is worth more trials."
+    "Take away: kept, not a pass; a new family of information outside the SEC filings, but guards on the book itself (batch 47) could not take out the squeeze drop, so it stays parked."
    ],
    "variants": {
     "svr_top20_short": "batch 42: top 1% short-volume share, -0.32, closed.",
-    "svr_bottom20_long": "batch 42: bottom 1% short-volume share long, -0.57, closed."
+    "svr_bottom20_long": "batch 42: bottom 1% short-volume share long, -0.57, closed.",
+    "svspike_tapeguard20_short": "batch 47: stand aside while the book's own 20-session return is under -8%; Sharpe 1.45, worst drop still -38%, alpha t 3.24 under the bar, deflated Sharpe 0.85, regimes fail; kept (variant), does not replace the plain book.",
+    "svspike_nameguard20_short": "batch 47: skip names already up more than 15% in a week; removes half the events and most of the edge, 0.83, below.",
+    "svspike_exhtb20_short": "batch 47: skip hard-to-borrow names (SEC fails); 0.79, below.",
+    "svspike10_short": "batch 47: 10-session hold; 0.73, below: the drift runs the full four weeks."
    }
   },
   {
@@ -1109,6 +1119,41 @@
     "Each trade earned 2 to 5 bps and cost 7 to 19 bps.",
     "Take away: real but tiny; only a much lower-turnover version could work."
    ]
+  },
+  {
+   "key": "diversified_rank_books",
+   "title": "Diversified long-short rank books on many stocks and ETFs (monthly)",
+   "matches": [
+    "batch53",
+    "xbrl_gprof_ls",
+    "xbrl_issue_ls",
+    "xbrl_accrual_ls",
+    "mom12_vol_ls",
+    "etf_tsmom"
+   ],
+   "worked": null,
+   "untested": true,
+   "by": "strategy search",
+   "updated": "2026-12-07",
+   "summary": [
+    "Toluwani asked (Dec 7) for strategies that trade many stocks and ETFs across the market rather than one filing theme; batch 53 is the first of about five.",
+    "Five monthly books, each long one tenth of the liquid pool and short another tenth (or long and short every ETF of a set by its own trend), dollar-neutral, volatility-targeted, costs on every rebalance.",
+    "Untested: queued on the runner; result will be recorded here."
+   ],
+   "what": "At each month end, rank every liquid pool stock (price >= $5, $2m a day) on one signal and hold the top tenth long and the bottom tenth short for the next month, scaled to 10% volatility with gross capped at 2; the ETF book goes long each fund with a positive 12-month return and short each with a negative one.",
+   "why": "Breadth: hundreds of names a side means no single name or filing carries the result, and a monthly cadence keeps costs low. The signals are published ones (profitability, share issuance, accruals, volatility-scaled momentum, trend), so the expectation written first is a measured baseline, not a discovery.",
+   "rules": [
+    "Decide at the last session of the month, hold from the next; dollar-neutral; 10% volatility target, gross cap 2.",
+    "Costs 10 bps a side on stocks, 3 bps on ETFs, 5%/yr borrow on shorts; fundamentals known from their filing date only.",
+    "Fewer than 100 names a side reads not in data; the trial still counts."
+   ],
+   "result": "Untested (registered Dec 7 2026, ledger 327 -> 332, bar 3.79).",
+   "watch": [
+    "Published factors ran at Sharpe 0.3-0.6 before costs in the literature; momentum had a 2020-21 reversal.",
+    "A pass here would get an exam, not a pass tier."
+   ],
+   "lesson": "",
+   "variants": {}
   }
  ]
 }

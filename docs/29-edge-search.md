@@ -3513,3 +3513,77 @@ breakout has a real stock-specific edge before costs. What it settles: as writte
 ~11,000 trades a year) the per-trade edge is smaller than any realistic cost. A follow-up, if wanted, is a new counted
 trial: far fewer trades (strongest breakout per check, or the largest, cheapest names only) scored at measured spreads
 once the S&P quote run lands. Chart /mnt/project-files/research/intraday/batch51-stock-noise.png.
+
+### Batch 47 result (batch runner, Dec 7 2026 2:00 AM ET; ledger 327; bar 3.7863; provenance 040d4ad462a777e2)
+
+**No variant beats the plain burst book, and none fixes its squeeze risk. The tape guard is the only one kept, as a
+variant: Sharpe 1.45 against the plain book's 1.31, but the worst drop is still -38% and the evidence bar, deflated
+Sharpe and regime test all fail. The other three lose edge.** Rebuild check: the plain book matched the stored batch 42
+series exactly (max difference 0.0 over 2,386 sessions). The guards removed: name guard 787 of 1,605 events (half of the
+bursts arrive in names already up more than 15% in a week), tape guard 144 (it stands aside on 4.4% of days), ex hard-
+to-borrow 561 (35% of judged events). Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80; plain sv_spike20_short:
+1.31, 37.8%/yr, PF 2.69, drop -44%):
+
+| Book (variant) | Events used (names) | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.7863) | DSR | Regime robust | 3x costs | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| svspike_tapeguard20_short (stand aside while the book's own 20-session return < -8%) | 1,445 (558) | 1.45 +/- 0.61 | 40.5% | 3.36 / 1.42 | x1.46, worst x0.89 (2020) | -38% | 3.24 | 0.85 | no (71%, stress 2/3) | 1.08 | kept (variant) |
+| svspike_nameguard20_short (skip names up > 15% in 5 sessions) | 806 (385) | 0.83 +/- 0.50 | 18.6% | 2.38 / 1.33 | x1.33, worst x0.83 (2020) | -40% | 1.80 | 0.49 | no (43%) | 0.58 | below |
+| svspike_exhtb20_short (skip hard-to-borrow names) | 1,032 (495) | 0.79 +/- 0.49 | 19.3% | 2.16 / 1.26 | x1.23, worst x0.93 (2020) | -41% | 1.75 | 0.51 | no (71%) | 0.59 | below |
+| svspike10_short (10-session hold) | 1,588 (578) | 0.73 +/- 0.48 | 16.9% | 1.94 / 1.25 | x1.27, worst x0.84 (2020) | -39% | 1.57 | 0.45 | no (71%) | 0.50 | below |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading against the expectations written first. The tape guard did what it was aimed at in direction only: it stood
+aside on 4% of days and lifted the Sharpe a little, but the squeeze drop runs from -44% to -38%, because a -8% trailing
+return only triggers once the squeeze is well under way and the guard releases into the next leg of it; the book is 0.96
+correlated with the plain one, so this is the same strategy with 144 fewer events, not a fix. The name guard removed
+half of the events (bursts and sharp rallies arrive together) and most of the edge with them: the squeezed names are the
+ones carrying the return as well as the risk. Ex hard-to-borrow cost about 40% of the Sharpe here (more than the fifth
+expected for the SEC shorts), and the 10-session hold kept less of the Sharpe, not more: the burst's drift runs the full
+four weeks, unlike Form D's. Conclusion: the squeeze risk is in the signal, not around it; a time or price guard written
+on the book's own history cannot remove it. The family stays "kept" at batch 42's plain book, is not a candidate, and
+gets no more variant trials; the only route left is a signal that marks a squeeze tape from outside the book (e.g.
+market-wide short-covering), which would be a new family. Chart /mnt/project-files/research/sharpe-search/batch47-svspike-variants.png.
+
+### Queue note (Dec 7 2026 2:45 AM ET)
+
+Batch 47 ran before the two report-only entries queued ahead of it (the runner picked it up at ledger 323 before those
+entries were committed), so the ledger reads 327 and the Form D examples report and the holdout exam of the stock
+candidates, both at ledger_before 323, were held. Both are report only, 0 trials, and neither fingerprint depends on the
+ledger count, so their queue entries now read ledger_before 327 and their registrations above stand unchanged. The
+futures batch 52 (registered at 327 -> 331, not yet queued: it waits on a download) is told that batch 53 below runs at
+327 first, so it registers again at 332.
+
+## Batch 53: diversified rank books that trade many stocks and ETFs at once (registered Dec 7 2026 before any number is read; protocol v3.3; auto queue)
+
+Origin: Toluwani's direction (Dec 7 2026, 2:37 AM ET) that the search aim at diversified strategies holding many stocks
+and ETFs across the market rather than one filing theme, with a plain report after about five such batches on whether
+the best kept result is improving. This is the first of those five. A new engine (scripts/diversified_batch53.py):
+monthly long-short rank books decided at the last session of each month and held from the next, dollar-neutral, each
+side holding the top or bottom tenth of the eligible pool (or every ETF of a set), scaled to a 10%/yr volatility target
+with gross capped at 2, costs charged on every weight change (10 bps a side on stocks, 3 bps on ETFs) and 5%/yr borrow on
+shorts. Eligible stocks: price >= $5 and a 63-session median dollar volume >= $2m at the rebalance (hundreds of names a
+side). Fundamentals are batch 43's first-reported XBRL values, known from their filing date only. Five trials, no blend,
+no hindsight mix, ledger 327 -> 332, bar 3.7901 (unrounded). Fewer than 100 names on a side at the first rebalance, or
+fewer than 252 sessions of returns, reads "not in data" and the trial counts. Steps run only (needs batch 43's filings
+table and batch 3's ETF closes, both on the server).
+
+- xbrl_gprof_ls: long the top tenth, short the bottom tenth of gross profit over assets (latest filing known at the month end).
+- xbrl_issue_ls: long the tenth whose cover share count shrank most against its filing about a year earlier (300-430
+  days), short the tenth that grew most (net share issuance).
+- xbrl_accrual_ls: long low accruals (net income minus operating cash flow, over assets), short high accruals.
+- mom12_vol_ls: long the top tenth, short the bottom tenth of 12-month return skipping the latest month, divided by the
+  name's 12-month daily volatility.
+- etf_tsmom: every ETF of the batch 3 set (SPY, TLT, GLD, nine sectors, country funds; the leveraged pair left out): long
+  where its own 12-month return is positive, short where negative, each position sized to equal risk.
+
+Expectations written first. These are published factors (profitability, issuance, accruals, momentum, trend), tested
+here because Toluwani asked for breadth, not because they are discoveries: the published long-run Sharpes are 0.3-0.6
+before costs, so the honest expectation is "below" for the three fundamentals books and the ETF trend book since 2020
+(trend had a good 2022 and little else), and the best chance is volatility-scaled momentum, which may reach 0.5-0.8 with
+a 2020-21 reversal drop. A diversified book passing the pass tier here would be a surprise and would get an exam, not
+a pass. The purpose of the batch is a measured baseline: what breadth alone buys on this pool, against which the next
+four diversified batches (combinations of these ranks, a cross-sectional rank of the event signals, and a many-ETF
+mix) are judged.
+
+Batch 53 fingerprint: `1f24447780b43c89`
