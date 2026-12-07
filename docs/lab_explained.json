@@ -1738,6 +1738,44 @@
     "divinit20_long": "first dividend long, -0.01, below",
     "spinoff60_long": "child long 60 d, 24 events, not in data"
    }
+  },
+  {
+   "key": "futures_1s_model",
+   "title": "Futures: a model trained on NQ 1-second data",
+   "matches": [
+    "fut_1s_model_am",
+    "fut_1s_model_pm",
+    "batch80"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-07",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_1s_model_am": "intraday",
+    "fut_1s_model_pm": "intraday"
+   },
+   "what": "A model trained on the first 30 minutes of NQ 1-second data calls long, short or no trade at 10:00 (exit by 11:29) and at 15:30 (exit by the close).",
+   "why": "Toluwani asked to train on the seconds data. Hand-written scalp rules found a little information in the first minutes but not enough to pay costs; a trained model might combine the clues better.",
+   "rules": [
+    "Logistic regression on eight features (move so far, last 5 minutes, volatility, late volume, gap to VWAP, place in the range, heavy-volume seconds, how straight the move was); the afternoon model adds the morning's move.",
+    "Retrained each quarter on earlier days only (walk-forward); trading starts in 2021.",
+    "Long if the model says 55% or more up, short at 45% or less; stop 0.35% (morning) or 0.25% (afternoon).",
+    "Check: the same model trained on shuffled data 200 times; the real one must beat 95%.",
+    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026."
+   ],
+   "result": "Batch 80 (ledger 423, bar 3.850): morning model Sharpe -1.05, -6 points a trade before costs, 454 trades, beat 5% of shuffled models; afternoon model -0.69, -2 points, 310 trades, beat 8.5%. Hit rates 48-52%.",
+   "watch": [
+    "A model with no real signal tends to learn the market's average direction; the morning model went long 93% of the time.",
+    "Trained models are also trials: each one counts against the ledger like a hand-written rule."
+   ],
+   "lesson": "The first 30 minutes of NQ 1-second data did not predict the next hour, with hand-written rules or with a trained model.",
+   "worked": false,
+   "summary": [
+    "None passed. Both models lost before costs and did worse than models trained on shuffled data.",
+    "Take away: the 1-second windows hold no usable direction signal at 10:00 or 15:30 that this kind of model can find."
+   ],
+   "variants": {}
   }
  ]
 }

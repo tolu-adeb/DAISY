@@ -5464,3 +5464,21 @@ filled trades go against or for the bot (MAE/MFE in R). Grouped by model, month 
 fitted or selected. The futures exam window was already spent by his yes (batch 79).
 
 TB-ICT replay report fingerprint: `4e54ff55bdf3b528`
+
+### Batch 80 result (runner, Dec 7 2026 5:12 PM ET; ledger 423, bar 3.850; NQ 1-second windows 2020-01-02 to 2026-03-31; asset futures)
+
+Nothing kept; both models CLOSED.
+
+| book | Sharpe (2021 on, T-bills 2020) | return/yr (SPY) | worst drop | points/trade gross / net | trades | win rate | OOS hit rate on calls | beats shuffled | alpha t | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fut_1s_model_am | -1.05 | -0.8% (13.6%) | -14.2% | -6.1 / -8.1 | 454 (93% long) | 39% | 52.0% | 5% | -2.94 | below |
+| fut_1s_model_pm | -0.69 | 1.3% | -5.5% | -2.2 / -4.2 | 310 (31% long) | 38% | 47.7% | 8.5% | -1.75 | below |
+
+- The models learned almost nothing: out-of-sample hit rates 50.2% (am, all days) and 48.2% (pm), and the trades did worse
+  than 91-95% of models fitted to shuffled labels. The morning model mostly learned "NQ tends to rise" (const weight
+  +0.14, 93% of calls long) and its 0.35% stop cut half the trades (233 of 454 stopped) before the drift paid.
+- Before costs both are negative (Sharpe -0.78 and -0.36), so cost is not the reason.
+- Expectation check: hit rate 50-53% (am met, pm under); Sharpe -0.3 to 0.4 (both under); beats 60-90% of shuffled runs
+  (both far under). 
+- Futures search total: eleven rounds (batches 48-80), 37 rules, nothing kept. The 1-second windows have now been used by
+  11 hand-written scalp rules and a trained model; none found a usable signal in the first 30 minutes of a window.
