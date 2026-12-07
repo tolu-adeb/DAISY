@@ -5070,3 +5070,21 @@ slightly higher return. It is on the ledger as hindsight, never a pass, and does
 Expectations check: repeat10 1.36 / -21% (written 1.2-1.6 and -12% to -20%: Sharpe met, drop just outside);
 repeat_burn 1.39 / -28% (1.3-1.7 and -20% to -30%, met); blend_v72 1.99 (1.9-2.2, met, low end). Closed: hold-length
 and burn variants of the repeat 3.02 book. Next: a price-state join on the kept raise events (batch 73).
+
+## Batch 73: price state before the raise (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; variants)
+
+A third reading of issuer cash hunger that needs no filing: the stock has already fallen. Script
+scripts/price_state_batch73.py, four trials, ledger 405 -> 409, bar 3.8416. For each Form D and 8-K 3.02 event the
+prior return is the pool close on the event day (or the last close before it) over the close 60 sessions earlier;
+thresholds fixed now: fallen = at or below -20%, risen = at or above 0%; events in between are in neither book and are
+counted. Same event book, pool and costs as batches 62-72.
+- formd_fallen20_short / formd_risen20_short (variants of formd20_short).
+- unreg_fallen20_short / unreg_risen20_short (variants of unreg_sale20_short).
+References, 0 trials, hindsight: true: formd20_short (batch 30), unreg_sale20_short (batch 24). Under 200 events used
+reads "not in data". A variant earns an exam if it reaches the passes tier or beats its parent by more than one SE;
+nothing replaces a tracked book.
+Expectations, written first: formd_fallen 1.5-1.9 (drop may widen: fallen names squeeze harder); formd_risen 0.8-1.3
+(thinner, not gone: a Form D is a supply event whatever the tape); unreg_fallen 1.2-1.6 with a drop beyond -25%;
+unreg_risen 0.6-1.0. If risen reads level with fallen, the price state adds nothing.
+
+Batch 73 fingerprint: `21a3b27915a39f15`

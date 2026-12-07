@@ -571,5 +571,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch73",
+  "script": "scripts/price_state_batch73.py",
+  "fingerprint": "21a3b27915a39f15",
+  "ledger_before": 405,
+  "steps": [
+   "run"
+  ]
  }
 ]
