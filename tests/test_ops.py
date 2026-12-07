@@ -45,11 +45,13 @@ def test_policy_is_a_draft_until_signed_and_turns_red_when_changed(tmp_path):
     assert OPS.policy_state(tmp_path, pol)["state"] == "signed" and OPS.policy_state(tmp_path, pol)["chain_ok"]
 
 
-def test_the_repo_policy_changes_no_rule_and_keeps_live_deploys_human():
+def test_the_repo_policy_changes_no_rule_and_keeps_live_settings_human():
     import yaml
     p = yaml.safe_load(OPS.POLICY.read_text())
     assert p["status"] == "draft"
-    assert any("live-site deploy" in x for x in p["lanes"]["4_always_human"])
+    human = p["lanes"]["4_always_human"]                      # live follows the test site (his yes, Dec 6 2026); its settings do not
+    assert any("live's settings and keys" in x for x in human) and any("real money" in x for x in human) and any("pass-bar rule" in x for x in human)
+    assert any("rollback tag first" in x for x in p["lanes"]["1_does_it_then_logs_it"])
     assert all(v.get("active") is False for v in p["thresholds"].values() if isinstance(v, dict) and "active" in v)
 
 
