@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "a2c1896814515977",
+ "started": "2026-12-07T17:18:02-05:00",
+ "ledger_before": 425,
+ "commit": "2abec14",
+ "ledger_rows": [
+  "batch81,scripts/hungry_batch81.py,a2c1896814515977,3,428,server,ea4398d994dd29e5,cac1e3c3e9ee4374aa764dfdca23d25611ccc36f40e1d495b43aa6bb91244747,2026-12-07T22:18:35Z,docs/29 batch 81: repeat 8-K 3.02 short held 10 sessions and filtered to cash burners (variants); hindsight mix blend_v72 = v32 parts with the repeat leg; sample to 2026-11"
+ ],
+ "ended": "2026-12-07T17:18:35-05:00"
+}
