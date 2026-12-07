@@ -68,8 +68,9 @@ def test_code_change_restarts_test_settles_then_moves_live_and_main(tmp_path):
     head = _commit(seed, test, "abg/a.py", "x = 2\n", "code")
     fake, t0 = Fake(), dt.datetime(2026, 12, 7, 10, 0, tzinfo=NY)
     r = _run(data, test, live, fake, t0)
-    assert fake.restarts == ["abg-next"] and r["step"] == "waiting" and "0 of 10" in r["words"]
+    assert fake.restarts == ["abg-next"] and r["step"] == "waiting" and "0 of 3" in r["words"]
     assert _git(live, "rev-parse", "HEAD") != head
+    assert _run(data, test, live, fake, t0 + dt.timedelta(minutes=2))["step"] == "waiting"      # the 3 healthy minutes are not up
     r = _run(data, test, live, fake, t0 + dt.timedelta(minutes=11))
     assert r["step"] == "synced", r
     assert _git(live, "rev-parse", "HEAD") == head and fake.restarts == ["abg-next", "abg"] and fake.pushed == [head]

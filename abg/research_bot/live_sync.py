@@ -1,7 +1,7 @@
 """Live follows the test site (Toluwani, Dec 6 2026: "let the live and main site always be the same" and "auto update the
 live site with what's on the test site until I say so").
 
-Called from the test site's ops tick (every 5 minutes, after it pulls ``next``) when ABG_LIVE_SYNC=yes:
+Called from the test site's ops tick (every minute, after it pulls ``next``) when ABG_LIVE_SYNC=yes:
   1. TEST: when the test checkout moved past the version the test site serves and the change touches served code
      (abg/, configs/, swingdesk/, deploy/, pyproject.toml), restart the test site and wait for health 200. A failed
      restart holds that commit: live is not touched.
@@ -27,7 +27,7 @@ from . import ops as OPS
 
 NY = OPS.NY
 TEST = OPS.ROOT
-SETTLE_MIN = 10
+SETTLE_MIN = 3                       # his ask of Dec 7 2026: live within about 5 minutes of the test site (was 10)
 SERVED = ("abg/", "configs/", "swingdesk/", "deploy/", "pyproject.toml")
 
 
