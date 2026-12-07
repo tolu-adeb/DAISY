@@ -2662,3 +2662,45 @@ and the trial still counts. Data: research/sec_formd (fetch step: index and abou
 bars before 2025-07-01. Trials 5 (281 -> 286), bar 3.7529. Queued on the runner.
 
 Batch 39 fingerprint: `14d29b056300ca04`
+
+### Batch 39 result (batch runner on the test copy, Dec 6 2026 6:54 PM ET; ledger 286, bar 3.753, provenance in results/batch39; row committed by the runner)
+
+Trials 281 -> 286. **The Form D edge is in equity offerings, and it is not the size of the raise: the smaller raises
+relative to the company's liquidity carry more of it than the big ones, so the signal is the fact of a private sale,
+not the supply it adds. No variant beats the whole book; formd20_short stays as it is.** Documents: 4,313 Form D
+filings on pool companies, 4,308 read (5 missing, 0 unparsable); 1,091 eligible events after the price and volume
+filters (batch 30 had 1,031 from a symbol-date index; the coverage book formd_doc_all is 0.98 correlated with the
+reference and scores the same). Of the 1,091: 819 include equity, 101 are debt only, 171 other types; amount sold is
+stated in 92%; the median raise is 3.5 times the company's median daily dollar volume; revenue is "Decline to
+Disclose" in 789 cases (only 27 say "No Revenues", 19 of them equity); top industries biotechnology 217, other
+technology 175, pharmaceuticals 119, commercial banking 76. Since 2020 (SPY: Sharpe 0.61, 14.4%/yr, monthly PF 1.80,
+per-year PF x1.21):
+
+| Book | Events used | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.753) | DSR | Regime robust | 3x costs | Corr with formd20 | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| formd20_short (reference, batch 30; not a trial) | 1,031 | 1.51 +/- 0.63 | 17.2% | 3.45 / 1.38 | x1.42, worst x1.16 | -13.5% | 3.84 | 0.989 | yes | 1.26 | | passes (batch 30) |
+| formd_doc_all (coverage check; not a trial) | 1,091 | 1.54 +/- 0.63 | 18.5% | 3.44 / 1.39 | x1.46, worst x1.15 | -13.5% | 3.75 | 0.982 | yes | 1.21 | 0.98 | (reference) |
+| formd_equity20_short | 819 | 1.36 +/- 0.59 | 13.6% | 3.22 / 1.37 | x1.39, worst x0.97 | -9.9% | 3.71 | 0.968 | yes (100%, 3/3) | 1.15 | 0.88 | kept (variant) |
+| formd_debt20_short | 101 | 0.49 +/- 0.45 | 3.6% | 4.46 / 1.54 (101 events) | x1.63 | -2.6% | 1.56 | 0.36 | no | 0.45 | 0.31 | not in data |
+| formd_bigraise20_short (raise >= 3.5x daily volume) | 387 | 0.65 +/- 0.47 | 5.9% | 2.50 / 1.27 | x1.39, worst x1.03 | -6.8% | 1.86 | 0.47 | yes (100%, 3/3) | 0.52 | 0.67 | below (variant) |
+| formd_smallraise20_short (raise < 3.5x) | 387 | 1.29 +/- 0.58 | 8.8% | 3.42 / 1.44 | x1.46, worst x0.79 | -6.5% | 3.51 | 0.955 | yes (100%, 3/3) | 1.12 | 0.67 | kept (variant) |
+| formd_norev20_short | 19 | 1.16 +/- 0.55 | 4.0% | 44.1 / 4.33 (19 events) | x10 (meaningless) | -0.9% | 2.35 | 0.88 | no | 0.93 | 0.17 | not in data |
+
+Stretch line (Sharpe 2.0): none.
+
+Reading. Three things the documents say. First, the equity book is the whole book minus a quarter of its events and
+keeps most of the result (alpha t 3.71 against a bar of 3.75, DSR 0.97, every regime positive); the debt-only slice,
+too small to grade, is the weakest and least correlated piece, which is the direction a share-supply story predicts.
+Second, against that story, the size of the raise does not drive the drift: the half with the smaller raises relative
+to daily volume (Sharpe 1.29, alpha t 3.51) beats the half with the bigger ones (0.65) by a wide margin, and the two
+halves are only 0.67 correlated with the reference each. The large relative raises sit in the least liquid names,
+which batch 36 already found to be the weakest third; the drift is strongest where a liquid company takes a private
+placement that is small for it. So the information in a Form D is that the company chose private money at all (and
+likely at a discount), not how much stock is coming. Third, the revenue field is unusable (73% decline to disclose) and
+the no-revenue slice is another profit-factor trap: a PF of 44 on 19 events and 4%/yr. None of the five variants
+replaces formd20_short; the two kept variants (equity, small raise) are recorded as evidence about the mechanism, not
+as candidates, and would each need an exam before any use. The one design idea this adds for later is the same as
+batch 36's: the weakest events are the illiquid ones with raises large for the company. Chart
+/mnt/project-files/research/sharpe-search/batch39-formd-content.png. Next: batch 40 brings in a data source no batch
+has touched, the SEC's fails-to-deliver files (published twice a month, public, no key), and uses the Form D
+documents once more for the timing question (how long after the first sale the form was filed).
