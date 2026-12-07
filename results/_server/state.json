@@ -1,17 +1,25 @@
 {
- "checked": "2026-12-07T18:20:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T18:25:06-05:00",
+ "summary": "running batch83 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T18:20:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-07T18:22:02-05:00",
+  "did": "ran",
+  "batch": "batch82",
+  "status": "done",
+  "why": null
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch83",
+   "step": null,
+   "started": "2026-12-07T18:24:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T18:20:03-05:00",
+  "at": "2026-12-07T18:25:06-05:00",
   "step": "synced",
-  "words": "Live updated to 5103b9a (docs/29: TB-ICT entered at 'signal validated' (96 signals, cloud replay on Cervo 1-minute ); no restart needed; rollback tag pre-sync-2026-12-07-1820; GitHub main pushed.",
+  "words": "Live updated to 95d81bf (Ledger: batch82 row, trials 430 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-07-1825; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
