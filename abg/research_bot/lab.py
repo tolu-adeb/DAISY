@@ -118,6 +118,8 @@ def _hindsight_label(v: dict) -> str | None:
     if isinstance(h, str) and h.strip():
         return h
     tier = next((v[k] for k in ("tier_v33", "tier_v32", "tier") if isinstance(v.get(k), str)), "")
+    if "(reference" in tier:
+        return "reference rerun of an earlier mix, no trial: it carries the earlier mix's own hindsight label and is never a new pass"
     if h is True or "(hindsight" in tier:
         return "labelled hindsight at registration: a part was picked after its result was known"
     return None
