@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch39,scripts/formd_content_batch39.py,14d29b056300ca04,5,286,server,376ba3a55061d8ab,0da0d184cf8bb5de41746916c8a7cf4a771e677d3aa57b3d62430727e653c3f8,2026-12-06T23:54:25Z,\"docs/29 batch 39: inside the Form D filing (security type, raise size, revenue)\""
  ],
- "ended": "2026-12-06T18:54:25-05:00"
+ "ended": "2026-12-06T18:54:25-05:00",
+ "published": {
+  "batch": "batch39",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-06T23:54:31+00:00"
+ }
 }
