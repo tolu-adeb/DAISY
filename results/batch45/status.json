@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch45,scripts/news_batch45.py,860e7c8f22c3e308,5,309,server,3355ddbccf950fa7,dc0b0b0e933e7c67671ea3bdac23e7846f7983e756e53055de2c3569fa39c89f,2026-12-07T05:59:25Z,\"docs/29 batch 45: Benzinga news on the clean pool (attention burst, headline score, offering and downgrade headlines)\""
  ],
- "ended": "2026-12-07T00:59:26-05:00"
+ "ended": "2026-12-07T00:59:26-05:00",
+ "published": {
+  "batch": "batch45",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T06:00:06+00:00"
+ }
 }
