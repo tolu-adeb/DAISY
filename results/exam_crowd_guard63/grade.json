@@ -1,0 +1,20 @@
+{
+ "batch": "exam_crowd_guard63",
+ "graded": "2026-12-07T08:50:03-05:00",
+ "rows": [],
+ "exam": {
+  "exam_passed": null,
+  "keys": [
+   "book",
+   "exam",
+   "fingerprint",
+   "marks",
+   "provenance",
+   "rebuild",
+   "steps",
+   "trials_at_exam",
+   "verdict"
+  ]
+ },
+ "line": "exam_crowd_guard63: exam_passed None"
+}

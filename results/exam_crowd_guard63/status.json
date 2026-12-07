@@ -5,5 +5,11 @@
  "ledger_before": 348,
  "commit": "3325092",
  "ledger_rows": [],
- "ended": "2026-12-07T08:45:36-05:00"
+ "ended": "2026-12-07T08:45:36-05:00",
+ "published": {
+  "batch": "exam_crowd_guard63",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-07T13:46:05+00:00"
+ }
 }
