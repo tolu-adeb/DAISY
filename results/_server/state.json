@@ -1,17 +1,25 @@
 {
- "checked": "2026-12-07T13:25:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T13:30:07-05:00",
+ "summary": "running batch63 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T13:24:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-07T13:28:02-05:00",
+  "did": "ran",
+  "batch": "batch67",
+  "status": "done",
+  "why": null
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch63",
+   "step": null,
+   "started": "2026-12-07T13:30:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T13:25:03-05:00",
+  "at": "2026-12-07T13:30:07-05:00",
   "step": "synced",
-  "words": "Live updated to 7d9e7db (Batch 62 result in docs/29 (supply shorts split by cash burn: formd_burn20_short 1.60 pass); no restart needed; rollback tag pre-sync-2026-12-07-1325; GitHub main pushed.",
+  "words": "Live updated to e8fc7ba (Ledger: batch67 row, trials 377 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-07-1330; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
