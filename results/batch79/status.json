@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "428c1d8e9cf56aeb",
+ "started": "2026-12-07T17:14:02-05:00",
+ "ledger_before": 423,
+ "commit": "c164663",
+ "ledger_rows": [
+  "batch79,scripts/tb_fit_batch79.py,428c1d8e9cf56aeb,2,425,server,142b6d9eca906951,95b6f298939fde421d05f0809fd43f7d8628aba1dde2d9abb80dbc4a3d8c51dc,2026-12-07T22:15:38Z,\"docs/29 batch 79: rule fitted to the TB-ICT signal log, tested 2020-2026Q1 (hindsight; futures exam window opened, his yes)\""
+ ],
+ "ended": "2026-12-07T17:15:38-05:00"
+}
