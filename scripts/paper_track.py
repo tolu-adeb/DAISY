@@ -64,6 +64,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "blend_v25a": 1.69,                                        # batch 25, 2017-01 to 2025-06 (2020-on 1.66 +/- 0.66)
                 "formd20_short": 1.39,                                     # batch 30, 2016-07 to 2025-06 (2020-on 1.51 +/- 0.63)
                 "blend_v32": 1.96,                                         # batch 32, 2017-01 to 2025-06 (2020-on 1.94 +/- 0.73), hindsight
+                "formd_burn20_short": 1.45, "unreg_burn20_short": 1.15,    # batch 62, 2016-07 to 2026-11 (2020-on 1.60 +/- 0.57 / 1.23 +/- 0.50), variants
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V23_NOTE = ("batch 23: back-test 2017-01 to 2025-06 Sharpe 1.39 (2020-on 1.40, 17.3% a year vs SPY 14.4%), alpha t 3.37 under the "
             "3.67 bar; the late-filer part was picked after batch 22 showed it; 2025-07 on not read: this paper record is its exam")
@@ -80,6 +81,13 @@ V30_NOTE = ("batch 30 (Dec 6 2026): back-test 2016-07 to 2025-06 Sharpe 1.39 (20
 V32_NOTE = ("batch 32 (Dec 6 2026): back-test 2017-01 to 2025-06 Sharpe 1.96 (2020-on 1.94 +/- 0.73, 22.4% a year vs SPY 14.4%, monthly profit "
             "factor 5.12 vs 1.80, worst drop -14.9%); alpha t 4.96 over the 3.722 bar, DSR 0.9999, regime robust; passes every registered bar but "
             "labelled HINDSIGHT (the Form D leg was added after batch 30 showed it); 2025-07 on not read: this paper record is its exam")
+V62_NOTE = ("batch 62 (Dec 7 2026): the parent's events kept only when the issuer's latest 10-K/10-Q (filed on or before the event, within "
+            "400 days; SEC companyfacts, first-reported values) showed a net loss and negative operating cash flow. Back-test 2016-07 to 2026-11: "
+            "formd_burn20_short 2020-on Sharpe 1.60 +/- 0.57 (15.8% a year vs SPY 14.3%, monthly profit factor 6.1, worst drop -9%), alpha t "
+            "4.63 over the 3.816 bar, DSR 0.995, regime robust, passes as a pre-registered VARIANT of formd20_short (corr 0.87, half its events); "
+            "unreg_burn20_short 1.23 +/- 0.50 (25.3% a year, worst drop -31%), kept (variant). Exam of both pending (Toluwani, Dec 7 1:48 PM ET); "
+            "on paper at his ask (Dec 7 2:00 PM ET) while the research continues; the parents stay the tracked books; no sealed window: "
+            "this paper record is the exam")
 KILL = {"after_months": 12, "se_1y": 1.0, "max_window_loss": -0.08, "blend_max_dd": -0.15}
 
 
@@ -142,6 +150,8 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v25a": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the share-sale short, sized by recent risk; passed every back-test bar after 227 trials, but its last leg was picked with hindsight and its cost and half checks are pending. Paper trading is its exam."},
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
     "blend_v32": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades and the late-filer, private-share-sale and Form D shorts, sized by recent risk; the strongest mix on paper (Sharpe 1.94), but its last leg was picked with hindsight. Paper trading is its exam."},
+    "formd_burn20_short": {"tier": "passes back-test (variant, exam pending)", "words": "The Form D short kept only for companies whose latest 10-K or 10-Q showed a net loss and negative operating cash flow; a pre-registered variant of the Form D short, passed every bar after 369 trials, exam pending. On paper at Toluwani's ask; the parent stays the tracked book."},
+    "unreg_burn20_short": {"tier": "kept (variant, exam pending)", "words": "The 8-K share-sale short kept only for cash-burning companies (net loss and negative operating cash flow in the latest filing); a variant of unreg_sale20_short, kept, not a pass (drop -31%), exam pending. On paper at Toluwani's ask."},
     "formd20_short": {"tier": "passes back-test (unverified)", "words": "Bets against companies for 20 days after they file a Form D, the SEC notice of a private share sale, hedged with SPY; passed every bar set before it ran, after 245 trials. Paper trading is its exam."},
 }
 
@@ -340,6 +350,70 @@ def formd_book(C: pd.DataFrame, V: pd.DataFrame, spy_close: pd.Series, rf_daily:
     out, _ = B22.event_book(ev[["symbol", "date", "form"]], C, V.reindex_like(C), spy_close.reindex(C.index).ffill(), rf_daily,
                             B30.SPEC["books"]["formd20_short"]["rule"], B22.SPEC["bps"], B30.SPEC["borrow_pa"])
     return out, ev[["symbol", "date", "form"]]
+
+
+def burn_events(s, data: Path, ev: pd.DataFrame, sym_of: dict, last: pd.Timestamp, max_age_days: int = 7) -> tuple[pd.DataFrame, dict]:
+    """batch 62's cash-burn filter on an event table (symbol, date): keep events whose issuer's latest 10-K/10-Q filed on
+    or before the event (within 400 days) showed a net loss and negative operating cash flow. Facts come from SEC
+    companyfacts (batch 43's parser), cached per CIK under paper/xbrl and refreshed when older than ``max_age_days`` for
+    the issuers with an event in the last 90 calendar days (the only ones that can hold a position). Rules frozen."""
+    import httpx
+    import burn_state_batch62 as B62
+    import xbrl_fundamentals_batch43 as B43
+    cache = data / "research" / "paper" / "xbrl"
+    cache.mkdir(parents=True, exist_ok=True)
+    cik_of = {sym: cik for cik, sym in sym_of.items()}
+    ev = ev[ev["symbol"].isin(cik_of)].copy()
+    ev["date"] = pd.to_datetime(ev["date"])
+    recent = set(ev.loc[ev["date"] >= pd.Timestamp(last) - pd.Timedelta(days=90), "symbol"].map(cik_of).astype(int))
+    rep = {"events": int(len(ev)), "issuers": int(ev["symbol"].nunique()), "recent_issuers": len(recent), "fetched": 0, "cached": 0, "failed": 0, "missing": 0}
+    now = time.time()
+    with httpx.Client(timeout=60.0, follow_redirects=True) as cl:
+        for cik in sorted(recent):
+            f, miss = cache / f"{cik}.csv", cache / f"{cik}.missing"
+            fresh = f.exists() and (now - f.stat().st_mtime) < max_age_days * 86400
+            if fresh or (miss.exists() and (now - miss.stat().st_mtime) < max_age_days * 86400):
+                rep["cached"] += 1
+                continue
+            time.sleep(0.12)
+            try:
+                r = cl.get(B43.SPEC["source"]["url"].format(cik=cik), headers=edgar_headers(s))
+            except Exception:
+                rep["failed"] += 1
+                continue
+            if r.status_code == 404:
+                miss.write_text("404")
+                rep["missing"] += 1
+                continue
+            if r.status_code != 200:
+                rep["failed"] += 1
+                continue
+            try:
+                rows = B43.facts_rows(r.json(), cik)
+            except Exception:
+                rep["failed"] += 1
+                continue
+            pd.DataFrame(rows, columns=["cik", "field", "tag", "start", "end", "val", "accn", "form", "filed"]).to_csv(f, index=False)
+            rep["fetched"] += 1
+    files = [cache / f"{cik}.csv" for cik in sorted(set(ev["symbol"].map(cik_of).astype(int))) if (cache / f"{cik}.csv").exists()]
+    base = data / "research" / "sec_xbrl" / "filings_batch43.csv"     # the search's point-in-time table for issuers without a fresh cache
+    F = pd.read_csv(base, low_memory=False) if base.exists() else pd.DataFrame(columns=["cik", "filed", "net_income", "ocf"])
+    if files:
+        cols = ["cik", "field", "tag", "start", "end", "val", "accn", "form", "filed"]
+        parts = [pd.read_csv(x, dtype={"start": str, "end": str, "accn": str, "form": str, "filed": str}) for x in files]
+        parts = [x for x in parts if len(x)]
+        if parts:
+            df = pd.concat(parts, ignore_index=True)[cols]
+            df["end"] = pd.to_datetime(df["end"], errors="coerce")
+            df["filed"] = pd.to_datetime(df["filed"], errors="coerce")
+            df["start"] = pd.to_datetime(df["start"].replace("", np.nan), errors="coerce")
+            df = df.dropna(subset=["end", "filed", "accn"])
+            fresh_F = B43.filings(df[df["accn"].str.len() > 0].copy())
+            F = pd.concat([F[~F["cik"].isin(set(fresh_F["cik"]))], fresh_F], ignore_index=True)
+    j, srep = B62.burn_state(ev[["symbol", "date"]], F, cik_of)
+    rep.update(srep)
+    keep = j[j["state"] == "burn"][["symbol", "date"]].sort_values("date")
+    return keep, rep
 
 
 def items_8k_live(s, data: Path, ix: pd.DataFrame, last: pd.Timestamp, lookback_sessions: int = 21, symbols: set | None = None,
@@ -643,7 +717,7 @@ def main() -> None:
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
     bl6, bl6c, bl23, bl24, bl25, bl32, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, None, {}
-    fd_ev = None
+    fd_ev = fb_ev = ub_ev = None
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
         cache = data / "research" / "paper"
@@ -699,6 +773,26 @@ def main() -> None:
                         names.append("blend_v32")
                 except Exception as e:
                     print(json.dumps({"blend_v24": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
+                try:                                               # batch 62's cash-burn variants (Toluwani Dec 7 2026: on paper while the exam runs)
+                    import burn_state_batch62 as B62
+                    import sec_events_batch22 as B22
+                    Cd = Cc[Cc.index <= bk.index[-1]]
+                    spy_d = px["SPY"].reindex(Cd.index).ffill()
+                    if fd_ev is not None:
+                        fb_ev, fb_rep = burn_events(s, data, fd_ev, sym_of, bk.index[-1])
+                        fb, _ = B22.event_book(fb_ev, Cd, V.reindex_like(Cd), spy_d, rf, B62.SPEC["rule"], B22.SPEC["bps"], B62.SPEC["borrow_pa"])
+                        bk = bk.join(fb.rename("formd_burn20_short"))
+                        names.append("formd_burn20_short")
+                        print(json.dumps({"formd_burn20_short": fb_rep}), flush=True)
+                    if legs24 is not None and "unreg_sale20_short" in legs24:
+                        ub_ev, ub_rep = burn_events(s, data, legs24["unreg_sale20_short"], sym_of, bk.index[-1])
+                        ub, _ = B22.event_book(ub_ev, Cd, V.reindex_like(Cd), spy_d, rf, B62.SPEC["rule"], B22.SPEC["bps"], B62.SPEC["borrow_pa"])
+                        bk = bk.join(ub.rename("unreg_burn20_short"))
+                        names.append("unreg_burn20_short")
+                        print(json.dumps({"unreg_burn20_short": ub_rep}), flush=True)
+                except Exception as e:
+                    fb_ev = ub_ev = None
+                    print(json.dumps({"burn_books": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             except Exception as e:
                 print(json.dumps({"late_filer20_short": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             try:                                                   # holdings for live marks + the decision log; never blocks the record
@@ -740,6 +834,11 @@ def main() -> None:
                     import sec_supply_batch30 as B30
                     h1, h2 = holdings_single(fd_ev, B30.SPEC["books"]["formd20_short"]["rule"], "formd20_short", Cc, V, close, bk.index[-1])
                     logged += write_holdings(hf, h1, h2, close)
+                import burn_state_batch62 as B62
+                for bname, bev in (("formd_burn20_short", fb_ev), ("unreg_burn20_short", ub_ev)):
+                    if bev is not None:
+                        h1, h2 = holdings_single(bev, B62.SPEC["rule"], bname, Cc, V, close, bk.index[-1])
+                        logged += write_holdings(hf, h1, h2, close)
                 print(json.dumps({"holdings": "written", "decision_log_lines": logged}), flush=True)
             except Exception as e:
                 print(json.dumps({"holdings": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
@@ -788,6 +887,10 @@ def main() -> None:
             rec["backtest_note"] = V24_NOTE
         if name == "formd20_short":
             rec["backtest_note"] = V30_NOTE
+        if name in ("formd_burn20_short", "unreg_burn20_short"):
+            rec["backtest_note"] = V62_NOTE
+            rec["variant_of"] = "formd20_short" if name == "formd_burn20_short" else "unreg_sale20_short"
+            rec["exam"] = "pending (scripts/exam_burn.py, registered Dec 7 2026)"
         if name == "blend_v32":
             rec["parts"] = ["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "formd20_short"]
             rec["gross_now"] = round(float(bl32["gross"].iloc[-1]), 3) if bl32 is not None and len(bl32) else None
