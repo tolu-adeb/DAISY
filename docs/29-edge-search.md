@@ -3064,3 +3064,14 @@ carries the SPY-hedge penalty of earlier long event books; headline word counts 
 event counts by year are reported. The fetch is long (an hour or more at Alpaca's pace); queued on the runner at 303.
 
 Batch 45 fingerprint: `fca68026b61169f0`
+
+### Batch 44 result (batch runner, Dec 7 2026 12:27 AM ET; ledger 303; provenance 60ddeaa2843b8ae5)
+
+**Below; closed on QQQ.** level_reject_qqq: Sharpe since 2020 -3.28 (full -4.00, before costs -1.61), -24.8%/yr vs SPY
++14.4%, monthly PF 0.07 vs SPY 1.80, worst drop -79%, alpha t -14.8. 4,921 trades (613 a year), win rate 18.9%, average
+win +0.20% vs loss -0.08%, per-trade PF 0.59, average hold 9 minutes; 72% of trades end at the stop. Every level type
+and every year loses (-2.3 to -3.1 bps a trade after costs). Control: the real levels beat only 31.5% of 200
+shifted-level runs (median shifted Sharpe -3.89), so the levels carry no information under these rules. Bar check: 3,582
+sessions, 4 under 200 bars. What it settles: a fixed 0.07% stop with a 5-minute no-profit exit on QQQ, using levels
+computed from prior-day and prior-week data, does not reproduce the callers' record. Their record's edge sits in
+runners and discretion (see the NQ replay next), not in touching these levels.
