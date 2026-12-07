@@ -4972,3 +4972,33 @@ the risk: the parent reads -31%); formd_repeat_fast 1.6-2.0 or not in data (the 
 1.2-1.5 (under the parent if the repeat rule adds information, level with it if not).
 
 Batch 71 fingerprint: `823695e5aa5ab3dd`
+
+### Batch 71 result (runner, Dec 7 2026 2:34 PM ET; ledger 400, row by the runner; sample to 2026-11-30; bar 3.8361)
+
+States: Form D 4,366 events, 1,805 repeat, 2,561 first or lone, 756 repeat by a fast burner; 8-K 3.02 12,228 events,
+7,953 repeat; raises of any kind 33,394 (424B5 16,937, 3.02 12,091, Form D 4,366), 24,980 with a raise in the previous
+365 days.
+
+| book | events used (names) | gross | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF by year mean / worst | worst drop | alpha t (3.84) | DSR | regimes | 3x costs | corr w/ parent | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| serial_raise20_short | 15,084 (2,338) | 50% | 1.34 (0.52) | 19.1% | 3.52 | 1.33 / 0.96 (2021) | -26.5% | 3.65 | 0.93 | not robust (5/7) | 0.78 | 0.49 w/ formd_repeat | - | kept |
+| unreg_repeat20_short | 3,461 (1,092) | 37% | 1.59 (0.57) | 31.0% | 3.93 | 1.35 / 1.06 (2020) | -25.1% | 4.58 | 0.990 | robust 6/7, stress 3/3 | 1.23 | 0.90 w/ unreg_sale | +0.49 (< 1 SE) | kept (variant) |
+| formd_repeat_fast20_short | 207 (131) | 3% | 1.66 (0.59) | 10.0% | 6.65 | 1.91 / 1.22 | -4.3% | 4.12 | 0.992 | robust 7/7 | 1.35 | 0.75 w/ formd_fastburn | -0.09 | kept (variant) |
+| formd_first20_short | 788 (640) | 11% | 0.82 (0.44) | 8.2% | 2.69 | 1.30 / 1.05 | -7.7% | 2.73 | 0.70 | robust 7/7 | 0.70 | 0.82 w/ formd20 | -0.70 | close to goal (variant) |
+
+References (hindsight: true, 0 trials): formd20_short 1.51, unreg_sale20_short 1.10 (both to 2025-06), formd_repeat20_short
+1.61, formd_fastburn20_short 1.75 (to 2026-11). Stretch line: nothing at or above 1.8.
+
+Reading. (A) The repeat rule is real on both raises: a second 8-K 3.02 within a year reads 1.59 with 31% a year (the
+parent 1.10 / 18%), regime robust, alpha t 4.58 over the bar and DSR 0.99; first-time Form D sellers read 0.82 against
+1.61 for repeaters, so the rule adds information rather than relabelling the parent. (B) Neither 3.02 book passes: both
+carry a -25% worst drop (the 2020-21 squeeze, as the parent's -31%), which the pass tier's guard refuses; the lift over
+the parent (+0.49) is inside one SE, so no exam is earned by the rule written first. (C) The union across all raise
+kinds is the family's first many-name book above the goal line (1.34 on 2,338 names, 19%/yr) but it is cost-fragile
+(halves at 4.3x), not regime robust and 424B5 takedowns are 52% of it; kept, not a candidate. (D) Repeat AND fast burn
+reads 1.66 on 207 events: the two readings overlap rather than add (lift -0.09 over fast burners alone). Expectations
+check: serial_raise 1.34 (written 0.9-1.3, above); unreg_repeat 1.59 (1.2-1.6, met, top); formd_repeat_fast 1.66
+(1.6-2.0, met, low end); formd_first 0.82 (1.2-1.5, NOT met: under the range, so the repeat rule matters more than
+written). Nothing replaces a tracked book. Next: the drop guard is the only thing between the 3.02 repeat book and a
+pass, so batch 72 tests whether a shorter hold or the burn state cuts the drop (variants), and a hindsight mix with the
+repeat leg in place of unreg_sale20_short.
