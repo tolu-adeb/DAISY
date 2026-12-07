@@ -3468,7 +3468,7 @@ Rules that follow:
 - Batch 52 is re-registered on the new window below, before any result. Its other rules are unchanged; it now refuses
   to run until the moved files are in place (at least 1,500 sessions, last day on or after 2026-03-25).
 
-Batch 52 fingerprint: `c1169614d604d8fd` (re-registered on 2020-01-02 to 2026-03-31; ledger 327 -> 331, bar 3.7893)
+(Second fingerprint c1169614d604d8fd at ledger 327, retired: batches 53 to 58 took the count to 349 while the 1-second download ran.)
 
 ## Holdout exam of the stock candidates, July 2025 to now (registered Dec 7 2026 2:40 AM ET before any holdout day is read; one look; report only, 0 trials)
 
@@ -4061,3 +4061,12 @@ lift the mix by 0.1-0.3 and leave the drop near -15%; the stretch line (2.0) may
 crossed by a hindsight mix of a hindsight mix, which the label says. Nothing is selected from this result.
 
 Batch 58 fingerprint: `761e40e866478c85`
+
+### Batch 52 queued (Dec 7 2026 10:40 AM ET)
+
+The 1-second download finished (DONE, $58.15 for 2020-01-02 to 2025-06-30 plus the trades sample; the exam-period
+download cost $13.94; $72.09 of the $125 credit in all). The search folder holds 3,168 window files through 2026-03-31;
+the exam folder starts at 2026-04-01. No file has been read by any strategy code. Only the ledger count changes: batch 52
+is registered again at 349 -> 353, bar 3.8053; rules, windows and fills are unchanged.
+
+Batch 52 fingerprint: `4368d4fa6bfd32c7`

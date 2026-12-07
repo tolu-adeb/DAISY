@@ -392,5 +392,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch52",
+  "script": "scripts/fut_scalp_batch52.py",
+  "fingerprint": "4368d4fa6bfd32c7",
+  "ledger_before": 349,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

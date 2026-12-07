@@ -84,7 +84,7 @@ SPEC = {
     "notional": 4.0, "cost_pts_side": 1.0, "multiplier_usd": 20.0,
     "scalp_extra": {"min_trades": 300, "random_runs": 200, "seed": 52, "beat_share": 0.95, "random_failed_break_stop": 0.0005},
     "min_days": 200, "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219,
-    "ledger": {"before": 327, "this_batch": 4, "alpha": 0.05},
+    "ledger": {"before": 349, "this_batch": 4, "alpha": 0.05},
 }
 NAMES = list(SPEC["books"])
 TICK = SPEC["tick"]
