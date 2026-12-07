@@ -267,6 +267,7 @@ def view(data_dir: Path) -> dict:
             "where": ("Alpaca paper" if al["mode"] == "sending" else "Alpaca paper (dry run)") if on_alpaca else "Inside DAISY only",
             "on_alpaca": on_alpaca, "tier": a.get("tier"), "as_of": a.get("as_of"), "track_from": a.get("track_from"),
             "equity": a.get("equity"), "pnl": a.get("pnl"), "total_return": a.get("total_return"), "sessions": len(curve),
+            "profit_x": None if a.get("total_return") is None or len(curve) < 21 else round((1 + a["total_return"]) ** (21 / len(curve)), 4),  # a month = 21 sessions; under a month: not in data
             "spy_return": spy_ret, "vs_spy": None if spy_ret is None or a.get("total_return") is None else round(a["total_return"] - spy_ret, 5),
             "curve": curve, "spy_curve": spy_curve,
             "positions": a.get("positions"), "orders": (a.get("orders") or [])[-8:][::-1], "n_orders": len(a.get("orders") or []),

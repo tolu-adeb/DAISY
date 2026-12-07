@@ -134,6 +134,7 @@ def profit_factor(csv: Path | None) -> dict | None:
         mr = m[m.index >= pd.Period(PF_SINCE, "M")]
         act = r[r != 0]
         out = {"full": pf(r), "recent": pf(rec), "monthly_full": pf(m) if len(m) >= 24 else None, "monthly_recent": pf(mr) if len(mr) >= 24 else None,
+               "avg_month": round(float(mr.mean()), 5) if len(mr) >= 12 else None,
                "win_days": round(float((act > 0).mean()), 3) if len(act) >= 20 else None, "days": int(len(r)), "from": str(r.index[0].date()) if len(r) else None,
                "basis": "daily returns after costs, as stored by the test"}
     except Exception:
@@ -149,6 +150,20 @@ def profit_factor(csv: Path | None) -> dict | None:
         _PF_CACHE.clear()
     _PF_CACHE[key] = out
     return out
+
+
+PROFIT_X_LINES = {"realistic": 1.015, "stretch": 1.2}    # Toluwani, Dec 7 2026: "profit x" a month; not PF and never a pass rule
+
+
+def profit_x(avg_month: float | None, cagr: float | None) -> dict | None:
+    """Growth multiple: a month = 1 + the average monthly return since 2020 (from the stored series), else the yearly
+    return compounded down to a month; a year = 1 + the yearly return. None when neither is stored ("not in data")."""
+    if avg_month is None and cagr is None:
+        return None
+    m = 1 + avg_month if avg_month is not None else (1 + cagr) ** (1 / 12)
+    return {"monthly": round(m, 4), "yearly": _num(1 + cagr, 3) if cagr is not None else None,
+            "basis": "average month since 2020" if avg_month is not None else "yearly return, compounded to a month",
+            "meets_realistic": m >= PROFIT_X_LINES["realistic"], "meets_stretch": m >= PROFIT_X_LINES["stretch"]}
 
 
 KEEP_FLOOR = 1.0     # Toluwani, Dec 4 2026: the floor for keeping a new book on paper (1.0 at first, 1.1 from 12:47 AM ET, back to 1.0 at 1:27 AM ET); 1.2 is the goal, not a ceiling

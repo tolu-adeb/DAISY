@@ -356,3 +356,12 @@ def test_desk_board_reads_the_lab_and_the_paper_accounts_by_style(tmp_path, monk
     assert sw["light"] == "pass" and sw["line"].startswith("1 paper account running, 1 ahead of SPY") and sw["paper"][0]["last_day_change"] == 0.01
     assert dy["light"] == "none" and dy["line"].startswith("Nothing is on paper on this desk yet") and len(sw["how"]) == 5 and "Sharpe" in sw["words"]
     assert sw["caution"] and any("10:40 PM ET" in x for x in sw["next"])
+
+
+def test_profit_x_growth_multiple():
+    from abg.research_bot.desks import profit_x
+    p = profit_x(0.014, 0.18)
+    assert p["monthly"] == 1.014 and p["yearly"] == 1.18 and p["basis"].startswith("average") and not p["meets_realistic"]
+    q = profit_x(None, 0.2)                                     # no stored series: the yearly return compounded to a month
+    assert abs(q["monthly"] - 1.2 ** (1 / 12)) < 1e-4 and q["meets_realistic"] and not q["meets_stretch"]
+    assert profit_x(None, None) is None

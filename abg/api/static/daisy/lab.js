@@ -74,6 +74,9 @@ function paperLine(t, bare = false) {
 }
 const d0 = () => data;
 export function useData(d) { if (!data) data = d; }       // the desk pages draw Lab cards before the Lab page has loaded
+// "profit x": the growth multiple a month and a year (not the profit factor); lines 1.015x realistic, 1.2x stretch
+const xm = (x) => `${num(x, 3)}x`;
+const pxCell = (p) => (p == null ? "not in data" : `<span title="${esc(p.basis)}. Realistic line 1.015x a month, stretch 1.2x."><b>${xm(p.monthly)}</b>/mo${p.yearly == null ? "" : ` <span class="muted">${num(p.yearly, 2)}x/yr</span>`}</span>${p.meets_stretch ? ` <span class="pill desk-ok">stretch met</span>` : p.meets_realistic ? ` <span class="pill">realistic met</span>` : ""}`);
 const line = (k, v) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-top:var(--hair) solid var(--stroke)"><span class="muted">${k}</span><span class="num" style="text-align:right;white-space:nowrap">${v}</span></div>`;
 // profit factor from the stored daily returns (computed on the server): since 2020 first, whole history beside it
 const pfDay = (p) => (p ? (p.recent != null ? p.recent : p.full) : null);
@@ -167,6 +170,7 @@ export function card(t, bare = false) {      // bare: the desk pages show the sa
   if (t.headline != null) rows.push(line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${num(t.headline, 2)}</b>${spy(spyS, (x) => num(x, 2))}`));
   if (t.cagr != null) rows.push(line("Return a year", `${pct(t.cagr, 1)}${spy(t.spy_cagr, (x) => pct(x, 1))}`));
   if ((t.pf_goal || {}).monthly != null) rows.push(line(`${term("pf", "Profit factor")} (by month)`, pfCell(t)));
+  rows.push(line("Profit x", pxCell(t.profit_x)));
   if (t.max_dd != null) rows.push(line(term("dd", "Worst drop"), pct(t.max_dd, 1)));
   if (t.t != null) rows.push(line(term("bar", "Evidence bar"), `${num(t.t, 2)}${t.t_bar != null ? ` <span class="muted">needs ${num(t.t_bar, 2)}</span>` : ""}`));
   return `<article class="card sm lab-card" style="border-left:3px solid ${b[1]}" data-card="${esc(t.id)}">
@@ -788,6 +792,7 @@ export async function labtest([id] = []) {
     tile(rec ? "Sharpe since 2020" : "Sharpe, full history", nd(t.headline, (x) => num(x, 2)), `SPY ${nd(spyS, (x) => num(x, 2))} · goal ${num(d.goals.sharpe, 1)}`),
     tile("Return a year", nd(t.cagr, (x) => pct(x, 1)), `SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}`),
     tile("Profit factor, by month", nd(g.monthly, (x) => num(x, 2)), `SPY ${nd(g.spy_monthly, (x) => num(x, 2))} · goal 2.0`),
+    tile("Profit x a month", nd(t.profit_x, (p) => xm(p.monthly)), `${nd((t.profit_x || {}).yearly, (x) => `${num(x, 2)}x a year`)} · realistic 1.015x · stretch 1.2x`),
     tile("Worst drop", nd(t.max_dd, (x) => pct(x, 1)), "limit −20%"),
     tile("Evidence bar", nd(t.t, (x) => num(x, 2)), `needs ${nd(t.t_bar, (x) => num(x, 2))}`)].join("");
   const stopLine = c.paper_stopped ? `<p class="warn small">Paper trading stopped ${esc(String(c.paper_stopped.at).slice(0, 16).replace("T", " "))} UTC by ${esc(c.paper_stopped.by || "admin")}. Its value is frozen after the ${esc(c.paper_stopped.last_session_in)} close; the history is kept.</p>` : "";

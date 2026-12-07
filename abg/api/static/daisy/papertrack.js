@@ -88,10 +88,10 @@ function render(d) {
     return m && m.available && m.today_pct != null && x.equity != null ? `${money(x.equity * (1 + m.today_pct))} <span class="small">${pc(m.today_pct)}</span>` : `<span class="muted small">${L && L.available ? "no live trade" : "not in data"}</span>`; };
   const rows = d.books.map((x) => [`<button type="button" class="lab-pick${x.id === pick ? " on" : ""}" data-pt="${esc(x.id)}">${esc(x.name)}</button>`,
     x.waiting ? `<span class="pt-where pt-wait">${esc(x.waiting_pill)}</span>` : x.stopped ? `<span class="pt-where">Stopped</span>` : x.on_alpaca ? `<span class="pt-where pt-al">${esc(x.where)}</span>` : `<span class="pt-where">${esc(x.where)}</span>`,
-    money(x.equity), lv(x), pc(x.total_return), pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
+    money(x.equity), lv(x), pc(x.total_return), x.profit_x == null ? `<span class="muted small">not in data</span>` : `${num(x.profit_x, 3)}x`, pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
   return `<p class="small">${esc(d.note)}</p>${tiles}
     <h3>Every paper account against SPY</h3>${allChart(d)}
-    ${table("Paper accounts", ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"], rows, { numeric: [2, 3, 4, 5, 6, 7, 8] })}
+    ${table("Paper accounts", ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "Profit x a month", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"], rows, { numeric: [2, 3, 4, 5, 6, 7, 8, 9] })}
     <p class="small muted">Click a book's name for its own chart, holdings and orders. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close.</p>
     ${bookBox(d, b)}${guardBox(d.alpaca)}${alpacaBox(d.alpaca, d.books)}<p class="small muted">${esc(d.label)}</p>`;
 }

@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from statistics import NormalDist
 
-from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, PF_NOTE, PF_RULE, PF_RULE_WORDS, WATCH_NAMES, _load, _num, fan, growth_curve, pf_goal, profit_factor
+from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, PF_NOTE, PF_RULE, PF_RULE_WORDS, WATCH_NAMES, _load, _num, fan, growth_curve, pf_goal, profit_factor, profit_x
 from . import paper_desk as PD
 
 DD_LIMIT = -0.20                      # the default worst-drop goal on the page (a view setting, not a pass bar)
@@ -957,6 +957,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
         if t["pf"] is not None and t["pf"].get("spy_monthly") is None and t.get("spy_pf_monthly") is not None:
             t["pf"] = {**t["pf"], "spy_monthly": t["spy_pf_monthly"], "spy_basis": "SPY's monthly profit factor stored by the run itself"}
         t["pf_goal"] = pf_goal(t["pf"], t["cagr"], t["spy_cagr"], t["max_dd"])
+        t["profit_x"] = profit_x((t["pf"] or {}).get("avg_month"), t["cagr"])
     rows.sort(key=lambda t: ("ABCDF".index(t["rating"]["grade"]), -t["rating"]["score"], -(t["sharpe"] or -9)))
     ledger = max((t["trials_after"] for t in rows if isinstance(t.get("trials_after"), int)), default=None)   # the count the stored bars were set at
     ledger_now = max([x for x in (ledger, ledger_count()) if x], default=None)                                  # the ledger as committed now
