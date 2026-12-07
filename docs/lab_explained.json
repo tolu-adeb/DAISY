@@ -988,6 +988,42 @@
     "The early-breakeven exits and costs turned that into steady losses.",
     "Take away: keep the entry, rethink exits and trade far less often."
    ]
+  },
+  {
+   "key": "futures_first_search",
+   "title": "Futures: macro releases, NQ vs ES pair, last half hour (NQ/ES)",
+   "matches": [
+    "fut_macro_follow",
+    "fut_pair_revert",
+    "fut_lasthalf",
+    "batch48"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-07",
+   "asset": "futures",
+   "untested": false,
+   "what": "Three fixed-rule day trades on NQ and ES futures minute bars: follow NQ's first five minutes after scheduled US data and Fed releases; bet that an intraday gap between NQ and ES closes; trade the morning's direction in the last half hour.",
+   "why": "Futures trade around the clock and cost about a third of what index ETFs cost to trade, so ideas that costs killed on ETFs, or that need the 8:30 AM release window, can only be tested here.",
+   "rules": [
+    "Macro: 08:30 releases and the 14:00 Fed statement; direction = first 5 minutes; hold to 09:29 or 14:29; 2x notional.",
+    "Pair: from 10:00, when NQ's move since 09:30 is 1 sigma away from ES's, short the leader and buy the laggard; out when the gap closes or at 15:59; 3x a leg.",
+    "Last half hour: direction from yesterday's close to 09:59, held 15:30 to 15:59, 4x.",
+    "Costs: NQ 1 point a side, ES 0.5 points a side (assumed), tested at 2x and 3x. 2020 to June 2025; July 2025 on is sealed."
+   ],
+   "result": "Batch 48 (ledger 316, bar 3.778): macro -0.36 (-2.6 NQ points a trade net, 378 trades), pair -1.96 (-18.6% a year), last half hour -0.91 (-4.2 points a trade, 1,305 trades). All below; all negative before costs. Benchmarks: SPY 0.61, NQ buy and hold 0.77.",
+   "watch": [
+    "A loss before costs means the idea is wrong, not just expensive.",
+    "The NQ-ES gap kept widening after the signal: intraday, the leader keeps leading.",
+    "Leverage of 3x to 4x turned small per-trade losses into -70% to -84% drops."
+   ],
+   "lesson": "Cheap trading does not rescue an idea with no edge; the one intraday index effect that survives futures costs is the noise-band breakout that Cervo already trades.",
+   "worked": false,
+   "summary": [
+    "None of the three made money, even before costs: the first minutes after a data release say nothing about the next hour, the NQ-ES gap widens instead of closing, and the last-half-hour effect is not there on NQ.",
+    "A Cervo-style noise-band breakout run beside them as a reference scored 1.23 after costs, so the data and the cost model can show an edge when one exists.",
+    "Take away: all three closed; the next futures batch looks at different hours (overnight and the European morning), not at tweaks of these."
+   ],
+   "variants": {}
   }
  ]
 }

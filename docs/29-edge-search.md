@@ -3217,3 +3217,39 @@ trades come back to it, so only 7% end in profit, and ~630 trades a year at 2 po
 gross edge. A wider stop helps before costs (0.43 at 20 points). The filters cut losses mostly by trading on fewer
 days. Any follow-up (a counted trial): same entry, fewer trades (first signal of the day only), wider stop, no
 breakeven move, exit at session VWAP or by time. Chart /mnt/project-files/research/intraday/batch46-nq-fade.png.
+
+### Batch 48 result (runner, Dec 7 2026 01:10 ET; ledger 316, bar 3.7778; NQ/ES 2020-01-06 to 2025-06-30, 1,420 sessions)
+
+Nothing kept. All three books are below, and all three lose before costs too.
+
+| book | Sharpe (2020 on) | before costs | return/yr | PF monthly | worst drop | alpha t | DSR | NQ pts/contract net | trades | win | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_macro_follow | -0.36 (±0.44) | -0.04 | 0.3% | 1.06 | -13.4% | -0.99 | 0.01 | -2.57 | 378 | 48% | below |
+| fut_pair_revert | -1.96 (±0.73) | -0.69 | -18.6% | 0.25 | -69.8% | -4.57 | 0.00 | not one instrument | 708 days | 43% | below |
+| fut_lasthalf (futures re-test, variant) | -0.91 (±0.51) | -0.39 | -22.1% | 0.52 | -84.1% | -2.46 | 0.00 | -4.23 | 1,305 | 46% | below |
+
+References (0 trials): SPY 0.61, 14.3%/yr, PF monthly 1.79. NQ buy and hold 0.77, 20.8%/yr, drop -32.9% (untested
+reference: its yearly figures run a few points off the index and are to be checked against QQQ before reuse; the three
+verdicts do not depend on it). noise_ref (Cervo-style noise band, half-hour checks, 1x, same costs): 1.23 after costs,
+1.55 before, 14.6%/yr, PF monthly 4.57, drop -11.1%, +8.4 NQ points a contract net over 1,111 trades, positive every
+year 2020 to 2025.
+
+Per-year return: macro 0.1 / -3.5 / 1.0 / 0.7 / 7.9 / -4.3; pair -19.4 / -23.8 / -27.8 / -14.7 / -16.9 / 3.1; last half
+hour 8.4 / -40.8 / -36.9 / -19.6 / -2.8 / -19.2 (2020 to 2025 H1). Cost stress only makes each worse (2x: -0.69,
+-3.20, -1.43). Regimes: none robust.
+
+Reading:
+- **Macro follow-through: no edge.** 378 events, average -0.57 NQ points before costs; the first five minutes carry no
+  information about the next hour (08:30 events) or the half hour before the press conference (FOMC). Closed.
+- **NQ vs ES gap does not close intraday, it widens.** The reversion book lost 13.75 NQ points a trade before costs, in
+  five of six years (alpha t -4.57). That is evidence of intraday relative momentum, but the mirror trade would earn
+  about +0.7 Sharpe before two legs of costs worth about 1.3, so it is not worth a trial as written. Closed; kept as a
+  lesson (do not fade the leader).
+- **Last half hour: closed on futures as well.** Negative before costs from 2021 on; the ETF finding of a small gross
+  edge does not hold on NQ. Family closed for good.
+- **The only intraday index edge seen so far is the noise-band breakout, and cheaper futures costs do keep it** (ETF
+  version: costs took all of it in batch 27). That is Cervo's MOMENTUM model, so it is not a DAISY discovery and not a
+  counted result here. Daily correlation of the three books with it: 0.03, -0.21, 0.12.
+
+Against the goals: no contribution; ledger 316, bar rises to 3.778. Futures holdout (2025-07-01 to 2026-10-22) stays
+sealed.
