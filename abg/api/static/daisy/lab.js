@@ -166,7 +166,7 @@ function futBox(d) {
 }
 function card(t) {
   const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
-  const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, spy = (v, f) => (v == null ? "" : ` <span class="muted">${t.asset === "futures" ? "benchmark" : "SPY"} ${f(v)}</span>`);
+  const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, spy = (v, f) => (v == null ? "" : ` <span class="muted">SPY ${f(v)}</span>`);
   const rows = [];
   if (t.headline != null) rows.push(line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${num(t.headline, 2)}</b>${spy(spyS, (x) => num(x, 2))}`));
   if (t.cagr != null) rows.push(line("Return a year", `${pct(t.cagr, 1)}${spy(t.spy_cagr, (x) => pct(x, 1))}`));
