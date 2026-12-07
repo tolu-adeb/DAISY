@@ -4656,3 +4656,37 @@ the drop step and likely regimes (batch 62 read it not robust), so its exam is e
 its parent.
 
 Exam burn fingerprint: `012838d7713a0e13`
+
+## Batch 65: the cash-burn filter on the other supply filings, and burners split by burn speed (registered Dec 7 2026 before any number is read; protocol v3.3 rules, v3.4 sample; auto queue; variants)
+
+Toluwani, Dec 7 2026 1:50 PM ET: "more depth strategy searching and testing with the help of this new insight". Number 64
+is the futures thread's; 65 is the next free. Batch 62's state rule throughout (latest 10-K/10-Q filed on or before the
+event within 400 days; burning = net loss and negative operating cash flow; research/sec_xbrl/filings_batch43.csv).
+Rules, fixed first (scripts/burn_filters_batch65.py, no fetch; batch 22 engine, short 20 sessions, 2% an event, short
+gross cap 50%, SPY hedge, 5% borrow, 10 bps a side):
+A. The filter on the other supply filings:
+- late_burn20_short: NT 10-K/10-Q late filers (batch 22 events) at burning issuers. Parent late_filer20_short (0.99).
+- resale_burn20_short: S-1 / 424B3 / F-form resale registrations (batch 33 union) at burning issuers. Parent
+  resale20_short (1.13, drop -29%). Note: the resale index store ends with 2025 (batch 33 fetched 2015-2025), so this
+  book has no 2026 events; stated here before the run.
+- shelf_burn20_short: S-3 / S-3ASR shelves (batch 30 events) at burning issuers. Parent shelf20_short (closed, below).
+- svspike_burn20_short: FINRA dollar short-volume bursts (batch 42 events, store to 2026-11) at burning issuers. Parent
+  sv_spike20_short (kept, exam failed).
+B. Burn speed among burning Form D sellers: burn rate = operating cash flow annualised / total assets from the same
+filing; fast = rate <= -0.25 (a quarter or more of the balance sheet a year), slow = the rest.
+- formd_fastburn20_short and formd_slowburn20_short. Parent formd_burn20_short (1.60, batch 62). Burners without a
+  usable rate (no assets or period length) are in neither.
+References, 0 trials: the parents' stored series scored on the same days (hindsight: true rows). Every result is a
+"(variant)"; exam rule written first: a variant earns an exam if it reaches the passes tier or reads above its parent by
+more than one standard error. Under 200 events used reads "not in data" and the trial counts. Six trials, ledger
+382 -> 388, bar 3.8286 (unrounded).
+
+Expectations written first: late filers are mostly burners already, so late_burn should sit near its parent (0.8-1.2)
+with fewer events; resale registrations register PIPE shares for sale and should lift most (parent 1.13 -> 1.3-1.6 if
+the batch 62 reading carries, with the same -29% drop risk); shelves are filed by large profitable companies too, so
+the burn filter may leave under 200 shelf events at small burners (not in data) or a book near 0.5-0.9; short bursts
+are a different signal (crowding, not supply) and the filter should matter less (0.8-1.3 around the parent 1.1). Fast
+versus slow: if cash hunger is the mechanism, fast burners read above slow (1.6+ vs 1.0-1.4); if both read alike, the
+state is a yes/no mark and speed adds nothing.
+
+Batch 65 fingerprint: `bca7887bf18b0576`

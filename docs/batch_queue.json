@@ -504,5 +504,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch65",
+  "script": "scripts/burn_filters_batch65.py",
+  "fingerprint": "bca7887bf18b0576",
+  "ledger_before": 382,
+  "steps": [
+   "run"
+  ]
  }
 ]
