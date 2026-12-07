@@ -171,7 +171,10 @@
     "formd_nostate20_short",
     "batch71",
     "formd_repeat_fast20_short",
-    "formd_first20_short"
+    "formd_first20_short",
+    "batch73",
+    "formd_fallen20_short",
+    "formd_risen20_short"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -184,7 +187,7 @@
     "Filters: price at least $2 and median daily dollar volume at least $0.5m over 20 sessions.",
     "Costs: 10 basis points a side on the stock, 0.75 on SPY, 5% a year to borrow."
    ],
-   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met. Batch 62 (Dec 7): split by the seller's cash burn, the burning half carries the whole edge (1.60, PF 6.1, drop -9%, passes as a variant) and the non-burning half reads 0.36; formd20_short stays the tracked book because the Sharpe lift is inside one standard error. Batch 65 (Dec 7): among burners, speed is the signal: fast burners 1.75 with a -6% drop, slow 0.36. The burn filter lowered every other supply filing (late filers, resale, shelves, bursts), so it belongs to Form D alone. Exam of the fast-burner book passed every step (Dec 7): halves 1.39 and 1.33, 3x costs 1.45, DSR 0.997 at 388, 6 of 7 regimes, thresholds -0.20 and -0.30 and windows 300 and 500 days all above 1.6, slow burners 0.36; on paper from the next run as a variant. Batch 69 (Dec 7): a serial raiser (second Form D within a year) reads 1.61 with PF 5.4 and a -8% drop from behaviour alone, kept as a variant (return 12.7% a year under SPY's); Form D events with no financials in reach read 0.37 on 192 events (not in data). Batch 71 (Dec 7): first-time Form D sellers read 0.82 against 1.61 for repeaters, so the repeat rule adds information; repeat AND fast burn 1.66 on 207 events overlaps with the fast-burn book rather than adding to it.",
+   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met. Batch 62 (Dec 7): split by the seller's cash burn, the burning half carries the whole edge (1.60, PF 6.1, drop -9%, passes as a variant) and the non-burning half reads 0.36; formd20_short stays the tracked book because the Sharpe lift is inside one standard error. Batch 65 (Dec 7): among burners, speed is the signal: fast burners 1.75 with a -6% drop, slow 0.36. The burn filter lowered every other supply filing (late filers, resale, shelves, bursts), so it belongs to Form D alone. Exam of the fast-burner book passed every step (Dec 7): halves 1.39 and 1.33, 3x costs 1.45, DSR 0.997 at 388, 6 of 7 regimes, thresholds -0.20 and -0.30 and windows 300 and 500 days all above 1.6, slow burners 0.36; on paper from the next run as a variant. Batch 69 (Dec 7): a serial raiser (second Form D within a year) reads 1.61 with PF 5.4 and a -8% drop from behaviour alone, kept as a variant (return 12.7% a year under SPY's); Form D events with no financials in reach read 0.37 on 192 events (not in data). Batch 71 (Dec 7): first-time Form D sellers read 0.82 against 1.61 for repeaters, so the repeat rule adds information; repeat AND fast burn 1.66 on 207 events overlaps with the fast-burn book rather than adding to it. Batch 73 (Dec 7): a prior 60-session fall of 20% or more makes the short weaker (0.87) than a flat-or-up tape (1.20): the edge is fresh supply on an unpunished stock, not a continuation of a decline; neither split beats the parent.",
    "watch": [
     "The error band on the Sharpe is wide (0.63): the true number could be near 1.0.",
     "Half B of the names scored only 0.87, so the edge is uneven across companies.",
@@ -221,7 +224,9 @@
     "formd_repeat20_short": "second Form D within 365 days, 1.61, kept (variant)",
     "formd_nostate20_short": "no 10-K/10-Q within 400 days, 0.37 on 192 events, not in data",
     "formd_repeat_fast20_short": "repeat Form D by a fast burner, 1.66 on 207 events, kept (variant)",
-    "formd_first20_short": "no other Form D in 365 days, 0.82, close to goal (variant)"
+    "formd_first20_short": "no other Form D in 365 days, 0.82, close to goal (variant)",
+    "formd_fallen20_short": "prior 60-session return <= -20%, 0.87, close to goal (variant)",
+    "formd_risen20_short": "prior 60-session return >= 0, 1.20, kept (variant)"
    }
   },
   {
@@ -272,7 +277,10 @@
     "serial_raise20_short",
     "batch72",
     "unreg_repeat10_short",
-    "unreg_repeat_burn20_short"
+    "unreg_repeat_burn20_short",
+    "batch73",
+    "unreg_fallen20_short",
+    "unreg_risen20_short"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -284,7 +292,7 @@
     "Enter at the close of the next session, hold 20 sessions, 2% per event, gross short capped at 50%, SPY hedge.",
     "Same filters and costs as the other event books."
    ],
-   "result": "Kept (batch 24, ledger 209, bar 3.674): since 2020 Sharpe 1.10 (give or take 0.54), 18.1% a year against SPY's 14.4%, worst drop -33%, alpha t 3.38, deflated Sharpe 0.92; 4,449 events used of 12,240, about 23 names at a time. The 424B5 takedown book alone scored 0.36 and the union dilution20_short 1.49 only inside blend_v24. Without hard-to-borrow names 0.89 (batch 41). Batch 71 (Dec 7): a second 8-K 3.02 within a year (unreg_repeat20_short) reads 1.59 with 31% a year, PF 3.9, regime robust, alpha t 4.58 and DSR 0.99, but the same -25% worst drop as the parent blocks a pass; kept as a variant. Serial raisers across Form D, 3.02 and 424B5 together read 1.34 on 2,338 names (19% a year) but are cost-fragile and not regime robust; kept. Batch 72 (Dec 7): the repeat book's -25% drop is intrinsic: held 10 sessions it reads 1.36 with a -21% drop, filtered to cash burners 1.39 with -28%; neither beats the parent, both kept as variants; the family is mapped.",
+   "result": "Kept (batch 24, ledger 209, bar 3.674): since 2020 Sharpe 1.10 (give or take 0.54), 18.1% a year against SPY's 14.4%, worst drop -33%, alpha t 3.38, deflated Sharpe 0.92; 4,449 events used of 12,240, about 23 names at a time. The 424B5 takedown book alone scored 0.36 and the union dilution20_short 1.49 only inside blend_v24. Without hard-to-borrow names 0.89 (batch 41). Batch 71 (Dec 7): a second 8-K 3.02 within a year (unreg_repeat20_short) reads 1.59 with 31% a year, PF 3.9, regime robust, alpha t 4.58 and DSR 0.99, but the same -25% worst drop as the parent blocks a pass; kept as a variant. Serial raisers across Form D, 3.02 and 424B5 together read 1.34 on 2,338 names (19% a year) but are cost-fragile and not regime robust; kept. Batch 72 (Dec 7): the repeat book's -25% drop is intrinsic: held 10 sessions it reads 1.36 with a -21% drop, filtered to cash burners 1.39 with -28%; neither beats the parent, both kept as variants; the family is mapped. Batch 73 (Dec 7): fallen names (prior 60 sessions <= -20%) read 0.74 and carry the squeeze; flat-or-up names 1.29; the price state does not help, family of price splits closed.",
    "watch": [
     "The -33% worst drop fails the -20% guard on its own.",
     "Crowded shorts can be squeezed: 2020-21 was its worst stretch.",

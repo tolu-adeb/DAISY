@@ -5129,3 +5129,31 @@ planted effect; fake-data dry run of the whole run step passed). 2 trials, 409 -
   the bar.
 
 Batch 75 fingerprint: `ac93929bb3cbec38`
+
+### Batch 73 result (runner, Dec 7 2026 3:20 PM ET; ledger 409, row by the runner; sample to 2026-11-30; bar 3.8416)
+
+Price states: Form D 4,366 events, 2,516 with 60 sessions of pool history (816 fallen, 1,156 risen, 544 between;
+quartiles of the prior return -29% / -3% / +21%); 8-K 3.02 12,228 events, 9,909 with history (3,064 fallen, 4,757
+risen, 2,088 between; quartiles -27% / -2% / +22%). The 1,850 Form D events without 60 sessions of history are mostly
+new listings and are in neither book.
+
+| book | events used (names) | gross | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF by year mean / worst | worst drop | alpha t (3.84) | DSR | regimes | 3x costs | corr w/ parent | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| formd_fallen20_short | 264 (202) | 4% | 0.87 (0.45) | 7.1% | 3.01 | 1.47 / 1.01 | -9.7% | 2.63 | 0.64 | not robust (5/7) | 0.72 | 0.55 | -0.64 | close to goal (variant) |
+| formd_risen20_short | 723 (472) | 11% | 1.20 (0.50) | 11.4% | 4.19 | 1.52 / 1.05 | -11.7% | 3.46 | 0.94 | robust 7/7 | 1.04 | 0.80 | -0.32 | kept (variant) |
+| unreg_fallen20_short | 1,181 (608) | 17% | 0.74 (0.43) | 13.1% | 2.16 | 1.19 / 0.72 (2020) | -25.8% | 2.74 | 0.62 | not robust (4/7, stress 1/3) | 0.68 | 0.64 | -0.36 | below (variant) |
+| unreg_risen20_short | 3,193 (1,331) | 36% | 1.29 (0.52) | 20.7% | 3.30 | 1.33 / 0.93 (2020) | -23.3% | 3.59 | 0.93 | not robust (5/7) | 0.92 | 0.79 | +0.19 | kept (variant) |
+
+References (hindsight: true, 0 trials): formd20_short 1.51, unreg_sale20_short 1.10 (both to 2025-06). Stretch line:
+nothing at or above 1.8.
+
+Reading. The expectation was wrong in direction: names that had already fallen 20% or more are the WEAKER shorts on
+both raises (Form D 0.87 against 1.20 for flat-or-up names; 8-K 3.02 0.74 against 1.29, with the fallen half carrying
+the squeeze: stress windows 1/3, down beta +0.36). The raise edge is fresh supply landing on a stock the market has not
+yet punished, not a continuation of a decline; a fallen name that raises has often already priced the raise, and it
+rebounds. Neither split beats its parent (the risen halves sit under the parents because the parents also hold the
+history-less new listings, which the earlier batches showed carry a full share of the edge), so the price state adds
+nothing usable and the family is closed. Expectations check: formd_fallen 0.87 (written 1.5-1.9, NOT met, opposite);
+formd_risen 1.20 (0.8-1.3, met, top); unreg_fallen 0.74 (1.2-1.6, NOT met); unreg_risen 1.29 (0.6-1.0, NOT met,
+above). Lesson for the family: the three hunger readings are not interchangeable: cash burn and repeat raising sharpen
+the shorts, a prior price fall does the opposite. Closed: price-state splits of the raise events.
