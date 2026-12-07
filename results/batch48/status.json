@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch48,scripts/fut_search_batch48.py,29846ab45896e7ab,3,316,server,ba1a114028f427d1,8b8fa20820b48eb2b9013d2b019acf0ef0b8f17b274de83275bbf6a6b1b7c692,2026-12-07T06:10:32Z,docs/29 batch 48: first futures search on NQ/ES (desk futures)"
  ],
- "ended": "2026-12-07T01:10:33-05:00"
+ "ended": "2026-12-07T01:10:33-05:00",
+ "published": {
+  "batch": "batch48",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T06:12:06+00:00"
+ }
 }
