@@ -1028,6 +1028,52 @@
     "A Cervo-style noise-band breakout run beside them as a reference scored 1.23 after costs, so the data and the cost model can show an edge when one exists.",
     "Take away: all three closed; the next futures batch looks at different hours (overnight and the European morning), not at tweaks of these."
    ],
+   "variants": {},
+   "hold_style": {
+    "fut_macro_follow": "intraday",
+    "fut_pair_revert": "intraday",
+    "fut_lasthalf": "intraday"
+   }
+  },
+  {
+   "key": "futures_hours",
+   "title": "Futures: overnight hold, VWAP trend, Asia-range breakout (NQ)",
+   "matches": [
+    "fut_overnight_long",
+    "fut_vwap_trend",
+    "fut_asia_breakout",
+    "batch50"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-07",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_overnight_long": "overnight",
+    "fut_vwap_trend": "intraday",
+    "fut_asia_breakout": "intraday"
+   },
+   "what": "Three NQ futures rules outside the stock desk's reach: hold NQ only overnight (6 PM to 9:29 AM); during the cash session stay long above the day's VWAP and short below it, checked every half hour; follow the first break of the Asia session's range in the European morning.",
+   "why": "Futures trade all night and cost about 1 basis point a round trip, so overnight and trend rules that costs ruled out on ETFs can be tested fairly.",
+   "rules": [
+    "Overnight: long from the 18:00 open to the 09:29 close, every day, 1x.",
+    "VWAP trend: from 10:00 to 15:30 on each half hour, long if the last close is above session VWAP, short if below; out at 15:59; 1x.",
+    "Asia breakout: range of closes 18:00 to 02:59; first close outside it between 03:00 and 08:00 is followed to 09:29; 2x.",
+    "Costs: NQ 1 point a side, tested at 2x and 3x. 2020 to June 2025; July 2025 on is sealed."
+   ],
+   "result": "Batch 50 (ledger 320, bar 3.781): overnight 0.37 (7.2% a year, drop -28%), VWAP trend 0.59 after costs and 1.20 before (12.4% a year, drop -23%, -20% in 2025), Asia breakout -0.16. All below. NQ buy and hold 0.70 and 19.3% a year; SPY 0.61.",
+   "watch": [
+    "An overnight long is mostly the market itself: beta 0.38 and no alpha.",
+    "VWAP trend flips three times a day; at 2 points a flip, costs take half the edge and all of it at double costs.",
+    "A rule that earns five years and loses 20% in six months is a trend rule: it needs trending days."
+   ],
+   "lesson": "On NQ the only intraday effect with life after costs is trend-following inside the cash session, and it is cost-sensitive; none of these beats simply holding NQ.",
+   "worked": false,
+   "summary": [
+    "None passed. Holding NQ overnight earned less than holding it all day; the Asia-range breakout earned nothing.",
+    "The VWAP trend rule did have an edge before costs (1.20) but trades too often: after costs it is 0.59, below both NQ buy and hold (0.70) and the 1.2 goal.",
+    "Take away: all three stay out; trend inside the cash session is the only live lead, and it overlaps what Cervo's momentum model already trades."
+   ],
    "variants": {}
   }
  ]

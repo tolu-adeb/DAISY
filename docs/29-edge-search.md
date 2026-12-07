@@ -3339,3 +3339,33 @@ hedged book tells whether there is a stock-specific edge or only market directio
 most random-stock runs, not only a Sharpe.
 
 Batch 51 fingerprint: `216842e18d1b08e8`
+
+### Batch 50 result (runner, Dec 7 2026; ledger 320, bar 3.7809; NQ 2020-01-06 to 2025-06-30, 1,420 sessions; asset futures)
+
+Nothing kept. All three are below.
+
+| book | holding style | Sharpe (2020 on) | before costs | return/yr | PF monthly | worst drop | alpha t | DSR | NQ pts/contract net | trades | win | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_overnight_long | overnight (about 15 hours) | 0.37 (±0.44) | 0.62 | 7.2% | 1.64 | -28.1% | 0.08 | 0.26 | +2.30 | 1,416 | 53% | below |
+| fut_vwap_trend | intraday (hours) | 0.59 (±0.46) | 1.20 | 12.4% | 1.87 | -22.7% | 1.60 | 0.45 | +1.54 | 4,090 | 34% | below |
+| fut_asia_breakout (range-breakout relative) | intraday (hours, overnight session) | -0.16 (±0.43) | 0.19 | -1.7% | 0.97 | -35.9% | -0.42 | 0.03 | -1.48 | 1,207 | 49% | below |
+
+References: SPY 0.61, 14.3%/yr. NQ buy and hold, rebuilt with roll days kept: 0.70, 19.3%/yr, drop -34.9%, PF monthly
+1.93; it now matches QQQ (daily correlation 0.997, QQQ 0.72 and 19.6%/yr, yearly gap within 1.3 points; 9 days without a
+return), so this is the benchmark to quote. Batch 48's 0.77 / 20.8% reference is superseded.
+
+Per-year return (2020 to 2025 H1): overnight 41.9 / 4.1 / -20.3 / 1.7 / 20.6 / 1.2; VWAP trend 46.8 / 19.4 / 3.9 / 14.0 /
+13.7 / -19.8; Asia breakout -1.7 / -22.4 / 7.9 / 31.8 / -11.8 / -5.1.
+
+Reading:
+- **Overnight hold is market exposure, not an edge.** Beta to SPY 0.38, alpha t 0.08; it earned less than holding NQ
+  all day (7% against 19% a year) with a -28% drop. Closed.
+- **VWAP trend has a real gross edge that costs halve.** 1.20 before costs, 0.59 after, zero at 2x costs; three flips
+  a day at 2 points each is the problem (+3.5 points a trade gross, 34% winners). Correlation with the noise-band
+  reference 0.48: related to Cervo's MOMENTUM but not the same series. It lost 20% in the first half of 2025. Below
+  as registered; a slower version (fewer flips) would be a new, labelled variant trial, not a tweak of this result.
+- **Asia-range breakout: nothing.** +0.5 points a trade before costs. Closed.
+
+Against the goals: no contribution; ledger 320. Six futures ideas tested so far, none kept; the only intraday index
+effect with life after costs remains trend-following inside the cash session (noise band, VWAP side), where Cervo
+already works. Futures holdout stays sealed.
