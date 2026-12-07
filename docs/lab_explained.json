@@ -148,7 +148,9 @@
     "batch36",
     "batch39",
     "batch40",
-    "exam_formd"
+    "exam_formd",
+    "holdout_stock2025",
+    "formd_examples"
    ],
    "by": "strategy search",
    "updated": "2026-12-07",
@@ -161,19 +163,20 @@
     "Filters: price at least $2 and median daily dollar volume at least $0.5m over 20 sessions.",
     "Costs: 10 basis points a side on the stock, 0.75 on SPY, 5% a year to borrow."
    ],
-   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25.",
+   "result": "Passes (batch 30, ledger 245, bar 3.714): since 2020 Sharpe 1.51 (give or take 0.63), 17.2% a year against SPY's 14.4%, monthly profit factor 3.45 against SPY's 1.80, worst drop -13.5%, alpha t 3.84 over the bar, deflated Sharpe 0.989, 14 of 14 regime windows positive, 1.26 at three times the costs; 1,031 events, 610 names. Exam passed on every step with data: halves 1.67 and 0.87, 3x costs 1.26, DSR 0.989 at 248, 7 of 7 regimes, 29% overlap with the 8-K 3.02 book and 0.50 daily correlation, the no-overlap book 1.25. Holdout look (Dec 7 2026, one look, now spent): July 2025 to Nov 2026, data nothing had seen, Sharpe 1.53 after costs, +32% against SPY's +20%, worst drop -6%, monthly profit factor 5.98, 502 events in 322 names; every mark written first was met.",
    "watch": [
     "The error band on the Sharpe is wide (0.63): the true number could be near 1.0.",
     "Half B of the names scored only 0.87, so the edge is uneven across companies.",
     "Hard-to-borrow names are 6.6% of events and carry about a fifth of the Sharpe; on borrowable names alone it is 1.20 (batch 41).",
-    "About 8 names at a time; a fund of size would move these stocks."
+    "About 8 names at a time; a fund of size would move these stocks.",
+    "The holdout look is spent: its 17 months now join the search sample and can never again count as unseen evidence for this book or any mix of it."
    ],
    "lesson": "The edges that have held in this search come from filings that force supply onto the market or reveal a need for cash, not from price patterns. A small, dull filing on small names is where the market is slowest.",
    "worked": true,
    "summary": [
     "A private share sale adds supply and says the company needs cash; the price takes about four weeks to finish adjusting.",
     "It held in both halves of the names, in every regime window, at three times the costs, and it is not the 8-K share sale edge seen again (71% of its events have no 8-K 3.02 nearby).",
-    "Take away: the first pre-registered pass with no hindsight, but small (about 8 names at a time) and paper trading is still its final exam."
+    "Take away: the first pre-registered pass with no hindsight, and it held up on 17 months of unseen data (Sharpe 1.53, +32% vs SPY +20%); still small (about 8 names at a time) and paper trading remains its final exam."
    ],
    "variants": {
     "formd_small20_short": "batch 36: smallest liquidity third 0.82, not regime robust (variant).",
@@ -188,7 +191,8 @@
     "formd_norev20_short": "batch 39: no-revenue filers, too few events, not in data.",
     "formd_fresh20_short": "batch 40: filed within 4 days of the first sale, too few events, not in data.",
     "formd_stale20_short": "batch 40: filed 16 or more days after the first sale, too few events, not in data.",
-    "formd_exhtb20_short": "batch 41: without hard-to-borrow names 1.20, still kept (variant)."
+    "formd_exhtb20_short": "batch 41: without hard-to-borrow names 1.20, still kept (variant).",
+    "examples": "Report (Dec 7): one ordinary trade per half-year, e.g. CTRM Jul 2020 -36% stock / +39% hedged, ICU Jul 2024 -36% / +39%, TECX Feb 2025 -31% / +22%, ATER Mar 2022 +145% squeeze / -145% per unit (a 2% position); 59% of events fall over the hold, median stock move -3.5%."
    }
   },
   {
@@ -1129,16 +1133,21 @@
     "xbrl_issue_ls",
     "xbrl_accrual_ls",
     "mom12_vol_ls",
+    "etf_tsmom",
+    "xbrl_gprof_ls",
+    "xbrl_issue_ls",
+    "xbrl_accrual_ls",
+    "mom12_vol_ls",
     "etf_tsmom"
    ],
-   "worked": null,
-   "untested": true,
+   "worked": false,
+   "untested": false,
    "by": "strategy search",
    "updated": "2026-12-07",
    "summary": [
-    "Toluwani asked (Dec 7) for strategies that trade many stocks and ETFs across the market rather than one filing theme; batch 53 is the first of about five.",
-    "Five monthly books, each long one tenth of the liquid pool and short another tenth (or long and short every ETF of a set by its own trend), dollar-neutral, volatility-targeted, costs on every rebalance.",
-    "Untested: queued on the runner; result will be recorded here."
+    "Toluwani asked (Dec 7) for strategies that trade many stocks and ETFs across the market rather than one filing theme; batch 53 was the first of about five.",
+    "Five monthly books, each long one tenth of the liquid pool and short another tenth (or long and short 30 ETFs by their own trend), dollar-neutral, volatility-targeted, costs on every rebalance: all five below SPY since 2020, and the stock books die at little more than the assumed costs.",
+    "Take away: breadth by itself buys nothing on this pool after costs; the published factors are gross, large-cap, pre-2015 numbers. Next diversified batch ranks the event signals that do work across hundreds of names instead."
    ],
    "what": "At each month end, rank every liquid pool stock (price >= $5, $2m a day) on one signal and hold the top tenth long and the bottom tenth short for the next month, scaled to 10% volatility with gross capped at 2; the ETF book goes long each fund with a positive 12-month return and short each with a negative one.",
    "why": "Breadth: hundreds of names a side means no single name or filing carries the result, and a monthly cadence keeps costs low. The signals are published ones (profitability, share issuance, accruals, volatility-scaled momentum, trend), so the expectation written first is a measured baseline, not a discovery.",
@@ -1147,12 +1156,12 @@
     "Costs 10 bps a side on stocks, 3 bps on ETFs, 5%/yr borrow on shorts; fundamentals known from their filing date only.",
     "Fewer than 100 names a side reads not in data; the trial still counts."
    ],
-   "result": "Untested (registered Dec 7 2026, ledger 327 -> 332, bar 3.79).",
+   "result": "Below, all five (batch 53, ledger 332, bar 3.79): since 2020 profitability 0.34, net share issuance 0.25, accruals -0.36, volatility-scaled momentum 0.47 (worst drop -12%, profit factor above x1.0 every year), 30-ETF trend -0.07; none beats SPY's 0.61; every stock book's Sharpe halves at 1.0-1.4 times the assumed costs. Closed.",
    "watch": [
-    "Published factors ran at Sharpe 0.3-0.6 before costs in the literature; momentum had a 2020-21 reversal.",
-    "A pass here would get an exam, not a pass tier."
+    "A monthly decile book of 200 names a side turns over the whole book several times a year while each name's edge is a few basis points a day: costs are the whole story.",
+    "Volatility-scaled momentum was the only one with a profit factor above x1.0 every year, at Sharpe 0.47."
    ],
-   "lesson": "",
+   "lesson": "Diversification is a property of a strategy's returns, not of its name count: hundreds of names with no edge each still have no edge together, and the rebalancing to hold them costs more than they make.",
    "variants": {}
   }
  ]

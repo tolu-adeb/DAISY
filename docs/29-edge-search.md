@@ -3587,3 +3587,105 @@ four diversified batches (combinations of these ranks, a cross-sectional rank of
 mix) are judged.
 
 Batch 53 fingerprint: `1f24447780b43c89`
+
+### Holdout exam of the stock candidates: result (batch runner, Dec 7 2026 2:48 AM ET; one look, now spent; 0 trials; ledger 327)
+
+**formd20_short held up on data nothing had seen: July 2025 to November 2026 Sharpe 1.53 after costs, +32.4% against
+SPY's +20.2%, worst drop -6.0%, monthly profit factor 5.98 against SPY's 2.76, 502 events in 322 names. Every mark
+written first was met (0.75, -15%, above SPY, 30 events).** Both mixes also met their marks but stay "holds up
+(compromised legs: not a clean pass)": blend_v25a 1.49 (+24.6%, drop -4.0%), blend_v32 1.70 (+29.3%, drop -3.6%).
+Rebuild check passed for every series (daily correlation with the stored search-window series 0.991 to 0.999, max
+difference 0.006 to 0.017, from the bar data's later adjustments). Coverage: form index to 2026-12-04 (Form D 10,121 /
+10,680 / 10,406 / 7,690 filings in 2026Q1-Q4), 8-K store to 2026-12-04, bars 2025-07-01 to 2026-11-30 for 7,564 names,
+ETF bars and T-bills to 2026-11-30/12-01; 357 sessions.
+
+| Book | Status | Holdout Sharpe | Total return (SPY +20.2%) | Worst drop | PF monthly (SPY 2.76) | Events (names) in window | Mark | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| formd20_short | clean (pre-registered pass, exam passed) | 1.53 | +32.4% | -6.0% | 5.98 | 502 (322) | 0.75 / -15% / > SPY / 30 | holds up |
+| blend_v25a | compromised (TLT and flow legs spent in v6; share-sale leg hindsight) | 1.49 | +24.6% | -4.0% | 6.03 | n/a | 0.85 | holds up (compromised legs: not a clean pass) |
+| blend_v32 | compromised (as v25a, plus Form D) | 1.70 | +29.3% | -3.6% | 8.14 | n/a | 0.97 | holds up (compromised legs: not a clean pass) |
+| late_filer20_short (part, reported) | part | 1.23 | +23.8% | -7.8% | 5.55 | 475 (254) | none | reported |
+| unreg_sale20_short (part, reported; hindsight leg) | part | 2.12 | +63.8% | -6.5% | 10.48 | 2,328 (950) | none | reported |
+| tlt_month_end (part, spent) | part | -0.46 | +2.1% | -5.5% | 1.30 | n/a | none | reported |
+| rebal_flow_ls (part, spent) | part | 0.17 | +7.1% | -8.7% | 1.66 | n/a | none | reported |
+| SPY | reference | 0.73 | +20.2% | -11.5% | 2.76 | | | |
+
+Months (formd20_short): 13 of 17 positive; worst -3.0% (Oct 2025), best +6.8% (Jul 2026); it made +4.3% in April 2026
+while SPY rose 10.5%, so the hedge did not cost the month. Chart /mnt/project-files/research/sharpe-search/holdout-stock2025.png.
+
+Reading, with the power caveat first: 17 months clears a true-Sharpe-1.5 book about 4 times in 5 and a true-zero book
+about 1 time in 5, so this look raises the odds that the Form D edge is real; it does not settle them, and the forward
+paper record (scripts/paper_track.py, since Dec 7) remains the final exam. The two mixes' numbers are reported for
+completeness only. The 8-K 3.02 share-sale book's 2.12 is the strongest line and is exactly the one that cannot be
+counted: it was chosen after batch 24 with the search window in view. Nothing here selects or reweights anything.
+Consequences: the window is spent for formd20_short, late_filer20_short, unreg_sale20_short, blend_v25a and blend_v32
+(never reused as evidence for those or any mix of them); per Toluwani's yes the stock sample's end now moves to the
+present (fold-in registered below as a data step, 0 trials; protocol change recorded in docs/30).
+
+### Example trades of formd20_short (report, Dec 7 2026 2:46 AM ET; stored results only, 0 trials)
+
+Toluwani asked for names the Form D short actually traded. Rule, fixed in advance: for each half-year, the eligible
+Form D event whose 20-session dollar volume is the median of that half-year's events (the most ordinary trade, not the
+best or worst). 1,013 eligible events in 598 names since 2016-07; the stock fell over the 20-session hold in 58.8% of
+them, median stock move -3.5%, mean hedged result +5.1% per event (short the stock, long SPY, before costs and sizing).
+Prices are the bar store's split-adjusted values, so names that later reverse-split (SLS, WATT, KXIN, DBGI) show
+inflated entry prices; the returns are unaffected.
+
+| Half | Ticker (SIC) | Form D filed | Short at close | Covered | 20-session dollar volume | Stock | SPY | Hedged short result |
+|---|---|---|---|---|---|---|---|---|
+| 2016H2 | EVH (8741) | 2016-11-10 | 2016-11-11 | 2016-12-12 | $9.4m | -2.9% | +4.5% | +7.5% |
+| 2017H1 | ABCB (6022) | 2017-01-31 | 2017-02-01 | 2017-03-02 | $7.6m | +2.9% | +4.7% | +1.8% |
+| 2017H2 | WATT (3663) | 2017-07-20 | 2017-07-21 | 2017-08-18 | $2.6m | -31.6% | -1.7% | +29.9% |
+| 2018H1 | UCB (6022) | 2018-02-14 | 2018-02-15 | 2018-03-16 | $11.6m | +5.3% | +0.8% | -4.5% |
+| 2018H2 | TPB (2100) | 2018-09-17 | 2018-09-18 | 2018-10-16 | $3.5m | +2.1% | -3.2% | -5.3% |
+| 2019H1 | REI (1311) | 2019-04-25 | 2019-04-26 | 2019-05-24 | $2.4m | -26.6% | -3.6% | +22.9% |
+| 2019H2 | ARVN (2834) | 2019-07-19 | 2019-07-22 | 2019-08-19 | $4.0m | -3.2% | -1.9% | +1.4% |
+| 2020H1 | BWIN (6411) | 2020-06-08 | 2020-06-09 | 2020-07-08 | $1.9m | +9.6% | -1.0% | -10.6% |
+| 2020H2 | CTRM (4412) | 2020-07-21 | 2020-07-22 | 2020-08-19 | $4.1m | -35.9% | +3.2% | +39.1% |
+| 2021H1 | KXIN (5500) | 2021-01-11 | 2021-01-12 | 2021-02-10 | $5.0m | +12.9% | +3.0% | -9.9% |
+| 2021H2 | ASPN (5030) | 2021-07-01 | 2021-07-02 | 2021-08-02 | $5.1m | +5.8% | +0.9% | -4.9% |
+| 2022H1 | ATER (3634) | 2022-03-18 | 2022-03-21 | 2022-04-19 | $7.0m | +144.8% | +0.2% | -144.6% |
+| 2022H2 | QCRH (6022) | 2022-08-31 | 2022-09-01 | 2022-09-30 | $3.2m | -6.9% | -9.5% | -2.6% |
+| 2023H1 | DBGI (5600) | 2023-01-13 | 2023-01-17 | 2023-02-14 | $3.0m | -26.5% | +3.7% | +30.2% |
+| 2023H2 | DBGI (5600) | 2023-09-06 | 2023-09-07 | 2023-10-05 | $2.3m | -27.4% | -4.2% | +23.2% |
+| 2024H1 | HCAT (7370) | 2024-06-06 | 2024-06-07 | 2024-07-09 | $3.2m | -5.5% | +4.4% | +10.0% |
+| 2024H2 | ICU (3841) | 2024-07-26 | 2024-07-29 | 2024-08-26 | $2.8m | -35.6% | +2.9% | +38.5% |
+| 2025H1 | TECX (2836) | 2025-02-14 | 2025-02-18 | 2025-03-18 | $12.6m | -30.6% | -8.3% | +22.3% |
+
+Largest hedged gains by event: IMUX 2022-10 +92%, SI 2023-02 +91%, CYN 2024-11 +91%, GWAV 2024-05 +89%, RKDA 2018-04
++76%, PGY 2022-08 +76%, RVSN 2024-02 +73%, PRTA 2018-04 +69%, BURU 2024-08 +66%, CELU 2022-05 +62%. Largest losses:
+PGY 2022-07 -384% (a 2% sleeve position, so about -8% of the book before the hedge), ATER 2022-03 -145%, SGLY 2020-12
+-101%, DFDV 2025-05 -99%, CATX 2024-01 -93%, LFWD 2020-12 -81%, LGVN 2024-06 -79%, PULM 2019-02 -77%, AZR 2024-03 -66%,
+RIOT 2019-02 -59%. The shape is the one a short book has: most events drift down a few percent, a few collapse, and a
+few squeeze hard against it; the 2% per-event size and the 50% gross cap are what keep the squeezes survivable.
+Note: ATER's 2022H1 pick is also the second-largest loss, by the rule, not by choice. File research/books/formd_examples.json.
+
+### Batch 53 result (batch runner, Dec 7 2026 2:50 AM ET; ledger 332; bar 3.7901; provenance 79f324916f083c18; diversified 1 of 5)
+
+**All five diversified rank books are "below" and closed; breadth alone buys nothing here after costs.** Each book held
+118-217 names a side (median) at 113 month-end rebalances (ETF trend: 30 funds, 101 rebalances). Since 2020 (SPY:
+Sharpe 0.61, 14.4%/yr, monthly PF 1.80):
+
+| Book | Names a side (median) | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.7901) | DSR | Regime robust | 2x / 3x costs (full Sharpe) | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| xbrl_gprof_ls (profitability, from 2018-05) | 118 | 0.34 +/- 0.44 | 5.8% | 1.52 / 1.10 | x1.10, worst x0.95 (2020) | -19% | 1.40 | 0.24 | no (67%, stress 3/3) | -0.04 / -0.46 | below (closed) |
+| xbrl_issue_ls (net share issuance) | 167 | 0.25 +/- 0.43 | 4.8% | 1.48 / 1.09 | x1.11, worst x0.81 (2020) | -23% | 0.37 | 0.03 | no (57%) | -0.42 / -0.88 | below (closed) |
+| xbrl_accrual_ls (accruals) | 179 | -0.36 +/- 0.44 | -1.4% | 0.94 / 0.98 | x1.00, worst x0.82 (2022) | -30% | -1.43 | 0.00 | no (14%) | -0.93 / -1.53 | below (closed) |
+| mom12_vol_ls (volatility-scaled 12-1 momentum) | 217 | 0.47 +/- 0.45 | 7.3% | 1.93 / 1.13 | x1.12, worst x1.01 (2023) | -12% | 0.75 | 0.11 | no (57%) | -0.15 / -0.51 | below (closed) |
+| etf_tsmom (30-ETF 12-month trend) | 30 funds | -0.07 +/- 0.43 | 1.3% | 1.13 / 1.03 | x1.06, worst x0.83 (2020) | -19% | -0.50 | 0.03 | no (43%) | -0.02 / -0.04 | below (closed) |
+
+Stretch line (Sharpe 2.0): none. Ledger row note reads "batch 52" (a label left in the script before the renumbering;
+the row is batch 53's, fingerprint 1f24447780b43c89).
+
+Reading against the expectations written first: as expected, with one surprise in degree. Volatility-scaled momentum
+was the best (0.47, the only book with a profit factor above x1.0 in every year and a -12% drop) but did not reach the
+0.5-0.8 hoped for; profitability and issuance are positive and small; accruals and ETF trend are nothing since 2020.
+The surprise is how cost-fragile a monthly decile book is on this pool: the Sharpe halves at 1.0-1.4x the assumed 10
+bps and excess return reaches zero at 1.1-1.9x, because 200 names a side rotating a tenth to a third each month turns
+over the whole book several times a year while each name's edge is a few basis points a day. Published factor Sharpes
+are gross, on large caps, before 2015; on a liquid-but-small pool after costs in 2020-25 they are not strategies.
+Diversified count: 1 of 5 with no improvement on the best kept (formd20_short 1.51 clean; blend_v32 1.94 hindsight).
+Next diversified batch (54): not more factor ranks; a cross-sectional rank of the event signals we know work (how many
+supply events a name has had, 8-K 3.02 + Form D + late filing, across hundreds of names, monthly) and a many-ETF
+calendar-and-flow mix, both with the costs stated per unit of turnover before the run. Chart
+/mnt/project-files/research/sharpe-search/batch53-diversified.png.

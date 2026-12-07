@@ -281,7 +281,7 @@ def main(argv=None) -> None:
         v.dropna().rename("ret").to_csv(folder / f"batch53_{k}.csv", header=True)
     row = RG.record(name="batch53", script=Path(__file__), spec_fingerprint=fingerprint(), trials_added=SPEC["ledger"]["this_batch"],
                     where="server", provenance=prov, result_file=res_file,
-                    note="docs/29 batch 52: diversified monthly rank books (XBRL profitability, issuance, accruals; vol-scaled momentum; ETF trend)")
+                    note="docs/29 batch 53: diversified monthly rank books (XBRL profitability, issuance, accruals; vol-scaled momentum; ETF trend)")
     print(json.dumps({k: res[k] for k in ("trials_after", "ledger_t_bar", "last_bar")}))
     print("INFO " + json.dumps(info, default=str))
     keys = ("from", "recent_wf_sharpe", "recent_wf_se", "spy_recent_sharpe", "recent_cagr", "spy_recent_cagr", "pf_monthly_recent", "spy_pf_monthly_recent",
