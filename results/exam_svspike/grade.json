@@ -1,0 +1,24 @@
+{
+ "batch": "exam_svspike",
+ "graded": "2026-12-06T23:35:03-05:00",
+ "rows": [],
+ "exam": {
+  "exam_passed": false,
+  "keys": [
+   "dsr_trials",
+   "exam",
+   "exam_passed",
+   "fingerprint",
+   "last_bar",
+   "ledger_t_bar",
+   "marks",
+   "provenance",
+   "rebuild_check",
+   "steps",
+   "sv_spike20_short",
+   "tier",
+   "trials"
+  ]
+ },
+ "line": "exam_svspike: exam_passed False"
+}
