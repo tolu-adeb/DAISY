@@ -1187,15 +1187,17 @@
    "title": "SEC supply events counted per name as a monthly book across hundreds of stocks",
    "matches": [
     "batch54",
-    "supply6_short",
-    "supply12_short",
-    "supply12_ls",
-    "supply6_sector_short",
     "batch55",
+    "supply12_ls",
+    "supply12_short",
     "supply3_short",
-    "supply_decay_short",
+    "supply6_burn_weighted_short",
+    "supply6_noburn_weighted_short",
+    "supply6_sector_short",
+    "supply6_short",
     "supply6_weekly_short",
-    "supply6_weighted_short"
+    "supply6_weighted_short",
+    "supply_decay_short"
    ],
    "worked": false,
    "untested": false,
@@ -1219,7 +1221,7 @@
     "supply6_weighted_short is 0.97 correlated with the plain book: a reweighting, not a new source.",
     "Batch 62 showed the Form D and 8-K 3.02 edges sit with cash-burning issuers (burning halves 1.60 / 1.23, non-burning 0.36 / 0.45): counting only burning issuers' events is the next variant for the count books"
    ],
-   "lesson": "Breadth with information that has an edge beats breadth with published factors, and for a supply count the edge sits in the serial issuers, not in the freshest filing; speeding the book up only adds turnover.",
+   "lesson": "Breadth with information that has an edge beats breadth with published factors, and for a supply count the edge sits in the serial issuers, not in the freshest filing; speeding the book up only adds turnover. Batch 63: the cash-burn state that drives the single-event shorts adds nothing to the slow counts; here the signal is persistence, there it is who is selling.",
    "variants": {
     "supply12_short": "batch 54: 12-month window 0.62, below.",
     "supply12_ls": "batch 54: against clean names long 0.53, below.",
@@ -1227,7 +1229,9 @@
     "supply3_short": "batch 55: any event in 3 months, 0.54, below.",
     "supply_decay_short": "batch 55: recency-weighted score 0.93, close to goal (variant).",
     "supply6_weekly_short": "batch 55: weekly rebalance 0.74, below.",
-    "supply6_weighted_short": "batch 55: count-proportional weights 1.13, profit factor 2.75, kept (variant)."
+    "supply6_weighted_short": "batch 55: count-proportional weights 1.13, profit factor 2.75, kept (variant).",
+    "supply6_burn_weighted_short": "batch 63: counting only cash-burning issuers' filings, 0.98 on 17 names (not in data); not burning 0.96 on 21 names; the state does not split the count books.",
+    "supply6_noburn_weighted_short": "batch 63: non-burning issuers only, 0.96, 21 names, not in data."
    }
   },
   {
@@ -1235,15 +1239,16 @@
    "title": "FINRA short-selling bursts counted per name as a monthly book, alone and with the supply count",
    "matches": [
     "batch56",
+    "batch57",
     "burst6_short",
     "burst6_weighted_short",
-    "crowd_weighted_short",
     "crowd_both_short",
-    "batch57",
+    "crowd_burn_weighted_short",
     "crowd_guard21_short",
     "crowd_guard63_short",
     "crowd_overlap12_short",
-    "crowd_overlap12_weighted_short"
+    "crowd_overlap12_weighted_short",
+    "crowd_weighted_short"
    ],
    "worked": true,
    "untested": false,
@@ -1269,7 +1274,7 @@
     "Deflated Sharpe 0.92 at 348 trials, under the 0.95 rule.",
     "Exam: the stand-aside's neighbours range from never firing (1.25, -29%) to 1.61; the setting matters more than the idea, which is what a rule fitted to one episode looks like."
    ],
-   "lesson": "Crowding from two sources is more than either alone, and the squeeze risk they share can be sidestepped by a market-wide marker from outside the book; but a guard that fires once per decade is a belief, not evidence, until the forward record shows it firing for a reason.",
+   "lesson": "Crowding from two sources is more than either alone, and the squeeze risk they share can be sidestepped by a market-wide marker from outside the book; but a guard that fires once per decade is a belief, not evidence, until the forward record shows it firing for a reason. Batch 63: the cash-burn state that drives the single-event shorts adds nothing to the slow counts; here the signal is persistence, there it is who is selling.",
    "variants": {
     "burst6_short": "batch 56: bursts only, 1.21 on 4 names, not in data.",
     "burst6_weighted_short": "batch 56: bursts only weighted, 1.21, not in data.",
@@ -1277,7 +1282,8 @@
     "crowd_guard21_short": "batch 57: flat when the pool is up 10% in 21 sessions; fired 5 times, 1.16, drop unchanged, kept (variant).",
     "crowd_guard63_short": "batch 57: flat when the pool beats SPY by 15% over 63 sessions; fired Dec 2020 and Jan 2021; 1.49, profit factor 3.64, drop -16%, kept (variant), exam next.",
     "crowd_overlap12_short": "batch 57: supply and burst overlap over 12 months, 14 names, 1.02, not in data.",
-    "crowd_overlap12_weighted_short": "batch 57: the same weighted, 1.14, not in data."
+    "crowd_overlap12_weighted_short": "batch 57: the same weighted, 1.14, not in data.",
+    "crowd_burn_weighted_short": "batch 63: crowding score with burning-issuer supply only, 1.29 +/- 0.52 vs parent 1.25, corr 0.90, kept (variant), no exam earned."
    }
   },
   {
