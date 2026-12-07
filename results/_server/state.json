@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-07T14:55:03-05:00",
+ "checked": "2026-12-07T15:05:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T14:54:02-05:00",
+  "at": "2026-12-07T15:04:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T14:55:03-05:00",
-  "step": "waiting",
-  "words": "test site has served c39f933 for 0 of 10 minutes",
-  "light": "running"
+  "at": "2026-12-07T15:05:03-05:00",
+  "step": "synced",
+  "words": "Live updated to c39f933 (Ask the Lab: many files and zip files for one strategy. Files stream to the server one by ); restarted, health 200; rollback tag pre-sync-2026-12-07-1505; GitHub main pushed.",
+  "light": "success"
  },
  "ops_latest": [
   {
