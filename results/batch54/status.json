@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch54,scripts/supply_rank_batch54.py,2eb25a25b943c579,4,336,server,47912b1de3dfa9fe,036438eaea7b7223f71c331bf81c051075901505a96e7245c9d1c1499a627f60,2026-12-07T08:31:00Z,\"docs/29 batch 54: SEC supply events as a monthly cross-sectional book (6m/12m counts, SPY, clean-name and sector hedges); first on the sample to 2026-11\""
  ],
- "ended": "2026-12-07T03:31:00-05:00"
+ "ended": "2026-12-07T03:31:00-05:00",
+ "published": {
+  "batch": "batch54",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T08:32:06+00:00"
+ }
 }
