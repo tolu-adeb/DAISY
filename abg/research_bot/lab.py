@@ -385,11 +385,9 @@ def _queue_file(data_dir: Path) -> Path:
 
 
 def queue(data_dir: Path) -> list[dict]:
-    f = _queue_file(data_dir)
-    if not f.exists():
-        return []
+    from .livemirror import lines as _mirror                    # live's requests show here at once (read-only)
     rows: dict[str, dict] = {}
-    for line in f.read_text().splitlines():
+    for line in _mirror(data_dir, _queue_file(data_dir)):
         try:
             r = json.loads(line)
         except ValueError:
@@ -703,19 +701,32 @@ def _paper_file(data_dir: Path) -> Path:
 def paper_approvals(data_dir: Path) -> dict:
     """The under-test paper accounts an admin started from the Lab: an append-only, hash-chained log, one line per book.
     Returns {"books": {book id: line}, "chain_ok": bool}. Nothing here places an order."""
+    from .livemirror import twin
     f, books, prev, ok = _paper_file(data_dir), {}, "", True
-    for line in (f.read_text().splitlines() if f.exists() else []):
+
+    def chain(lines: list[str], from_live: bool) -> tuple[str, bool]:
+        p, good = "", True
+        for line in lines:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                good = False
+                continue
+            body = {k: v for k, v in r.items() if k != "hash"}
+            if r.get("prev") != p or r.get("hash") != hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]:
+                good = False
+            p = r.get("hash") or p
+            if r.get("book") and r["book"] not in books:
+                books[r["book"]] = {**r, "from_live": True} if from_live else r
+        return p, good
+
+    prev, ok = chain(f.read_text().splitlines() if f.exists() else [], False)      # this site's own chain (new lines go on it)
+    lv = twin(data_dir, f)
+    if lv is not None:                                                             # live's chain, checked on its own
         try:
-            r = json.loads(line)
-        except ValueError:
-            ok = False
-            continue
-        body = {k: v for k, v in r.items() if k != "hash"}
-        if r.get("prev") != prev or r.get("hash") != hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]:
-            ok = False
-        prev = r.get("hash") or prev
-        if r.get("book"):
-            books.setdefault(r["book"], r)
+            ok = chain(lv.read_text().splitlines(), True)[1] and ok
+        except OSError:
+            pass
     return {"books": books, "chain_ok": ok, "head": prev or None}
 
 
@@ -770,13 +781,17 @@ def _hidden_file(data_dir: Path) -> Path:
 def hidden(data_dir: Path) -> dict:
     """Tests an admin hid from the Lab's lists, {test id: the hide line}. Hiding is a view choice: the record, the
     verdict and the trial count are untouched, and a hidden test can be shown again."""
+    from .livemirror import lines as _mirror
     out: dict = {}
-    f = _hidden_file(data_dir)
-    for line in (f.read_text().splitlines() if f.exists() else []):
+    rows = []
+    for line in _mirror(data_dir, _hidden_file(data_dir)):       # live's hide/show lines count here too, in time order
         try:
             r = json.loads(line)
         except ValueError:
             continue
+        if isinstance(r, dict):
+            rows.append(r)
+    for r in sorted(rows, key=lambda r: str(r.get("at") or "")):
         if r.get("id") and r.get("action") == "hide":
             out[r["id"]] = r
         elif r.get("id") and r.get("action") == "show":

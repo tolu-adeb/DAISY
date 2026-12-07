@@ -150,6 +150,11 @@ def read_stored(data_dir: Path, ref: str) -> dict:
     if not re.fullmatch(r"[0-9a-f]{16}_[\w.-]+", str(ref or "")):
         raise ValueError("not a stored upload")
     p = uploads(data_dir) / ref
+    if not p.is_file():                                          # a file sent on the live site: read it there (read-only)
+        from .livemirror import live_dir
+        lv = live_dir(data_dir)
+        if lv is not None and (lv / "research_bot" / "lab_uploads" / ref).is_file():
+            p = lv / "research_bot" / "lab_uploads" / ref
     if not p.is_file():
         raise ValueError("that upload is no longer on the server: add the file again")
     name, size = ref[17:], p.stat().st_size
@@ -461,9 +466,12 @@ def adopt_live(data_dir: Path) -> list[str]:
 
 
 def builds(data_dir: Path) -> dict:
+    from .livemirror import live_dir
     out = {}
-    old = _old_builds_dir(data_dir)
-    for f in (sorted(old.glob("*.json")) if old.exists() else []) + sorted(builds_dir(data_dir).glob("*.json")):   # the shared file wins
+    old, lv = _old_builds_dir(data_dir), live_dir(data_dir)
+    lold = _old_builds_dir(lv) if lv is not None else None              # builds approved on live, before the runner adopts them
+    for f in ((sorted(lold.glob("*.json")) if lold is not None and lold.exists() else []) + (sorted(old.glob("*.json")) if old.exists() else [])
+              + sorted(builds_dir(data_dir).glob("*.json"))):        # the shared file wins
         try:
             out[f.stem] = json.loads(f.read_text())
         except ValueError:

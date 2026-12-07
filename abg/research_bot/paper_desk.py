@@ -71,7 +71,11 @@ def _cut_day(at: str) -> str:
 def stop_log(data_dir: Path) -> dict[str, list[dict]]:
     """Every stop and resume line per book, oldest first."""
     out: dict[str, list[dict]] = {}
-    for r in _jsonl(Path(data_dir) / "research" / "paper" / STOPS):
+    from .livemirror import twin                                # stops pressed on live count here too (read-only)
+    own = Path(data_dir) / "research" / "paper" / STOPS
+    lv = twin(data_dir, own)
+    rows = sorted(_jsonl(own) + (_jsonl(lv) if lv else []), key=lambda r: str(r.get("at") or ""))
+    for r in rows:
         if r.get("book") and r.get("action") in ("stop", "resume") and r.get("at"):
             out.setdefault(r["book"], []).append(r)
     return out

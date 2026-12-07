@@ -24,6 +24,7 @@ def _isolate_env(monkeypatch, tmp_path):
     for k in list(os.environ):
         if k.startswith("ABG_") or k == "ANTHROPIC_API_KEY":
             monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("ABG_LIVE_MIRROR", "no")       # never merge the server's real live records into a test
     monkeypatch.chdir(tmp_path)
 
 
