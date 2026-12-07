@@ -4606,3 +4606,53 @@ will show the dip buy beating 50-80% of random 3-day longs (drift, not edge). Ne
 both are mostly long NQ.
 
 Batch 68 fingerprint: `323cf32f0525ec7b`
+
+### Batch 63 result (runner, Dec 7 2026 1:31 PM ET; ledger 380, row by the runner; sample to 2026-11-30; bar 3.8235)
+
+States over all 20,074 supply events: 10,987 burning, 5,836 not, 3,251 no filing in reach. Bursts 1,857 (644 names).
+
+| book | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly vs 1.89 | worst drop | alpha t | DSR | names/month | corr w/ parent | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| supply6_weighted_short (reference) | 1.13 (0.49) | 15.4% | 2.75 | -25% | 3.33 | 0.72 | ~39 | | kept (reference) |
+| supply6_burn_weighted_short | 0.98 (0.46) | 13.6% | 2.41 | -26% | 2.89 | 0.62 | 17 | 0.86 | not in data (variant) |
+| supply6_noburn_weighted_short | 0.96 (0.46) | 13.6% | 2.56 | -19% | 2.60 | 0.43 | 21 | 0.75 | not in data (variant) |
+| crowd_weighted_short (reference) | 1.25 (0.51) | 16.8% | 2.79 | -29% | 3.43 | 0.80 | ~60 | | kept (reference) |
+| crowd_burn_weighted_short | 1.29 (0.52) | 17.5% | 2.80 | -30% | 3.37 | 0.84 | 38 | 0.90 | kept (variant) |
+
+Lift over parent: crowd_burn +0.04 (SE 0.52), exam not earned; the supply6 halves fall under the 30-name median
+(17 and 21 names) so both read "not in data" and their trials count. Regimes: none robust (same as the parents).
+
+Reading: the cash-burn state does NOT sharpen the broad count books. Burning and non-burning issuers' counts read the
+same (0.98 vs 0.96), and adding the state to the crowding book moves nothing. So the batch 62 finding belongs to the
+event-timing shorts (20 sessions after one filing) and not to the slow count of filings per name: in the count books
+the signal is persistence (how often a name issues), in the event books it is who is issuing. Expectations check: burn
+count book within 0.3 of parent (0.98 vs 1.13, met), non-burning below 0.8 (0.96, NOT met: the state does not split
+the count books), crowding 1.1-1.6 (1.29, met), no pass (met). Parents stand; the burn-filtered count books are closed.
+
+## Exam of formd_burn20_short and unreg_burn20_short (registered Dec 7 2026 before any number is read; report only, 0 trials)
+
+Toluwani, Dec 7 2026 1:48 PM ET: "give both versions the exam and report back" (both cash-burn variants of batch 62).
+Script scripts/exam_burn.py, one look, nothing selected. There is no sealed window under protocol v3.4, and July 2025
+to November 2026 was the parent books' one holdout look, so no step is out of sample; the forward paper record remains
+the final exam. Both books rebuilt first and matched to batch 62's stored series within 1e-5 or nothing is scored.
+Pass marks, each book:
+1. halves: events split by ticker (sha256 even/odd); each half's 2020-on Sharpe >= 0.35 and alpha t >= 1.0.
+2. costs: at 3x trading costs Sharpe >= 1.0 and excess return positive.
+3. deflated Sharpe at the ledger count when the exam runs (382 or more) >= 0.95.
+4. regimes: the every-regime rule (>= 75% of windows positive, >= 60% of stress windows, |down beta| <= 0.3).
+5. state neighbours: filing window 300 and 500 days (instead of 400), burning read as net loss only, burning read as
+   negative operating cash flow only; every neighbour keeps a 2020-on Sharpe >= 1.0 (a filter that works at one
+   setting only is a fitted filter).
+6. drop: 2020-on worst drop >= -20%. (unreg_burn20_short read -31% in batch 62; this step is expected to fail for it.)
+7. parent: the non-burning remainder (the parent minus the burn events) reads under 0.8 since 2020, so the filter
+   removes noise rather than relabelling the parent; the correlation with the parent is reported, not marked.
+8. equal weight: 2020-on Sharpe above RSP's over the same days, when RSP is in data.
+Informational, not a step: Sharpe before 2025-07-01 and from then on (seen for the parent, not a holdout).
+Verdict per book: exam passed = every step with data passes; tiers stay what batch 62 gave (formd_burn passes
+(variant), unreg_burn kept (variant)); a passed exam makes the book a candidate beside its parent, not a replacement.
+Expectation written first: formd_burn passes halves, costs (10 bps on 9% gross), drop and regimes (batch 62 read them
+robust), the open questions are the DSR at 382 (0.995 at 369, likely holds) and the state neighbours; unreg_burn fails
+the drop step and likely regimes (batch 62 read it not robust), so its exam is expected to fail on the same grounds as
+its parent.
+
+Exam burn fingerprint: `012838d7713a0e13`

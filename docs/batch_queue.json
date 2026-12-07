@@ -495,5 +495,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "exam_burn",
+  "script": "scripts/exam_burn.py",
+  "fingerprint": "012838d7713a0e13",
+  "ledger_before": 382,
+  "steps": [
+   "run"
+  ]
  }
 ]
