@@ -4199,3 +4199,26 @@ and 0.3; scalp_squeeze_break between -1.5 and 0.3. Anything kept would be a firs
 protocol's cost are closed at both small and large sizes, and the only open scalp question is the cost rule itself.
 
 Batch 60 fingerprint: `132cb9463a1fbaaf`
+
+## Batch 61: how often should the day bot check? (registered Dec 7 2026 before any number is read; protocol v3.3)
+
+Toluwani asked (Dec 7) whether the live day-trade rule should check more often than every 30 minutes, given how fast
+markets move. The live rule is batch 29's noise_lev_long (noise band on SPY and QQQ 5-minute bars, traded through UPRO
+and TQQQ, checks at 10:00, 10:30, ..., 15:30, fill at the next bar's open, flat at the close). This batch changes only
+the check frequency; everything else is batch 29's code. Two counted trials, ledger 361 -> 363, bar 3.8122 (alpha t vs
+SPY and DSR >= 0.95). A pass does not change the live bot: that needs a before/after and his yes.
+
+- noise_lev_long_15m: checks every 15 minutes, 10:00 to 15:30 (23 a day).
+- noise_lev_long_5m: checks every 5 minutes, 10:00 to 15:30 (67 a day).
+- Reference (not a trial): the live 30-minute rule, re-scored on the same data and costs.
+
+Data: the server's 5-minute SIP bars, 2016-01-04 to 2025-06-30, scored from 2016-07-01. Costs per side (provisional,
+the 3x ETF quote measurement is not final): TQQQ 1.5 bps (measured median 0.95 for 2020-23, but 1.5-1.8 in 2022-23),
+UPRO 2.5 bps (not yet measured; batch 29's assumption), plus 0.2 bps fees; 2x and 3x stress, and every book also at
+batch 29's assumed costs (report only). Report only: trades a year, average hold, both halves (2016-07 to 2020-12 and
+2021 to 2025-06), years, regimes. Labelled a variant of the batch 27/29 family. Expectations written first: faster
+checks enter breakouts sooner but also trade more and get shaken out by noise more often; the cost per extra trade
+decides it, so a faster version must beat the 30-minute reference after costs in both halves to count as better.
+The synthetic check shows the 30-minute list reproduces batch 29's numbers exactly.
+
+Batch 61 fingerprint: `6c6b8ef463cfeed1`

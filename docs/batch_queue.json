@@ -424,5 +424,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch61",
+  "script": "scripts/noise_freq_batch61.py",
+  "fingerprint": "6c6b8ef463cfeed1",
+  "ledger_before": 361,
+  "steps": [
+   "run"
+  ]
  }
 ]
