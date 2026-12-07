@@ -113,7 +113,11 @@
     "noise_slow_long",
     "lasthalf_lev_highvol",
     "blend_v29",
-    "exam_v29"
+    "exam_v29",
+    "batch61",
+    "noise_lev_long_30m",
+    "noise_lev_long_15m",
+    "noise_lev_long_5m"
    ],
    "by": "intraday search",
    "updated": "2026-12-07",
@@ -130,14 +134,20 @@
    "watch": [
     "Cost-sensitive: the day leg's Sharpe halves at about 1.9x the assumed cost.",
     "Hindsight: the mix was built after seeing the parts, so forward paper trading with real intraday fills is the real test.",
-    "The holdout (July 2025 on) is still sealed."
+    "The holdout (July 2025 on) is still sealed.",
+    "Checking more often (every 5 or 15 minutes) was tested in batch 61 and made it worse after costs: the 30-minute check is the best of the three."
    ],
    "lesson": "A real edge killed by costs can come back with a cheaper instrument. Measure costs before believing either way.",
    "summary": [
     "Trading the noise band through 3x ETFs keeps the edge after costs.",
     "Added to the stock mix it lifts Sharpe from 1.66 to 1.98 in the back-test.",
     "Take away: promising but hindsight and cost-sensitive; paper trading with intraday fills decides."
-   ]
+   ],
+   "variants": {
+    "noise_lev_long_15m": "Batch 61: same rule checked every 15 minutes. Sharpe 1.20 since 2020 vs 1.26 for the live 30-minute rule; 285 trades a year vs 225; worse after costs.",
+    "noise_lev_long_5m": "Batch 61: checked every 5 minutes. Sharpe 0.70 since 2020; 456 trades a year, held about an hour; noise shakes it out and costs take most of the edge.",
+    "noise_lev_long_30m": "Batch 61 reference: the live 30-minute rule re-scored at measured costs: Sharpe 1.26 since 2020, 12.0% a year, worst drop -5.9%."
+   }
   },
   {
    "key": "form_d_short",

@@ -4222,3 +4222,20 @@ decides it, so a faster version must beat the 30-minute reference after costs in
 The synthetic check shows the 30-minute list reproduces batch 29's numbers exactly.
 
 Batch 61 fingerprint: `6c6b8ef463cfeed1`
+
+### Batch 61 result (batch runner, Dec 7 2026 11:43 AM ET; ledger 363; provenance 1625902bb09ef116)
+
+**Checking more often does not help; the live 30-minute rule stays best.** Costs used: UPRO 2.7, TQQQ 1.7 bps a side.
+
+| Checks | Role | Sharpe since 2020 | Since 2016 | Before costs | %/yr since 2020 | Monthly PF | Worst drop since 2020 | Trades a year | Avg hold | Halves (16-20 / 21-25) | 2x / 3x costs | Tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 30 min | live rule, reference | 1.26 | 0.92 | 1.44 | 12.0% | 4.32 | -5.9% | 225 | 125 min | 0.27 / 1.51 | 0.40 / -0.12 | kept |
+| 15 min | trial | 1.20 | 0.82 | 1.47 | 11.5% | 4.25 | -5.9% | 285 | 99 min | 0.12 / 1.49 | 0.17 / -0.47 | kept |
+| 5 min | trial | 0.70 | 0.26 | 1.25 | 8.0% | 2.88 | -7.1% | 456 | 62 min | -0.52 / 0.93 | -0.72 / -1.65 | below |
+
+SPY since 2020: Sharpe 0.61, 14.4%/yr, monthly PF 1.80. None clears the alpha-t bar (30 min 2.46, 15 min 2.20, 5 min
+0.20 vs 3.81). Regimes: 30 min robust (6 of 7 windows positive, 2 of 3 stress), 15 and 5 min not. What it settles:
+faster checks catch breakouts a little earlier (15 min is slightly better before costs, 1.47 vs 1.44) but get shaken
+out by noise more often, so they trade more and hold shorter; after costs every faster version is worse, and the
+5-minute version loses most of the edge. No change to the live bot. Chart
+/mnt/project-files/research/intraday/batch61-check-frequency.png.
