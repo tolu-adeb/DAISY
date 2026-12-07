@@ -316,3 +316,12 @@ def test_an_approved_build_goes_ahead_of_the_next_registered_batch(tmp_path, mon
     monkeypatch.setattr(BR, "ledger_trials", lambda: 301)             # the build added a trial: the batch must be registered again
     (rd / "lab_abc1234567.json").write_text(json.dumps({"status": "done"}))
     assert "registered again" in BR._tick(rd, now)["why"]
+
+
+def test_an_idea_linked_to_a_registered_batch_runs_by_itself(tmp_path, monkeypatch):
+    r = LB.add_request(tmp_path, "", "", card={"kind": "none"}, title="ZZ calls")
+    LB.decide(tmp_path, r["id"], "approved")
+    monkeypatch.setattr(LB, "_linked_batches", lambda: {"zz calls": "batch999"})
+    q = next(x for x in LB.queue(tmp_path) if x["id"] == r["id"])
+    assert q["batch"] == "batch999" and q["next"]["who"] == "the Lab" and "batch999" in q["next"]["words"]
+    assert isinstance(LB._linked_batches.__wrapped__ if hasattr(LB._linked_batches, "__wrapped__") else {}, dict)

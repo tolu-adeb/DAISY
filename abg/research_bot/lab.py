@@ -357,8 +357,16 @@ def queue(data_dir: Path) -> list[dict]:
             r["note"] = "The build failed: " + str(b.get("error") or "see the runner log")[:200]
         elif b.get("status") == "approved":
             r["note"] = "Approved. The batch runner on the test site builds and runs it ahead of the next research batch."
+    linked = _linked_batches()
+    names = {str(x.get("name")) for x in led}
     for r in rows.values():
-        r["title"], r["next"] = _title(r), _next_step(r)
+        r["title"] = _title(r)
+        b = linked.get(r["id"]) or linked.get(r["title"].strip().lower())
+        if b and r.get("status") == "approved":                # a research thread wrote its test and queued it as this batch
+            r["batch"] = b
+            if b in names:
+                r["status"], r["note"] = "registered and run", f"Run as {b}. Its result shows on the Strategies tab."
+        r["next"] = _next_step(r)
     return sorted(rows.values(), key=lambda r: r.get("at") or "", reverse=True)
 
 
@@ -448,6 +456,16 @@ def _title(r: dict) -> str:
     return (" ".join(words[:9]) + ("…" if len(words) > 9 else ""))[:80] or "Untitled idea"
 
 
+def _linked_batches() -> dict:
+    """docs/batch_queue.json entries may carry "lab": a queued idea's id or its exact title. Maps both to the batch name."""
+    try:
+        q = json.loads((Path(__file__).resolve().parents[2] / "docs" / "batch_queue.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return {str(e["lab"]).strip().lower() if len(str(e["lab"])) != 10 or " " in str(e["lab"]) else str(e["lab"]): str(e.get("name"))
+            for e in q if isinstance(e, dict) and e.get("lab")} | {str(e["lab"]).strip().lower(): str(e.get("name")) for e in q if isinstance(e, dict) and e.get("lab")}
+
+
 def _next_step(r: dict) -> dict:
     """Plain words for what happens to a queued idea next, and who does it: 'you', 'the Lab' (by itself) or 'a person'."""
     st, card = r.get("status"), r.get("card") or {}
@@ -460,6 +478,9 @@ def _next_step(r: dict) -> dict:
         return {"who": "nobody", "words": "Done. Its result is on the Strategies tab."}
     if b == "failed":
         return {"who": "a person", "words": "The build failed. It needs a look before it can run again."}
+    if r.get("batch"):
+        return {"who": "the Lab", "words": f"Its test is written and registered as {r['batch']}. It runs by itself on the test site when its turn comes, "
+                                           "and the result then shows here and on the Strategies tab. Nothing for you to do."}
     if card.get("buildable"):
         return {"who": "the Lab", "words": "On the test site it goes ahead of the next research batch, usually within the hour. "
                                            "The result then shows here and on the Strategies tab."}
