@@ -169,11 +169,13 @@ def _read_files(request: Request, files: list, mode: str = "") -> tuple[list[dic
     from . import builder as BD
     data = Path(request.app.state.settings.data_dir).expanduser()
     meta, checks, texts = [], [], []
-    for f in (files or [])[:10]:
+    for f in (files or [])[:BD.MAX_FILES]:
         if not isinstance(f, dict):
             continue
-        up = BD.read_upload(data, str(f.get("name") or "upload.txt"), str(f.get("b64") or ""))
-        row = {k: up.get(k) for k in ("file", "sha", "bytes", "truncated", "could_not_read")}
+        up = BD.read_stored(data, str(f["ref"])) if f.get("ref") else BD.read_upload(data, str(f.get("name") or "upload.txt"), str(f.get("b64") or ""))
+        if f.get("from_zip"):
+            up["from_zip"] = str(f["from_zip"])[:80]
+        row = {k: up.get(k) for k in ("file", "sha", "bytes", "truncated", "could_not_read", "from_zip") if k != "from_zip" or up.get(k)}
         if up.get("could_not_read"):
             meta.append({**row, "kind": "not read"})
             continue
@@ -209,6 +211,54 @@ def _read_files(request: Request, files: list, mode: str = "") -> tuple[list[dic
             texts.append(f"[{up['file']}]\n{up['text']}")
             meta.append({**row, "kind": "document"})
     return meta, checks, texts
+
+
+@router.post("/lab/file")
+async def lab_file(request: Request, name: str = ""):
+    """One file for "Read it", sent as the raw request body (not base64) and streamed to the uploads folder, so large
+    files never sit in memory. A zip is unpacked here with guards. Returns the stored files to pass to /lab/read-many.
+    Kept under the data folder, never in git. Nothing runs; no trial."""
+    import hashlib
+    from . import builder as BD
+    folder = BD.uploads(Path(request.app.state.settings.data_dir).expanduser())
+    nm = BD.safe_name(name)
+    ext = nm.lower().rsplit(".", 1)[-1] if "." in nm else ""
+    if ext not in (*BD.OK_EXT, "zip"):
+        raise HTTPException(400, f"{nm}: .{ext or 'no extension'} is not a file type the Lab reads (PDF, Word .docx, .txt, .md, .csv, .tsv or a .zip of them)")
+    declared = int(request.headers.get("content-length") or 0)
+    if declared > BD.MAX_FILE:
+        raise HTTPException(413, f"{nm} is {declared / 1e9:.1f} GB; one file can be up to {BD.MAX_FILE // 1024 ** 3} GB")
+    if not BD.disk_ok(folder, declared):
+        raise HTTPException(507, "The server is short of free disk space, so the file was not stored.")
+    h, size, head = hashlib.sha256(), 0, b""
+    tmp = folder / f".part_{hashlib.sha256(f'{nm}{id(request)}'.encode()).hexdigest()[:12]}"
+    try:
+        with tmp.open("wb") as fh:
+            async for chunk in request.stream():
+                if not chunk:
+                    continue
+                size += len(chunk)
+                if size > BD.MAX_FILE:
+                    raise HTTPException(413, f"{nm} is over {BD.MAX_FILE // 1024 ** 3} GB")
+                if size % (256 << 20) < len(chunk) and not BD.disk_ok(folder):
+                    raise HTTPException(507, "The server ran short of free disk space while storing the file.")
+                head = head or chunk[:4]
+                h.update(chunk)
+                fh.write(chunk)
+        if not size:
+            raise HTTPException(400, f"{nm} is empty")
+        if ext == "zip":
+            if not BD.is_zip(nm, head):
+                raise HTTPException(400, f"{nm} is not a zip file")
+            kept = folder / f"{h.hexdigest()[:16]}_{nm}"
+            tmp.replace(kept)
+            files, skipped = BD.unzip(Path(request.app.state.settings.data_dir).expanduser(), kept, nm)
+            return {"zip": nm, "bytes": size, "files": files, "skipped": skipped}
+        ref = f"{h.hexdigest()[:16]}_{nm}"
+        tmp.replace(folder / ref)
+        return {"files": [{"ref": ref, "file": nm, "bytes": size}], "skipped": []}
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 @router.post("/lab/read-many")

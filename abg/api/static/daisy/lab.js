@@ -326,6 +326,7 @@ function logBox(c, inner) {
 }
 const fileList = (fs) => fs.length ? `<ul class="small">${fs.map((f) => `<li><b>${esc(f.file)}</b>: ${esc(f.kind)}${f.summary ? `, ${esc(f.summary)}` : ""}${f.could_not_read ? ` <span class="down">${esc(f.could_not_read)}</span>` : ""}${f.truncated ? " (first part only)" : ""}</li>`).join("")}</ul>` : "";
 function buildOut(o) {
+  if (o && o.skipped && o.skipped.length && !o._sk) return `<details class="small"><summary class="warn">${o.skipped.length} file${o.skipped.length === 1 ? "" : "s"} in the upload ${o.skipped.length === 1 ? "was" : "were"} not read: open for why</summary><ul>${o.skipped.slice(0, 60).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` + buildOut({ ...o, _sk: true });
   if (!o) return "";
   if (o.mode === "unread") return `<p class="down small">${esc(o.upload.could_not_read)}</p>`;
   if (o.mode === "tradelog") return logBox(o.check);
@@ -354,6 +355,26 @@ function cardOut(o) {
     <p class="small muted">${esc(cm.note)} SPY's numbers are on each row.</p>
     <p><button class="btn" type="button" id="lb-queue">${c.buildable ? "Queue this build" : "Queue it for a hand-written test"}</button> <span class="small muted">${c.buildable ? "It waits for an admin's yes, then the batch runner builds and runs it on the test site." : "It waits for an admin's yes, then for a test script written and registered by hand. The files and notes stay with it."}</span></p>`;
 }
+// files picked for "Read it": kept here, so several picks and drops add up and a page refresh does not lose them
+const PICK = { files: [], note: "" };
+const MAX_FILES = 50, MAX_BYTES = 1024 * 1024 * 1024, OK_EXT = /\.(pdf|docx|txt|md|csv|tsv|zip)$/i;
+function addFiles(list) {
+  const skipped = [];
+  for (const f of Array.from(list || [])) {
+    if (!OK_EXT.test(f.name)) { skipped.push(`${f.name} (not a PDF, Word .docx, .txt, .md, .csv, .tsv or .zip)`); continue; }
+    if (f.size > MAX_BYTES) { skipped.push(`${f.name} (over 1 GB)`); continue; }
+    if (PICK.files.some((x) => x.name === f.name && x.size === f.size)) continue;
+    if (PICK.files.length >= MAX_FILES) { skipped.push(`${f.name} (${MAX_FILES} files at most; put more in a zip)`); continue; }
+    PICK.files.push(f);
+  }
+  PICK.note = skipped.length ? `Not added: ${skipped.join("; ")}.` : "";
+}
+const kb = (n) => (n >= 1024 * 1024 ? `${num(n / 1024 / 1024, 1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+function pickList() {
+  return (PICK.files.length ? `<ul class="lb-picked">${PICK.files.map((f, i) => `<li><span>${esc(f.name)} <span class="muted small">${kb(f.size)}</span></span><button type="button" class="btn small quiet" data-lb-drop="${i}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join("")}</ul>
+    <p class="small muted">${PICK.files.length} file${PICK.files.length === 1 ? "" : "s"} chosen (${kb(PICK.files.reduce((a, f) => a + f.size, 0))}). They are read together for one strategy; a zip is unpacked on the server.</p>` : `<p class="small muted">No file chosen yet.</p>`)
+    + (PICK.note ? `<p class="small warn">${esc(PICK.note)}</p>` : "");
+}
 function buildBox() {
   const admin = isAdmin();
   return `<div class="lab-ask"><h3 style="margin-top:0">Build from a summary, a document or a trade log</h3>
@@ -364,9 +385,10 @@ function buildBox() {
       <div style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:2;min-width:220px"><label for="lb-title">Name this strategy</label><input id="lb-title" type="text" maxlength="80" placeholder="Example: NQ calls from a signal group"></div>
         <div style="flex:1;min-width:160px"><label for="lb-by">Your name</label><input id="lb-by" type="text" maxlength="40" value="${esc(myName())}"></div></div>
       <div><label for="lb-notes">Notes (optional): where it came from, what you know about it</label><textarea id="lb-notes" maxlength="4000" rows="3" placeholder="Example: NQ futures calls from a signal group; the bot's record says profit factor 3.5; trades last about 30 minutes."></textarea></div>
+      <div class="lb-drop" id="lb-dropzone"><label for="lb-file"><b>Files:</b> drop several here, or choose them (hold Ctrl or Shift, or Cmd on a Mac, to pick more than one). Documents, trade logs and zip files of them: up to 1 GB a file and ${MAX_FILES} files (a zip can hold up to 500). Picking again adds to the list.</label>
+        <input id="lb-file" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.tsv,.zip"><div id="lb-picked">${pickList()}</div></div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end">
         <div><label for="lb-mode">The pasted text or files are</label><select id="lb-mode"><option value="summary">a strategy summary</option><option value="tradelog">a trade log or signal list</option><option value="both">both: a summary with a trade log</option></select></div>
-        <div><label for="lb-file">Files (several at once: documents and trade logs, 5 MB each, 10 at most)</label><input id="lb-file" type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.tsv"></div>
         <div><button class="btn" type="button" id="lb-read"${admin ? "" : " disabled"}>Read it</button></div></div>
       <div id="lb-out">${buildOut(BLD.out)}</div></div>
     <p class="muted small">Untested: the reader and the general test engine are new. Excel files are not read yet: save as CSV. Files stay on the server's data folder, never in the code.</p></div>`;
@@ -383,11 +405,17 @@ async function buildClick(e, box) {
   BLD.busy = true; e.target.disabled = true;
   try {
     if (id === "lb-read") {
-      const fs = Array.from($("#lb-file", box).files).slice(0, 10), mode = $("#lb-mode", box).value;
-      out.innerHTML = `<p class="small muted">Reading${fs.length ? ` ${fs.length} file${fs.length === 1 ? "" : "s"}` : ""}.</p>`;
-      const files = [];
-      for (const f of fs) files.push({ name: f.name, b64: await b64(f) });
+      const fs = PICK.files.slice(0, MAX_FILES), mode = $("#lb-mode", box).value, files = [], skipped = [];
+      for (const [i, f] of fs.entries()) {                    // each file goes up on its own, streamed to disk on the server
+        out.innerHTML = `<p class="small muted">Sending file ${i + 1} of ${fs.length}: ${esc(f.name)} (${kb(f.size)}).</p>`;
+        const r = await api(`/api/research-bot/lab/file?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: f });
+        files.push(...r.files); skipped.push(...(r.skipped || []));
+      }
+      out.innerHTML = `<p class="small muted">Reading${files.length ? ` ${files.length} file${files.length === 1 ? "" : "s"}` : ""}.</p>`;
       BLD.out = await post("/api/research-bot/lab/read-many", { files, text: $("#lb-text", box).value, notes: $("#lb-notes", box).value, mode });
+      BLD.out.skipped = skipped;
+      PICK.files = []; PICK.note = "";
+      const pk = $("#lb-picked", box); if (pk) pk.innerHTML = pickList();
     } else if (id === "lb-recheck") {
       BLD.out = { ...BLD.out, ...(await post("/api/research-bot/lab/compare", { card: editedCard(box) })) };
     } else if (id === "lb-queue") {
@@ -424,7 +452,7 @@ function attachBox(r) {
   const files = (src.files || []).concat(...att.map((a) => a.files || []));
   const notes = [src.notes, ...att.map((a) => a.notes)].filter(Boolean);
   const n = files.length + notes.length;
-  const form = isAdmin() ? `<div class="stack" style="margin-top:6px"><input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.tsv" data-att-files="${esc(r.id)}">
+  const form = isAdmin() ? `<div class="stack" style="margin-top:6px"><input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,.tsv,.zip" data-att-files="${esc(r.id)}">
       <textarea rows="2" maxlength="4000" data-att-notes="${esc(r.id)}" placeholder="Notes"></textarea>
       <button class="btn small" type="button" data-attach="${esc(r.id)}">Add to this strategy</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><div><label>Title</label><input type="text" maxlength="80" data-ren-title="${esc(r.id)}" value="${esc(r.title || "")}"></div>
@@ -443,14 +471,17 @@ async function attachClick(e, box) {
   }
   const el = e.target.closest("[data-attach]");
   if (!el) return false;
-  const id = el.dataset.attach, inp = box.querySelector(`[data-att-files="${CSS.escape(id)}"]`), nt = box.querySelector(`[data-att-notes="${CSS.escape(id)}"]`);
+  const id = el.dataset.attach, inp = box.querySelector(`[data-att-files="${CSS.escape(id)}"]`), nt = box.querySelector(`[data-att-notes="${CSS.escape(id)}"]`), label = el.textContent;
   el.disabled = true;
   try {
     const files = [];
-    for (const f of Array.from(inp.files).slice(0, 10)) files.push({ name: f.name, b64: await b64(f) });
+    for (const f of Array.from(inp.files).slice(0, MAX_FILES)) {          // streamed one by one, as "Read it" does; a zip is unpacked on the server
+      el.textContent = `Sending ${f.name}`;
+      files.push(...(await api(`/api/research-bot/lab/file?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: f })).files);
+    }
     await post("/api/research-bot/lab/attach", { id, files, notes: nt.value, by: ($("#li-n", box) || {}).value || myName() });
     toast("Added to the strategy. Trade logs were checked; nothing runs."); seen = ""; load(box);
-  } catch (x) { toast(x.message); el.disabled = false; }
+  } catch (x) { toast(x.message); el.disabled = false; el.textContent = label; }
   return true;
 }
 function queueBox(d) {
@@ -674,12 +705,21 @@ export async function lab([t0] = []) {
       if (e.target.id === "lab-sort") { flt().sort = e.target.value; $("#lab-cards", box).innerHTML = labCards(data); }
       if (e.target.id === "li-t" || e.target.id === "li-v") { ASK.text = $("#li-t", box).value; askLater(box); }
     });
-    bind(box, "change", (e) => { if (e.target.id === "li-v") askLater(box); if (e.target.id === "nw-days") { NEW.days = Number(e.target.value); loadNew(box); } });
+    if (!box._lbDrop) {
+      box._lbDrop = true;
+      const zone = (e) => e.target.closest && e.target.closest("#lb-dropzone");
+      box.addEventListener("dragover", (e) => { const z = zone(e); if (!z) return; e.preventDefault(); z.classList.add("on"); });
+      box.addEventListener("dragleave", (e) => { const z = zone(e); if (z && !z.contains(e.relatedTarget)) z.classList.remove("on"); });
+      box.addEventListener("drop", (e) => { const z = zone(e); if (!z) return; e.preventDefault(); z.classList.remove("on"); addFiles(e.dataTransfer.files); const pk = $("#lb-picked", box); if (pk) pk.innerHTML = pickList(); });
+    }
+    bind(box, "change", (e) => { if (e.target.id === "lb-file") { addFiles(e.target.files); e.target.value = ""; const pk = $("#lb-picked", box); if (pk) pk.innerHTML = pickList(); return; } if (e.target.id === "li-v") askLater(box); if (e.target.id === "nw-days") { NEW.days = Number(e.target.value); loadNew(box); } });
     bind(box, "click", async (e) => {
       if (await opsClick(e, box)) return;
       if (await act(e, () => load(box))) return;
       if (await buildClick(e, box)) return;
       if (await attachClick(e, box)) return;
+      const lbd = e.target.closest("[data-lb-drop]");
+      if (lbd) { PICK.files.splice(Number(lbd.dataset.lbDrop), 1); PICK.note = ""; $("#lb-picked", box).innerHTML = pickList(); return; }
       const fh = e.target.closest("[data-fut-hold]");
       if (fh) { FH.show = fh.dataset.futHold; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }
       const nk = e.target.closest("[data-nw-kind]");

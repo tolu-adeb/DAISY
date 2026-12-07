@@ -21,7 +21,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ENGINE_VERSION = "lab-build-1"
-MAX_UPLOAD = 5 * 1024 * 1024
+MAX_UPLOAD = 5 * 1024 * 1024           # a file sent inside a JSON body as base64 (the older route)
+MAX_FILE = 1024 * 1024 * 1024          # a file sent on its own (streamed to disk): 1 GB, zip files included
+MAX_FILES = 200                        # files read together for one strategy, zip members included
+ZIP_MAX_MEMBERS = 500                  # zip guards: members, unpacked total, one member's size, and how far one may expand
+ZIP_MAX_TOTAL = 4 * 1024 * 1024 * 1024
+ZIP_MAX_RATIO = 200
+DISK_SPARE = 3 * 1024 * 1024 * 1024    # an upload stops if it would leave the server with less than 3 GB free
+OK_EXT = ("pdf", "docx", "txt", "md", "csv", "tsv")
+READ_CAP = 200 * 1024 * 1024           # what one file is read up to (the stored file is kept whole)
 MAX_TEXT = 20_000
 SECTORS = ["XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY"]
 STYLES = ["SPY", "QQQ", "IWM", "DIA", "EFA", "EEM", "TLT", "IEF", "GLD"]
@@ -63,10 +71,104 @@ INTRADAY_MARKS = ("1-minute", "5-minute", "one-minute", "five-minute", "minute b
 
 
 # --------------------------------------------------------------------------- reading a document
+def safe_name(name: str) -> str:
+    return re.sub(r"[^\w.-]", "_", str(name or "upload"))[-80:].lstrip(".") or "upload"
+
+
+def uploads(data_dir: Path) -> Path:
+    f = Path(data_dir) / "research_bot" / "lab_uploads"
+    f.mkdir(parents=True, exist_ok=True)
+    return f
+
+
+def disk_ok(folder: Path, more: int = 0) -> bool:
+    import shutil
+    return shutil.disk_usage(folder).free - more >= DISK_SPARE
+
+
+def is_zip(name: str, head: bytes) -> bool:
+    return str(name).lower().endswith(".zip") and head[:2] == b"PK"
+
+
+def unzip(data_dir: Path, path: Path, label: str) -> tuple[list[dict], list[str]]:
+    """The readable files inside a stored zip, each written next to the others in the uploads folder. Returns (stored
+    files as {ref, file, bytes}, skipped with a reason). Guards: member count, unpacked total, one member's expansion
+    ratio, names that climb out of the folder or are absolute, links, nested zips and file types the Lab cannot read."""
+    out, skipped, total = [], [], 0
+    folder = uploads(data_dir)
+    try:
+        z = zipfile.ZipFile(path)
+    except (zipfile.BadZipFile, OSError):
+        return [], [f"{label}: not a readable zip file"]
+    with z:
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        if len(infos) > ZIP_MAX_MEMBERS:
+            skipped.append(f"{label}: {len(infos)} files inside; only the first {ZIP_MAX_MEMBERS} are looked at")
+            infos = infos[:ZIP_MAX_MEMBERS]
+        for i in infos:
+            n = i.filename.replace("\\", "/")
+            base = n.rsplit("/", 1)[-1]
+            if n.startswith("/") or ".." in n.split("/") or re.match(r"^[A-Za-z]:", n):
+                skipped.append(f"{n}: unsafe path inside the zip"); continue
+            if n.startswith("__MACOSX/") or base.startswith("._") or base in (".DS_Store", "Thumbs.db"):
+                continue
+            if (i.external_attr >> 16) & 0o170000 == 0o120000:
+                skipped.append(f"{n}: a link, not a file"); continue
+            ext = base.lower().rsplit(".", 1)[-1] if "." in base else ""
+            if ext == "zip":
+                skipped.append(f"{n}: a zip inside a zip is not opened"); continue
+            if ext not in OK_EXT:
+                skipped.append(f"{n}: .{ext or 'no extension'} is not a file type the Lab reads"); continue
+            if i.file_size > MAX_FILE or (i.compress_size and i.file_size / max(i.compress_size, 1) > ZIP_MAX_RATIO and i.file_size > 10_000_000):
+                skipped.append(f"{n}: too large once unpacked"); continue
+            if total + i.file_size > ZIP_MAX_TOTAL:
+                skipped.append(f"{n}: the zip unpacks to more than {ZIP_MAX_TOTAL // 1024 ** 3} GB; the rest is skipped"); break
+            if not disk_ok(folder, i.file_size):
+                skipped.append(f"{n}: not enough free disk on the server; the rest is skipped"); break
+            h, size, tmp = hashlib.sha256(), 0, folder / f".part_{hashlib.sha256(n.encode()).hexdigest()[:12]}"
+            with z.open(i) as src, tmp.open("wb") as dst:
+                while True:
+                    chunk = src.read(1 << 20)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > i.file_size or size > MAX_FILE:          # a member that grows past what it declared
+                        break
+                    h.update(chunk); dst.write(chunk)
+            if size > i.file_size or size > MAX_FILE:
+                tmp.unlink(missing_ok=True); skipped.append(f"{n}: larger than the zip says; skipped"); continue
+            total += size
+            nm = safe_name(f"{Path(label).stem}__{n.replace('/', '__')}")
+            ref = f"{h.hexdigest()[:16]}_{nm}"
+            tmp.replace(folder / ref)
+            out.append({"ref": ref, "file": nm, "bytes": size, "from_zip": label})
+    return out, skipped
+
+
+def read_stored(data_dir: Path, ref: str) -> dict:
+    """Text from a file already stored in the uploads folder (sent on its own or unpacked from a zip)."""
+    if not re.fullmatch(r"[0-9a-f]{16}_[\w.-]+", str(ref or "")):
+        raise ValueError("not a stored upload")
+    p = uploads(data_dir) / ref
+    if not p.is_file():
+        raise ValueError("that upload is no longer on the server: add the file again")
+    name, size = ref[17:], p.stat().st_size
+    ext = name.lower().rsplit(".", 1)[-1] if "." in name else ""
+    if size > READ_CAP and ext in ("pdf", "docx"):              # read into memory whole: kept stored, not read past the cap
+        return {"file": name, "sha": ref[:16], "bytes": size, "text": "", "truncated": False,
+                "could_not_read": f"could not read: a {ext.upper()} over {READ_CAP // 1024 ** 2} MB is stored but not read. Split it or paste the part that matters."}
+    with p.open("rb") as fh:                                    # a text or CSV file is read up to the cap and marked cut
+        raw = fh.read(READ_CAP)
+    out = _read_raw(raw, name, ref[:16], store=None)
+    if size > READ_CAP:
+        out.update(bytes=size, truncated=True)
+    return out
+
+
 def read_upload(data_dir: Path, name: str, b64: str) -> dict:
     """Text from an uploaded file (PDF, .docx, .txt, .md). The file is kept in the data folder only. A scanned PDF
     (pictures of pages, no text layer) reads "could not read" rather than a guess."""
-    name = re.sub(r"[^\w.-]", "_", str(name or "upload"))[-80:]
+    name = safe_name(name)
     try:
         raw = base64.b64decode(b64 or "", validate=True)
     except ValueError:
@@ -75,11 +177,14 @@ def read_upload(data_dir: Path, name: str, b64: str) -> dict:
         raise ValueError("the file is empty")
     if len(raw) > MAX_UPLOAD:
         raise ValueError(f"the file is {len(raw) / 1e6:.1f} MB; the limit is {MAX_UPLOAD // 1_000_000} MB")
-    ext = name.lower().rsplit(".", 1)[-1] if "." in name else ""
     sha = hashlib.sha256(raw).hexdigest()[:16]
-    folder = Path(data_dir) / "research_bot" / "lab_uploads"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{sha}_{name}").write_bytes(raw)
+    return _read_raw(raw, name, sha, store=uploads(data_dir))
+
+
+def _read_raw(raw: bytes, name: str, sha: str, store: Path | None) -> dict:
+    ext = name.lower().rsplit(".", 1)[-1] if "." in name else ""
+    if store is not None:
+        (store / f"{sha}_{name}").write_bytes(raw)
     text, why = "", None
     try:
         if ext == "pdf" or raw[:5] == b"%PDF-":
@@ -378,7 +483,8 @@ LOG_COLS = {"date": ("date", "trade_date", "trade_date_et", "entry_date", "open_
             "exit_time": ("exit_time", "close_time", "exit time", "exit_time_et"),
             "caller": ("caller", "trader", "author", "source", "channel", "strategy", "setup")}
 LOG_LABEL = "Past log, not pre-registered: a track record check, never a pass. It cannot pass the rules on its own."
-LOG_TEXT = 3_000_000                      # a CSV log is read whole (the reader keeps 2,000 trades), not cut at MAX_TEXT
+LOG_TEXT = 100_000_000                    # a CSV log is read whole (the reader keeps up to LOG_ROWS trades), not cut at MAX_TEXT
+LOG_ROWS = 50_000
 
 # Futures DAISY has no prices for: dollars per point, the ETF that follows the same index (for a rough check only),
 # the tick size, and the assumed round-trip cost in points (one tick of slippage each side plus commission).
@@ -485,7 +591,7 @@ def parse_log(text: str) -> tuple[list[dict], list[str]]:
         rows.append({"line": i, "date": d, "ticker": t, "side": side, "entry": num("entry"), "exit": num("exit"), "exit_date": xd,
                      "size": num("size"), "points": num("points"), "time": tm, "exit_time": xt, "future": bool(root),
                      "caller": str(r.get(pick["caller"]) or "").strip()[:40] if pick["caller"] else ""})
-    return rows[:2000], warns[:50]
+    return rows[:LOG_ROWS], warns[:50]
 
 
 def score_logged(rows: list[dict], frame=None) -> dict:
@@ -627,8 +733,8 @@ def log_line(c: dict) -> str:
     pf = (o or {}).get("profit_factor")
     if c.get("mode") == "as_logged":
         return (f"{c.get('used')} trades scored as logged ({c.get('unit')}), after costs: profit factor {pf if pf is not None else 'not in data'}, "
-                f"net {(o or {}).get('net')}, hit rate {(o or {}).get('hit_rate')}")[:200]
-    return f"{c.get('used')} trades replayed on daily prices: profit factor {pf if pf is not None else 'not in data'}, compounded {c.get('compounded')}"[:200]
+                f"net {(o or {}).get('net') if (o or {}).get('net') is not None else 'not in data'}, hit rate {(o or {}).get('hit_rate') if (o or {}).get('hit_rate') is not None else 'not in data'}")[:200]
+    return f"{c.get('used')} trades replayed on daily prices: profit factor {pf if pf is not None else 'not in data'}, compounded {c.get('compounded') if c.get('compounded') is not None else 'not in data'}"[:200]
 
 
 def check_log(rows: list[dict], frame, cost_bps: float = 10.0, hold_days_if_no_exit: int = 1) -> dict:

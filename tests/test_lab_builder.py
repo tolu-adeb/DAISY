@@ -347,3 +347,53 @@ def test_the_runner_adopts_a_build_approved_on_live_once(tmp_path, monkeypatch):
     assert BD.adopt_live(test) == ["zz1"] and BD.builds(test)["zz1"]["status"] == "approved" and "zz2" not in BD.builds(test)
     assert BD.adopt_live(test) == [] and BD.adopt_live(live) == []
     assert sorted(p.name for p in old.iterdir()) == ["zz1.json", "zz2.json"]            # live's folder is only read
+
+
+def test_files_stream_one_by_one_and_zips_unpack_with_guards(monkeypatch, tmp_path):
+    """Several files for one strategy, sent on their own (no base64), and a zip of them unpacked on the server. Unsafe
+    paths, links, nested zips and unread types are skipped with a reason. Made-up data."""
+    import io
+    import zipfile
+    for k, v in {"ABG_ALLOW_SYNTHETIC": "true", "ABG_PROVIDER_ORDER": "synthetic", "ABG_CACHE_DIR": str(tmp_path / "c"),
+                 "ABG_DATA_DIR": str(tmp_path / "d"), "ABG_MONITOR_ON_SERVE": "false", "ABG_NOTIFY_DESKTOP": "false", "ABG_AI_ENABLED": "false"}.items():
+        monkeypatch.setenv(k, v)
+    from fastapi.testclient import TestClient
+    from abg.api.server import app
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("pack/calls.csv", FUT_LOG)
+        z.writestr("pack/rule.md", "Buy QQQ for the last 3 trading days of each month.")
+        z.writestr("../escape.txt", "x")
+        z.writestr("/abs.txt", "x")
+        z.writestr("inner.zip", "PK")
+        z.writestr("sheet.xlsx", "x")
+        z.writestr("__MACOSX/pack/._rule.md", "x")
+        link = zipfile.ZipInfo("pack/link.txt")
+        link.external_attr = 0o120777 << 16
+        z.writestr(link, "/etc/passwd")
+    with TestClient(app) as c:
+        one = c.post("/api/research-bot/lab/file?name=notes.txt", content=b"A made-up note about the rule.").json()
+        assert one["files"][0]["file"] == "notes.txt" and one["files"][0]["bytes"] == 30
+        z = c.post("/api/research-bot/lab/file?name=pack.zip", content=buf.getvalue()).json()
+        assert sorted(f["file"] for f in z["files"]) == ["pack__pack__calls.csv", "pack__pack__rule.md"]
+        why = " | ".join(z["skipped"])
+        assert "escape.txt: unsafe path" in why and "abs.txt: unsafe path" in why and "zip inside a zip" in why and ".xlsx is not" in why and "a link" in why and "MACOSX" not in why
+        assert c.post("/api/research-bot/lab/file?name=evil.exe", content=b"x").status_code == 400
+        assert c.post("/api/research-bot/lab/file?name=fake.zip", content=b"not a zip").status_code == 400
+        assert c.post("/api/research-bot/lab/file?name=empty.txt", content=b"").status_code == 400
+        r = c.post("/api/research-bot/lab/read-many", json={"files": one["files"] + z["files"]}).json()
+        assert [f["kind"] for f in r["files"]] == ["document", "trade log", "document"] and r["files"][1]["from_zip"] == "pack.zip"
+        assert r["checks"][0]["check"]["mode"] == "as_logged" and r["card"]["params"]["symbol"] == "QQQ"
+        assert c.post("/api/research-bot/lab/read-many", json={"files": [{"ref": "../../etc/passwd"}]}).status_code == 400
+    parts = list((tmp_path / "d" / "research_bot" / "lab_uploads").glob(".part_*"))
+    assert parts == [] and not (tmp_path / "d" / "research_bot" / "escape.txt").exists()
+
+
+def test_a_zip_bomb_member_is_skipped(tmp_path):
+    import zipfile
+    p = tmp_path / "bomb.zip"
+    with zipfile.ZipFile(p, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        z.writestr("zeros.csv", b"0" * (40 * 1024 * 1024))
+        z.writestr("ok.txt", "fine")
+    files, skipped = BD.unzip(tmp_path, p, "bomb.zip")
+    assert [f["file"] for f in files] == ["bomb__ok.txt"] and skipped == ["zeros.csv: too large once unpacked"]

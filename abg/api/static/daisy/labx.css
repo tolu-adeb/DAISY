@@ -17,3 +17,7 @@
 .desk-line { margin: 0 0 6px; } .desk-next { margin: 4px 0 14px; padding-left: 18px; max-width: 860px; } .desk-next li { margin: 3px 0; }
 .desk-acct { min-width: min(100%, 380px); } .desk-acct-v { margin: 4px 0 0; } .desk-acct-v b { font-size: 1.5rem; }
 .desk-archive { margin: 28px 0 10px; border-top: var(--hair) solid var(--stroke); padding-top: 14px; } .desk-archive > summary { cursor: pointer; }
+/* Ask the Lab: several files at once (drop zone and the picked list) */
+.lb-drop { border: 1px dashed var(--stroke-strong); border-radius: 10px; padding: 12px 14px; max-width: 720px; }
+.lb-drop.on { border-color: var(--accent); background: rgba(127, 127, 127, .08); } .lb-drop label { display: block; margin-bottom: 8px; }
+.lb-picked { list-style: none; padding: 0; margin: 8px 0 4px; } .lb-picked li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; border-top: var(--hair) solid var(--stroke); }
