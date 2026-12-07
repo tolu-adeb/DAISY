@@ -51,3 +51,19 @@ def test_the_scripts_own_count_wins_and_an_empty_server_reads_plainly(tmp_path):
     assert v["running"] is None and v["finished"][0]["status"] == "failed" and v["headline"] == "Paused: made-up pause"
     e = BT.view(tmp_path / "nowhere", dt.datetime(2026, 12, 7, 0, 35, tzinfo=OPS.NY), [])
     assert e["running"] is None and e["runner"]["installed"] is False and e["finished"] == [] and e["runner"]["next_tick"] is None
+
+
+def test_a_batch_being_designed_shows_until_it_is_queued(tmp_path):
+    _setup(tmp_path, "$ py scripts/x.py run\n")
+    f = tmp_path / "design.json"
+    f.write_text(json.dumps([{"name": "zz9", "topic": "a made-up topic token=zzsecret", "started": "2026-12-07T00:20", "waiting_on": "the design", "by": "search"},
+                             {"name": "zz3", "topic": "already queued"}, {"name": "bad name!"}, "junk"]))
+    now = dt.datetime(2026, 12, 7, 0, 35, tzinfo=OPS.NY)
+    v = BT.view(tmp_path, now, Q, [f])
+    assert [d["name"] for d in v["designing"]] == ["zz9"] and "zzsecret" not in json.dumps(v) and v["designing"][0]["started"] == "2026-12-07T00:20:00-05:00"
+    rd = tmp_path / "research" / "runner"
+    (rd / "zz2.json").write_text(json.dumps({"status": "done", "fingerprint": "b" * 16, "started": "2026-12-07T00:30:00-05:00", "ended": "2026-12-07T00:31:00-05:00"}))
+    (rd / "zz3.json").write_text(json.dumps({"status": "done", "fingerprint": "c" * 16, "started": "2026-12-07T00:32:00-05:00", "ended": "2026-12-07T00:33:00-05:00"}))
+    v = BT.view(tmp_path, now, Q, [f])
+    assert v["running"] is None and v["waiting"] == [] and v["headline"].startswith("Designing next: zz9 (a made-up topic")
+    assert BT.view(tmp_path, now, Q, [tmp_path / "none.json"])["designing"] == []

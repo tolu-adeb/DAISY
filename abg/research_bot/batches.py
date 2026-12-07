@@ -23,6 +23,7 @@ from . import ops as OPS
 NY = OPS.NY
 ROOT = Path(__file__).resolve().parents[2]
 QUEUE = ROOT / "docs" / "batch_queue.json"
+DESIGN = ROOT / "docs" / "batch_design.json"       # what a research thread is designing now (it commits this file)
 TICK_MINUTES = 10                                   # the runner's timer on the test site, unless <runner>/tick_minutes says otherwise
 TAIL_BYTES = 200_000
 STEP_WORDS = {"registered": "Registered", "fetch": "Getting data", "run": "Testing", "grade": "Grading", "publish": "Published"}
@@ -110,7 +111,30 @@ def _steps(entry: dict, st: dict, text: str, graded: bool) -> tuple[list[dict], 
     return out, now
 
 
-def view(data: Path, now: dt.datetime | None = None, queue: list | None = None) -> dict:
+def designing(now: dt.datetime, queued: set, files: list[Path] | None = None) -> list[dict]:
+    """Batches being designed: docs/batch_design.json, a list of {"name", "topic", "started", "waiting_on", "by"} that
+    the designing thread commits when it starts and empties when the batch is queued. An entry whose name is already in
+    the queue is dropped here (it is registered, no longer a design). The test site's checkout is read too, because it
+    is pulled every few minutes while the live checkout follows later; the newer file wins."""
+    files = files if files is not None else [DESIGN, Path.home() / "abg-next" / "docs" / "batch_design.json"]
+    found = [f for f in dict.fromkeys(files) if f.exists()]
+    if not found:
+        return []
+    rows = _j(max(found, key=lambda f: f.stat().st_mtime))
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict) or not re.fullmatch(r"[\w.-]{1,60}", str(r.get("name") or "")) or r["name"] in queued:
+            continue
+        began = _when(r.get("started"))
+        hours = (now - began).total_seconds() / 3600 if began else None
+        out.append({"name": r["name"], "topic": OPS.scrub(str(r.get("topic") or ""))[:200], "by": str(r.get("by") or "")[:60],
+                    "started": began.isoformat(timespec="seconds") if began else None,
+                    "waiting_on": OPS.scrub(str(r.get("waiting_on") or ""))[:240],
+                    "quiet": bool(hours is not None and hours > 12)})
+    return out[:6]
+
+
+def view(data: Path, now: dt.datetime | None = None, queue: list | None = None, design: list[Path] | None = None) -> dict:
     now = now or dt.datetime.now(NY)
     rd = OPS.research_home(Path(data)) / "runner"
     if queue is None:
@@ -222,13 +246,15 @@ def view(data: Path, now: dt.datetime | None = None, queue: list | None = None) 
     except Exception:  # noqa: BLE001
         ls = {}
     stale = bool(at and (now - at).total_seconds() > 45 * 60)
+    plans = designing(now, {e["name"] for e in entries}, design)
     head = (f"Running {running['name']}: {running['step_words'].lower()}" if running else
             f"Paused: {paused}" if paused else quiet.capitalize() if quiet else
             "The runner has not checked in for a while" if stale else
             f"Waiting: {OPS.scrub(str(last.get('why')))[:200]}" if last.get("why") and waiting else
+            f"Designing next: {plans[0]['name']}" + (f" ({plans[0]['topic']})" if plans[0]["topic"] else "") if plans and not waiting else
             "Idle: everything queued has run" if not waiting else "Waiting for the next check")
     return {"at": now.isoformat(timespec="seconds"), "read_only": True, "places_orders": False, "headline": head,
-            "running": running, "waiting": waiting[:12], "waiting_count": len(waiting), "finished": finished[:8],
+            "running": running, "designing": plans, "waiting": waiting[:12], "waiting_count": len(waiting), "finished": finished[:8],
             "counts": {"done": sum(r["status"] == "done" for r in clean), "failed": sum(r["status"] == "failed" for r in clean),
                        "running": int(bool(running)), "waiting": len(waiting), "all": len(clean)},
             "usual_seconds": round(typical) if typical else None, "usual_from": len(took),

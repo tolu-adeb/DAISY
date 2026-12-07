@@ -26,6 +26,11 @@ function nowBox(o) {
   const r = o.running;
   if (!r) {
     const k = o.runner || {};
+    const d = (o.designing || [])[0];
+    if (d && !(o.waiting || []).length) return `<div class="rn-now rn-idle"><p class="rn-kicker"><span class="live-dot"></span> Nothing is running · the next test is being designed</p>
+      <h3>${esc(d.name)}${d.topic ? ` <span class="muted">· ${esc(d.topic)}</span>` : ""}</h3>
+      <p class="small">${d.started ? `Design started ${esc(hm(d.started))}, <b id="rn-design" data-at="${esc(d.started)}"></b> ago.` : "Start time not in data."} ${d.waiting_on ? `Waiting on: ${esc(d.waiting_on)}.` : ""}${d.quiet ? " No update for over 12 hours." : ""}</p>
+      <p class="small muted">It appears under Up next once it is registered, and runs by itself after that. ${k.installed ? `The runner checks every ${num(k.every_minutes, 0)} minutes. Next check <b id="rn-next"></b>.` : ""}</p></div>`;
     return `<div class="rn-now rn-idle"><p class="rn-kicker">Nothing is running right now</p><h3>${esc(o.headline)}</h3>
       <p class="small muted">${k.installed ? `The runner checks every ${num(k.every_minutes, 0)} minutes. Next check <b id="rn-next"></b>.` : "The runner has not run on this server yet: not in data."}</p></div>`;
   }
@@ -49,12 +54,15 @@ function chips(o) {
       <span class="small muted">${r.trials_added != null ? `${num(r.trials_added, 0)} trials, ledger ${num(r.ledger_after, 0)}. ` : ""}Took ${esc(clock(r.seconds))}, ended ${esc(hm(r.ended))}.</span></li>`).join("")}</ul>`;
 }
 function upNext(o) {
-  const w = o.waiting || [];
+  const w = o.waiting || [], ds = o.designing || [];
+  const plan = ds.length ? `<ul class="rn-next rn-plan">${ds.map((d) => `<li><span class="rn-n">✎</span><div><b>${esc(d.name)}</b> <span class="pill">being designed</span>${d.topic ? ` <span class="small">${esc(d.topic)}</span>` : ""}
+      <p class="small muted">${d.started ? `Since ${esc(hm(d.started))}. ` : ""}${d.waiting_on ? `Waiting on: ${esc(d.waiting_on)}. ` : ""}Not registered yet, so it cannot run.</p></div></li>`).join("")}</ul>` : "";
+  if (!w.length && plan) return plan;
   if (!w.length) return `<p class="muted small">Nothing is waiting. The search adds the next batch after each result.</p>`;
   return `<ol class="rn-next">${w.map((r, i) => `<li><span class="rn-n">${i + 1}</span><div><b>${esc(r.name)}</b> <span class="pill">${esc(r.kind)}</span>${r.title ? ` <span class="small">${esc(r.title)}</span>` : ""}
       <p class="small">${esc(r.about || "No description in data.")}</p>
       <p class="small muted">${r.ledger_before != null ? `Starts when the ledger reads ${num(r.ledger_before, 0)} trials.` : "Starts when its turn comes."}</p></div></li>`).join("")}</ol>
-    ${o.waiting_count > w.length ? `<p class="small muted">And ${num(o.waiting_count - w.length, 0)} more.</p>` : ""}`;
+    ${o.waiting_count > w.length ? `<p class="small muted">And ${num(o.waiting_count - w.length, 0)} more.</p>` : ""}${plan}`;
 }
 function side(o) {
   const k = o.runner || {}, ls = o.live_sync, c = o.counts || {};
@@ -102,6 +110,8 @@ function tick(host) {
   const next = nt == null ? "not in data" : nt <= 0 ? "any moment now" : `in ${clock(nt)}`;
   set("#rn-next", next); set("#rn-next2", next);
   set("#rn-fresh", `Updated ${Math.max(0, Math.round((now - Date.parse(o.at)) / 1000))}s ago. Refreshes by itself.`);
+  const dz = $("#rn-design", host);
+  if (dz) set("#rn-design", clock((now - Date.parse(dz.dataset.at)) / 1000));
   if (!r) return;
   const p = r.progress || {}, el = (now - Date.parse(r.started)) / 1000;
   set("#rn-el", clock(el));
@@ -116,7 +126,7 @@ function tick(host) {
   if (bar) bar.classList.toggle("rn-over", !!over);
   if (r.log_quiet_seconds != null) set("#rn-quiet", `last output ${clock(r.log_quiet_seconds + (now - Date.parse(o.at)) / 1000)} ago`);
 }
-const shapeOf = (o) => JSON.stringify([o.running && [o.running.name, o.running.steps, o.running.progress && o.running.progress.words],
+const shapeOf = (o) => JSON.stringify([o.designing, o.running && [o.running.name, o.running.steps, o.running.progress && o.running.progress.words],
   (o.waiting || []).map((r) => r.name), (o.finished || []).map((r) => [r.name, r.status, r.grade_line, r.held]), o.waiting_count]);
 
 // its styles load with the tab, so the dashboard's first load stays small
