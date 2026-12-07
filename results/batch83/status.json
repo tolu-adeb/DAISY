@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch83,scripts/tb_fit2_batch83.py,c1bf5eaaab8b3ba3,2,432,server,30c4665d3efed7b4,17c3dce3dc45b0b82b5d411758da7364ad70b71cb682d8f4782623fcb739455f,2026-12-07T23:25:35Z,\"docs/29 batch 83: TB-ICT round 3, out at 1R, early and tight (hindsight)\""
  ],
- "ended": "2026-12-07T18:25:35-05:00"
+ "ended": "2026-12-07T18:25:35-05:00",
+ "published": {
+  "batch": "batch83",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T23:26:08+00:00",
+  "graded": null
+ }
 }

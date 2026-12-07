@@ -1,0 +1,46 @@
+{
+ "batch": "batch83",
+ "graded": "2026-12-07T18:30:03-05:00",
+ "rows": [
+  {
+   "id": "batch83:results/tb_t1_early_tight",
+   "name": "tb t1 early tight",
+   "test": "tb_t1_early_tight",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.701,
+   "cagr": -0.0182,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2364,
+   "pf_monthly": 0.85,
+   "pf_goal_met": false,
+   "evidence_t": -1.71,
+   "bar": 3.85,
+   "dsr": 0.0003378544857803615,
+   "hindsight": true,
+   "why": "Its Sharpe of -0.70 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch83:results/tb_t1_all",
+   "name": "tb t1 all",
+   "test": "tb_t1_all",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.842,
+   "cagr": -0.0359,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.3002,
+   "pf_monthly": 0.718,
+   "pf_goal_met": false,
+   "evidence_t": -2.24,
+   "bar": 3.85,
+   "dsr": 9.381590380263066e-05,
+   "hindsight": true,
+   "why": "Its Sharpe of -0.84 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch83: 2 results; tb t1 early tight failed (-0.70), tb t1 all failed (-0.84)"
+}
