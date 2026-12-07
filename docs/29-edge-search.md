@@ -3935,3 +3935,55 @@ a pass (alpha t must also clear 3.80). This is the fifth diversified batch: what
 Toluwani the plain reading of the five against the best kept clean book (formd20_short 1.51).
 
 Batch 57 fingerprint: `fa1ce7d33639c0d2`
+
+### Batch 57 result (batch runner, Dec 7 2026 7:31 AM ET; ledger 348; bar 3.8017; provenance de47d4543eab4e46; diversified 5 of 5; variants)
+
+**The slow marker worked exactly where it was aimed and nowhere else: standing aside when the pool had beaten SPY by
+more than 15% over 63 sessions fired at two month ends in 130 (Dec 31 2020 and Jan 29 2021) and turned the crowding
+book from 1.25 with a -29% drop into 1.49 with a -16% drop, monthly profit factor 3.64, alpha t 4.06 above the 3.80
+bar, 6 of 7 regime windows positive, profit-factor rule met; deflated Sharpe 0.92 is under 0.95, so it is "kept
+(variant)", not a pass. Read it with its flaw stated first: the marker was written knowing the drop was the 2020-21
+squeeze, and it fired only there, so on this sample it is a rule that removes one known episode; it earns an exam and
+a forward record, not belief.** The fast marker (pool up 10% in 21 sessions) fired at five month ends (Jan 2019, Apr
+2020, Nov 2020, Jan 2023, Dec 2023), caught the squeeze a month late and missed its worst part, and lowered the Sharpe
+(1.16, drop unchanged). The 12-month overlap (one supply event and one burst) holds 14 names a month: "not in data"
+again, with 1.02 equal weight and 1.14 weighted and a -33% drop. Reference: crowd_weighted_short 1.25, 16.8%/yr,
+PF 2.79, drop -29%; crowd_both_short 1.34 (4 names). Since 2020 to Nov 2026 (SPY: Sharpe 0.63, 14.3%/yr, PF 1.89):
+
+| Book (variant) | Shorts a month (median, range) | Stood aside | Corr with base | Recent WF Sharpe (+/- SE) | %/yr | PF monthly / daily | Per-year PF mean, worst | 2020-on max dd | Alpha t (bar 3.8017) | DSR | Regime robust | 2x / 3x costs (full Sharpe) | Tier v3.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| crowd_guard63_short (flat when pool - SPY > 15% over 63 sessions) | 58 (23-174) | 2 of 130 (2020-12-31, 2021-01-29) | 0.98 | 1.49 +/- 0.55 | 19.8% | 3.64 / 1.33 | x1.36, worst x0.93 (2020) | -16% | 4.06 | 0.92 | yes (86%, stress 3/3) | 0.81 / 0.54 | kept (variant) |
+| crowd_guard21_short (flat when pool up > 10% in 21 sessions) | 61 (23-174) | 5 of 130 | 0.98 | 1.16 +/- 0.49 | 15.8% | 2.71 / 1.27 | x1.29, worst x0.99 (2020) | -30% | 3.21 | 0.76 | no (71%) | 0.60 / 0.34 | kept (variant) |
+| crowd_overlap12_weighted_short (>= 1 supply and >= 1 burst, 252 sessions) | 14 (3-41) | | 0.69 | 1.14 +/- 0.49 | 15.7% | 2.59 / 1.27 | x1.31, worst x0.78 (2020) | -33% | 2.36 | 0.66 | no (33%) | 0.67 / 0.55 | not in data (14 names) |
+| crowd_overlap12_short (equal weight) | 14 (3-41) | | 0.62 | 1.02 +/- 0.47 | 14.0% | 2.40 / 1.23 | x1.27, worst x0.76 (2020) | -34% | 2.03 | 0.51 | no (33%) | 0.52 / 0.38 | not in data (14 names) |
+
+Stretch line (Sharpe 2.0): none. Per-year profit factor, crowd_guard63_short: 2020 x0.93, 2021 x1.47, 2022 x1.45,
+2023 x1.58, 2024 x1.30, 2025 x1.23, 2026 (to Nov) x1.53 (identical to the base from 2022 on: the guard never fired
+again). Chart /mnt/project-files/research/sharpe-search/batch57-squeeze-guard.png.
+
+Reading against the expectations written first: the slow marker was expected to fire later and less than the fast one
+and to cut the drop toward -20%; it fired at two month ends and cut it to -16%, better than expected, with the whole
+gain coming from being flat in January and February 2021. The fast marker was expected to be the useful one and was
+not: a 21-session melt-up is too common (five firings, three of them outside any squeeze) and too late. The overlap
+widened to 12 months reached 14 names, not 30: the strongest crowding reading stays too narrow to be a strategy on
+this pool. The honest status of crowd_guard63_short: every number clears the pass rule except the deflated Sharpe
+(0.92 at 348 trials), and the rule that produced it was chosen with the one bad episode in view, which the deflated
+Sharpe does not know about; a guard that fires twice in eleven years cannot be judged on its back-test, only on
+whether it ever fires again for a reason. It goes to an exam (halves by name, costs, regimes, the marker's threshold
+and window neighbours reported for fragility, overlap with formd20_short and unreg_sale20_short) and onto the paper
+track as a candidate; it replaces nothing.
+
+### The five diversified batches, read plainly (Dec 7 2026; Toluwani's ask of 2:37 AM ET)
+
+Best book per batch since 2020, in order: 53 factor ranks 0.47 (all below), 54 supply count 0.93 (close to goal),
+55 count-weighted 1.13 (kept), 56 plus short-selling bursts 1.25 (kept), 57 plus the squeeze stand-aside 1.49 (kept
+variant). Against the best kept clean book, formd20_short 1.51 (pre-registered pass, holdout held up): level, not
+beaten; against the best hindsight mix, blend_v32 1.94: not close. What the track did produce: a broad book (58 names
+a month, 2% in no single name) whose signal is real across three independent tests (supply filings, FINRA short
+selling, and their composite each beat the filings alone), whose only failure is the 2020-21 squeeze, and which is
+0.3 correlated with formd20_short in time (different holding periods), so it is a companion to the event books rather
+than a rival. What it did not produce: a pass, or a guard that can be trusted on back-test evidence. Direction for the
+next batches: the exam of crowd_guard63_short and its paper record first (report only, no trial); then one hindsight
+mix trial (formd20_short + crowd_guard63_short + the v25a parts) so the combination is on the ledger with its label;
+then back to new data for the pass itself, since the shared squeeze risk means more crowding books will not get there
+on their own.

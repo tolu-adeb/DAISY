@@ -1233,7 +1233,7 @@
    "summary": [
     "Diversified 4 of 5: the batch 42 short-selling burst counted per name over six months, as a broad monthly short against SPY, by itself and added to the supply count.",
     "The two sources add: the composite beats the supply book (1.25 vs 1.13) on more names (60), and the handful of names that carry both signals are the steadiest reading in the search (1.34, drop -17%), but four names is not a strategy.",
-    "Take away: kept, the first diversified book over 1.2; the 2020-21 squeeze drop (-29%) is what stands between it and a pass."
+    "Take away: the first diversified book level with the Form D short (1.49 vs 1.51) once a squeeze stand-aside is added, but the stand-aside was designed knowing the 2020-21 drop and has fired only there; it goes to an exam and paper trading, not to a pass."
    ],
    "what": "At each month end, count a name's abnormal short-selling bursts (and, in the composite, its supply filings) over the last six months; short the heavy names, hedged with SPY; hold a month.",
    "why": "If the two sources are different information, the composite should beat either alone; if they overlap, it should match the supply book.",
@@ -1241,21 +1241,23 @@
     "Monthly, 10% volatility target, gross cap 2, 10 bps + 5%/yr borrow on stocks, 3 bps on SPY.",
     "Under 30 shorts a month reads not in data."
    ],
-   "result": "Kept (batch 56, ledger 344, bar 3.80): the composite (supply count + 2 x short-selling bursts, weights by score) scored Sharpe 1.25 since 2020 (give or take 0.51), 16.8% a year against SPY's 14.3%, monthly profit factor 2.79, 60 names a month, worst drop -29% (fails the -20% guard), alpha t 3.43 under the bar, deflated Sharpe 0.81. The overlap (a serial issuer also being shorted in size) scored 1.34 with a -17% drop and profit factor 3.05 but on 4 names a month: not in data by rule. Bursts alone 1.21, also 4 names.",
+   "result": "Kept (batch 56, ledger 344, bar 3.80): the composite (supply count + 2 x short-selling bursts, weights by score) scored Sharpe 1.25 since 2020 (give or take 0.51), 16.8% a year against SPY's 14.3%, monthly profit factor 2.79, 60 names a month, worst drop -29% (fails the -20% guard), alpha t 3.43 under the bar, deflated Sharpe 0.81. The overlap (a serial issuer also being shorted in size) scored 1.34 with a -17% drop and profit factor 3.05 but on 4 names a month: not in data by rule. Bursts alone 1.21, also 4 names. Batch 57 (ledger 348): standing aside when the pool had beaten SPY by 15% over 63 sessions (fired at two month ends, Dec 2020 and Jan 2021) lifts it to 1.49 (give or take 0.55), 19.8% a year, profit factor 3.64, worst drop -16%, alpha t 4.06 over the bar, deflated Sharpe 0.92 under 0.95: kept (variant), the marker was written with the drop in view; exam and paper record next. The fast marker (21 sessions) 1.16 made it worse; the 12-month overlap holds 14 names, not in data.",
    "watch": [
     "Worst drop -29% in the 2020-21 squeeze, shared by every short-crowding book.",
     "Sharpe halves at 2.7x the assumed costs.",
-    "The overlap book's 1.34 is a pointer on 4 names, not evidence."
+    "The overlap book's 1.34 is a pointer on 4 names, not evidence.",
+    "The 63-session marker fired twice in eleven years, both in the one episode that defined the problem: a back-test cannot judge it.",
+    "Deflated Sharpe 0.92 at 348 trials, under the 0.95 rule."
    ],
-   "lesson": "Crowding from two sources (who is issuing and who is being shorted) is more than either alone, even held for months; the risk they share is the squeeze, and that is the next thing to handle, from outside the book.",
+   "lesson": "Crowding from two sources is more than either alone, and the squeeze risk they share can be sidestepped by a market-wide marker from outside the book; but a guard that fires once per decade is a belief, not evidence, until the forward record shows it firing for a reason.",
    "variants": {
     "burst6_short": "batch 56: bursts only, 1.21 on 4 names, not in data.",
     "burst6_weighted_short": "batch 56: bursts only weighted, 1.21, not in data.",
     "crowd_both_short": "batch 56: supply and burst overlap, 1.34, drop -17%, 4 names, not in data.",
-    "crowd_guard21_short": "batch 57: flat for a month when the pool's equal-weight 21-session return is over +10% (untested, queued).",
-    "crowd_guard63_short": "batch 57: flat when the pool beats SPY by 15% over 63 sessions (untested, queued).",
-    "crowd_overlap12_short": "batch 57: supply and burst overlap over 12 months, equal weight (untested, queued).",
-    "crowd_overlap12_weighted_short": "batch 57: the same, weights by score (untested, queued)."
+    "crowd_guard21_short": "batch 57: flat when the pool is up 10% in 21 sessions; fired 5 times, 1.16, drop unchanged, kept (variant).",
+    "crowd_guard63_short": "batch 57: flat when the pool beats SPY by 15% over 63 sessions; fired Dec 2020 and Jan 2021; 1.49, profit factor 3.64, drop -16%, kept (variant), exam next.",
+    "crowd_overlap12_short": "batch 57: supply and burst overlap over 12 months, 14 names, 1.02, not in data.",
+    "crowd_overlap12_weighted_short": "batch 57: the same weighted, 1.14, not in data."
    }
   }
  ]
