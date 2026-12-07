@@ -1,6 +1,6 @@
 {
- "checked": "2026-12-06T23:35:04-05:00",
- "summary": "runner ran: exam_svspike",
+ "checked": "2026-12-06T23:45:01-05:00",
+ "summary": "running batch43 (None)",
  "runner_last_tick": {
   "at": "2026-12-06T23:30:02-05:00",
   "did": "ran",
@@ -8,10 +8,16 @@
   "status": "done",
   "why": null
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch43",
+   "step": null,
+   "started": "2026-12-06T23:40:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T23:35:04-05:00",
+  "at": "2026-12-06T23:45:01-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on 213c876",
   "light": "success"
