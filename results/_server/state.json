@@ -1,23 +1,20 @@
 {
- "checked": "2026-12-07T00:50:03-05:00",
- "summary": "running lab_6e2f5ab46b (None)",
+ "checked": "2026-12-07T00:55:06-05:00",
+ "summary": "runner ran: lab_6e2f5ab46b",
  "runner_last_tick": {
-  "at": "2026-12-07T00:40:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-07T00:50:02-05:00",
+  "did": "ran",
+  "batch": "lab_6e2f5ab46b",
+  "status": "done",
+  "why": null,
+  "ahead_of": "batch45"
  },
- "running": [
-  {
-   "name": "lab_6e2f5ab46b",
-   "step": null,
-   "started": "2026-12-07T00:50:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T00:50:03-05:00",
+  "at": "2026-12-07T00:55:06-05:00",
   "step": "waiting",
-  "words": "test site has served 9c24115 for 0 of 10 minutes",
+  "words": "test site has served 95cadf3 for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
