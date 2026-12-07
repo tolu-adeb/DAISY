@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "4fdd4703aa05f451",
+ "started": "2026-12-07T18:32:00-05:00",
+ "ledger_before": 437,
+ "commit": "ce2b24a",
+ "ledger_rows": [
+  "batch85,scripts/fut_first30x_batch85.py,4fdd4703aa05f451,3,440,server,0963f5c2503a8f91,6c3755b7e0852911448df6550608c613cced77ef4a460ba38537a91f73e31c28,2026-12-07T23:32:29Z,\"docs/29 batch 85: first-half-hour follow for win rate and points (confirm, target, breakeven; asset futures)\""
+ ],
+ "ended": "2026-12-07T18:32:29-05:00"
+}
