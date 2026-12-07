@@ -4747,3 +4747,33 @@ resale_burn 0.57 (written 1.3-1.6, NOT met: the filter hurt); shelf_burn 0.34 (w
 range); svspike_burn 1.13 (written 0.8-1.3, met); fast above slow (written 1.6+ vs 1.0-1.4; fast 1.75 met, slow 0.36 far
 under, so speed matters more than written). Closed: the burn filter on late filers, resale, shelves, bursts. Nothing
 replaces a tracked book.
+
+## Exam of formd_fastburn20_short (registered Dec 7 2026 before any number is read; report only, 0 trials)
+
+Batch 65's fast-burner variant of the Form D short (1.75, passes (variant)) earned an exam by the rule written before
+batch 65 ran. Script scripts/exam_fastburn.py, one look, nothing selected. No sealed window (protocol v3.4); July 2025
+to November 2026 was formd20_short's one holdout look, so no step is out of sample; the forward paper record is the
+final exam. The book is rebuilt first and must match batch 65's stored series within 1e-5 or nothing is scored.
+Pass marks:
+1. halves: events split by ticker (sha256 even/odd); each half's 2020-on Sharpe >= 0.35 and alpha t >= 1.0.
+2. costs: at 3x trading costs Sharpe >= 1.0 and excess return positive.
+3. deflated Sharpe at the ledger count when the exam runs (388 or more) >= 0.95.
+4. regimes: the every-regime rule (>= 75% of windows positive, >= 60% of stress windows, |down beta| <= 0.3).
+5. speed-rule neighbours: fast threshold -0.20 and -0.30 of assets a year (instead of -0.25), filing window 300 and
+   500 days (instead of 400); every neighbour keeps a 2020-on Sharpe >= 1.0 (a threshold that works at one setting
+   only is a fitted threshold).
+6. drop: 2020-on worst drop >= -20%.
+7. parent: the remainder, the slow burners (rate above -0.25), rebuilt, reads under 0.8 since 2020 (batch 65 read 0.36
+   on 193 events, "not in data" as a book; here it is a diagnostic, not a trial); correlation with formd_burn20_short
+   reported, not marked. Burners with no usable rate are counted, in neither book.
+8. equal weight: 2020-on Sharpe above RSP's over the same days, when RSP is in data.
+Informational, not a step: Sharpe before 2025-07-01 and from then on (seen for the grandparent, not a holdout).
+Verdict: exam passed = every step with data passes; the tier stays passes (variant); a passed exam makes the book a
+candidate beside formd_burn20_short and formd20_short, not a replacement, and a paper-track entry follows.
+Expectation written first: halves, costs (1.45 at 3x in batch 65), DSR (0.997 at 388), regimes (robust 6/7) and drop
+(-6%) should hold; the open question is step 5. The fast set is 0.78 of burning Form D events, so -0.20 adds few events
+and should stay near 1.75; -0.30 removes more and is the real test (it may fall toward the parent's 1.60, which still
+passes 1.0). The window neighbours moved little for the parent (all >= 1.0 in exam_burn) and should again. If step 5
+fails at -0.30 alone, the reading is "speed matters but the cut is not sharp", and the book stays a variant, no exam.
+
+Exam fastburn fingerprint: `b9f4b8172893934f`

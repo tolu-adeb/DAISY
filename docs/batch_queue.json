@@ -513,5 +513,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "exam_fastburn",
+  "script": "scripts/exam_fastburn.py",
+  "fingerprint": "b9f4b8172893934f",
+  "ledger_before": 388,
+  "steps": [
+   "run"
+  ]
  }
 ]
