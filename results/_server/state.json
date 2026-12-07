@@ -1,21 +1,17 @@
 {
- "checked": "2026-12-06T22:15:01-05:00",
- "summary": "running batch42 (None)",
+ "checked": "2026-12-06T22:20:06-05:00",
+ "summary": "runner ran: batch42",
  "runner_last_tick": {
-  "at": "2026-12-06T22:00:00-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-06T22:10:02-05:00",
+  "did": "ran",
+  "batch": "batch42",
+  "status": "done",
+  "why": null
  },
- "running": [
-  {
-   "name": "batch42",
-   "step": null,
-   "started": "2026-12-06T22:10:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-06T22:15:01-05:00",
+  "at": "2026-12-06T22:20:06-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on a8262be",
   "light": "success"
