@@ -1,20 +1,26 @@
 {
- "checked": "2026-12-07T11:40:03-05:00",
+ "checked": "2026-12-07T11:50:07-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T11:40:02-05:00",
+  "at": "2026-12-07T11:50:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T11:40:03-05:00",
-  "step": "synced",
-  "words": "Live updated to 49900cf (Runner publish: a batch graded again after publishing (an ops grade job) pushes its new gr); restarted, health 200; rollback tag pre-sync-2026-12-07-1140; GitHub main pushed.",
-  "light": "success"
+  "at": "2026-12-07T11:50:07-05:00",
+  "step": "waiting",
+  "words": "test site has served 2bcbe7e for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
+  {
+   "id": "2026-12-07-regrade-batch58-reference",
+   "job": "grade",
+   "status": "success",
+   "ended": "2026-12-07T11:50:07-05:00"
+  },
   {
    "id": "2026-12-07-regrade-batch58",
    "job": "grade",
@@ -23,12 +29,6 @@
   },
   {
    "id": "2026-12-07-regrade-batch34",
-   "job": "grade",
-   "status": "success",
-   "ended": "2026-12-07T11:05:06-05:00"
-  },
-  {
-   "id": "2026-12-07-regrade-batch32",
    "job": "grade",
    "status": "success",
    "ended": "2026-12-07T11:05:06-05:00"
