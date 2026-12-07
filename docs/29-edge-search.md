@@ -4546,3 +4546,35 @@ non-burning book should read below 0.8; the crowding version 1.1-1.6. Reaching t
 Sharpe to clear 0.95, which the parents missed at 0.73 and 0.81, so a pass is the less likely outcome.
 
 Batch 63 fingerprint: `e86ccc54e8ba6445`
+
+### Batch 67 result (runner, Dec 7 2026 1:28 PM ET; ledger 377, bar 3.8215; NQ 1-minute 2020-01-02 to 2026-03-31; asset futures)
+
+Nothing kept. One rule clears the 30-point goal (report line), but none beats holding NQ.
+
+| book | hold | Sharpe (2020 on) | before costs | return/yr | PF monthly | worst drop | NQ pts/contract gross / net | avg size of move | trades | days | win | beta to NQ | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_dip_buy_3d | swing | 0.32 (±0.41) | 0.34 | 5.9% | 1.77 | -19.7% | +37.6 / **+35.6** | 309 | 90 | 247 | 53% | corr 0.40 | below |
+| fut_true_gap_go | intraday | -0.13 (±0.40) | -0.04 | 1.2% | 1.15 | -20.2% | -5.9 / -7.9 | 106 | 187 | 187 | 50% | corr 0.03 | not in data (< 200 days) |
+| fut_trend_day_pm | intraday | 0.27 (±0.41) | 0.43 | 5.2% | 1.56 | -14.0% | +5.6 / +3.6 | 78 | 361 | 361 | 48% | corr -0.05 | below |
+| fut_selloff_overnight | overnight | 0.20 (±0.41) | 0.28 | 4.8% | 1.39 | -26.7% | +5.8 / +3.8 | 117 | 248 | 248 | 52% | corr 0.33 | below |
+
+References (batch 66, same days): NQ buy and hold Sharpe 0.66, 17.6%/yr, worst drop -34.9%; SPY 0.59.
+
+Expectation check: dip_buy 0.32 (written 0.2-0.8, met; 50-150 points written, got 36, missed low); true_gap_go -0.13
+(written 0.2-0.7, missed low: the narrower filter did worse than its parent); trend_day_pm 0.27 (met; correlation with
+noise_ref 0.30, so not Cervo's edge); selloff_overnight 0.20 (met; 20-50 points written, got 4, missed low).
+
+Reading:
+- **fut_dip_buy_3d averages +35.6 points a trade after costs, the first futures rule over Toluwani's 30-point line.**
+  But most of that is NQ's normal upward drift: a 3-day long held at random in 2020-26 would earn roughly 25-30 points
+  (an estimate from NQ's 17.6%/yr on its average level; not computed as a control in this batch). Its alpha t against
+  SPY is 0.26 (bar 3.82), its Sharpe 0.32 is half of buy and hold's 0.66, and 2020 and 2025 lost. So it is a weaker way
+  to own NQ, not an edge. Costs are irrelevant to it (Sharpe halves only at 9x).
+- **Gap filters and the afternoon trend kept no more than ~4 points a trade.** The "true gap" variant of gap and go did
+  worse than its parent (-7.9 points against +5.0). Closed.
+- **Selloff overnight** rebounds a little (+3.8 points) with a -27% worst drop; 2022 lost 13%. Closed.
+- Across batches 66 and 67 (eight longer-hold rules), points per trade ranged -10 to +36; the only one over 30 is the
+  one that rides NQ's drift. A 30-point rule that is also an edge needs either more trades a year at the same size or a
+  control showing the points come from the entry, not the market.
+
+Against the goals: no contribution; ledger 377. Futures exam stays sealed.

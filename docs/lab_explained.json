@@ -1421,6 +1421,49 @@
     "Take away: big holds remove the cost problem; the search now needs entries with a real directional edge."
    ],
    "variants": {}
+  },
+  {
+   "key": "futures_direction",
+   "title": "Futures entries with a reason for direction: dip buy, true gap and go, trend-day afternoon, selloff overnight (NQ)",
+   "matches": [
+    "fut_dip_buy_3d",
+    "fut_true_gap_go",
+    "fut_trend_day_pm",
+    "fut_selloff_overnight",
+    "batch67"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-07",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_dip_buy_3d": "swing",
+    "fut_true_gap_go": "intraday",
+    "fut_trend_day_pm": "intraday",
+    "fut_selloff_overnight": "overnight"
+   },
+   "what": "Four NQ trades aimed at 30+ points a trade, each with a stated reason for its direction: buy NQ for 3 days after a 2% down day; follow only gaps that open beyond the previous day's range; follow a strong morning into the afternoon; buy the close of a hard down day and sell the next morning.",
+   "why": "Longer holds (batch 66) made big moves but kept almost nothing because direction was a coin flip. These entries each have a reason to lean one way.",
+   "rules": [
+    "Dip buy: after an NQ session down 2% or more, buy the next open, hold 3 sessions, stop 4%.",
+    "True gap and go: a 0.5%+ gap that opens beyond the previous day's high or low, confirmed at 10:00, held to 15:59 (a labelled variant of gap and go).",
+    "Trend-day afternoon: NQ 0.8%+ from the open at 12:00 with the 11:00 hour agreeing; follow it to 15:59, stop 0.6%.",
+    "Selloff overnight: after a cash session down 1%+, hold from 15:59 to 09:29 next morning.",
+    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026; April 2026 on is sealed."
+   ],
+   "result": "Batch 67 (ledger 377, bar 3.822): dip buy 0.32 with +35.6 points a trade after costs (the first over the 30-point line); trend-day afternoon 0.27 (+3.6 points); selloff overnight 0.20 (+3.8); true gap and go -0.13 (too few days to grade). None kept; all below NQ buy and hold's 0.66.",
+   "watch": [
+    "Points per trade can come from the market's own drift: holding NQ long for 3 random days earned roughly 25-30 points in 2020-26 (estimate).",
+    "Narrowing a filter after seeing a result (true gap) can make it worse, not better."
+   ],
+   "lesson": "The dip buy clears 30 points a trade, but mostly by being long NQ for three days; as a strategy it is a weaker way to own NQ, not an edge.",
+   "worked": false,
+   "summary": [
+    "None passed. Buying a 2% down day for 3 days made about 36 points a trade, the first rule over the 30-point line, but its Sharpe (0.32) is half of just holding NQ.",
+    "Most of the dip buy's points are NQ's normal upward drift over 3 days; the other three rules kept 4 points a trade or less.",
+    "Take away: a 30-point rule must also show the points come from its entry, not from simply being long."
+   ],
+   "variants": {}
   }
  ]
 }
