@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch46,scripts/fut_fade_batch46.py,2def48de00075260,4,313,server,4d92d2a743c6613d,4cdd17f2c2b88c2bc949a1ee5897daf040664c57467dd743763ef5e5800b0366,2026-12-07T06:09:04Z,docs/29 batch 46: fading the move at the day's extreme on NQ"
  ],
- "ended": "2026-12-07T01:09:05-05:00"
+ "ended": "2026-12-07T01:09:05-05:00",
+ "published": {
+  "batch": "batch46",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T06:10:06+00:00"
+ }
 }
