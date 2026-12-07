@@ -1,0 +1,155 @@
+$ scripts/news_batch45.py fingerprint
+{"batch": "batch45", "fingerprint": "860e7c8f22c3e308", "registered": "860e7c8f22c3e308", "ledger_t_bar": 3.772203343831463, "ledger_trials_now": 304}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/news_batch45.py fetch
+PROGRESS 1/125
+PROGRESS 2/125
+PROGRESS 3/125
+PROGRESS 4/125
+PROGRESS 5/125
+PROGRESS 6/125
+PROGRESS 7/125
+PROGRESS 8/125
+PROGRESS 9/125
+PROGRESS 10/125
+{"chunk": 10, "of": 125, "calls": 10, "added": 0, "seconds": 4}
+PROGRESS 11/125
+PROGRESS 12/125
+PROGRESS 13/125
+PROGRESS 14/125
+PROGRESS 15/125
+PROGRESS 16/125
+PROGRESS 17/125
+PROGRESS 18/125
+PROGRESS 19/125
+PROGRESS 20/125
+{"chunk": 20, "of": 125, "calls": 20, "added": 0, "seconds": 7}
+PROGRESS 21/125
+PROGRESS 22/125
+PROGRESS 23/125
+PROGRESS 24/125
+PROGRESS 25/125
+PROGRESS 26/125
+PROGRESS 27/125
+PROGRESS 28/125
+PROGRESS 29/125
+PROGRESS 30/125
+{"chunk": 30, "of": 125, "calls": 30, "added": 0, "seconds": 11}
+PROGRESS 31/125
+PROGRESS 32/125
+PROGRESS 33/125
+PROGRESS 34/125
+PROGRESS 35/125
+PROGRESS 36/125
+PROGRESS 37/125
+PROGRESS 38/125
+PROGRESS 39/125
+PROGRESS 40/125
+{"chunk": 40, "of": 125, "calls": 40, "added": 0, "seconds": 15}
+PROGRESS 41/125
+PROGRESS 42/125
+PROGRESS 43/125
+PROGRESS 44/125
+PROGRESS 45/125
+PROGRESS 46/125
+PROGRESS 47/125
+PROGRESS 48/125
+PROGRESS 49/125
+PROGRESS 50/125
+{"chunk": 50, "of": 125, "calls": 50, "added": 0, "seconds": 18}
+PROGRESS 51/125
+PROGRESS 52/125
+PROGRESS 53/125
+PROGRESS 54/125
+PROGRESS 55/125
+PROGRESS 56/125
+PROGRESS 57/125
+PROGRESS 58/125
+PROGRESS 59/125
+PROGRESS 60/125
+{"chunk": 60, "of": 125, "calls": 60, "added": 0, "seconds": 22}
+PROGRESS 61/125
+PROGRESS 62/125
+PROGRESS 63/125
+PROGRESS 64/125
+PROGRESS 65/125
+PROGRESS 66/125
+PROGRESS 67/125
+PROGRESS 68/125
+PROGRESS 69/125
+PROGRESS 70/125
+{"chunk": 70, "of": 125, "calls": 70, "added": 0, "seconds": 26}
+PROGRESS 71/125
+PROGRESS 72/125
+PROGRESS 73/125
+PROGRESS 74/125
+PROGRESS 75/125
+PROGRESS 76/125
+PROGRESS 77/125
+PROGRESS 78/125
+PROGRESS 79/125
+PROGRESS 80/125
+{"chunk": 80, "of": 125, "calls": 80, "added": 0, "seconds": 29}
+PROGRESS 81/125
+PROGRESS 82/125
+PROGRESS 83/125
+PROGRESS 84/125
+PROGRESS 85/125
+PROGRESS 86/125
+PROGRESS 87/125
+PROGRESS 88/125
+PROGRESS 89/125
+PROGRESS 90/125
+{"chunk": 90, "of": 125, "calls": 90, "added": 0, "seconds": 33}
+PROGRESS 91/125
+PROGRESS 92/125
+PROGRESS 93/125
+PROGRESS 94/125
+PROGRESS 95/125
+PROGRESS 96/125
+PROGRESS 97/125
+PROGRESS 98/125
+PROGRESS 99/125
+PROGRESS 100/125
+{"chunk": 100, "of": 125, "calls": 100, "added": 0, "seconds": 36}
+PROGRESS 101/125
+PROGRESS 102/125
+PROGRESS 103/125
+PROGRESS 104/125
+PROGRESS 105/125
+PROGRESS 106/125
+PROGRESS 107/125
+PROGRESS 108/125
+PROGRESS 109/125
+PROGRESS 110/125
+{"chunk": 110, "of": 125, "calls": 110, "added": 0, "seconds": 40}
+PROGRESS 111/125
+PROGRESS 112/125
+PROGRESS 113/125
+PROGRESS 114/125
+PROGRESS 115/125
+PROGRESS 116/125
+PROGRESS 117/125
+PROGRESS 118/125
+PROGRESS 119/125
+PROGRESS 120/125
+{"chunk": 120, "of": 125, "calls": 120, "added": 0, "seconds": 44}
+PROGRESS 121/125
+PROGRESS 122/125
+PROGRESS 123/125
+PROGRESS 124/125
+PROGRESS 125/125
+{"pool_names": 4999, "chunks": 125, "done_before": 0, "fetched_now": 125, "calls": 125, "added": 0, "errors": {}, "seconds": 45, "complete": true, "archive": {"items": [{"source": "alpaca", "mode": "backfill", "rows": 68301, "first": "2026-04-29T03:31:51Z", "last": "2026-12-03T21:32:59Z"}, {"source": "edgar", "mode": "backfill", "rows": 158499, "first": "1994-01-05T05:00:00Z", "last": "2026-12-03T22:06:39Z"}], "earnings_8k": 42110, "headline_changes": 0}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/news_batch45.py run
+{"trials_after": 309, "ledger_t_bar": 3.772203343831463, "last_bar": "2025-06-30"}
+EVENTS {"data": {"stories": 0, "pool_story_tags": 0}, "burst": {"days_flagged": 0, "events": 0, "names": 0}, "neg": {"days_flagged": 0, "events": 0, "names": 0}, "pos": {"days_flagged": 0, "events": 0, "names": 0}, "offering": {"days_flagged": 0, "events": 0, "names": 0}, "downgrade": {"days_flagged": 0, "events": 0, "names": 0}}
+INFO {"news_burst20_short": {"events_used": 0, "events_skipped": 0, "names": 0, "avg_gross_stock": 0.0, "share_of_days_with_positions": 0.0}, "news_neg20_short": {"events_used": 0, "events_skipped": 0, "names": 0, "avg_gross_stock": 0.0, "share_of_days_with_positions": 0.0}, "news_pos20_long": {"events_used": 0, "events_skipped": 0, "names": 0, "avg_gross_stock": 0.0, "share_of_days_with_positions": 0.0}, "offering_news20_short": {"events_used": 0, "events_skipped": 0, "names": 0, "avg_gross_stock": 0.0, "share_of_days_with_positions": 0.0}, "downgrade_news20_short": {"events_used": 0, "events_skipped": 0, "names": 0, "avg_gross_stock": 0.0, "share_of_days_with_positions": 0.0}}
+{"name": "news_burst20_short", "from": "2018-01-02", "recent_wf_sharpe": null, "recent_wf_se": null, "spy_recent_sharpe": 0.61, "recent_cagr": 0.0268, "spy_recent_cagr": 0.1435, "pf_monthly_recent": Infinity, "spy_pf_monthly_recent": 1.797, "pf_daily_recent": 40519.556, "pf_year_mean": 992.556, "pf_year_worst": 992.556, "pf_by_year_recent": {"2020": 992.556, "2021": null, "2022": null, "2023": null, "2024": null, "2025": null}, "recent_max_dd": -0.0, "full_wf_sharpe": null, "full_max_dd": -0.0, "crash_dd": {"crisis_2008": null, "covid_2020": 0.0, "year_2022": 0.0}, "alpha_pa": 0.0, "beta": 0.0, "alpha_t": NaN, "sharpe_diff_t": null, "dsr": null, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "not in data", "near_stretch": false, "stretch_2_0": false, "why": "0 events used, under the 200 minimum fixed before the run", "cost_text": "news_burst20_short: 1x Sharpe n/a, 2x Sharpe n/a, 3x Sharpe n/a; Sharpe halves at never costs, excess return hits zero at 1.0x"}
+{"name": "news_neg20_short", "from": "2018-01-02", "recent_wf_sharpe": null, "recent_wf_se": null, "spy_recent_sharpe": 0.61, "recent_cagr": 0.0268, "spy_recent_cagr": 0.1435, "pf_monthly_recent": Infinity, "spy_pf_monthly_recent": 1.797, "pf_daily_recent": 40519.556, "pf_year_mean": 992.556, "pf_year_worst": 992.556, "pf_by_year_recent": {"2020": 992.556, "2021": null, "2022": null, "2023": null, "2024": null, "2025": null}, "recent_max_dd": -0.0, "full_wf_sharpe": null, "full_max_dd": -0.0, "crash_dd": {"crisis_2008": null, "covid_2020": 0.0, "year_2022": 0.0}, "alpha_pa": 0.0, "beta": 0.0, "alpha_t": NaN, "sharpe_diff_t": null, "dsr": null, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "not in data", "near_stretch": false, "stretch_2_0": false, "why": "0 events used, under the 200 minimum fixed before the run", "cost_text": "news_neg20_short: 1x Sharpe n/a, 2x Sharpe n/a, 3x Sharpe n/a; Sharpe halves at never costs, excess return hits zero at 1.0x"}
+{"name": "news_pos20_long", "from": "2018-01-02", "recent_wf_sharpe": null, "recent_wf_se": null, "spy_recent_sharpe": 0.61, "recent_cagr": 0.0268, "spy_recent_cagr": 0.1435, "pf_monthly_recent": Infinity, "spy_pf_monthly_recent": 1.797, "pf_daily_recent": 40519.556, "pf_year_mean": 992.556, "pf_year_worst": 992.556, "pf_by_year_recent": {"2020": 992.556, "2021": null, "2022": null, "2023": null, "2024": null, "2025": null}, "recent_max_dd": -0.0, "full_wf_sharpe": null, "full_max_dd": -0.0, "crash_dd": {"crisis_2008": null, "covid_2020": 0.0, "year_2022": 0.0}, "alpha_pa": 0.0, "beta": 0.0, "alpha_t": NaN, "sharpe_diff_t": null, "dsr": null, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "not in data", "near_stretch": false, "stretch_2_0": false, "why": "0 events used, under the 200 minimum fixed before the run", "cost_text": "news_pos20_long: 1x Sharpe n/a, 2x Sharpe n/a, 3x Sharpe n/a; Sharpe halves at never costs, excess return hits zero at 1.0x"}
+{"name": "offering_news20_short", "from": "2018-01-02", "recent_wf_sharpe": null, "recent_wf_se": null, "spy_recent_sharpe": 0.61, "recent_cagr": 0.0268, "spy_recent_cagr": 0.1435, "pf_monthly_recent": Infinity, "spy_pf_monthly_recent": 1.797, "pf_daily_recent": 40519.556, "pf_year_mean": 992.556, "pf_year_worst": 992.556, "pf_by_year_recent": {"2020": 992.556, "2021": null, "2022": null, "2023": null, "2024": null, "2025": null}, "recent_max_dd": -0.0, "full_wf_sharpe": null, "full_max_dd": -0.0, "crash_dd": {"crisis_2008": null, "covid_2020": 0.0, "year_2022": 0.0}, "alpha_pa": 0.0, "beta": 0.0, "alpha_t": NaN, "sharpe_diff_t": null, "dsr": null, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "not in data", "near_stretch": false, "stretch_2_0": false, "why": "0 events used, under the 200 minimum fixed before the run", "cost_text": "offering_news20_short: 1x Sharpe n/a, 2x Sharpe n/a, 3x Sharpe n/a; Sharpe halves at never costs, excess return hits zero at 1.0x"}
+{"name": "downgrade_news20_short", "from": "2018-01-02", "recent_wf_sharpe": null, "recent_wf_se": null, "spy_recent_sharpe": 0.61, "recent_cagr": 0.0268, "spy_recent_cagr": 0.1435, "pf_monthly_recent": Infinity, "spy_pf_monthly_recent": 1.797, "pf_daily_recent": 40519.556, "pf_year_mean": 992.556, "pf_year_worst": 992.556, "pf_by_year_recent": {"2020": 992.556, "2021": null, "2022": null, "2023": null, "2024": null, "2025": null}, "recent_max_dd": -0.0, "full_wf_sharpe": null, "full_max_dd": -0.0, "crash_dd": {"crisis_2008": null, "covid_2020": 0.0, "year_2022": 0.0}, "alpha_pa": 0.0, "beta": 0.0, "alpha_t": NaN, "sharpe_diff_t": null, "dsr": null, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "not in data", "near_stretch": false, "stretch_2_0": false, "why": "0 events used, under the 200 minimum fixed before the run", "cost_text": "downgrade_news20_short: 1x Sharpe n/a, 2x Sharpe n/a, 3x Sharpe n/a; Sharpe halves at never costs, excess return hits zero at 1.0x"}
+REGIMES {"news_burst20_short": {"pos_share": 0.0, "stress_pos_share": 0.0, "down_beta": 0.0, "worst_window": "selloff_2018", "worst_excess": 0.0, "robust": false}, "news_neg20_short": {"pos_share": 0.0, "stress_pos_share": 0.0, "down_beta": 0.0, "worst_window": "selloff_2018", "worst_excess": 0.0, "robust": false}, "news_pos20_long": {"pos_share": 0.0, "stress_pos_share": 0.0, "down_beta": 0.0, "worst_window": "selloff_2018", "worst_excess": 0.0, "robust": false}, "offering_news20_short": {"pos_share": 0.0, "stress_pos_share": 0.0, "down_beta": 0.0, "worst_window": "selloff_2018", "worst_excess": 0.0, "robust": false}, "downgrade_news20_short": {"pos_share": 0.0, "stress_pos_share": 0.0, "down_beta": 0.0, "worst_window": "selloff_2018", "worst_excess": 0.0, "robust": false}}
+STRETCH {}
+{"ledger_row": {"name": "batch45", "script": "scripts/news_batch45.py", "spec_fingerprint": "860e7c8f22c3e308", "trials_added": 5, "trials_after": 309, "where": "server", "provenance": "3355ddbccf950fa7", "result_sha256": "[hidden]", "ran_at": "2026-12-07T05:59:25Z", "note": "docs/29 batch 45: Benzinga news on the clean pool (attention burst, headline score, offering and downgrade headlines)"}}
