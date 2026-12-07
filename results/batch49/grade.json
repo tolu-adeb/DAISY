@@ -1,0 +1,27 @@
+{
+ "batch": "batch49",
+ "graded": "2026-12-07T01:30:03-05:00",
+ "rows": [
+  {
+   "id": "batch49:results/fade_ny_once",
+   "name": "fade ny once",
+   "test": "fade_ny_once",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.783,
+   "cagr": -0.0882,
+   "spy_cagr": 0.1434,
+   "max_dd": -0.4113,
+   "pf_monthly": 0.648,
+   "pf_goal_met": false,
+   "evidence_t": -1.91,
+   "bar": 3.78,
+   "dsr": 0.0008419541945509876,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.78 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch49: 1 results; fade ny once failed (-0.78)"
+}

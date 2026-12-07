@@ -7,5 +7,11 @@
  "ledger_rows": [
   "batch49,scripts/fut_fade_batch49.py,7e147f3f81b7bb8a,1,317,server,31bb4ce811e790e3,9ebcfd1021b3fa509d4cff17d07ecaea391acb587eb2ec4cec9d024272b2ecaa,2026-12-07T06:28:29Z,\"docs/29 batch 49: NQ fade once a day, wide stop, exit at VWAP\""
  ],
- "ended": "2026-12-07T01:28:29-05:00"
+ "ended": "2026-12-07T01:28:29-05:00",
+ "published": {
+  "batch": "batch49",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T06:30:06+00:00"
+ }
 }
