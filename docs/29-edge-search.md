@@ -3300,3 +3300,12 @@ against SPY, which is unlikely in six years; fut_vwap_trend will probably score 
 breakout has the weakest prior.
 
 Batch 50 fingerprint: `b670dc6210ee1941`
+
+### Batch 49 result (batch runner, Dec 7 2026 1:28 AM ET; ledger 317; provenance 31bb4ce811e790e3)
+
+**Below; the NQ fade line is closed.** fade_ny_once: Sharpe since 2020 -0.78 (before costs 0.03), -8.8%/yr vs SPY
++14.3%, monthly PF 0.65 vs 1.79, worst drop -41%. 1,093 trades (one a day), 22.8% winners, average win +0.39% vs loss
+-0.13%, per-trade PF 0.86; exits: stop 840, VWAP 216, 1 PM 37. Control: the book beat only 28.5% of 200 random-entry
+runs with the same exits (random median -0.45). What it settles: with a wide fixed stop and a VWAP target, the fade
+entry is no better than a random entry; batch 46's 98.5% beat over random entries came from its exits interacting with
+the entry, not from an entry edge that survives. Both NQ fade batches (46, 49) are closed.

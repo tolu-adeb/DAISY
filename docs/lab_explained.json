@@ -962,7 +962,9 @@
     "fade_ny",
     "fade_ny_filtered",
     "fade_ny_stop10",
-    "fade_ny_stop20"
+    "fade_ny_stop20",
+    "batch49",
+    "fade_ny_once"
    ],
    "by": "intraday search",
    "updated": "2026-12-07",
@@ -976,18 +978,21 @@
     "Variants: news days, VIX outside 18-22 and ES disagreeing filtered out; 10- and 20-point stops.",
     "Cost 1 NQ point a side (2 points round trip)."
    ],
-   "result": "Failed. All four lost after costs: the base -1.85 Sharpe and -22% a year since 2020, with 2,719 trades and only 7% winners. Before costs it was about break-even (Sharpe 0.11; 0.43 with a 20-point stop). The entries were better than chance: the base beat 98.5% of 200 runs with random entries and the same exits.",
+   "result": "Failed. All four lost after costs: the base -1.85 Sharpe and -22% a year since 2020, with 2,719 trades and only 7% winners. Before costs it was about break-even (Sharpe 0.11; 0.43 with a 20-point stop). The entries were better than chance: the base beat 98.5% of 200 runs with random entries and the same exits. The follow-up (batch 49: once a day, wide stop, exit at VWAP) also lost: Sharpe -0.78, and its entries did no better than random ones, so the earlier edge over random entries did not hold up.",
    "watch": [
     "Breakeven stops after +1R turned most trades into scratches, which still pay costs.",
     "About 630 trades a year at 2 points each costs more than the whole gross edge.",
     "The traders' own record leans on re-entries, judgment and a few big runners that fixed rules do not copy."
    ],
-   "lesson": "The entry idea is real but small; the exit rules gave it away. A follow-up would trade once a day with a wider stop and no breakeven move.",
+   "lesson": "The traders' entries look meaningful in a replay, but as fixed rules on five years of NQ they are no better than chance once the exits are simple. Their results most likely come from judgment, re-entries and a few big runners that fixed rules do not copy. This line is closed.",
    "summary": [
-    "Fading a stretched move at the day's extreme picks better entries than chance.",
-    "The early-breakeven exits and costs turned that into steady losses.",
-    "Take away: keep the entry, rethink exits and trade far less often."
-   ]
+    "Fading a stretched move at the day's extreme lost in every version on NQ since 2020.",
+    "With simple exits the entries were no better than random ones.",
+    "Take away: a skilled trader's record does not become a rule just by copying what was true at the entry."
+   ],
+   "variants": {
+    "fade_ny_once": "Follow-up (batch 49): first signal of the day only, 30-point stop never moved, exit at VWAP or 1 PM. Sharpe -0.78, 23% winners, and no better than random entries (beat 28.5% of them)."
+   }
   },
   {
    "key": "futures_first_search",
