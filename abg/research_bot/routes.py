@@ -410,6 +410,14 @@ async def ops_maint_switch(request: Request, body: dict = Body(...)):
     return MT.set_switch(d, bool(body.get("on")), by)
 
 
+@router.get("/paper/orders")
+async def paper_orders_log(request: Request):
+    """Every paper order of every strategy on paper, newest first: read-only."""
+    import asyncio
+    from . import order_log as OL
+    return await asyncio.to_thread(OL.view, Path(request.app.state.settings.data_dir).expanduser())
+
+
 @router.get("/desks")
 async def desks(request: Request):
     """The Bots section's Day desk and Swing desk views: read-only, from the tracker and the result files."""

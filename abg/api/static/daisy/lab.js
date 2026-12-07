@@ -4,6 +4,7 @@
 import { $, api, post, esc, state, toast, num, pct, hero, section, table, empty, pill } from "./ui.js";
 import { growthLines, fanChart, wire, botTabs } from "./bots.js";
 import { paperSection, loadPaper } from "./papertrack.js";
+import { orderSection, loadOrders } from "./orderlog.js";
 import { ichart, wireIcharts } from "./ichart.js";
 import { runningSection, loadRunning } from "./running.js";
 import { opsSection, loadOps, opsClick } from "./opsdeck.js";
@@ -575,7 +576,7 @@ async function loadNew(box, quiet = false) {
   host.innerHTML = newBox(NEW.o);
   host.querySelectorAll("details").forEach((d) => { if (open.includes(d.querySelector(".nw-title")?.textContent)) d.open = true; });
 }
-const TABS = [["new", "What's new"], ["running", "Running now"], ["", "Stock strategies"], ["futures", "Futures strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["ops", "Ops deck"], ["status", "Status"]];
+const TABS = [["new", "What's new"], ["running", "Running now"], ["", "Stock strategies"], ["futures", "Futures strategies"], ["paper", "Paper trading"], ["orders", "Order log"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["ops", "Ops deck"], ["status", "Status"]];
 // the hands-off status page: one light per job, the latest digest, batch grades, the policy and the ops queue's results
 const DOT = { success: "var(--up)", pending: "var(--muted)", running: "#4e9af1", error: "var(--warn)", failed: "var(--down)" };
 async function loadStatus(box) {
@@ -658,11 +659,12 @@ export async function lab([t0] = []) {
   after = (box) => {
     wire(box); wireIcharts(box); paint(box);
     if (tab === "paper") loadPaper(box);
+    if (tab === "orders") loadOrders(box);
     if (tab === "status") loadStatus(box);
     if (tab === "new") loadNew(box);
     if (tab === "running") loadRunning(box);
     if (tab === "ops") loadOps(box);
-    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); if (tab === "new") loadNew(box, true); if (tab === "ops") loadOps(box, true); });
+    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "orders") loadOrders(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); if (tab === "new") loadNew(box, true); if (tab === "ops") loadOps(box, true); });
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
     bind(box, "input", (e) => {
       if (e.target.id === "lg-s") { G.sharpe = Number(e.target.value); $("#lg-s-v", box).textContent = num(G.sharpe, 2); later(); }
@@ -699,7 +701,8 @@ export async function lab([t0] = []) {
   const tabs = `<nav class="lab-tabs" aria-label="Lab sections">${TABS.map(([k, v]) => `<a href="#/lab${k ? "/" + k : ""}"${k === tab ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`;
   const body = {
     "": section("Strategies", `<div id="lab-tools"></div><details class="lab-goals-wrap"><summary><b>Your goals</b> <span class="muted small">Sharpe, worst drop and SPY: they re-rate and re-order the list</span></summary><div id="lab-goals-box">${goalsBox()}</div></details><div id="lab-cards"></div>`, { wide: true }),
-    paper: section("Paper trading", paperSection(), { wide: true }),
+    paper: section("Paper trading", paperSection() + `<p class="small"><a class="link-caps" href="#/lab/orders">Every order of every paper strategy is on the Order log tab →</a></p>`, { wide: true }),
+    orders: section("Order log", orderSection(), { wide: true }),
     pf: section("Regraded by profit factor", `<div id="lab-pf"></div>`, { wide: true }),
     table: section("Full table", `<div id="lab-results"></div>`, { wide: true }),
     ideas: section("Ask the Lab", `<div id="lab-queue"></div>`, { wide: true }),

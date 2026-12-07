@@ -337,7 +337,7 @@ function paperCards(b, X) {
       <p class="small" style="margin:0">SPY, same days: ${sgn(a.spy_return)} · ahead of SPY by ${sgn(a.vs_spy)} · last session ${sgn(a.last_day_change)}</p>
       ${a.curve && a.curve.length > 1 ? X.ichart(`desk-${a.id}`, s, { unit: "$", base: 100000, label: `${a.name} paper account value against SPY` }) : `<p class="muted small">The chart starts after its second session on paper.</p>`}
       <p class="small muted" style="margin:0">${a.sessions} session${a.sessions === 1 ? "" : "s"} on paper, last close ${esc(a.as_of || "not in data")}. Starts at $100,000.</p></article>`; }).join("")}</div>
-    ${b.caution ? `<p class="small muted">${esc(b.caution)}</p>` : ""}<p class="small"><a class="link-caps" href="#/lab/paper">Holdings, orders and the Alpaca plan are on the Lab's Paper trading tab →</a></p>`;
+    ${b.caution ? `<p class="small muted">${esc(b.caution)}</p>` : ""}<p class="small"><a class="link-caps" href="#/lab/paper">Holdings and the Alpaca plan are on the Lab's Paper trading tab →</a> · <a class="link-caps" href="#/lab/orders">Every order: the Order log →</a></p>`;
 }
 function deskCards(b, lab, X) {
   const by = Object.fromEntries(lab.tests.map((t) => [t.id, t])), W = lab.group_words || {}, M = lab.group_meaning || {};
