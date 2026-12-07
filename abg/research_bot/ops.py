@@ -296,11 +296,15 @@ def server_state(data: Path, now: dt.datetime | None = None) -> tuple[dict, dict
     runner = {k: last.get(k) for k in ("did", "why", "batch", "status")}
     summary = (f"running {running[0]['name']} ({running[0]['step']})" if running else
                f"paused: {paused[:60]}" if paused else f"runner {runner.get('did') or '?'}: {runner.get('why') or runner.get('batch') or ''}")
+    from . import maint as MT
+    mt = MT.state_for_bot(data)
     payload = {"checked": now.isoformat(timespec="seconds"), "summary": summary, "runner_last_tick": last, "running": running,
-               "paused": paused, "live_sync": ls, "ops_latest": ops,
+               "paused": paused, "live_sync": ls, "ops_latest": ops, "maint": mt,
                "note": "Written by the test site's ops tick when something changes. Research, not advice."}
     key = {"runner": runner, "running": [(r["name"], r["step"]) for r in running], "paused": paused,
-           "live_sync": (ls.get("step"), ls.get("light")), "ops": [(o["id"], o["status"]) for o in ops]}
+           "live_sync": (ls.get("step"), ls.get("light")), "ops": [(o["id"], o["status"]) for o in ops],
+           "maint": ([i["id"] for i in mt["issues"]], sorted(mt["decisions"].items()), mt["switch"]["automerge"], bool(mt["switch"]["paused"]),
+                     (mt.get("rescue") or {}).get("held"), (mt.get("rescue") or {}).get("status"))}
     return payload, key
 
 
@@ -497,6 +501,16 @@ def digest(data: Path, now: dt.datetime | None = None, write: bool = False) -> d
     ls = LS.state(data)
     if ls and ls.get("last"):
         lights["live_sync"] = _light(ls["last"]["light"] if ls["last"].get("light") in LIGHTS else "pending", ls["last"]["words"])
+    try:                                                   # the maintenance bot: fixes waiting for Toluwani, a pause
+        from . import maint as MT
+        dk = MT.deck(data, now)
+        wt = sum(1 for i in ((dk.get("watch") or {}).get("issues") or []) if i.get("confirmed"))
+        lights["fixes"] = (_light("failed", f"bot merging paused: {dk['switch']['paused'][:100]}") if dk["switch"]["paused"] else
+                           _light("error", f"{dk['waiting_on_you']} fix(es) wait for your Approve or Deny in the Ops deck") if dk["waiting_on_you"] else
+                           _light("error", f"the watch found {wt} issue(s); the fix bot looks tonight") if wt else
+                           _light("success", f"no fix waiting; auto-merge of small fixes is {'on' if dk['switch']['automerge'] else 'off'}"))
+    except (OSError, ValueError, KeyError):
+        pass
     lab = LB.view(data)
     books = [{"name": b["name"], "total_return": b["total_return"], "spy_return": b["spy_return"], "vs_spy": b["vs_spy"], "sessions": b["sessions"],
               "stopped": bool(b.get("stopped"))} for b in pv["books"]]

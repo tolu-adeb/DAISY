@@ -69,7 +69,7 @@ def test_grade_and_digest_read_the_lab_and_light_up(tmp_path):
     (rd / "zzbatch.json").write_text(json.dumps({"status": "failed"}))
     now = dt.datetime(2026, 12, 7, 8, 0, tzinfo=OPS.NY)
     d = OPS.digest(tmp_path, now, write=True)
-    assert set(d["lights"]) == {"data", "daily_pass", "batches", "paper", "alpaca", "policy", "ops"}
+    assert set(d["lights"]) == {"data", "daily_pass", "batches", "paper", "alpaca", "policy", "ops", "fixes"}
     assert all(v["light"] in OPS.LIGHTS for v in d["lights"].values())
     assert d["lights"]["batches"]["light"] == "failed" and d["lights"]["data"]["light"] == "failed" and "batches" in d["headline"]
     assert OPS.latest_digest(tmp_path)["day"] == "2026-12-07" and "DAISY daily digest" in OPS.digest_text(d)

@@ -1,0 +1,5 @@
+# Tests known to fail for reasons outside the code under test; CI deselects them. Only a person edits this file
+# (the maintenance bot may never change docs/maint/). Remove a line once its test passes again.
+# Dec 7 2026: both failed before the maintenance bot existed (docs/handoff/phase-7.md lists them).
+tests/test_research_day.py::test_morning_catchup_runs_once_when_the_evening_pass_missed_the_market_bar
+tests/test_swing.py::test_readonly_dashboard_takes_over

@@ -6,6 +6,7 @@ import { growthLines, fanChart, wire, botTabs } from "./bots.js";
 import { paperSection, loadPaper } from "./papertrack.js";
 import { ichart, wireIcharts } from "./ichart.js";
 import { runningSection, loadRunning } from "./running.js";
+import { opsSection, loadOps, opsClick } from "./opsdeck.js";
 
 let after = null;
 export function afterRender(view, box) { const f = after; after = null; if (f) f(box); }
@@ -513,7 +514,7 @@ async function loadNew(box, quiet = false) {
   host.innerHTML = newBox(NEW.o);
   host.querySelectorAll("details").forEach((d) => { if (open.includes(d.querySelector(".nw-title")?.textContent)) d.open = true; });
 }
-const TABS = [["new", "What's new"], ["running", "Running now"], ["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["status", "Status"]];
+const TABS = [["new", "What's new"], ["running", "Running now"], ["", "Strategies"], ["paper", "Paper trading"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["ops", "Ops deck"], ["status", "Status"]];
 // the hands-off status page: one light per job, the latest digest, batch grades, the policy and the ops queue's results
 const DOT = { success: "var(--up)", pending: "var(--muted)", running: "#4e9af1", error: "var(--warn)", failed: "var(--down)" };
 async function loadStatus(box) {
@@ -598,7 +599,8 @@ export async function lab([t0] = []) {
     if (tab === "status") loadStatus(box);
     if (tab === "new") loadNew(box);
     if (tab === "running") loadRunning(box);
-    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); if (tab === "new") loadNew(box, true); });
+    if (tab === "ops") loadOps(box);
+    everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); if (tab === "new") loadNew(box, true); if (tab === "ops") loadOps(box, true); });
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
     bind(box, "input", (e) => {
       if (e.target.id === "lg-s") { G.sharpe = Number(e.target.value); $("#lg-s-v", box).textContent = num(G.sharpe, 2); later(); }
@@ -610,6 +612,7 @@ export async function lab([t0] = []) {
     });
     bind(box, "change", (e) => { if (e.target.id === "li-v") askLater(box); if (e.target.id === "nw-days") { NEW.days = Number(e.target.value); loadNew(box); } });
     bind(box, "click", async (e) => {
+      if (await opsClick(e, box)) return;
       if (await act(e, () => load(box))) return;
       if (await buildClick(e, box)) return;
       if (await attachClick(e, box)) return;
@@ -638,6 +641,7 @@ export async function lab([t0] = []) {
     ideas: section("Ask the Lab", `<div id="lab-queue"></div>`, { wide: true }),
     running: section("Running now", runningSection(), { wide: true }),
     new: section("What's new", `<div id="lab-new"><p class="muted small">Loading what changed lately.</p></div>`, { wide: true }),
+    ops: section("Ops deck", opsSection(), { wide: true }),
     status: section("Status", `<div id="lab-status"><p class="muted small">Loading the status lights.</p></div>`, { wide: true }),
   }[tab];
   return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what is on paper now.", { short: true, extra: botTabs("lab") + tabs + `<p class="small muted lab-fresh" id="lab-fresh"></p>` })

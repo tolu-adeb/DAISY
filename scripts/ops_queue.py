@@ -109,6 +109,12 @@ def tick() -> dict:
             res["live_sync"] = LS.sync(data, post=post)
         except Exception as e:                                                   # noqa: BLE001 - tried again next tick
             res["live_sync"] = {"step": "error", "words": f"{type(e).__name__}: {e}"[:200]}
+    if os.environ.get("ABG_MAINT", "").lower() == "yes":      # the maintenance bot's server half (Toluwani, Dec 7 2026)
+        from abg.research_bot import maint as MT
+        try:
+            res["maint"] = MT.tick(data, now, post=post)
+        except Exception as e:                                                   # noqa: BLE001 - tried again next tick
+            res["maint"] = {"error": f"{type(e).__name__}: {e}"[:200]}
     try:                                                   # what the server is doing, on runner-results (only on change)
         sys.path.insert(0, str(ROOT / "scripts"))
         import runner_publish as RP

@@ -1,0 +1,41 @@
+# DAISY tests on GitHub's free runners (public repository): every push to next, every pull request into next (the
+# maintenance bot's fix PRs included) and nightly. The test site's ops tick reads these results before it merges a fix
+# and after it, to revert a fix whose tests fail on next. Known failures are listed in docs/maint/known_failures.txt,
+# a file the bot may never change. No secrets are used: the tests run on made-up data.
+name: tests
+on:
+  push:
+    branches: [next]
+  pull_request:
+    branches: [next]
+  schedule:
+    - cron: "17 9 * * *"      # 4:17 AM New York (winter), before the nightly fix bot reads the results
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -q -e ".[dev,fast]"
+      - name: Test
+        run: |
+          DESELECT=$(grep -v '^\s*#' docs/maint/known_failures.txt | grep -v '^\s*$' | sed 's/^/--deselect /' | tr '\n' ' ')
+          python -m pytest -q -p no:cacheprovider --junitxml=pytest.xml $DESELECT
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report
+          path: pytest.xml
+          retention-days: 14

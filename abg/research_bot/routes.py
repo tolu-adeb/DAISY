@@ -354,6 +354,38 @@ async def ops_view(request: Request):
             "live_sync": LS.state(d)}
 
 
+@router.get("/ops/deck")
+async def ops_deck(request: Request):
+    """The Ops deck: the maintenance bot's fix pull requests with their debriefs, what each waits for, the auto-merge
+    switch and the watch's findings. Read from files only; nothing here merges."""
+    from . import maint as MT
+    return MT.deck(Path(request.app.state.settings.data_dir).expanduser())
+
+
+@router.post("/ops/fix-decision")
+async def ops_fix_decision(request: Request, body: dict = Body(...)):
+    """Approve or deny one fix pull request (admin only by the write rule). An approval covers the commit shown; the
+    test site's ops tick merges it within about 5 minutes if its tests pass. A denial is closed by the bot."""
+    from . import maint as MT
+    try:
+        rec = MT.decide(Path(request.app.state.settings.data_dir).expanduser(), int(body.get("pr")), str(body.get("decision")),
+                        str(body.get("by") or "admin"), str(body.get("sha") or ""), str(body.get("note") or ""))
+    except (TypeError, ValueError) as e:
+        raise HTTPException(400, str(e)) from e
+    return {"ok": True, "decision": rec}
+
+
+@router.post("/ops/maint-switch")
+async def ops_maint_switch(request: Request, body: dict = Body(...)):
+    """Turn the bot's auto-merge of SMALL fixes on or off, or resume after a pause (admin only by the write rule)."""
+    from . import maint as MT
+    d = Path(request.app.state.settings.data_dir).expanduser()
+    by = str(body.get("by") or "admin")
+    if body.get("resume"):
+        return MT.resume(d, by)
+    return MT.set_switch(d, bool(body.get("on")), by)
+
+
 @router.get("/desks")
 async def desks(request: Request):
     """The Bots section's Day desk and Swing desk views: read-only, from the tracker and the result files."""
