@@ -4360,3 +4360,29 @@ is the supply fact alone (batch 39's reading), both halves read near the parent 
 earns an exam; equal halves close the join.
 
 Batch 62 fingerprint: `6804882d2c66d861`
+
+### Batch 64 result (runner, Dec 7 2026 12:13 PM ET; ledger 365, bar 3.8135; NQ 1-second windows 2020-01-02 to 2026-03-31; asset futures, scalp)
+
+Nothing kept. Both are below.
+
+| book | Sharpe (2020 on) | before costs | return/yr | PF monthly | worst drop | NQ pts/contract gross / net | trades | win | avg hold | beats random | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| scalp_moc_flow | -0.89 (±0.47) | 0.80 | -1.1% | 0.83 | -19.1% | +0.97 / -1.03 | 781 | 42% | 2.4 min | 98.5% | below |
+| scalp_or15_break | -1.25 (±0.54) | 0.16 | -9.3% | 0.51 | -52.1% | -0.24 / -2.24 | 1,603 | 45% | 4.4 min | 97% | below |
+
+Both pass the scalp extras (300+ trades, entries better than 95% of random runs) and both lose after the 2-point cost.
+
+Expectation check: moc_flow -0.89 (written -1.0 to 0.5, met); or15_break -1.25 (written -1.0 to 0.3, missed low).
+
+Reading:
+- **The 15:50 closing-flow push is the strongest scalp so far before costs**: gross Sharpe 0.80, +0.97 points a trade,
+  better than 98.5% of random entries. After the 2-point cost it is -0.89; only 2024 and 2025 were positive. At the
+  measured ~0.5 points it would keep roughly +0.5 points a trade, ~126 trades a year: a straight-line estimate, not a
+  test, and on its own still well below the 1.2 goal.
+- **Opening-range break**: entries better than random, but the moves after them are flat (-0.24 points); 1,202 of 1,603
+  trades ran out the 5-minute clock. Closed.
+- Three rounds, ten rules: the three with real edges before costs are all fixed clock moments (09:31 +0.69, 15:01
+  +0.93, 15:50 +0.97 points a trade). Nothing catches more than 1 point against the 2 points charged.
+
+As written at registration: the next step proposed to Toluwani is the cost question (a report-only before-and-after at
+the measured spread), not more rules. Ledger 365; futures exam stays sealed. Three scalp rounds with no improvement.

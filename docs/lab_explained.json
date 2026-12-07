@@ -1277,7 +1277,7 @@
   },
   {
    "key": "futures_scalps",
-   "title": "Futures scalps: opening push, last-hour push, 10:00 jump, volume burst, pullbacks and breaks (NQ, second-by-second)",
+   "title": "Futures scalps: opening push, last-hour push, 15:50 closing flow, range breaks and more (NQ, second-by-second)",
    "matches": [
     "scalp_open_drive",
     "scalp_vol_burst",
@@ -1288,7 +1288,10 @@
     "scalp_pm_drive",
     "scalp_ten_jump",
     "scalp_squeeze_break",
-    "batch60"
+    "batch60",
+    "scalp_moc_flow",
+    "scalp_or15_break",
+    "batch64"
    ],
    "by": "futures search",
    "updated": "2026-12-07",
@@ -1302,9 +1305,11 @@
     "scalp_open_drive_big": "scalp",
     "scalp_pm_drive": "scalp",
     "scalp_ten_jump": "scalp",
-    "scalp_squeeze_break": "scalp"
+    "scalp_squeeze_break": "scalp",
+    "scalp_moc_flow": "scalp",
+    "scalp_or15_break": "scalp"
    },
-   "what": "Four NQ scalps lasting about one to two minutes, tested on second-by-second prices so every stop and target is settled in the right order: follow a strong first minute; follow a sudden volume burst; buy the first dip on a trend day; fade a quick poke through the day's high or low. A second round (batch 60) waited for bigger moves: a bigger opening push, the same push in the last hour, the 10:00 data-release jump, and a breakout after a quiet ten minutes.",
+   "what": "Four NQ scalps lasting about one to two minutes, tested on second-by-second prices so every stop and target is settled in the right order: follow a strong first minute; follow a sudden volume burst; buy the first dip on a trend day; fade a quick poke through the day's high or low. A second round (batch 60) waited for bigger moves: a bigger opening push, the same push in the last hour, the 10:00 data-release jump, and a breakout after a quiet ten minutes. A third round (batch 64) tried the 15:50 closing-auction imbalance push and the first break of the opening 15-minute range.",
    "why": "Scalping is the fastest trade there is and the hardest to test: one-minute bars can't tell whether the stop or the target came first. Second-level data makes the test honest.",
    "rules": [
     "Entries at the next second's open; stops fill one tick worse; targets fill only when price trades through them; a stop and target in the same second counts as the stop.",
@@ -1312,21 +1317,22 @@
     "Volume burst: 5-second volume 8x normal with a 0.04% move; stop 0.05%, target 0.08%, 3 minutes at most.",
     "Trend-day pullback and failed break: stops of about 0.03% to 0.10%, targets 1.5x to 1.7x the stop, 5 minutes at most.",
     "Round 2 (batch 60): bigger opening push (0.15%, stop 0.12%, target 0.25%); last-hour push at 15:01 (0.06%, stop 0.08%, target 0.16%); 10:00:30 jump (0.06%); quiet-ten-minutes breakout (stop at the range's other side, target 2x). All 5 minutes at most.",
+    "Round 3 (batch 64): follow a 0.04% move from 15:49:50 to 15:50:09 (stop 0.08%, target 0.16%, 4 minutes); follow the first break of the 09:30-09:44 range after 09:45 (stop at the range's middle, target 2x, 5 minutes).",
     "Cost 2 NQ points a round trip (tested at 2x and 3x); each rule must also beat 95% of random entries. 2020 to March 2026; April 2026 on is sealed."
    ],
-   "result": "Batch 52 (ledger 353, bar 3.805): opening push -0.80 after costs, 0.58 before (+0.69 points a trade, 579 trades); volume burst -4.24; trend-day pullback -6.84; failed break -8.00. All below. Batch 60 (ledger 361, bar 3.811): bigger opening push -0.68 (-0.05 before costs); last-hour push -0.71 after costs, 0.43 before (+0.93 points a trade, positive every year since 2022); 10:00 jump -1.45; quiet-then-break -3.38. All below.",
+   "result": "Batch 52 (ledger 353, bar 3.805): opening push -0.80 after costs, 0.58 before (+0.69 points a trade, 579 trades); volume burst -4.24; trend-day pullback -6.84; failed break -8.00. All below. Batch 60 (ledger 361, bar 3.811): bigger opening push -0.68 (-0.05 before costs); last-hour push -0.71 after costs, 0.43 before (+0.93 points a trade, positive every year since 2022); 10:00 jump -1.45; quiet-then-break -3.38. All below. Batch 64 (ledger 365, bar 3.814): 15:50 closing flow -0.89 after costs, 0.80 before (+0.97 points a trade, the best scalp so far); opening-range break -1.25. Both below.",
    "watch": [
     "A scalp's whole move is often smaller than its cost: here 0 to 0.7 points against 2.",
     "Better-than-random entries are not enough when the payoff per trade is tiny.",
     "The measured spread was one tick (about 0.5 points a round trip with fees), so our 2-point cost is cautious; using the real figure would be a rule change.",
     "Waiting for a bigger move did not help: after a big first minute the next five minutes gave back a little on average."
    ],
-   "lesson": "On NQ, scalps live or die on cost. Eight fixed rules over two rounds caught at most about 0.9 points a trade before costs, against 2 points charged; the last-hour push and the opening push were the only ones with any edge.",
+   "lesson": "On NQ, scalps live or die on cost. Ten fixed rules over three rounds caught at most about 1 point a trade before costs, against 2 points charged; the only edges came at fixed clock moments (09:31, 15:01, 15:50).",
    "worked": false,
    "summary": [
-    "None passed in two rounds (eight rules). The best, following the 15:00 minute's move, caught about 0.9 points a trade before costs and lost after paying 2 points.",
-    "Waiting for bigger moves did not help: a big opening minute does not carry on more than a small one, and quiet-then-break entries were no better than random.",
-    "Take away: scalping NQ with fixed rules is a cost problem first; a bot for it would not be worth building on these results."
+    "None passed in three rounds (ten rules). The best, following the 15:50 closing-flow move, caught about 1 point a trade before costs and lost after paying 2 points.",
+    "The only real edges before costs came at fixed clock moments (the opening minute, 15:00 and 15:50); bigger moves, quiet-then-break and range breaks had none.",
+    "Take away: scalping NQ with fixed rules is a cost problem first; the open question is the cost itself (measured near 0.5 points), not more rules."
    ],
    "variants": {}
   },
