@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-07T12:05:03-05:00",
+ "checked": "2026-12-07T12:10:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T12:04:02-05:00",
+  "at": "2026-12-07T12:10:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T12:05:03-05:00",
-  "step": "synced",
-  "words": "Live updated to 8bcb9f7 (docs/29: batch 61 at the final measured 3x ETF spreads (report only; conclusion unchanged)); restarted, health 200; rollback tag pre-sync-2026-12-07-1205; GitHub main pushed.",
+  "at": "2026-12-07T12:10:03-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on 8bcb9f7",
   "light": "success"
  },
  "ops_latest": [
