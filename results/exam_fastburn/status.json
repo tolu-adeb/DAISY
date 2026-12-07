@@ -5,5 +5,12 @@
  "ledger_before": 388,
  "commit": "dbb90cc",
  "ledger_rows": [],
- "ended": "2026-12-07T14:10:42-05:00"
+ "ended": "2026-12-07T14:10:42-05:00",
+ "published": {
+  "batch": "exam_fastburn",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-07T19:12:04+00:00",
+  "graded": null
+ }
 }
