@@ -1,25 +1,23 @@
 {
- "checked": "2026-12-07T18:25:06-05:00",
- "summary": "running batch83 (None)",
+ "checked": "2026-12-07T18:30:08-05:00",
+ "summary": "running batch84 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T18:22:02-05:00",
-  "did": "ran",
-  "batch": "batch82",
-  "status": "done",
-  "why": null
+  "at": "2026-12-07T18:28:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
  "running": [
   {
-   "name": "batch83",
+   "name": "batch84",
    "step": null,
-   "started": "2026-12-07T18:24:02-05:00"
+   "started": "2026-12-07T18:30:02-05:00"
   }
  ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T18:25:06-05:00",
+  "at": "2026-12-07T18:30:08-05:00",
   "step": "synced",
-  "words": "Live updated to 95d81bf (Ledger: batch82 row, trials 430 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-07-1825; GitHub main pushed.",
+  "words": "Live updated to e875d8f (Batch 84 registered and queued (scripts/fut_first30v_batch84.py, 432->437, asset futures):); no restart needed; rollback tag pre-sync-2026-12-07-1830; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
