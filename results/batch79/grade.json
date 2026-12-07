@@ -1,0 +1,46 @@
+{
+ "batch": "batch79",
+ "graded": "2026-12-07T17:20:03-05:00",
+ "rows": [
+  {
+   "id": "batch79:results/tb_fit_won",
+   "name": "tb fit won",
+   "test": "tb_fit_won",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.328,
+   "cagr": 0.0091,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.1121,
+   "pf_monthly": 1.163,
+   "pf_goal_met": false,
+   "evidence_t": -0.85,
+   "bar": 3.85,
+   "dsr": 0.00739235351597991,
+   "hindsight": true,
+   "why": "Its Sharpe of -0.33 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch79:results/tb_fit_all",
+   "name": "tb fit all",
+   "test": "tb_fit_all",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.706,
+   "cagr": -0.0281,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2877,
+   "pf_monthly": 0.787,
+   "pf_goal_met": false,
+   "evidence_t": -1.83,
+   "bar": 3.85,
+   "dsr": 0.00035773068341122643,
+   "hindsight": true,
+   "why": "Its Sharpe of -0.71 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch79: 2 results; tb fit won failed (-0.33), tb fit all failed (-0.71)"
+}
