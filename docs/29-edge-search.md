@@ -2836,3 +2836,23 @@ here needs a new data source (options, news, short interest, transcripts, revisi
 project's data-sources note), which is Toluwani's call because each has a licence or a cost; until then the queue
 holds exams and robustness checks (report only, no trials) so that the trial count is not spent on low-prior
 tests. Chart /mnt/project-files/research/sharpe-search/batch41-borrow-check.png.
+
+## Batch 42: FINRA daily short-sale volume, a free source no batch has used (registered Dec 6 2026, protocol v3.3, server runner, auto queue)
+
+FINRA publishes every evening the day's off-exchange short-sale volume by symbol (Reg SHO daily short volume files,
+consolidated NMS; public, no key, since 2009), the timeliest public measure of how much of a stock's trading is short
+selling. scripts/finra_shvol_batch42.py; rules fixed here before any return is read: svr_5 = short volume over the
+last 5 sessions / FINRA-reported total volume over the same sessions; base = median svr_5 over the previous 60
+sessions (at least 40); sv_usd = short volume x close summed over 5 sessions, sv_base its 60-session median.
+Eligible names each day pass batch 22's filters. svr_top20_short (a name enters the top 1% of eligible names by svr_5
+that day and svr_5 >= 1.2 x base; short 20 sessions from the next close); svr_bottom20_long (enters the bottom 1%
+and svr_5 <= 0.8 x base; long 20); sv_spike20_short (sv_usd >= 3 x sv_base and enters the top 1% by sv_usd over
+5 x median daily dollar volume; short 20). One event per name per 40 sessions in each book. The file for day t is
+published that evening, so an event on day t trades on the close of t+1. Sizing and costs as batch 22 (2% an event,
+short gross capped 50%, long 100%, SPY hedge, borrow 5% on shorts, 10 bps a side). No blend. Scoring v3.3 with profit
+factor, the per-year PF line and the 2.0 stretch flag; every-regime test on all three (report only); fewer than 200
+events used reads "not in data" and the trial still counts. Data: FINRA CNMSshvol daily files 2016-04-01 to
+2025-06-30 (fetch step, about 2,300 files, cached under research/finra_shvol as CSV of the pool's rows; missing days
+reported), bars before 2025-07-01. Trials 3 (294 -> 297), bar 3.7623. Queued on the runner.
+
+Batch 42 fingerprint: `3fbf657b13765957`

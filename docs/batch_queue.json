@@ -178,5 +178,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch42",
+  "script": "scripts/finra_shvol_batch42.py",
+  "fingerprint": "3fbf657b13765957",
+  "ledger_before": 294,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
