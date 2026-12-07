@@ -228,5 +228,16 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch46",
+  "script": "scripts/fut_fade_batch46.py",
+  "fingerprint": "2def48de00075260",
+  "ledger_before": 309,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

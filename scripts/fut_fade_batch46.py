@@ -374,7 +374,7 @@ def main(argv=None) -> None:
     rf = tbill(data / "research" / "dtb3.csv").reindex(idx).ffill().fillna(0.0) / 252
     bar = ledger_bar()
     n_tr = SPEC["ledger"]["before"] + SPEC["ledger"]["this_batch"]
-    res = {"batch": SPEC["batch"], "desk": "day", "fingerprint": fingerprint(), "trials_after": n_tr, "ledger_t_bar": bar,
+    res = {"batch": SPEC["batch"], "desk": "day", "asset": "futures", "fingerprint": fingerprint(), "trials_after": n_tr, "ledger_t_bar": bar,
            "last_bar": str(idx[-1].date()), "nq_days": len(nq), "results": {}, "trade_stats": {}, "regimes": {}, "provenance": prov}
     keep = {}
     for name, p in SPEC["books"].items():
