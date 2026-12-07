@@ -1,0 +1,46 @@
+{
+ "batch": "batch80",
+ "graded": "2026-12-07T17:15:01-05:00",
+ "rows": [
+  {
+   "id": "batch80:results/fut_1s_model_pm",
+   "name": "fut 1s model pm",
+   "test": "fut_1s_model_pm",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.692,
+   "cagr": 0.0132,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.0551,
+   "pf_monthly": 1.66,
+   "pf_goal_met": false,
+   "evidence_t": -1.75,
+   "bar": 3.85,
+   "dsr": 0.0007375281797483944,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.69 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch80:results/fut_1s_model_am",
+   "name": "fut 1s model am",
+   "test": "fut_1s_model_am",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.048,
+   "cagr": -0.0084,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.1418,
+   "pf_monthly": 0.826,
+   "pf_goal_met": false,
+   "evidence_t": -2.94,
+   "bar": 3.85,
+   "dsr": 2.9501764349542875e-05,
+   "hindsight": false,
+   "why": "Its Sharpe of -1.05 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch80: 2 results; fut 1s model pm failed (-0.69), fut 1s model am failed (-1.05)"
+}

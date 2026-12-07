@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch80,scripts/fut_1s_model_batch80.py,f746cf87ce8746f4,2,423,server,a37db62708c7cddf,13345169e1d3f445f467045b57e5874eb72675c0b85da2d548e3806b235bd77c,2026-12-07T22:13:02Z,\"docs/29 batch 80: walk-forward logistic model on NQ 1-second windows (10:00 and 15:30 calls; asset futures, intraday)\""
  ],
- "ended": "2026-12-07T17:13:02-05:00"
+ "ended": "2026-12-07T17:13:02-05:00",
+ "published": {
+  "batch": "batch80",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-07T22:14:07+00:00",
+  "graded": null
+ }
 }
