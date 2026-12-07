@@ -5261,3 +5261,23 @@ therefore not the bot, and what it does trade loses. Cervo's rebuild of the full
 same place (no paying continuation rule in 2024-2026). A 1-minute version of the rule would be a new counted trial and
 needs the owner's yes. TB-ICT stays on internal paper by the owner's decision, labelled "owner veto: untested, not a
 pass"; this result does not change that label.
+
+### Batch 75 result (runner, Dec 7 2026 3:30 PM ET; ledger 411, bar 3.843; NQ 1-minute 2020-01-02 to 2026-03-31, FRED DGS10/DTWEXBGS lagged; asset futures)
+
+Nothing kept.
+
+| book | Sharpe (2020 on) | NQ hold | return/yr (hold) | PF monthly (SPY) | worst drop (hold) | 2022 (hold) | Sharpe ex-2022 (hold) | points/trade net | trades | alpha t | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_rates_calm_long | 0.81 (±0.46) | 0.66 | 16.6% (17.6%) | 3.17 (1.81) | -25.4% (-34.9%) | -4.7% (-32.3%) | 0.99 (1.13) | +163 NQ | 63 | 1.44 | below |
+| fut_dollar_calm_long | 0.53 (±0.43) | 0.66 | 10.3% (17.6%) | 1.86 (1.81) | -28.7% (-34.9%) | -20.1% (-32.3%) | 0.93 (1.13) | +98 NQ | 65 | 0.67 | below |
+
+- Rates calm: the best futures Sharpe so far (0.81, just above the 50-day trend filter's 0.79), +163 points a trade, beats
+  SPY's return and PF, cost-proof (2 trades a month). It fails the drop guard (-25% in the 2020 covid fall, when yields
+  were already low) and the alpha bar (t 1.44 vs 3.84; DSR 0.65). As written first, the gain is 2022: without 2022 it
+  trails NQ hold (0.99 vs 1.13). Correlation with the trend filter 0.40, so it is a different timing, not a copy.
+- Dollar calm: below NQ hold on Sharpe and return; lost 20% in 2022 (the lagged dollar turned late).
+- Expectation check: rates 0.81 (written 0.5-0.9, met), dollar 0.53 (met, low end); "without 2022 below NQ hold" met
+  for both; neither passes (met).
+- Futures search total: ten rounds (batches 48-75), 35 rules, nothing kept. Both "new input" rounds done. Long-only
+  timing filters (trend, rates) cut the 2022 loss but do not beat holding outside it; no rule has shown an edge in its
+  entries that survives costs.

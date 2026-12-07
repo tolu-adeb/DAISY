@@ -1584,11 +1584,14 @@
   },
   {
    "key": "futures_new_inputs",
-   "title": "Futures with new inputs: big release days and the ES against NQ gap",
+   "title": "Futures with new inputs: release days, the ES against NQ gap, rates and the dollar",
    "matches": [
     "fut_release_day_long",
     "fut_es_nq_revert",
-    "batch74"
+    "batch74",
+    "fut_rates_calm_long",
+    "fut_dollar_calm_long",
+    "batch75"
    ],
    "by": "futures search",
    "updated": "2026-12-07",
@@ -1596,27 +1599,31 @@
    "untested": false,
    "hold_style": {
     "fut_release_day_long": "overnight",
-    "fut_es_nq_revert": "swing"
+    "fut_es_nq_revert": "swing",
+    "fut_rates_calm_long": "swing",
+    "fut_dollar_calm_long": "swing"
    },
-   "what": "Two NQ rules that use inputs other than NQ's own price: hold NQ through big economic release days, and bet that a 5-day gap between NQ and ES closes.",
+   "what": "Two NQ rules that use inputs other than NQ's own price: hold NQ through big economic release days, and bet that a 5-day gap between NQ and ES closes. Batch 75: hold NQ only while the 10-year yield (or the dollar) is below its recent average.",
    "why": "Seven rounds on NQ and ES prices alone found nothing. Published stock research says much of the market's return arrives on macro announcement days, and the two index futures usually move together, so a gap between them might close.",
    "rules": [
     "Release days: long 1x NQ from the 15:59 close before a high-impact US release day (any high-impact 08:30 release, or the 14:00 FOMC statement) to that day's 15:59 close; roll days skipped.",
     "Random-day check: 200 runs of the same number of random close-to-close days; the rule must beat 95% of them.",
     "ES against NQ: if NQ's 5-session return minus ES's is 3% or more, short NQ and buy ES at the next open (the mirror at -3%); hold 5 sessions, dollar-neutral.",
-    "Cost NQ 1 point and ES 0.5 point a side (tested at 2x and 3x). 2020 to March 2026; April 2026 on is sealed."
+    "Cost NQ 1 point and ES 0.5 point a side (tested at 2x and 3x). 2020 to March 2026; April 2026 on is sealed.",
+    "Batch 75: long NQ while the 10-year yield (FRED DGS10, read 4 days late) or the broad dollar (FRED DTWEXBGS, read 10 days late) is below its last-50-reading average; flat otherwise; changes at the next open."
    ],
-   "result": "Batch 74 (ledger 405, bar 3.839): release-day long Sharpe 0.16 (NQ hold 0.66), 4.1%/yr, worst drop -22%, +4.3 points a trade after costs, 400 trades; its points beat only 41% of random-day runs. ES against NQ: only 19 trades in six years (86 days in market), Sharpe 0.08, -9 points a trade: not in data.",
+   "result": "Batch 74 (ledger 405, bar 3.839): release-day long Sharpe 0.16 (NQ hold 0.66), 4.1%/yr, worst drop -22%, +4.3 points a trade after costs, 400 trades; its points beat only 41% of random-day runs. ES against NQ: only 19 trades in six years (86 days in market), Sharpe 0.08, -9 points a trade: not in data. Batch 75 (ledger 411, bar 3.843): rates calm Sharpe 0.81 vs NQ hold 0.66, 16.6%/yr vs 17.6%, worst drop -25% vs -35%, +163 points a trade; below (alpha t 1.44, drop over -20%). Without 2022: 0.99 vs hold 1.13. Dollar calm 0.53, 10.3%/yr, -20% in 2022.",
    "watch": [
     "The news file marks about 75 days a year as high impact, so 'release day' is a third of all sessions, not a rare event.",
-    "A 3% five-day gap between NQ and ES is rare; a smaller gap would be a new trial."
+    "A 3% five-day gap between NQ and ES is rare; a smaller gap would be a new trial.",
+    "The rates and dollar rules were designed knowing 2022 hurt NQ when rates and the dollar rose, so their good 2022 is expected; outside 2022 both trail holding NQ."
    ],
-   "lesson": "On NQ since 2020, big release days earned less than random days, so the announcement premium from stock research does not show up here; the ES/NQ gap opens too rarely to trade at 3%.",
+   "lesson": "Release days and the ES/NQ gap add nothing on NQ; rates and the dollar time NQ mainly by sitting out 2022, which a designer already knew about.",
    "worked": false,
    "summary": [
-    "None passed. Holding NQ through release days made less per day than holding it on random days (beat 41% of random runs, 95% needed).",
-    "The ES against NQ gap trade fired only 19 times, too few to grade.",
-    "Take away: these two inputs add nothing; rates and dollar data are the inputs still untested."
+    "None passed in either round. Release days earned less than random days; the ES/NQ gap rarely opened.",
+    "Holding NQ only while rates are calm gave Sharpe 0.81 (best futures result so far) and +163 points a trade, but the gain is the 2022 fall; without 2022 it trails holding.",
+    "Take away: outside data timed the long better in one bad year, not in general."
    ],
    "variants": {}
   },
