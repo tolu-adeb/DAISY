@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "022ce789d1473acc",
+ "started": "2026-12-07T15:34:00-05:00",
+ "ledger_before": 411,
+ "commit": "8721e14",
+ "ledger_rows": [
+  "batch76,scripts/reverse_split_batch76.py,022ce789d1473acc,4,415,server,97caaee68876090c,4c85551d5e40d17a4564599d7ae11f0b4aabeb4242163e634fb8fa2630327b4a,2026-12-07T20:34:40Z,\"docs/29 batch 76: reverse splits from Alpaca corporate actions (20 and 60 sessions, cash-burner variant) and forward splits long; sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T15:34:41-05:00"
+}
