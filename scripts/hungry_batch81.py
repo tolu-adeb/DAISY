@@ -24,7 +24,7 @@ the repeat-only names, which carry a lower return, so the Sharpe should land bet
 hold, since the repeat reading already marks them as needing cash); unreg_hungry 1.2-1.5 with a drop of -25% to -31%
 (both 3.02 parents carry the 2020-21 squeeze; expected to miss the drop guard, as every 3.02 cut has).
 
-  cd ~/abg-next && .venv/bin/python scripts/hungry_batch81.py fingerprint | run   (or the batch runner; no fetch)
+  cd ~/abg-next && .venv/bin/python scripts/hungry_batch81.py fingerprint | run | selftest   (or the batch runner; no fetch)
 Writes research/books/batch81.json and batch81_<series>.csv. Research, not advice.
 """
 from __future__ import annotations
@@ -86,10 +86,39 @@ def ledger_bar() -> float:
     return NormalDist().inv_cdf(1 - lg["alpha"] / (2 * (lg["before"] + lg["this_batch"])))
 
 
+def flags(e: pd.DataFrame, F: pd.DataFrame, cik_of: dict[str, int]) -> tuple[pd.DataFrame, dict]:
+    """Each event with burn (batch 62 state) and repeat (same issuer within SPEC repeat_days before) flags, plus counts."""
+    e = e[["symbol", "date"]].copy().reset_index(drop=True)
+    j, rep = B65.state_join(e, F, cik_of)
+    burn_keys = set(zip(j.loc[j["state"] == "burn", "symbol"], j.loc[j["state"] == "burn", "date"]))
+    e["burn"] = [(a, b) in burn_keys for a, b in zip(e["symbol"], e["date"])]
+    e["repeat"] = B71.repeat_flag(e, SPEC["repeat_days"]).astype(bool)
+    rep.update({"repeat": int(e["repeat"].sum()), "burn_or_repeat": int((e["burn"] | e["repeat"]).sum()), "burn_and_repeat": int((e["burn"] & e["repeat"]).sum())})
+    return e, rep
+
+
+def selftest() -> None:
+    """Toy data: A burns and repeats, B repeats only (no state), C burns only, D neither."""
+    ev = pd.DataFrame({"symbol": ["A", "B", "A", "C", "B", "D"],
+                       "date": pd.to_datetime(["2021-01-04", "2021-02-01", "2021-06-01", "2021-07-01", "2022-06-01", "2021-09-01"])})
+    F = pd.DataFrame({"cik": [1, 3, 4], "filed": pd.to_datetime(["2020-11-15", "2021-03-01", "2021-03-01"]),
+                      "net_income": [-5.0, -2.0, 3.0], "ocf": [-4.0, -1.0, 2.0], "ocf_days": [365, 365, 365], "assets": [10.0, 10.0, 10.0]})
+    e, rep = flags(ev, F, {"A": 1, "C": 3, "D": 4})
+    got = {(s, d.strftime("%Y-%m-%d")): (bool(b), bool(r)) for s, d, b, r in zip(e["symbol"], e["date"], e["burn"], e["repeat"])}
+    assert got[("A", "2021-01-04")] == (True, False) and got[("A", "2021-06-01")] == (True, True), got
+    assert got[("B", "2021-02-01")] == (False, False) and got[("B", "2022-06-01")] == (False, False), got   # 485 days apart: not a repeat
+    assert got[("C", "2021-07-01")] == (True, False) and got[("D", "2021-09-01")] == (False, False), got
+    assert (rep["burn"], rep["repeat"], rep["burn_or_repeat"], rep["burn_and_repeat"]) == (3, 1, 3, 1), rep
+    print("selftest ok")
+
+
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in ("fingerprint", "run"):
-        sys.exit("usage: python scripts/hungry_batch81.py fingerprint | run")
+    if not argv or argv[0] not in ("fingerprint", "run", "selftest"):
+        sys.exit("usage: python scripts/hungry_batch81.py fingerprint | run | selftest")
+    if argv[0] == "selftest":
+        selftest()
+        return
     if argv[0] == "fingerprint":
         print(json.dumps({"batch": SPEC["batch"], "fingerprint": fingerprint(), "registered": registered(), "ledger_t_bar": ledger_bar(),
                           "ledger_trials_now": RG.trials()}))
@@ -142,17 +171,8 @@ def main(argv=None) -> None:
         v = v[["symbol", "date"]].assign(date=lambda d: pd.to_datetime(d["date"]))
         return v[v["date"] <= end].drop_duplicates(["symbol", "date"]).sort_values("date").reset_index(drop=True)
 
-    def flags(e: pd.DataFrame) -> pd.DataFrame:
-        e = e.copy().reset_index(drop=True)
-        j, rep = B65.state_join(e, F, cik_of)
-        burn_keys = set(zip(j.loc[j["state"] == "burn", "symbol"], j.loc[j["state"] == "burn", "date"]))
-        e["burn"] = [(a, b) in burn_keys for a, b in zip(e["symbol"], e["date"])]
-        e["repeat"] = B71.repeat_flag(e, SPEC["repeat_days"]).astype(bool)
-        rep.update({"repeat": int(e["repeat"].sum()), "burn_or_repeat": int((e["burn"] | e["repeat"]).sum()), "burn_and_repeat": int((e["burn"] & e["repeat"]).sum())})
-        return e, rep
-
-    formd, rep_formd = flags(tidy(ev30["form_d"]))
-    unreg, rep_unreg = flags(tidy(ev24["unregistered_sale"]))
+    formd, rep_formd = flags(tidy(ev30["form_d"]), F, cik_of)
+    unreg, rep_unreg = flags(tidy(ev24["unregistered_sale"]), F, cik_of)
     state_rep = {"form_d": rep_formd, "unregistered_sale": rep_unreg}
     selected = {"formd_hungry20_short": formd[formd["burn"] | formd["repeat"]][["symbol", "date"]],
                 "formd_burn_repeat20_short": formd[formd["burn"] & formd["repeat"]][["symbol", "date"]],
