@@ -3270,3 +3270,33 @@ first: about 1,000 trades instead of ~2,700 cuts costs by ~60%; batch 46's gross
 exit may leave too little to clear SPY; a pass needs the entry to keep beating random entries under these exits.
 
 Batch 49 fingerprint: `7e147f3f81b7bb8a`
+
+## Batch 49: futures outside the usual hours, and a VWAP trend, on NQ (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures)
+
+Follows batch 48 under the auto-queue rule. Three counted trials, ledger 316 -> 319, bar 3.7801 (alpha t vs SPY and DSR
+>= 0.95). Same files and windows as batch 48 (sample 2020-01-02 to 2025-06-30; futures holdout from 2025-07-01 sealed;
+nothing from 2026-10-23 on is loaded). What batch 48 showed and what this batch may use of it: its three ideas are
+closed and none is re-run or mirrored here; its noise_ref series is used only to measure overlap. Rules in
+scripts/fut_hours_batch49.py (docstring and SPEC):
+
+- fut_overnight_long: long NQ from the 18:00 open to the 09:29 close, every globex day, 1x. Why: the overnight drift
+  (most of the index's long-run return has come outside cash hours). The SPY version (overnight_spy) failed on auction
+  costs; a futures round trip costs about 1 bp.
+- fut_vwap_trend: cash-session VWAP from 09:30; at each half hour from 10:00 to 15:30, long if the last close is above
+  VWAP, short if below; flips at that bar's open; out at 15:59; 1x. A published intraday trend rule. It is a relative of
+  the noise band, so its daily correlation with noise_ref is reported beside the score: at 0.7 or more it reads "same
+  edge as Cervo's MOMENTUM" whatever it scores, and is not a DAISY candidate.
+- fut_asia_breakout: Asia range = highest and lowest minute close 18:00 to 02:59; from 03:00 to 08:00 the first minute
+  close outside the range is followed (next minute's open) to the 09:29 close; one entry a day, 2x. Labelled
+  "(range-breakout relative)": the opening-range family is closed on stocks and ETFs, this is another session.
+- Costs: NQ 1 point a side, stress 2x/3x; T-bills on cash. Fewer than 200 traded days reads "not in data".
+
+Report only (0 trials): NQ buy and hold rebuilt so roll days keep their return (batch 48's reference dropped them, which
+is why its yearly figures ran off), checked against QQQ (correlation and yearly gap); correlations with SPY, NQ and
+noise_ref; NQ points per contract; profit factor by year; regimes.
+
+Expectations written first: fut_overnight_long is mostly market exposure at night, so it must clear the alpha-t bar
+against SPY, which is unlikely in six years; fut_vwap_trend will probably score but overlap the noise band; the Asia
+breakout has the weakest prior.
+
+Batch 49 fingerprint: `75d7f7727b79c2ad`

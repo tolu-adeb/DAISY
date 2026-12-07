@@ -269,5 +269,16 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch49",
+  "script": "scripts/fut_hours_batch49.py",
+  "fingerprint": "75d7f7727b79c2ad",
+  "ledger_before": 316,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
