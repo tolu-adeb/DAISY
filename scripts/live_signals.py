@@ -1,0 +1,76 @@
+"""Live signal posts to the two Discord signal channels (stocks, NQ). See abg/research_bot/live_signals.py and docs/28.
+
+  .venv/bin/python scripts/live_signals.py tick              one pass of the live watchers (cron: every minute, 9:30-16:30 ET weekdays)
+  .venv/bin/python scripts/live_signals.py status            switches, webhook set (yes/no only), kill switch, today's state, scorecard
+  .venv/bin/python scripts/live_signals.py test-post stocks  one message marked TEST to check a channel's webhook (also: nq)
+  .venv/bin/python scripts/live_signals.py stop "why"        kill switch on: both channels go quiet
+  .venv/bin/python scripts/live_signals.py start             kill switch off
+
+Test site only for now: it refuses the live data folder (~/abg-data) until Toluwani says yes to posting from live.
+Never prints a webhook address or a key. Paper only: nothing here places an order. Research, not advice.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from abg.config import Settings  # noqa: E402
+from abg.research_bot import live_signals as LS  # noqa: E402
+from abg.research_bot import noise_live as NL  # noqa: E402
+
+
+def main(argv=None) -> None:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    cmd = argv[0] if argv else "status"
+    s = Settings()
+    data = Path(s.data_dir).expanduser().resolve()
+    if data.name == "abg-data" and cmd in ("tick", "test-post"):
+        sys.exit("refusing to post from the live site's data folder; run from ~/abg-next (posting from live needs a separate yes)")
+    now = dt.datetime.now(LS.NY)
+    if cmd == "tick":
+        res = {}
+        if LS.channel_state(s, "stocks")["ready"]:
+            if not (s.alpaca_key_id and s.alpaca_secret_key):
+                res["stocks"] = {"error": "no Alpaca market-data key on this server"}
+            else:
+                res["stocks"] = NL.Watcher(s, data, NL.AlpacaFeed(s.alpaca_key_id, s.alpaca_secret_key)).tick(now)
+        else:
+            res["stocks"] = "off"
+        res["nq"] = "no futures strategy on paper yet" if not LS.FUTURES_ON_PAPER else "off"
+        print(json.dumps(res, default=str))
+    elif cmd == "status":
+        st = {"channels": {c: LS.channel_state(s, c) for c in LS.CHANNELS}, "kill": LS.kill_state(data),
+              "market_data_key": bool(s.alpaca_key_id and s.alpaca_secret_key),
+              "nq_strategies_on_paper": sorted(LS.FUTURES_ON_PAPER) or "none yet (waits for a futures pass)"}
+        p = LS.folder(data) / f"noise-{now.date().isoformat()}.json"
+        if p.exists():
+            j = json.loads(p.read_text())
+            st["today"] = {k: {"pos": v.get("pos"), "checks_done": len(v.get("done", [])), "headsups": v.get("headsup"), "why": v.get("why")}
+                           for k, v in j.get("syms", {}).items()}
+        st["scorecard"] = LS.scorecard(LS.trades(data), now.date().isoformat())
+        print(json.dumps(st, indent=1, default=str))
+    elif cmd == "test-post":
+        ch = argv[1] if len(argv) > 1 else "stocks"
+        if ch not in LS.CHANNELS:
+            sys.exit(f"channel must be one of {sorted(LS.CHANNELS)}")
+        desk = LS.CHANNELS[ch][2]
+        body = LS.message("test", f"Test post: the {desk} signal channel is connected", [
+            ("What posts here", "🟡 heads-up → 🟢/🔴 signal → 🔵 update → 📒 signal log" if ch == "stocks" else
+             "Nothing yet: NQ signals start once a futures strategy passes and goes on paper"),
+            ("Mode", "Paper only, test site")], desk=desk, now=now, note="TEST", tag=getattr(s, "stocks_tag", ""))
+        print(json.dumps({"test_post": ch, "status": LS.send(s, data, ch, body)}))
+    elif cmd == "stop":
+        print(json.dumps(LS.set_kill(data, True, by="terminal", why=" ".join(argv[1:]))))
+    elif cmd == "start":
+        print(json.dumps(LS.set_kill(data, False, by="terminal")))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

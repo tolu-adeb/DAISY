@@ -400,6 +400,11 @@ class Settings(BaseSettings):
     stocks_dashboard_url: str | None = None        # the dashboard's address, for "open the pitch" links in alerts
     stocks_post_analyst: bool = False              # post a member's analyst pitch to Discord when it is filed (off by default)
     stocks_signals_webhook_url: str | None = None  # Discord channel for signals-log and bot posts only (keep it in .env); unset = the desk's channel
+    live_signals_stocks: bool = False             # live signal posts (heads-up, signal, update, log) to the stocks signal channel (off by default)
+    live_signals_stocks_webhook_url: str | None = None  # that channel's webhook (.env only; it carries a token)
+    live_signals_nq: bool = False                 # the same for the NQ futures channel; posts nothing until a futures strategy is on paper
+    live_signals_nq_webhook_url: str | None = None      # the NQ channel's webhook (.env only)
+    live_signals_stale_sec: int = 120             # never post about a bar older than this
     stocks_post_bots: bool = False                 # post the bots' new paper signals and the nightly paper orders there (off by default)
     stocks_paper_webhook_url: str | None = None    # Discord channel for bot paper signals, nightly paper accounts and the recap (.env only); unset = the desk's
     ops_webhook_url: str | None = None             # Discord channel for the test site's ops digest, failures and grades (.env only); unset = the desk's

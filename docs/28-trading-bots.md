@@ -340,3 +340,25 @@ Three settings, all in `.env` only: `ABG_STOCKS_SIGNALS_WEBHOOK_URL` (a channel 
 `ABG_STOCKS_POST_BOTS=true` (the bots' new paper signals, and the nightly paper accounts from `paper_orders.py`).
 Each bot signal is posted once (keys kept in the desk store), at most 15 lines a message; a live-look line is new once a
 day per tag and level. Every title carries `ABG_STOCKS_TAG`; untested books say so. Nothing here places an order.
+
+### Live signal channels: stocks and NQ (Dec 7, off by default)
+
+Toluwani's yes (Dec 7): strategies on paper post live to two Discord channels of their own, in DAISY's look:
+🟡 heads-up (a setup is forming; never a trade) → 🟢/🔴 signal (entry, exit level = 1R, target or "no fixed target", size)
+→ 🔵 update / closed (only what the written rules do; result in R after costs) → 📒 nightly signal log (scored in Python
+from `<data>/research/live_signals/signals.jsonl`). Code: `abg/research_bot/live_signals.py` (posting, guardrails, log,
+scorecard), `abg/research_bot/noise_live.py` (watcher), `scripts/live_signals.py` (tick, status, test-post, stop, start).
+
+- **Stocks channel.** `noise_lev_long` (blend_v29's day leg) live on Alpaca IEX 5-minute bars of SPY/QQQ, traded through
+  UPRO/TQQQ, exactly batch 29's rules (checks every half hour 10:00-15:30, out at the band or the close; tier "paper ·
+  hindsight variant, cost-sensitive"). Note: with long only, the tested code exits only when a check closes at or below the
+  upper band; the VWAP part of the stop never closes a trade, and the live watcher copies the tested code. The daily paper
+  books (`scripts/paper_orders.py`, 22:40 ET) post their orders after the close, with no heads-up.
+- **NQ channel.** Posts nothing until a futures strategy passes the full protocol and goes on paper
+  (`FUTURES_ON_PAPER` is empty; adding one needs his yes). Batches 46 and 48 closed. Live NQ data is still to be chosen.
+- **Settings (.env only):** `ABG_LIVE_SIGNALS_STOCKS`, `ABG_LIVE_SIGNALS_STOCKS_WEBHOOK_URL`, `ABG_LIVE_SIGNALS_NQ`,
+  `ABG_LIVE_SIGNALS_NQ_WEBHOOK_URL`, `ABG_LIVE_SIGNALS_STALE_SEC` (120). Both switches are off by default.
+- **Guardrails:** `scripts/live_signals.py stop` (file `SIGNALS_STOP`) or the Alpaca paper kill switch mutes both
+  channels; a post about a bar older than 120 s is kept in the log but never sent; every post says paper only and not
+  financial advice; the script refuses the live data folder (posting from live needs a separate yes); webhook addresses
+  are never printed or logged. Nothing here places an order.

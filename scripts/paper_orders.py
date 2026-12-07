@@ -452,6 +452,9 @@ def main() -> None:
                           ("status", "peak", "limit", "catches_if_true_sharpe_0", "catches_if_true_sharpe_minus_half")}} for n, r in res.items()}))
     if "--no-post" not in sys.argv and now.time() >= dt.time(16, 20):     # only a finished session is announced
         print(json.dumps({"discord": post_summary(s, res, str(close.dropna(how="any").index[-1].date()))}))
+        from abg.research_bot import live_signals as LS     # the stocks signal channel (its own switch, off by default)
+        if LS.channel_state(s, "stocks")["ready"]:
+            print(json.dumps({"live_signals": LS.post_daily_books(s, data, res, str(close.dropna(how="any").index[-1].date()))}))
 
 
 if __name__ == "__main__":
