@@ -724,10 +724,12 @@ def cross_mixes(data: Path) -> dict:
     each futures paper book's return (those are already over cash: 0 on a flat day). Reads the files written earlier in
     this run; a missing part raises, so the mix is skipped, never half-built."""
     import cross_mix_batch112 as B112
+    import cross_mix_batch114 as B114                    # mix_v114b: owner's card Dec 8 2026 ("Yes, on paper (veto)"), same overlay rule
     folder = data / "research" / "paper"
     rd = lambda b: pd.read_csv(folder / f"{b}.csv", index_col=0, parse_dates=True).iloc[:, 0].astype(float)  # noqa: E731
     anchor, out = rd(B112.ANCHOR).dropna(), {}
-    for name, w in B112.SPEC["mixes"].items():
+    mixes = {**B112.SPEC["mixes"], "mix_v114b": B114.SPEC["mixes"]["mix_v114b"]}
+    for name, w in mixes.items():
         r = anchor.copy()
         for k, wk in w.items():
             r = r + wk * rd(k).reindex(anchor.index).fillna(0.0)
@@ -735,7 +737,7 @@ def cross_mixes(data: Path) -> dict:
                "as_of": str(r.index[-1].date()) if len(r) else None, "sessions": len(r),
                "total_return": round(float((1 + r).prod() - 1), 6) if len(r) else None, "parts": {B112.ANCHOR: 1.0, **w},
                "tier": "hindsight mix, owner's pick (not a pass)",
-               "words": f"{B112.ANCHOR} plus " + ", ".join(f"{v} x {k}" for k, v in w.items()) + " as a margin overlay on the same capital (batch 112, parts picked from results)."}
+               "words": f"{B112.ANCHOR} plus " + ", ".join(f"{v} x {k}" for k, v in w.items()) + f" as a margin overlay on the same capital (batch {name[5:8]}, parts picked from results)."}
         (folder / f"{name}.json").write_text(json.dumps(rec, indent=1, default=str))
         r.rename("ret").rename_axis("day").to_csv(folder / f"{name}.csv", header=True)
         out[name] = rec["total_return"]
