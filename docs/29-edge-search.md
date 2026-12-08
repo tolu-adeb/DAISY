@@ -7435,3 +7435,20 @@ Form AP-covered and big-auditor halves as references. Expectations: lifts of 0.1
 book's drop smaller than -25%; a pass earns an exam.
 
 Batch 142 fingerprint: `361546ac5526b9f5`
+
+## Batch 142 result (runner Dec 8 2026 ~2:10 AM ET; ledger 515; pre-registered)
+| book | 2020-on Sharpe (SE) | %/yr | PF monthly | worst drop | alpha t (bar 3.90) | DSR | regimes | tier | covered parent / big-auditor half |
+|---|---|---|---|---|---|---|---|---|---|
+| unreg_smallaud20_short | 1.60 (0.57) | 32.1% | 4.52 | -29.9% | 4.17 | 0.98 | not robust (down beta 0.37) | kept | 1.30 / 0.59 |
+| late_smallaud20_short | 1.16 (0.49) | 9.3% | 3.77 | -8.6% | 3.02 | 0.81 | not robust | kept | 1.01 / 0.47 |
+Expectation check: lifts +0.30 and +0.16 (inside 0.1-0.4); the 3.02 drop did NOT shrink (-29.9% vs -32% parent): the
+3.02 book's drop is a squeeze-month problem the auditor does not touch. No exam (lifts < 1 SE, not passes). Lesson: the
+small-auditor split holds in all three supply families (big-auditor halves 0.47-0.79): auditor size is a general marker
+of the weak issuer; only the hungry union passes on it.
+
+## Batch 144 registration (Dec 8 2026; stocks; 2 trials, ledger 515 -> 517; small auditor on name changes)
+scripts/namechg_auditor_batch144.py (selftest passes; rules + expectations in its docstring): namechg_smallaud20_short
+(batch 128 Alpaca events) and namechg_edgar_smallaud20_short (batch 134 EDGAR events) at small auditors; parents rebuilt
+with their covered and big-auditor halves. Expectations: lifts 0.1-0.4; Alpaca version likely under 200 events.
+
+Batch 144 fingerprint: `05c19d9fe7015ae8`

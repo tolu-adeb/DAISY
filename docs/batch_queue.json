@@ -1286,5 +1286,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch144",
+  "script": "scripts/namechg_auditor_batch144.py",
+  "fingerprint": "05c19d9fe7015ae8",
+  "ledger_before": 515,
+  "steps": [
+   "run"
+  ]
  }
 ]

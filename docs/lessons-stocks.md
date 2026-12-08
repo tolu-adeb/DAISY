@@ -117,3 +117,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   -13.5%; x3 2.00, 66%/yr (4.5%/mo), drop -19.8%. A cleaner base book leaves room to size. Next: their exam (exam_shfit).
 - exam_shfit: small-auditor union x2 hedged passed every step (auto-paper, 42%/yr, drop -13.5%); x3 passed (soft drop:
   d16 neighbour -22.9%). The drop limit, not the Sharpe, still sets the size ceiling at about 2.5-3x.
+- b142: the small-auditor split holds on 8-K 3.02 (1.60 vs 0.59) and late filers (1.16 vs 0.47); auditor size marks the weak
+  issuer in every supply family, but does not fix the 3.02 squeeze drop (-30%). Next: name changes (b144).
