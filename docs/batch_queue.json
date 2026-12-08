@@ -1173,5 +1173,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "si_probe",
+  "script": "scripts/si_probe.py",
+  "fingerprint": "063fa400bbee3ec6",
+  "ledger_before": 497,
+  "steps": [
+   "run"
+  ]
  }
 ]

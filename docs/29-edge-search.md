@@ -7199,3 +7199,17 @@ scattered (Nov 2025, Mar-Apr 2024, Mar 2021), with no common tape. Reading: the 
 small-cap rallies (crash rebound, squeeze, spring 2021); each guard against one of them would be written with that
 episode in view (hindsight, never auto-paper) and there are only three episodes to fit. No more drop-guard trials on
 these books: x15 stays the exam-passed book, x2 stays in the soft band, and paper decides.
+
+## Short-interest probe (registered Dec 8 2026; report only, 0 trials)
+New information source for the stock search: FINRA's twice-monthly equity short interest (the outstanding short
+position per name; batches 42/56 used daily short VOLUME, which is trading flow, not position). The lessons say the
+union and Form D shorts lose in sharp small-cap rallies, which short squeezes drive; short interest is the direct
+measure of that fuel, and a crowded short is also a known return signal on its own. Before any trial, scripts/si_probe.py
+(selftest passes) asks FINRA's public API (consolidatedShortInterest; POST/GET, no key) and the CDN file pattern whether
+exchange-listed history reaches 2017 or earlier, and prints fields and first rows (research/short_interest/probe.json).
+Batch plan, written now and registered only if history_ok (else "not in data" on the free route, 0 trials spent):
+si_crowded20_short (fresh rise to the top 2% of days-to-cover in the pool), formd_union filters by days-to-cover
+(low-crowding variant of hungry_union20_short_x15_hfit; expected to cut the squeeze months), and si_cover20_long
+(big drop in short interest). Expectations will be written with the registration.
+
+Short-interest probe fingerprint: `063fa400bbee3ec6`
