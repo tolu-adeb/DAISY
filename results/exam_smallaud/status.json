@@ -5,5 +5,12 @@
  "ledger_before": 511,
  "commit": "f97a2fa",
  "ledger_rows": [],
- "ended": "2026-12-08T01:48:04-05:00"
+ "ended": "2026-12-08T01:48:04-05:00",
+ "published": {
+  "batch": "exam_smallaud",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-08T06:48:07+00:00",
+  "graded": null
+ }
 }
