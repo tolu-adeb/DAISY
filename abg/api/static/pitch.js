@@ -50,7 +50,7 @@ function renderStatus(st, sc) {
     <span class="${st.enabled ? "pos" : "muted"}">weekly batch ${st.enabled ? "on" : "off (ABG_PITCH_ENABLED)"}: ${esc(st.schedule)}, ${st.max_names} names</span>
     <span class="${st.webhook ? "pos" : "muted"}">Discord ${st.webhook ? "connected" : "not set (ABG_PITCH_WEBHOOK_URL): memos stay here"}</span>
     <span>Claude write-up ${st.ai_memo ? "on" : "off"}</span>
-    <span class="${st.challenge && st.challenge.on ? "pos" : "muted"}" title="AI devil's advocate after each memo: pilot, untested">AI challenge ${st.challenge && st.challenge.on ? `on (${st.challenge.challenged} so far)` : "off"}</span>
+    <span class="${st.challenge && st.challenge.on ? "pos" : "muted"}" title="AI devil's advocate after each memo: pilot, untested">AI challenge ${st.challenge && st.challenge.on ? `on, LONG only (${st.challenge.challenged} done, ${st.challenge.queued + st.challenge.waiting} waiting)` : "off"}</span>
     ${(st.errors || []).slice(-2).map((e) => `<span class="neg">${esc(e.where)}: ${esc(e.error)}</span>`).join("")}
     <span class="spacer"></span>
     <button class="btn small" id="pt-screen-run">Run screen</button>

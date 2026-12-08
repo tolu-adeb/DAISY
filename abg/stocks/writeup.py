@@ -243,6 +243,7 @@ async def generate(settings, http, pack: dict, system: str = SYSTEM, payload: di
         out["error"] = f"{type(e).__name__}"
         log.warning("write-up for %s failed (%s); template text kept", pack.get("symbol"), type(e).__name__)
         return out
+    out["usage"] = body.get("usage")
     out["fields"], out["rejected"] = validate(reply, pack, fields, list_fields)
     for r in out["rejected"]:
         log.info("write-up %s.%s rejected: %s", pack.get("symbol"), r["field"], r["why"])

@@ -169,13 +169,11 @@ class PitchDesk:
             items = [p for p in self.pitches() if p["id"] != pid] + [rec]
             self._save("pitches.json", items)
             self._broadcast({"type": "pitch", "id": pid, "symbol": sym, "verdict": rec["verdict"]})
-        out = {**rec, "memo": md}
-        if self.challenge_on():                      # a failed challenge never costs the memo
-            try:
-                out["challenge"] = await self.challenge(pid)
-            except Exception as e:
-                self.errors.append({"ts": time.time(), "where": f"challenge {sym}", "error": f"{type(e).__name__}: {e}"[:200]})
-        return out
+        if self.challenge_on() and rec["verdict"] == "LONG":   # LONG only; sent as a half-price batch by the loop
+            st = self._load("state.json", {})
+            st["challenge_queue"] = [q for q in st.get("challenge_queue", []) if q != pid] + [pid]
+            self._save("state.json", st)
+        return {**rec, "memo": md}
 
     # ------------------------------------------------------------------ challenge (pilot, untested)
     def challenge_on(self) -> bool:
@@ -197,6 +195,47 @@ class PitchDesk:
         if out.get("error"):
             self.errors.append({"ts": time.time(), "where": f"challenge {rec['symbol']}", "error": out["error"]})
         return out
+
+    async def challenge_tick(self, now: float | None = None) -> None:
+        """Send queued LONG pitches as one Message Batch; collect finished batches (polled every 15 min)."""
+        if not self.challenge_on():
+            return
+        now = time.time() if now is None else now
+        st = self._load("state.json", {})
+        q, batches = st.get("challenge_queue", []), st.get("challenge_batches", [])
+        packs = {p["id"]: p["pack"] for p in self.pitches() if p["id"] in q and p.get("pack")}
+        if q:
+            try:
+                bid = await asyncio.to_thread(ch_mod.submit_batch, self.s, packs) if packs else None
+                if bid:
+                    batches.append({"id": bid, "pids": list(packs), "at": now, "polled": now})
+                st["challenge_queue"] = []
+            except Exception as e:                       # keep the queue; try again next tick
+                self.errors.append({"ts": now, "where": "challenge batch send", "error": type(e).__name__})
+        keep = []
+        for b in batches:
+            if now - b.get("polled", 0) < 900:
+                keep.append(b)
+                continue
+            b["polled"] = now
+            try:
+                res = await asyncio.to_thread(ch_mod.collect_batch, self.s, b["id"])
+            except Exception as e:
+                self.errors.append({"ts": now, "where": "challenge batch poll", "error": type(e).__name__})
+                keep.append(b)
+                continue
+            if res is None:
+                keep.append(b)
+                continue
+            byid = {p["id"]: p for p in self.pitches()}
+            (self.dir / "challenges").mkdir(parents=True, exist_ok=True)
+            for pid in b["pids"]:
+                r, rec = res.get(ch_mod.cid(pid)) or {"error": "missing from batch results"}, byid.get(pid)
+                if rec and rec.get("pack"):
+                    self._save(f"challenges/{pid}.json", ch_mod.from_reply(
+                        rec["pack"], r.get("text"), r.get("model"), r.get("usage"), r.get("error"), "batch"))
+        st["challenge_batches"] = keep
+        self._save("state.json", st)
 
     def challenges(self) -> list[dict]:
         d = self.dir / "challenges"
@@ -309,6 +348,7 @@ class PitchDesk:
                 try:
                     if self.due(datetime.now(NY)):
                         await self.batch(post=True)
+                    await self.challenge_tick()
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:
@@ -330,6 +370,8 @@ class PitchDesk:
         return {"enabled": bool(getattr(self.s, "pitch_enabled", False)), "running": self.running,
                 "webhook": bool(self._webhook()), "ai_memo": bool(self.s.pitch_ai_memo),
                 "challenge": {"on": self.challenge_on(), "key": bool(getattr(self.s, "anthropic_api_key", None)),
+                              "queued": len(st.get("challenge_queue", [])),
+                              "waiting": sum(len(b["pids"]) for b in st.get("challenge_batches", [])),
                               **ch_mod.summary(self.challenges())},
                 "schedule": f"{DAYS[int(self.s.pitch_weekday) % 7]} {self.s.pitch_time} ET", "max_names": self.s.pitch_max_names,
                 "universe": len(self.universe()), "last_screen": scr["at"] if scr else None,

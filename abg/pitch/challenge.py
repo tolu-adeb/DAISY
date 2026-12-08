@@ -4,7 +4,9 @@ The rules' verdict is never read back from the reply: the challenge is a note sh
 "AI note, untested". It uses the stock desk's validator (abg/stocks/writeup.py), so any field quoting a number,
 ticker or date that is not in the pitch's data pack is dropped and the reason kept.
 
-    on        ABG_PITCH_CHALLENGE=true and an API key; runs after each memo, or on demand (POST /api/pitch/challenge/{id})
+    on        ABG_PITCH_CHALLENGE=true and an API key: LONG verdicts only, sent through the Message Batches API at half
+              price (results within hours; collected by the desk's loop every 15 min). Any pitch on demand
+              (POST /api/pitch/challenge/{id}) at the standard price, answered at once.
     stored    <data_dir>/pitch/challenges/<pitch id>.json
     checked   PitchDesk.score() records, at the first mark 30 and 90 days after the pitch, the return vs SPY and
               whether the price was at or below the pack's bear-case value: a forward record of the warnings
@@ -50,6 +52,78 @@ def payload(pack: dict) -> dict:
     return out
 
 
+def _api(settings) -> tuple[str, dict]:
+    base = (getattr(settings, "anthropic_base_url", None) or "https://api.anthropic.com").rstrip("/")
+    return base, {"x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01",
+                  "content-type": "application/json"}
+
+
+def params(settings, pack: dict) -> dict:
+    import json
+    return {"model": getattr(settings, "anthropic_model", None) or "claude-opus-5-5", "max_tokens": 16000,
+            "system": SYSTEM, "messages": [{"role": "user", "content": json.dumps(payload(pack), default=str)[:30000]}]}
+
+
+def from_reply(pack: dict, text: str | None, model: str | None, usage: dict | None, error: str | None,
+               via: str) -> dict:
+    """The stored challenge for one reply text (validated against the pack) or one error."""
+    from abg.stocks import writeup as W
+    fields, rejected = {}, []
+    if text is not None and not error:
+        try:
+            fields, rejected = W.validate(W.parse(text), pack, FIELDS, LIST_FIELDS)
+        except Exception as e:
+            error = type(e).__name__
+    return {"label": LABEL, "made_at": datetime.now(NY).isoformat(timespec="seconds"), "symbol": pack.get("symbol"),
+            "verdict": pack.get("verdict"), "price": pack.get("price"), "spy": pack.get("spy"),
+            "bear_value": bear_value(pack), "fields": fields, "rejected": rejected, "model": model, "error": error,
+            "via": via, "usage": {k: (usage or {}).get(k) for k in ("input_tokens", "output_tokens")}, "checks": {}}
+
+
+def cid(pid: str) -> str:
+    """A batch custom_id may hold only letters, digits, _ and - (64 at most): "BRK.B" pitches need this."""
+    import re
+    return re.sub(r"[^A-Za-z0-9_-]", "_", pid)[:64]
+
+
+def submit_batch(settings, packs: dict[str, dict]) -> str:
+    """Send {pitch id: pack} as one Message Batch (half price). Returns the batch id; raises on failure."""
+    import httpx
+    base, h = _api(settings)
+    body = {"requests": [{"custom_id": cid(pid), "params": params(settings, pk)} for pid, pk in packs.items()]}
+    r = httpx.post(base + "/v1/messages/batches", headers=h, json=body, timeout=60)
+    r.raise_for_status()
+    return r.json()["id"]
+
+
+def collect_batch(settings, batch_id: str) -> dict[str, dict] | None:
+    """None while the batch runs; else {custom_id: {"text", "usage", "model", "error"}}. Results come in any order."""
+    import json
+
+    import httpx
+    base, h = _api(settings)
+    st = httpx.get(f"{base}/v1/messages/batches/{batch_id}", headers=h, timeout=60)
+    st.raise_for_status()
+    b = st.json()
+    if b.get("processing_status") != "ended":
+        return None
+    out = {}
+    res = httpx.get(b["results_url"], headers=h, timeout=120)
+    res.raise_for_status()
+    for line in res.text.splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        r = row.get("result") or {}
+        if r.get("type") == "succeeded":
+            m = r.get("message") or {}
+            text = "".join(c.get("text", "") for c in m.get("content") or [] if c.get("type") == "text")
+            out[row["custom_id"]] = {"text": text, "usage": m.get("usage"), "model": m.get("model"), "error": None}
+        else:
+            out[row["custom_id"]] = {"text": None, "usage": None, "model": None, "error": f"batch {r.get('type')}"}
+    return out
+
+
 def run(settings, pack: dict) -> dict:
     """One challenge for one pack. Never raises; an error is recorded in the result."""
     from abg.stocks import writeup as W
@@ -57,10 +131,9 @@ def run(settings, pack: dict) -> dict:
     from .memo import SyncHttp
     res = asyncio.run(W.generate(settings, SyncHttp(), pack, system=SYSTEM, payload=payload(pack),
                                  fields=FIELDS, list_fields=LIST_FIELDS))
-    return {"label": LABEL, "made_at": datetime.now(NY).isoformat(timespec="seconds"), "symbol": pack.get("symbol"),
-            "verdict": pack.get("verdict"), "price": pack.get("price"), "spy": pack.get("spy"),
-            "bear_value": bear_value(pack), "fields": res.get("fields") or {}, "rejected": res.get("rejected") or [],
-            "model": res.get("model"), "error": res.get("error"), "checks": {}}
+    out = from_reply(pack, None, res.get("model"), res.get("usage"), res.get("error"), "now")
+    out["fields"], out["rejected"] = res.get("fields") or {}, res.get("rejected") or []
+    return out
 
 
 def bear_value(pack: dict) -> float | None:
@@ -90,7 +163,9 @@ def check(ch: dict, made_at: str, mark: float | None, mark_spy: float | None, no
 def summary(items: list[dict]) -> dict:
     """The pilot's running record: how many pitches were challenged and how the checked ones did."""
     out = {"challenged": len(items), "with_text": sum(1 for c in items if c.get("fields")),
-           "errors": sum(1 for c in items if c.get("error"))}
+           "errors": sum(1 for c in items if c.get("error")),
+           "tokens_in": sum((c.get("usage") or {}).get("input_tokens") or 0 for c in items),
+           "tokens_out": sum((c.get("usage") or {}).get("output_tokens") or 0 for c in items)}
     for d in CHECK_DAYS:
         cs = [c["checks"][str(d)] for c in items if str(d) in (c.get("checks") or {})]
         ex = [c["excess"] for c in cs if c.get("excess") is not None]

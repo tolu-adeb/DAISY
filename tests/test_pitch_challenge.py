@@ -27,23 +27,59 @@ def _fake_http(reply, seen):
     return H
 
 
-def test_challenge_keeps_checked_fields_and_leaves_the_verdict(tmp_path, monkeypatch):
+REPLY = {"case_against": "The screen rank could fade if momentum turns.",
+         "premortem": "Earnings fell 37.5% and the multiple shrank.",           # 37.5 is not in the pack
+         "early_signs": ["Momentum turns negative", "Margins slip"], "questions": ["What breaks the thesis?"]}
+
+
+def _desk(tmp_path, **kw):
     from abg.pitch.desk import PitchDesk
+    return PitchDesk(_settings(tmp_path, anthropic_api_key="k", anthropic_model="m", pitch_challenge=True, **kw), _Eng())
+
+
+def test_on_demand_challenge_keeps_checked_fields_and_leaves_the_verdict(tmp_path, monkeypatch):
     seen = []
-    d = PitchDesk(_settings(tmp_path, anthropic_api_key="k", anthropic_model="m", pitch_challenge=True), _Eng())
-    reply = {"case_against": "The screen rank could fade if momentum turns.",
-             "premortem": "Earnings fell 37.5% and the multiple shrank.",          # 37.5 is not in the pack
-             "early_signs": ["Momentum turns negative", "Margins slip"], "questions": ["What breaks the thesis?"]}
-    monkeypatch.setattr(M, "SyncHttp", _fake_http(reply, seen))
+    d = _desk(tmp_path)
+    monkeypatch.setattr(M, "SyncHttp", _fake_http(REPLY, seen))
     r = asyncio.run(d.make("AAA"))
-    c = r["challenge"]
-    assert c["label"] == "AI note, untested" and c["verdict"] == r["verdict"]
+    c = asyncio.run(d.challenge(r["id"]))
+    assert c["label"] == "AI note, untested" and c["verdict"] == r["verdict"] and c["via"] == "now"
     assert "case_against" in c["fields"] and "early_signs" in c["fields"]
     assert "premortem" not in c["fields"] and c["rejected"][0]["field"] == "premortem"
     assert d.challenge_get(r["id"])["fields"] == c["fields"]
     sent = seen[0]
     assert "sources" not in json.loads(sent["messages"][0]["content"]) and sent["system"] == C.SYSTEM
     assert d.pitches()[0]["verdict"] == r["verdict"]                             # pitch record untouched
+
+
+def test_only_long_pitches_are_queued_then_sent_and_collected_as_a_batch(tmp_path, monkeypatch):
+    d = _desk(tmp_path)
+    made = [asyncio.run(d.make(s)) for s in ("AAA", "BBB", "CCC", "DDD")]
+    longs = [r["id"] for r in made if r["verdict"] == "LONG"]
+    if not longs:                                    # the fixtures decide the verdicts: force one LONG for the test
+        items = d.pitches()
+        items[0]["verdict"] = items[0]["pack"]["verdict"] = "LONG"
+        d._save("pitches.json", items)
+        longs = [items[0]["id"]]
+        st = d._load("state.json", {})
+        st["challenge_queue"] = longs
+        d._save("state.json", st)
+    assert d._load("state.json", {})["challenge_queue"] == longs
+    sent = {}
+    monkeypatch.setattr(C, "submit_batch", lambda s, packs: sent.update(packs) or "msgbatch_1")
+    state = {"done": False}
+    monkeypatch.setattr(C, "collect_batch", lambda s, bid: None if not state["done"] else
+                        {C.cid(pid): {"text": json.dumps(REPLY), "usage": {"input_tokens": 1200, "output_tokens": 900},
+                               "model": "m", "error": None} for pid in sent})
+    asyncio.run(d.challenge_tick(now=1000.0))
+    assert set(sent) == set(longs) and d.status()["challenge"]["waiting"] == len(longs)
+    asyncio.run(d.challenge_tick(now=1500.0))                                   # under 15 min: no poll
+    state["done"] = True
+    asyncio.run(d.challenge_tick(now=1950.0))
+    c = d.challenge_get(longs[0])
+    assert c["via"] == "batch" and "case_against" in c["fields"] and c["usage"]["output_tokens"] == 900
+    st = d.status()["challenge"]
+    assert st["waiting"] == 0 and st["queued"] == 0 and st["tokens_in"] == 1200 * len(longs)
 
 
 def test_switch_off_or_no_key_writes_no_challenge(tmp_path):
@@ -63,5 +99,6 @@ def test_checks_record_30_and_90_days_once():
     assert abs(k["return"] + 0.21) < 1e-9 and abs(k["excess"] + 0.22) < 1e-9 and k["at_or_below_bear"] is True
     assert not C.check(ch, made.isoformat(), 120.0, 404.0, made + timedelta(days=40))
     assert C.check(ch, made.isoformat(), 120.0, 404.0, made + timedelta(days=95)) and ch["checks"]["90"]["at_or_below_bear"] is False
+    assert C.cid("20261208-BRK.B") == "20261208-BRK_B"
     s = C.summary([ch])
     assert s["day30"] == {"checked": 1, "lagged_spy": 1, "hit_bear": 1} and s["day90"]["hit_bear"] == 0
