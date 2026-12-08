@@ -6283,3 +6283,17 @@ next 22:40 ET cron (Toluwani's yes, 8:27 PM ET Dec 7; scripts/paper_track.py). C
   five times the trades: before costs it is 1.11, at 2x costs about half. Its recent years are steadier than 10:30
   alone (2025 +22% vs -2%, 2026 Q1 +6% vs -6%). The worst drop (-22%) did not shrink, because the covid 2020 window
   hit every slice. Chart: research/futures/batch95-97.png.
+
+## Batch 99: the five-time first-hour spread mixed with the NQ trend filter (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, swing; HINDSIGHT)
+
+Batch 89's 50/50 mix (10:30 rule + NQ 50-day trend filter) scored 1.18, but it picked 10:30. This batch puts batch 97's
+five-time spread in place of the single time. Queued after the stock thread's batch 98 (460 -> 461). Script
+`scripts/fut_spread_mix_batch99.py` imports batch 97's spread and batch 68's trend book unchanged. Its selftest checks
+the exact half-and-half sum; a fake-data dry run passed. 1 trial, 461 -> 462, Bonferroni bar 3.873.
+
+- `fut_spread_trend_mix`: 0.5 x fut_first_hour_spread (NQ, 2x in all) + 0.5 x fut_trend_50d (NQ 1x), daily, at fixed
+  weights. Each part keeps its own fills and costs (NQ 1 point a side, 2x/3x).
+- Expectation, written first: Sharpe 1.0-1.2, a little under batch 89's 1.18 (the spread scored 0.80 vs 10:30's 0.89),
+  with steadier recent years. Labelled hindsight: both parts were chosen after their results.
+
+Batch 99 fingerprint: `e23a75b6592afd39`

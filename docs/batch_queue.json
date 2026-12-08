@@ -878,5 +878,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch99",
+  "script": "scripts/fut_spread_mix_batch99.py",
+  "fingerprint": "e23a75b6592afd39",
+  "ledger_before": 461,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
