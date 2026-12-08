@@ -7325,3 +7325,17 @@ ranges (2.31 vs 2.1-2.3; 2.52 vs 2.3-2.5), but the drop MISSED (-22.4% vs "no wo
 second short book adds its losses on the same bad days even at 0.19 correlation (the two shorts share the small-cap
 rally risk). Highest Sharpe on the ledger, hindsight; needs Toluwani's word for paper and would sit in the soft band.
 Lesson: size the new part to keep the drop inside -20% (e.g. 0.5), not by correlation alone.
+
+## Batch 136 registration (Dec 8 2026; stocks; 2 trials, ledger 507 -> 509; NEW DATA: PCAOB Form AP)
+scripts/auditor_batch136.py (selftest passes; rules and expectations in its docstring). New source: PCAOB Form AP
+(FirmFilings.zip, every issuer audit report since 2017 with the audit firm). Small auditor = the PCAOB's own line, a firm
+with 100 or fewer issuer clients (distinct issuer CIKs on Form APs filed in the 365 days before; investment-company
+audits left out), read from the issuer's latest Form AP filed before the event date. Trials: hungry_union20_short_smallaud
+(batch 92's union events with a small auditor) and formd20_short_smallaud (all Form D events with a small auditor); base
+rule short 20, 2%, cap 50%, SPY hedge. References (no trial): both parents rebuilt, restricted to Form AP coverage, and
+their big-auditor halves; the rebuilt union must match batch 92's stored series (corr >= 0.999) or nothing is scored.
+Expectations, written first: 55-75% of covered union events have a small auditor; small-auditor books within +/-0.3 of
+their covered parents; a lift above one SE earns an exam; below the covered parent closes the join. Fetch exits non-zero
+if the file cannot be read (no trial spent).
+
+Batch 136 fingerprint: `0a5c754e40d7b432`

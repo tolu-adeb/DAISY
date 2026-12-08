@@ -1231,5 +1231,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch136",
+  "script": "scripts/auditor_batch136.py",
+  "fingerprint": "0a5c754e40d7b432",
+  "ledger_before": 507,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
