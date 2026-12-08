@@ -936,5 +936,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch103",
+  "script": "scripts/fut_timing_batch103.py",
+  "fingerprint": "1db662bc4b9ba93a",
+  "ledger_before": 469,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

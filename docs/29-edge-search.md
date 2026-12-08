@@ -6462,3 +6462,27 @@ batch 102: x15_dfit 1.80-1.95, 41-45%/yr, drop -17% to -21%; x2_dfit 1.80-1.95, 
 past the guard: kept). About 3-4.5% a month; neither reaches 10% a month.
 
 Batch 104 fingerprint: `52009db2a6fb18d7`
+
+## Batch 103: other times of day and the calendar on NQ (registered Dec 8 2026 before any number is read; protocol v3.3; asset futures, intraday and swing)
+
+Why: Toluwani asked for other timing rules (Dec 8 2026, after the first-hour lean plateaued at about 0.9 for single
+rules). Three clocks or calendar windows no earlier futures batch used. Same protocol, same cost (NQ 1 point a side;
+2x/3x stress), window 2020-01-02 to 2026-03-31 (the 2026-04-01 to 2026-10-22 window is spent; forward paper is the
+exam). Script `scripts/fut_timing_batch103.py` (selftest plants each effect and finds it; a fake-data dry run of the
+whole run step passed). 3 trials, 469 -> 472 (after the stock thread's batch 104), Bonferroni bar 3.877.
+
+- `fut_europe_open` (intraday, overnight hours): at 04:00 ET, if NQ moved at least 0.10% from the 03:00 open to the
+  03:59 close, follow that direction from the 04:00 open to the 09:29 close; no stop; 2x notional. New rule (batch 50's
+  Asia breakout used the 18:00-02:59 range; this is the European open hour).
+- `fut_afternoon_follow` (intraday): batch 84's first-hour rule (follow the move since 09:30, stop at the other end of
+  the range so far clipped 0.3%-1.2%, exit 15:59) with the decision moved to 13:00; 2x. Labelled variant of batch 84.
+- `fut_opex_week_long` (swing): long NQ 1x through the Mon-Fri week that holds the month's third Friday (monthly
+  options expiry), flat otherwise; batch 75's book_filter fills (09:30 opens, 15:59 marks, a roll closes and reopens).
+  Every held day counts toward the 200-day minimum (batch 67 rule).
+- Report lines as batch 97: Sharpe, %/yr vs SPY and vs NQ buy and hold, PF monthly, worst drop, points per trade
+  net and goal_30pts, avg_month_pct with goal_10pct_month and stretch_1_2x_month, hold_style, cost stress, regimes.
+- Expectations written first: europe_open -0.3 to 0.3 (Asia breakout was -0.16 and overnight hours hold little
+  direction); afternoon_follow -0.5 to 0.4 (the 15:30 version in batch 48 was -0.91, but the morning lean was 0.5-0.9);
+  opex week 0.2 to 0.6, mostly NQ's own drift (it holds about a quarter of the days). None is expected to pass the bar.
+
+Batch 103 fingerprint: `1db662bc4b9ba93a`
