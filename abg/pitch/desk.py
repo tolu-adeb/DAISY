@@ -182,6 +182,10 @@ class PitchDesk:
     def challenge_get(self, pid: str) -> dict | None:
         return self._load(f"challenges/{Path(pid).name}.json", None)
 
+    def challenge_budget(self) -> dict:
+        cap = float(getattr(self.s, "pitch_challenge_monthly_usd", 5.0))
+        return ch_mod.budget(self.challenges(), cap, datetime.now(NY))
+
     async def challenge(self, pid: str) -> dict:
         """Challenge one saved pitch (needs the API key; the switch only controls the automatic run)."""
         rec = next((p for p in self.pitches() if p["id"] == Path(pid).name), None)
@@ -189,7 +193,10 @@ class PitchDesk:
             raise ValueError(f"no such pitch: {pid}")
         if not getattr(self.s, "anthropic_api_key", None):
             raise ValueError("no API key on this site: the challenge needs ABG_ANTHROPIC_API_KEY")
-        out = await asyncio.to_thread(ch_mod.run, self.s, rec["pack"])
+        b = self.challenge_budget()
+        if b["mode"] == "paused":
+            raise ValueError(f"{b['words']} (${b['spent_usd']:.2f} of ${b['cap_usd']:.2f} this month)")
+        out = await asyncio.to_thread(ch_mod.run, ch_mod.with_mode(self.s, b["mode"]), rec["pack"])
         (self.dir / "challenges").mkdir(parents=True, exist_ok=True)
         self._save(f"challenges/{rec['id']}.json", out)
         if out.get("error"):
@@ -204,9 +211,13 @@ class PitchDesk:
         st = self._load("state.json", {})
         q, batches = st.get("challenge_queue", []), st.get("challenge_batches", [])
         packs = {p["id"]: p["pack"] for p in self.pitches() if p["id"] in q and p.get("pack")}
+        b = self.challenge_budget()
+        if q and b["mode"] == "paused":                  # dropped, not kept for next month: the pitch is old by then
+            st["challenge_queue"], st["challenge_skipped"] = [], st.get("challenge_skipped", 0) + len(q)
+            q = []
         if q:
             try:
-                bid = await asyncio.to_thread(ch_mod.submit_batch, self.s, packs) if packs else None
+                bid = await asyncio.to_thread(ch_mod.submit_batch, ch_mod.with_mode(self.s, b["mode"]), packs) if packs else None
                 if bid:
                     batches.append({"id": bid, "pids": list(packs), "at": now, "polled": now})
                 st["challenge_queue"] = []
@@ -372,6 +383,7 @@ class PitchDesk:
                 "challenge": {"on": self.challenge_on(), "key": bool(getattr(self.s, "anthropic_api_key", None)),
                               "queued": len(st.get("challenge_queue", [])),
                               "waiting": sum(len(b["pids"]) for b in st.get("challenge_batches", [])),
+                              "skipped_at_cap": st.get("challenge_skipped", 0), "budget": self.challenge_budget(),
                               **ch_mod.summary(self.challenges())},
                 "schedule": f"{DAYS[int(self.s.pitch_weekday) % 7]} {self.s.pitch_time} ET", "max_names": self.s.pitch_max_names,
                 "universe": len(self.universe()), "last_screen": scr["at"] if scr else None,

@@ -336,6 +336,7 @@ class Settings(BaseSettings):
     pitch_terminal_growth: float = 0.025
     pitch_ai_memo: bool = False                    # Claude write-up from the data pack only (API key; tokens)
     pitch_challenge: bool = False                  # AI devil's advocate after each memo (pilot, untested; API key)
+    pitch_challenge_monthly_usd: float = 5.0       # spend cap for challenges (from recorded tokens): Haiku from 80%, paused at 100%
 
     # ---------------------------------------------------------------- stock desk (docs/21)
     # The four-book rule system from the Stocks Rule Book, run live: it replaces the swing desk as the

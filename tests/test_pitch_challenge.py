@@ -102,3 +102,40 @@ def test_checks_record_30_and_90_days_once():
     assert C.cid("20261208-BRK.B") == "20261208-BRK_B"
     s = C.summary([ch])
     assert s["day30"] == {"checked": 1, "lagged_spy": 1, "hit_bear": 1} and s["day90"]["hit_bear"] == 0
+
+
+def test_monthly_cap_degrades_to_haiku_then_pauses(tmp_path, monkeypatch):
+    now = datetime(2026, 12, 8, 12, 0)
+    c = {"made_at": "2026-12-03T16:30:00", "model": "claude-opus-5-5", "via": "batch",
+         "usage": {"input_tokens": 1_000_000, "output_tokens": 100_000}}          # (4 + 2) / 2 = $3.00
+    assert abs(C.cost(c) - 3.0) < 1e-9
+    assert C.budget([c], 5.0, now)["mode"] == "full"
+    assert C.budget([c, dict(c, via="now", usage={"input_tokens": 250_000})], 5.0, now)["mode"] == "cheap"   # $4
+    old = dict(c, made_at="2026-11-30T10:00:00")
+    assert C.budget([c, old, old], 5.0, now)["mode"] == "full"                   # last month does not count
+    assert C.budget([c, c], 5.0, now)["words"] == "paused: monthly cap reached"
+    assert C.with_mode(SimpleNamespace(anthropic_model="m", k=1), "cheap").anthropic_model == C.CHEAP
+
+    d = _desk(tmp_path, pitch_challenge_monthly_usd=5.0)
+    r = asyncio.run(d.make("AAA"))
+    monkeypatch.setattr(d, "challenge_budget", lambda: {"mode": "cheap", "spent_usd": 4.1, "cap_usd": 5.0, "words": ""})
+    st = d._load("state.json", {})
+    st["challenge_queue"] = [r["id"]]
+    d._save("state.json", st)
+    models = []
+    monkeypatch.setattr(C, "submit_batch", lambda s, packs: models.append(s.anthropic_model) or "msgbatch_2")
+    asyncio.run(d.challenge_tick(now=1000.0))
+    assert models == [C.CHEAP]
+    monkeypatch.setattr(d, "challenge_budget", lambda: {"mode": "paused", "spent_usd": 5.2, "cap_usd": 5.0,
+                                                        "words": "paused: monthly cap reached"})
+    st = d._load("state.json", {})
+    st["challenge_queue"] = [r["id"]]
+    d._save("state.json", st)
+    asyncio.run(d.challenge_tick(now=1100.0))
+    st = d._load("state.json", {})
+    assert st["challenge_queue"] == [] and st["challenge_skipped"] == 1 and len(models) == 1
+    try:
+        asyncio.run(d.challenge(r["id"]))
+        raise AssertionError("should refuse at the cap")
+    except ValueError as e:
+        assert "paused: monthly cap reached" in str(e)

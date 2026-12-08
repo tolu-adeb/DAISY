@@ -43,6 +43,42 @@ SYSTEM = (
 )
 
 
+# $ per million tokens (input, output), Claude API list prices Nov 2026; an unknown model counts at Opus prices
+PRICES = {"claude-opus-5-5": (4.0, 20.0), "claude-sonnet-5-5": (2.0, 10.0), "claude-haiku-5-5": (0.10, 0.50)}
+CHEAP = "claude-haiku-5-5"
+DEGRADE_AT = 0.8
+
+
+def cost(c: dict) -> float:
+    u = c.get("usage") or {}
+    pin, pout = PRICES.get(c.get("model") or "", PRICES["claude-opus-5-5"])
+    usd = ((u.get("input_tokens") or 0) * pin + (u.get("output_tokens") or 0) * pout) / 1e6
+    return usd / 2 if c.get("via") == "batch" else usd
+
+
+def budget(items: list[dict], cap: float, now: datetime) -> dict:
+    """This calendar month's spend (ET) against the cap: mode "full", "cheap" (Haiku from 80%) or "paused"."""
+    month = now.strftime("%Y-%m")
+    spent = sum(cost(c) for c in items if (c.get("made_at") or "").startswith(month))
+    mode = "paused" if cap <= 0 or spent >= cap else "cheap" if spent >= DEGRADE_AT * cap else "full"
+    return {"month": month, "spent_usd": round(spent, 4), "cap_usd": cap, "mode": mode,
+            "words": "paused: monthly cap reached" if mode == "paused" else
+                     "Haiku until next month (80% of the cap used)" if mode == "cheap" else "full model"}
+
+
+class _Model:
+    """Settings with another model (the cap's cheap mode); everything else passes through."""
+    def __init__(self, settings, model):
+        self._s, self.anthropic_model = settings, model
+
+    def __getattr__(self, k):
+        return getattr(self._s, k)
+
+
+def with_mode(settings, mode: str):
+    return _Model(settings, CHEAP) if mode == "cheap" else settings
+
+
 def payload(pack: dict) -> dict:
     """What the model sees: the decision inputs, never ids, provider names or sources."""
     keys = ("symbol", "name", "sector", "price", "fundamentals", "screen", "valuation", "verdict", "verdict_basis",
