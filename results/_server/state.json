@@ -1,23 +1,17 @@
 {
- "checked": "2026-12-08T13:20:04-05:00",
- "summary": "running batch162 (None)",
+ "checked": "2026-12-08T13:25:09-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-08T13:18:02-05:00",
+  "at": "2026-12-08T13:24:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch162",
-   "step": null,
-   "started": "2026-12-08T13:20:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T13:20:04-05:00",
+  "at": "2026-12-08T13:25:09-05:00",
   "step": "synced",
-  "words": "Live updated to f2f07ac (Batch 162 registered + queued: side batch of published signals (opex spike, rebalancing th); no restart needed; rollback tag pre-sync-2026-12-08-1320; GitHub main pushed.",
+  "words": "Live updated to c9c1505 (Ledger: batch162 row, trials 539 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-08-1325; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
