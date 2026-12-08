@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "88d1d783adb7a97c",
+ "started": "2026-12-07T19:58:02-05:00",
+ "ledger_before": 445,
+ "commit": "b64b7de",
+ "ledger_rows": [
+  "batch89,scripts/fut_es_mix_batch89.py,88d1d783adb7a97c,2,447,server,b645634ecd6b9942,a7898d43287f11642ccd7e44b2d3555877517565cdc57352bb826fd77433d15f,2026-12-08T00:58:39Z,docs/29 batch 89: 10:30 rule on ES + 10:30 rule mixed with the NQ trend filter (hindsight; asset futures)"
+ ],
+ "ended": "2026-12-07T19:58:39-05:00"
+}
