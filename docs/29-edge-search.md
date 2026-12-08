@@ -6872,3 +6872,18 @@ writes <data>/research/books/nq_buy_hold.csv (day,ret) with batch 50's roll-awar
 on SPY's trading days 2020-01-02 to 2026-03-31; sessions with no closing bar read 0 (count printed). The nightly
 futures paper tracker now adds nq_ret (NQ held long, same days) to each book's csv. The pass rule still measures
 alpha against SPY; switching that would be a rule change.
+
+### Batch 111 result (runner, Dec 7 2026 ~9:44 PM ET; ledger 484, row by the runner; bar 3.883)
+
+| book | Sharpe 2020-on (before costs) | %/yr (NQ hold 17.6%) | PF monthly | worst drop | win rate (per piece) | pts/piece net | alpha t | 2x / 3x | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| fut_morning_scale_out | 0.88 (1.23) | 19.6% | 2.34 | -21.8% | 51.6% | +4.9 | 2.49 | 0.53 / 0.18 | close to goal (hindsight) |
+| fut_morning_scale_both | 0.86 (1.25) | 15.9% | 2.58 | -13.0% | 53.6% | +4.6 | 2.40 | 0.48 / 0.09 | close to goal (hindsight) |
+| fut_morning_scale_in (batch 109) | 0.92 (1.21) | 21.3% | 2.55 | -16.8% | 49.5% | +6.3 | 2.56 | 0.63 / 0.34 | close to goal (hindsight) |
+
+- Scale out keeps the Sharpe (0.88 vs 0.89) and trims the drop (-21.8% vs -25.9%). In + out has the smallest drop of any
+  futures rule (-13.0%) and the highest win rate, but gives up return. Both are more cost-sensitive at 2x-3x, because the
+  targets cut the winners. Every full year from 2021 is positive for all three scaling versions; 2020 is flat.
+- Taught us: on this effect the entry side (adding only while the move continues) matters more than the exit side;
+  early profit-taking trades return for a smaller drop, as batch 85's target did. Next adapts: no more exit variants;
+  the scale-in rule goes to Toluwani for paper (hindsight), and to the stock thread's cross-desk mix list.

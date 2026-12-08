@@ -45,6 +45,7 @@ labelled hindsight and counts as a new trial.
 | fut_rates_calm_long | batch75_fut_rates_calm_long.csv | 0.81 | high / high | like the trend filter |
 | fut_vwap_trend | batch50_fut_vwap_trend.csv | 0.59 | low | 1.20 before costs |
 | fut_gap_go | batch66_fut_gap_go.csv | 0.52 | low | big points per trade |
+| fut_morning_scale_both | batch111_fut_morning_scale_both.csv | 0.86 | ~0 / ~0 | smallest drop (-13%) |
 | fut_afternoon_follow | batch103_fut_afternoon_follow.csv | 0.38 | 0.01 / 0.02 | same years as the morning rule |
 | fut_dip_buy_3d | batch67_fut_dip_buy_3d.csv | 0.32 | 0.40 / - | +35.6 pts a trade |
 | fut_trend_50d_es | batch70_fut_trend_50d_es.csv | 0.71 | high | ES version |
@@ -54,3 +55,4 @@ labelled hindsight and counts as a new trial.
 - 105: lunch fade loses, Mondays were strong -> the morning move persists; skip calendar ideas.
 - timing scan (walk-forward): 0 survivors; only the morning follow-through holds -> build on it (109, 111).
 - 109: scale in on continuation = 0.92, drop -17% (vs -26%), every year 2021-25 up -> sizing beats filtering; test exits next (111).
+- 111: scale out 0.88 (drop -22%), in+out 0.86 (drop -13%) -> exits trade return for a smaller drop; the entry side matters more. Stop exit variants; scale-in goes to paper (his call) and to cross-desk mixes.
