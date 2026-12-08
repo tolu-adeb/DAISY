@@ -6156,3 +6156,50 @@ removed; a fake-data dry run passed. 1 trial, 459 -> 460, Bonferroni bar 3.871.
   bad years differ. It is a labelled variant chosen after batches 84 and 91, and it does not reach the bar.
 
 Batch 97 fingerprint: `003293cdd2f33067`
+### Batch 92 result (runner, Dec 7 2026 8:18 PM ET; ledger 453, row by the runner; sample to 2026-11-30; bar 3.8666)
+
+Union: 5,393 hungry events (2,802 Form D, 2,594 NT filings), 1,588 used by 738 names after the filters.
+
+| book | gross | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | mean / median month | PF monthly (SPY 1.89) | PF year worst | worst drop | alpha t (3.87) | DSR | regimes | 3x costs | corr w/ parent | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **hungry_union20_short** | 21% | **1.79 (0.61)** | 27.3% | 2.1% / 1.9% | 4.81 | 1.08 | -14.1% | 5.05 | 0.998 | robust 7/7, stress 3/3 | 1.41 | 0.78 (formd_hungry 1.67) | +0.12 | **passes, pre-registered, no hindsight; EXAM EARNED** |
+| hungry_union20_short_x15 | 32% | 1.79 (0.61) | 40.7% | 3.0% / 2.8% | 4.56 | 1.08 | -20.7% | 5.05 | 0.998 | robust 7/7 | 1.41 | 0.78 | +0.12 | kept: drop 0.7 points past the guard |
+
+References (hindsight: true): formd_hungry20_short 1.67 (1.4% a month), late_filer_hungry20_short 1.07, late_filer20_short
+0.99. Monthly lines: neither flag lit (10% a month is about five times the best clean book). Stretch line: 1.79, just
+under the 1.8 flag.
+
+Reading. One sleeve for every hungry issuer is the best clean book so far: 1.79, 27.3%/yr, 2.1% a month, drop -14%,
+alpha t 5.05, every regime positive, and pre-registered with no hindsight (both selection rules were fixed in batches 81
+and 90 before this run). The weaker late-filer leg (1.07) lifts the union because it trades on different days (corr
+0.78 with the Form D book): diversification, not a better signal. Size scales cleanly (the gross cap never binds, so
+1.5x is the same Sharpe at 1.5x the return and drop), which says the drop guard, not the edge, sets the size: at 1x the
+drop is -14%, at 1.5x -20.7%, so about 1.4x is the largest size inside the guard on this history. Expectations check:
+hungry_union 1.79 (written 1.5-1.7, ABOVE), 1,588 events (1,400-1,600, met), gross 21% (18-22%, met), 27.3%/yr
+(20-24%, above), 2.1% a month (1.6-1.9%, above), drop -14.1% (met); x15 1.79 (within 0.05, met), 40.7%/yr (30-36%,
+above), 3.0% a month (2.3-2.7%, above), drop -20.7% (-16% to -22%, met: the guard binds). Exam below. Chart:
+research/sharpe-search/batch92-hungry-union.png.
+
+## Exam of hungry_union20_short (registered Dec 8 2026 before any number is read; report only, 0 trials)
+
+Batch 92's union sleeve (1.79, passes, pre-registered) earned an exam by the rule written before batch 65 ran. Script
+scripts/exam_union.py (selftest passes), one look, nothing selected. No sealed window (protocol v3.4); the forward paper
+record is the final exam. The book is rebuilt first and must match batch 92's stored series within 1e-5.
+Pass marks (as for formd_hungry20_short):
+1. halves: events split by ticker (sha256 even/odd); each half's 2020-on Sharpe >= 0.35 and alpha t >= 1.0.
+2. costs: at 3x trading costs Sharpe >= 1.0 and excess return positive.
+3. deflated Sharpe at the ledger count when the exam runs (453 or more) >= 0.95.
+4. regimes: the every-regime rule.
+5. neighbours, applied to both legs: filing window 300 and 500 days (repeat/raise window 365); repeat/raise window 180
+   and 730 days (filing window 400); each keeps a 2020-on Sharpe >= 1.0.
+6. drop: 2020-on worst drop >= -20%.
+7. parent: the remainder (Form D and NT filers that are not hungry, no-state names included) reads under 0.8 since 2020;
+   correlation with formd_hungry20_short reported.
+8. equal weight: above RSP over the same days, when RSP is in data.
+Verdict: exam passed = every step with data passes; tier stays passes; a passed exam makes the book a paper-track
+candidate beside formd_hungry20_short (paper needs Toluwani's yes).
+Expectation written first: halves, costs (1.41 at 3x in batch 92), DSR (0.998), regimes (7/7), drop (-14%) should hold;
+neighbours near the book as they were for formd_hungry (1.66-1.71); the remainder should read under 0.8 (Form D's
+read 0.12; the plain late filers' non-hungry part is likely 0.6-0.9, the open step).
+
+Exam union fingerprint: `3e1367a9f681ec51`

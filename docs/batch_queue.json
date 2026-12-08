@@ -860,5 +860,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "exam_union",
+  "script": "scripts/exam_union.py",
+  "fingerprint": "3e1367a9f681ec51",
+  "ledger_before": 460,
+  "steps": [
+   "run"
+  ]
  }
 ]
