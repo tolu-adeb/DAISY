@@ -1926,6 +1926,44 @@
     "Take away: the calendar lift adds nothing on NQ since 2020."
    ],
    "variants": {}
+  },
+  {
+   "key": "futures_timing",
+   "title": "Futures: other times of day and the expiry week on NQ",
+   "matches": [
+    "fut_europe_open",
+    "fut_afternoon_follow",
+    "fut_opex_week_long",
+    "batch103"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-08",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_europe_open": "intraday",
+    "fut_afternoon_follow": "intraday",
+    "fut_opex_week_long": "swing"
+   },
+   "what": "Three timing rules on NQ: follow the European open hour, follow the day's move at 1 PM, and hold NQ only in options-expiry week.",
+   "why": "Toluwani asked for other timing rules after the 10:30 first-hour rule plateaued.",
+   "rules": [
+    "Europe open: at 04:00 ET follow the 03:00-03:59 move if it is at least 0.10%; exit 09:29; no stop; 2x notional.",
+    "Afternoon follow: the 10:30 first-hour rule decided at 13:00 instead (stop at the other end of the day's range so far, clipped 0.3%-1.2%; exit 15:59); 2x.",
+    "Expiry week: long NQ 1x Monday to Friday in the week of the month's third Friday; flat otherwise.",
+    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026."
+   ],
+   "result": "Batch 103 (ledger 472): Europe open -0.58, afternoon follow 0.38 (0.71 before costs), expiry week -0.18; NQ buy and hold 0.66. All below. Closed.",
+   "watch": [
+    "The afternoon version makes its money in the same years as the morning rule (2022, 2025): same edge, later and weaker."
+   ],
+   "lesson": "On NQ only the morning follow (best at 10:30) shows a time-of-day lean; other clocks and calendar windows add nothing.",
+   "worked": false,
+   "summary": [
+    "Three new timing rules on NQ all came in below holding NQ: the best, following the move at 1 PM, made 9% a year at Sharpe 0.38.",
+    "Take away: the morning move is the only clock that matters on NQ so far."
+   ],
+   "variants": {}
   }
  ]
 }

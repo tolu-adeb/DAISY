@@ -6548,3 +6548,22 @@ less SPY (about +0.1 to +0.2): fastburn 1.75-1.90, down beta -0.20 to -0.35 (reg
 hungry 1.70-1.85, drop -18% to -21%; union 1.85-1.95, drop -18% to -21%. About 3-3.5% a month; none reaches 10% a month.
 
 Batch 106 fingerprint: `e23d5ffbd6a843b4`
+
+### Batch 103 result (runner, Dec 7 2026 9:00 PM ET; ledger 472, row by the runner; bar 3.877)
+
+| book | trades | Sharpe 2020-on (before costs) | %/yr (SPY 13.6%, NQ hold 17.6%) | PF monthly (SPY 1.81) | worst drop | win rate | pts/trade net (gross) | alpha t | 2x / 3x costs | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fut_europe_open | 915 | -0.58 (-0.31) | -6.7% | 0.71 | -47.0% | 47.4% | -3.7 (-1.7) | -1.30 | -0.85 / -1.12 | below |
+| fut_afternoon_follow (variant) | 1,553 | 0.38 (0.71) | 9.0% | 1.58 | -20.2% | 51.6% | +2.5 (+4.5) | 0.99 | 0.05 / -0.27 | below |
+| fut_opex_week_long | 79 (~400 held days) | -0.18 (-0.17) | 0.2% | 1.06 | -25.7% | 51.9% | -31.5 (median gross +30.8) | -1.15 | -0.19 / -0.21 | below |
+| nq_buy_hold (reference) | - | 0.66 | 17.6% | 1.90 | -34.9% | - | - | - | - | - |
+
+- None reaches 30 points a trade, 10% a month, or the bar. All three are CLOSED.
+- Europe open: no direction from the 03:00-04:00 hour. It lost in five of six full years, and was negative even before costs.
+- Afternoon follow at 13:00: the lean is still there before costs (0.71 gross), but it is weaker than at 10:30 (0.89 net). Costs
+  take half of it. Its gains came almost all in 2022 (+41%) and 2025 (+35%), the same years as the morning rule
+  (corr with Cervo's noise band 0.42). It is the same edge later in the day, not a new one.
+- Options-expiry week: no lift. The median week gains 31 points but a few big losing weeks (2022) outweigh them. It is NQ exposure
+  a quarter of the time with a worse Sharpe than holding NQ.
+- Lesson: on NQ the only time-of-day lean found so far is "follow the morning move", strongest at 10:30. Other clocks
+  and the calendar windows tested (turn of month, release days, expiry week) add nothing.
