@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "52009db2a6fb18d7",
+ "started": "2026-12-07T20:58:00-05:00",
+ "ledger_before": 467,
+ "commit": "38d6583",
+ "ledger_rows": [
+  "batch104,scripts/downside_union_batch104.py,52009db2a6fb18d7,2,469,server,6aa5319a0ec5908a,cc56f61209d8ce022b06136a8b587a403383ee16b66fb6f2c3d681bdc8519024,2026-12-08T01:58:25Z,docs/29 batch 104: batch 102 down-month-beta SPY overlay on the all-hungry union short at 1.5x and 2x; sample to 2026-11"
+ ],
+ "ended": "2026-12-07T20:58:26-05:00"
+}
