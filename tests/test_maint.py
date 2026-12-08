@@ -171,3 +171,46 @@ def test_deck_shows_waiting_cards(data):
 
 def test_refuses_live_folder(tmp_path):
     assert MT.tick(tmp_path / "abg-data", NOW)["did"] == "nothing"
+
+
+def test_read_only_shared_folder_uses_the_site_inbox(tmp_path, monkeypatch):
+    """Live reads the test site's maint folder through a symlink but may not write it (Read-only file system, Dec 8)."""
+    test_data, live_data = tmp_path / "abg-next-data", tmp_path / "abg-data"
+    (test_data / "research").mkdir(parents=True)
+    shared = MT.mdir(test_data)
+    real = MT._append
+
+    def ro(f, rec):
+        if shared in f.parents:
+            raise OSError(30, "Read-only file system")
+        return real(f, rec)
+    monkeypatch.setattr(MT, "mdir", lambda d: shared)           # live sees the same folder
+    monkeypatch.setattr(MT, "_append", ro)
+    monkeypatch.setattr(MT, "_apply_switch", lambda d, r: (_ for _ in ()).throw(OSError(30, "Read-only file system")))
+    MT.decide(live_data, 3, "approve", "Toluwani", "abc1234", now=NOW)
+    MT.set_switch(live_data, True, "Toluwani", NOW)
+    assert MT.decisions(live_data)[3]["decision"] == "approve"   # the deck shows it at once
+    assert MT.switch(live_data)["pending"] == "on" and not MT.switch(live_data)["automerge"]
+    monkeypatch.undo()
+    assert MT.import_inbox(test_data, src=live_data) == 2       # the test site's tick moves both across, once
+    assert MT.import_inbox(test_data, src=live_data) == 0
+    assert MT.decisions(test_data)[3]["decision"] == "approve" and MT.switch(test_data)["automerge"]
+    p = MT.plan(test_data, {"3": pr(3, "major")}, NOW)[0]
+    assert p["merge"]
+
+
+def test_deck_buttons_and_writes_are_admin_only(monkeypatch, tmp_path):
+    for k, v in {"ABG_ALLOW_SYNTHETIC": "true", "ABG_PROVIDER_ORDER": "synthetic", "ABG_CACHE_DIR": str(tmp_path),
+                 "ABG_AI_ENABLED": "false", "ABG_DATA_DIR": str(tmp_path / "data"), "ABG_MONITOR_ON_SERVE": "false",
+                 "ABG_ADMIN_TOKEN": "admin-secret", "ABG_VIEW_TOKEN": "view-secret"}.items():
+        monkeypatch.setenv(k, v)
+    from fastapi.testclient import TestClient
+    from abg.api.server import app
+    v, a = {"Authorization": "Bearer view-secret"}, {"Authorization": "Bearer admin-secret"}
+    body = {"pr": 3, "decision": "approve", "sha": "abc1234", "by": "t"}
+    with TestClient(app) as c:
+        assert c.get("/api/research-bot/ops/deck", headers=v).json()["admin"] is False
+        assert c.get("/api/research-bot/ops/deck", headers=a).json()["admin"] is True
+        assert c.post("/api/research-bot/ops/fix-decision", json=body, headers=v).status_code == 403
+        assert c.post("/api/research-bot/ops/maint-switch", json={"on": True}, headers=v).status_code == 403
+        assert c.post("/api/research-bot/ops/fix-decision", json=body, headers=a).json()["ok"] is True

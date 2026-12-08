@@ -19,9 +19,10 @@ function debrief(d) {
   return `<dl class="od-debrief">${row("What broke", d.what_broke)}${row("Why", d.cause)}${row("The fix", d.fix)}${row("Tests", d.tests)}${row("Spotted by", d.seen_by)}${row("What you will notice", d.user_facing)}</dl>`;
 }
 
+let ADMIN = false;
 function card(c) {
   const [sz, cls] = SIZE[c.size] || ["Unread", "od-blocked"];
-  const buttons = c.can_decide && c.status === "waiting"
+  const buttons = !ADMIN ? (c.can_decide && c.status === "waiting" ? `<p class="small muted">Sign in as an admin to approve or deny.</p>` : "") : c.can_decide && c.status === "waiting"
     ? `<div class="od-act"><button type="button" class="btn solid" data-od="approve" data-pr="${c.number}" data-sha="${esc(c.sha || "")}">Approve</button>
        <button type="button" class="btn quiet" data-od="deny" data-pr="${c.number}" data-sha="${esc(c.sha || "")}">Deny</button></div>` : "";
   const rb = c.rollback ? `<p class="small ${c.rollback.ok ? "od-warn" : "od-bad"}">Rolled back ${esc(c.rollback.at)}: ${esc(c.rollback.words)}.</p>` : "";
@@ -49,7 +50,7 @@ const RESCUE = { proposed: "Waiting for your Approve (auto-merge is off)", rever
 function rescueBox(r) {
   if (!r || ["not needed"].includes(r.status) && !r.done) return "";
   const list = (r.commits || []).map((c) => `<li><code>${esc(c.sha.slice(0, 7))}</code> ${esc(c.subject)}</li>`).join("");
-  const btn = r.status === "proposed" ? `<div class="od-act"><button type="button" class="btn solid" data-od="approve" data-pr="0" data-sha="${esc(r.held)}">Approve the revert</button>
+  const btn = r.status === "proposed" && ADMIN ? `<div class="od-act"><button type="button" class="btn solid" data-od="approve" data-pr="0" data-sha="${esc(r.held)}">Approve the revert</button>
     <button type="button" class="btn quiet" data-od="deny" data-pr="0" data-sha="${esc(r.held)}">Deny</button></div>` : "";
   return `<article class="od-card od-rescue ${r.status === "proposed" ? "od-st-waiting" : ""}"><header><span class="od-size od-small">Small</span><span class="od-status">Test site broke after a push</span>
     <span class="small muted">${esc(String(r.at || "").slice(5, 16).replace("T", " "))} ET</span></header>
@@ -61,6 +62,7 @@ function rescueBox(r) {
 }
 
 function render(o) {
+  ADMIN = !!o.admin;
   const sw = o.switch || {}, w = o.watch || {}, issues = (w.issues || []);
   const wait = o.cards.filter((c) => c.status === "waiting"), rest = o.cards.filter((c) => c.status !== "waiting");
   const iss = issues.length
@@ -68,12 +70,13 @@ function render(o) {
     : `<p class="small">Nothing found on the last pass.</p>`;
   return `<div class="od-top">
       <div class="od-tile"><span class="od-k">Auto-merge of small fixes</span><b class="${sw.automerge ? "od-on" : ""}">${sw.automerge ? "ON" : "OFF"}</b>
-        <button type="button" class="btn small ${sw.automerge ? "quiet" : "solid"}" data-od-switch="${sw.automerge ? "off" : "on"}">Turn ${sw.automerge ? "off" : "on"}</button></div>
+        ${ADMIN ? `<button type="button" class="btn small ${sw.automerge ? "quiet" : "solid"}" data-od-switch="${sw.automerge ? "off" : "on"}">Turn ${sw.automerge ? "off" : "on"}</button>` : ""}</div>
       <div class="od-tile"><span class="od-k">Waiting on you</span><b>${o.waiting_on_you}</b></div>
       <div class="od-tile"><span class="od-k">Bot merges today</span><b>${o.merged_today} of ${o.cap}</b></div>
       <div class="od-tile"><span class="od-k">Bad patches, 14 days</span><b class="${o.bad_patches ? "od-badtxt" : ""}">${o.bad_patches} of ${o.bad_limit}</b></div>
     </div>
-    ${sw.paused ? `<p class="od-pause"><b>Bot merging is paused.</b> ${esc(sw.paused)} <button type="button" class="btn small solid" data-od-resume="1">Resume</button></p>` : ""}
+    ${sw.pending ? `<p class="small muted">Your "${esc(sw.pending)}" is recorded here; the test site applies it within about 5 minutes.</p>` : ""}
+    ${sw.paused ? `<p class="od-pause"><b>Bot merging is paused.</b> ${esc(sw.paused)} ${ADMIN ? `<button type="button" class="btn small solid" data-od-resume="1">Resume</button>` : ""}</p>` : ""}
     ${rescueBox(o.rescue)}
     <h3>What the watch found</h3>
     <p class="small muted">Every 15 minutes the test site checks both sites' health, builds every Lab and paper page once, checks the data is fresh, and looks for Lab rows stuck in one state, failed builds and server errors. ${w.at ? `Last pass ${esc(String(w.at).slice(11, 16))} ET.` : "Not run on this server yet: not in data."}</p>

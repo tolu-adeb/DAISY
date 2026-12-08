@@ -143,30 +143,98 @@ def _append(f: Path, rec: dict) -> dict:
     return rec
 
 
+# The live site reads the test site's maint folder through its research/books symlink, but its service may only write
+# its own data folder (ProtectHome=read-only, ReadWritePaths=$DATA_DIR): an Approve pressed on live failed with
+# "Read-only file system" (Dec 8 2026). So a choice that cannot reach the shared folder goes to the site's own inbox,
+# <data>/research_bot/maint_inbox.jsonl; the deck reads it at once and the test site's ops tick moves it across.
+def inbox(data: Path) -> Path:
+    return Path(data) / "research_bot" / "maint_inbox.jsonl"
+
+
+def _live_data() -> Path:
+    import os
+    return Path(os.environ.get("ABG_LIVE_DATA", "~/abg-data")).expanduser()
+
+
+def _record(data: Path, name: str, rec: dict) -> dict:
+    try:
+        return _append(mdir(data) / name, rec)
+    except OSError:
+        f = inbox(data)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        return _append(f, {**rec, "file": name})
+
+
+def _records(data: Path, name: str) -> list[dict]:
+    """The shared file's lines plus this site's inbox lines not yet moved across, oldest first."""
+    have = _jl(mdir(data) / name)
+    seen = {r.get("hash") for r in have} | {r.get("from_inbox") for r in have}
+    extra = [r for r in _jl(inbox(data)) if r.get("file") == name and r.get("hash") not in seen]
+    return sorted(have + extra, key=lambda r: str(r.get("at", "")))
+
+
+def import_inbox(data: Path, src: Path | None = None) -> int:
+    """Test site's ops tick: move the live site's (and this site's) inbox lines into the shared files, once each."""
+    n = 0
+    for f in {inbox(src or _live_data()), inbox(data)}:
+        for r in _jl(f):
+            name = r.get("file")
+            if name not in ("decisions.jsonl", "switch.jsonl"):
+                continue
+            have = _jl(mdir(data) / name)
+            if r.get("hash") in {x.get("from_inbox") for x in have}:
+                continue
+            rec = {k: v for k, v in r.items() if k not in ("file", "prev", "hash")}
+            _append(mdir(data) / name, {**rec, "from_inbox": r.get("hash")})
+            if name == "switch.jsonl":
+                _apply_switch(data, rec)
+            n += 1
+    return n
+
+
+def _apply_switch(data: Path, rec: dict) -> None:
+    a, p = mdir(data) / "AUTOMERGE", mdir(data) / "PAUSE"
+    if rec.get("resumed"):
+        if p.exists():
+            p.unlink()
+    elif rec.get("automerge"):
+        a.write_text(f"{rec.get('at')} by {str(rec.get('by'))[:40]}")
+    elif a.exists():
+        a.unlink()
+
+
 def switch(data: Path) -> dict:
     f = mdir(data) / "AUTOMERGE"
     p = mdir(data) / "PAUSE"
-    return {"automerge": f.exists(), "since": f.read_text().strip()[:80] if f.exists() else None,
-            "paused": p.read_text().strip()[:300] if p.exists() else None}
+    out = {"automerge": f.exists(), "since": f.read_text().strip()[:80] if f.exists() else None,
+           "paused": p.read_text().strip()[:300] if p.exists() else None, "pending": None}
+    waiting = [r for r in _jl(inbox(data)) if r.get("file") == "switch.jsonl"
+               and r.get("hash") not in {x.get("from_inbox") for x in _jl(mdir(data) / "switch.jsonl")}]
+    if waiting:                                            # pressed on this site; the test site applies it within 5 minutes
+        r = waiting[-1]
+        out["pending"] = "resume" if r.get("resumed") else ("on" if r.get("automerge") else "off")
+    return out
 
 
 def set_switch(data: Path, on: bool, by: str, now: dt.datetime | None = None) -> dict:
     now = now or dt.datetime.now(NY)
-    f = mdir(data) / "AUTOMERGE"
-    if on:
-        f.write_text(f"{now.isoformat(timespec='seconds')} by {by[:40]}")
-    elif f.exists():
-        f.unlink()
-    _append(mdir(data) / "switch.jsonl", {"at": now.isoformat(timespec="seconds"), "automerge": on, "by": by[:40]})
+    rec = {"at": now.isoformat(timespec="seconds"), "automerge": on, "by": by[:40]}
+    try:
+        _apply_switch(data, rec)
+        _append(mdir(data) / "switch.jsonl", rec)
+    except OSError:
+        _record(data, "switch.jsonl", rec)
     return switch(data)
 
 
 def resume(data: Path, by: str, now: dt.datetime | None = None) -> dict:
     now = now or dt.datetime.now(NY)
-    p = mdir(data) / "PAUSE"
-    if p.exists():
-        p.unlink()
-    _append(mdir(data) / "switch.jsonl", {"at": now.isoformat(timespec="seconds"), "resumed": True, "by": by[:40]})
+    rec = {"at": now.isoformat(timespec="seconds"), "resumed": True, "by": by[:40]}
+    try:
+        _apply_switch(data, rec)
+        _append(mdir(data) / "switch.jsonl", rec)
+    except OSError:
+        _record(data, "switch.jsonl", rec)
     return switch(data)
 
 
@@ -177,13 +245,13 @@ def decide(data: Path, pr: int, decision: str, by: str, sha: str, note: str = ""
     if not re.fullmatch(r"[0-9a-f]{7,40}", str(sha or "")):
         raise ValueError("sha of the reviewed commit is needed")
     now = now or dt.datetime.now(NY)
-    return _append(mdir(data) / "decisions.jsonl", {"at": now.isoformat(timespec="seconds"), "pr": int(pr), "decision": decision,
-                                                    "sha": sha, "by": by[:40], "note": note[:300]})
+    return _record(data, "decisions.jsonl", {"at": now.isoformat(timespec="seconds"), "pr": int(pr), "decision": decision,
+                                             "sha": sha, "by": by[:40], "note": note[:300]})
 
 
 def decisions(data: Path) -> dict[int, dict]:
     out = {}
-    for r in _jl(mdir(data) / "decisions.jsonl"):
+    for r in _records(data, "decisions.jsonl"):
         out[int(r["pr"])] = r                                  # the latest decision on a pull request stands
     return out
 
@@ -504,6 +572,10 @@ def tick(data: Path, now: dt.datetime | None = None, gh=_gh, merge_fn=_merge_pus
     if why:
         return {"did": "nothing", "why": why}
     res = {}
+    try:                                                   # choices pressed on the live site's Ops deck
+        res["inbox"] = import_inbox(data)
+    except OSError as e:
+        res["inbox"] = f"not read: {type(e).__name__}"
     wf = mdir(data) / "watch.json"
     if do_watch and (not wf.exists() or (now.timestamp() - wf.stat().st_mtime) >= REFRESH_MIN * 60 - 30):
         w = watch(data, now)
