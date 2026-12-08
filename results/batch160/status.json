@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch160,scripts/partner_contagion_batch160.py,aa91fae80672836a,2,536,server,5cebaa1b4b9d2716,89b3942507f9e5bf293b000f601708e4ed79e5385784d03003f38d03480175eb,2026-12-08T18:09:16Z,docs/29 batch 160: audit-partner and small-firm contagion from late filings (Form AP partner id; novelty-first); sample to 2026-11"
  ],
- "ended": "2026-12-08T13:09:16-05:00"
+ "ended": "2026-12-08T13:09:16-05:00",
+ "published": {
+  "batch": "batch160",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T18:10:07+00:00",
+  "graded": null
+ }
 }
