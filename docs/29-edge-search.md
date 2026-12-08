@@ -6676,3 +6676,16 @@ and chose rolling checks, plus forward testing of anything that survives (Dec 8 
   spent (TB-ICT fit, Dec 7), so forward paper is the only untouched exam for futures.
 
 NQ timing scan fingerprint: `2edf18e31b221e02`
+
+### Batch 105 result (runner, Dec 7 2026 ~9:15 PM ET; ledger 477, row by the runner; bar 3.879)
+
+| book | trades | Sharpe 2020-on (before costs) | %/yr (SPY 13.6%, NQ hold 17.6%) | PF monthly | worst drop | win rate | pts/trade net (gross) | alpha t | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| fut_lunch_reversal | 764 | -0.31 (-0.08) | -3.0% | 0.96 | -40.1% | 44.5% | -4.3 (-2.3) | -0.53 | below |
+| fut_skip_monday_long | 325 (~1,250 held days) | 0.07 (0.10) | 1.8% | 1.15 | -44.0% | 55.1% | +1.9 (+3.9; median +42) | -1.83 | below |
+
+- Both CLOSED. Lunch reversal: fading the morning move over lunch loses before costs, which agrees with the morning
+  follow (the move tends to carry on). Corr with Cervo's noise band -0.41.
+- Skip Monday: stepping aside for Monday's day session cut NQ's 17.6%/yr to 1.8%. So Mondays have been strong
+  for NQ since 2020 (no "Monday effect"). That is an observation, not a rule; the timing scan's weekday map tests it
+  properly.
