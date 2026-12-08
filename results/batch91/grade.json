@@ -1,0 +1,46 @@
+{
+ "batch": "batch91",
+ "graded": "2026-12-07T20:15:03-05:00",
+ "rows": [
+  {
+   "id": "batch91:results/fut_first45_follow",
+   "name": "fut first45 follow",
+   "test": "fut_first45_follow",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.729,
+   "cagr": 0.2037,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.3977,
+   "pf_monthly": 2.143,
+   "pf_goal_met": false,
+   "evidence_t": 2.01,
+   "bar": 3.87,
+   "dsr": 0.5696749978613161,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.73 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch91:results/fut_first75_follow",
+   "name": "fut first75 follow",
+   "test": "fut_first75_follow",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.654,
+   "cagr": 0.1758,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2122,
+   "pf_monthly": 2.004,
+   "pf_goal_met": false,
+   "evidence_t": 1.72,
+   "bar": 3.87,
+   "dsr": 0.4917837760015961,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.65 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch91: 2 results; fut first45 follow failed (0.73), fut first75 follow failed (0.65)"
+}

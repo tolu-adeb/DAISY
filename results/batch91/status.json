@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "ad69c07ce8f26e4d",
+ "started": "2026-12-07T20:14:02-05:00",
+ "ledger_before": 449,
+ "commit": "cf8a743",
+ "ledger_rows": [
+  "batch91,scripts/fut_time_batch91.py,ad69c07ce8f26e4d,2,451,server,e1283cfa312c2ef4,9bbdb7216dada179d8cec2bf4ba8ce1ea13b77c00feeabda42ba3744f55424dc,2026-12-08T01:14:23Z,docs/29 batch 91: first-hour follow at 10:15 and 10:45 (is 10:30 a lucky time; asset futures)"
+ ],
+ "ended": "2026-12-07T20:14:23-05:00"
+}
