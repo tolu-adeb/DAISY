@@ -67,7 +67,9 @@ def main() -> dict:
     start = (dt.date.fromisoformat(TRACK_FROM) - dt.timedelta(days=30)).isoformat()
     ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
     with httpx.Client(timeout=60.0) as cl:
-        days = minute_days(cl, ah, start + "T00:00:00Z", (last + dt.timedelta(days=1)).isoformat() + "T00:00:00Z")
+        end = min(dt.datetime.combine(last + dt.timedelta(days=1), dt.time(), dt.timezone.utc),
+                  dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=16))   # SIP on our plan refuses the last 15 min (403)
+        days = minute_days(cl, ah, start + "T00:00:00Z", end.strftime("%Y-%m-%dT%H:%M:%SZ"))
     days = {d: v for d, v in days.items() if d.date() <= last and len(v[0]) >= 300}       # whole sessions only
     trades = B.run_rule(days, 0.01, B.cost_fn(B.SPEC["books"]["tb_ict_qqq"]))
     ret = {d.date().isoformat(): 0.0 for d in days if d.date().isoformat() >= TRACK_FROM}
