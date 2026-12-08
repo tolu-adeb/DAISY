@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch98,scripts/mix_union_batch98.py,c767d0df4cf4dfa8,1,461,server,4ad7a12f709b9931,1c5933d9bf4156df244a9f921ace0b175030239f99bc63fbd29f788659eab3f4,2026-12-08T01:30:33Z,\"docs/29 batch 98: blend_v98 = SPY, tlt_month_end, rebal_flow_ls, unreg_sale20_short, hungry_union20_short (hindsight); sample to 2026-11\""
  ],
- "ended": "2026-12-07T20:30:33-05:00"
+ "ended": "2026-12-07T20:30:33-05:00",
+ "published": {
+  "batch": "batch98",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T01:32:08+00:00",
+  "graded": null
+ }
 }
