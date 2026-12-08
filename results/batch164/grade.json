@@ -1,0 +1,27 @@
+{
+ "batch": "batch164",
+ "graded": "2026-12-08T13:35:03-05:00",
+ "rows": [
+  {
+   "id": "batch164:results/lps_z_timing",
+   "name": "lps z timing",
+   "test": "lps_z_timing",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.694,
+   "cagr": 0.1905,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.4056,
+   "pf_monthly": 1.924,
+   "pf_goal_met": false,
+   "evidence_t": 2.33,
+   "bar": 3.91,
+   "dsr": 0.6342340381221688,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.69 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch164: 1 results; lps z timing failed (0.69)"
+}

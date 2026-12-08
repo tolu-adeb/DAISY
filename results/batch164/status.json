@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch164,scripts/side_overnight_batch164.py,80bcd4a75423b7e0,1,540,server,ab330fa4e7883733,926c8a88e114d475b3c5bbf00d8508894b7d2a0cf07222928b83d9530f41ff61,2026-12-08T18:30:09Z,\"docs/29 batch 164: published side signal (overnight-return quarterly timing, LPS); sign check\""
  ],
- "ended": "2026-12-08T13:30:09-05:00"
+ "ended": "2026-12-08T13:30:09-05:00",
+ "published": {
+  "batch": "batch164",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T18:32:06+00:00",
+  "graded": null
+ }
 }
