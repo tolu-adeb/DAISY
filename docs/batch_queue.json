@@ -780,5 +780,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch90",
+  "script": "scripts/late_hungry_batch90.py",
+  "fingerprint": "260aedd483bf965c",
+  "ledger_before": 447,
+  "steps": [
+   "run"
+  ]
  }
 ]

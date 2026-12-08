@@ -5907,3 +5907,29 @@ unchanged. The selftest checks the ES cost, the exact 50/50 sum and a planted ef
   Monthly flags are reported as in batch 87 (both far from 10% a month at these sizes).
 
 Batch 89 fingerprint: `88d1d783adb7a97c`
+
+## Batch 90: the hungry-issuer reading on the late-filer short (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Two trials, ledger 447 -> 449, Bonferroni bar 3.864 at 449. Script scripts/late_hungry_batch90.py (selftest passes; no
+fetch). Queued after futures batch 89 under the alternation rule (Toluwani, Dec 7: alternate stocks and futures).
+
+Why: the exam of formd_hungry20_short showed the Form D edge lives in hungry issuers (burners or repeat raisers 1.67,
+the rest 0.12). The late-filer short (NT 10-K / NT 10-Q, batch 22; late_filer20_short 0.99 since 2020, drop -16%) has
+never been cut by the issuer's cash state or its raising.
+
+| book | selection | parent |
+|---|---|---|
+| late_filer_burn20_short (variant) | NT filing by a cash burner (batch 62's state, latest 10-K/10-Q within 400 days) | late_filer20_short |
+| late_filer_hungry20_short (variant) | NT filing by a cash burner OR an issuer with a Form D, 8-K 3.02 or 424B5 takedown in the prior 365 days | late_filer20_short |
+
+Rules unchanged (entry at the close after the filing, 2% a position, gross cap 50%, SPY hedge, hold 20, 10 bps a side,
+5%/yr borrow; under 200 events used reads "not in data"). References (0 trials, hindsight: true, stored series):
+late_filer20_short (batch 22), formd_hungry20_short (batch 81). Variants earn an exam at the passes tier or above the
+parent by more than one SE. The scorer reports mean and median month with the 10%-a-month and 1.2x flags.
+
+Expectations, written first: late_filer_burn 1.1-1.4 on 400-700 events, drop -12% to -20%; late_filer_hungry 1.1-1.4
+on 600-900 events, drop -12% to -20%. The risk is the 2020-21 squeeze deepening the parent's -16% past the guard once
+the set tilts to small cash burners. Neither is a route to 10% a month; both ask whether the hungry reading is a
+general marker or a Form D one. Stretch line: nothing expected at 1.8.
+
+Batch 90 fingerprint: `260aedd483bf965c`
