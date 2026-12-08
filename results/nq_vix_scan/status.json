@@ -5,5 +5,12 @@
  "ledger_before": 486,
  "commit": "77028a9",
  "ledger_rows": [],
- "ended": "2026-12-07T21:57:19-05:00"
+ "ended": "2026-12-07T21:57:19-05:00",
+ "published": {
+  "batch": "nq_vix_scan",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-08T02:58:04+00:00",
+  "graded": null
+ }
 }
