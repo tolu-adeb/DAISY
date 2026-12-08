@@ -731,7 +731,7 @@ def cross_mixes(data: Path) -> dict:
     folder = data / "research" / "paper"
     rd = lambda b: pd.read_csv(folder / f"{b}.csv", index_col=0, parse_dates=True).iloc[:, 0].astype(float)  # noqa: E731
     anchor, out = rd(B112.ANCHOR).dropna(), {}
-    mixes = {**B112.SPEC["mixes"], "mix_v114b": B114.SPEC["mixes"]["mix_v114b"]}
+    mixes = {**B112.SPEC["mixes"], **B114.SPEC["mixes"]}           # mix_v114a: Lab "Approve for paper", Dec 8 2026
     for name, w in mixes.items():
         r = anchor.copy()
         for k, wk in w.items():
