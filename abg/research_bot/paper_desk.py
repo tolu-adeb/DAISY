@@ -26,6 +26,7 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "unreg_burn20_short": "Share-sale short, cash burners (variant, exam not passed)",
          "formd_hungry20_short": "Form D short, hungry issuers: cash burners or repeat raisers (variant, exam passed)",
          "hungry_union20_short": "Hungry-issuer short: Form D and late filings (exam passed)",
+         "formd_fastburn20_short_x2": "Form D short, fast cash burners, 2x size",
          "blend_v6": "Blend v6", "blend_v6_clean": "Blend v6 (clean)", "resid_rev_weekly_x": "Weekly reversal (stocks)",
          "resid_mom_monthly_x": "Monthly momentum (stocks)", "resid_rev_weekly_x_clean": "Weekly reversal, real companies",
          "resid_mom_monthly_x_clean": "Monthly momentum, real companies",
