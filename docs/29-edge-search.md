@@ -6760,3 +6760,20 @@ Exam efit fingerprint: `2d2b5ced9368e192`
 Both fail narrowly on one of three hedge neighbours (fast burn: the regime rule at 8 down months; hungry: drop -20.85%
 at 16 down months, 0.85 points past the guard). Every neighbour keeps Sharpe 1.83-1.96. By the written rule neither
 passes, so neither goes on paper automatically; owner veto is Toluwani's call.
+
+## Batch 110: the all-history down-month hedge on the all-hungry union short (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Two trials, ledger 479 -> 481, Bonferroni bar 3.881 at 481. Script scripts/expanding_union_batch110.py (selftest passes;
+overlay is batch 108's, unchanged; no fetch). Queued on an empty queue (futures' scans were report only).
+
+Books: hungry_union20_short_x15_efit (3% a position, cap 75%; parent hungry_union20_short_x15) and
+hungry_union20_short_x2_efit (4%, cap 100%; parent hungry_union20_short rebuilt at 2x), each plus batch 108's
+all-history down-month overlay. References (0 trials, hindsight): hungry_union20_short_x15, batch 104's x15_dfit, batch
+106's x15_ddfit, hungry_union20_short. Each earns an exam at the passes tier (8 and 16 down months, start delayed 12
+months; drop inside -20%).
+
+Expectations, written first: the union's down beta is small (-0.17 at 1.5x), so the overlay holds about +0.15 to +0.25
+SPY: x15_efit 1.85-2.00, 43-48%/yr, drop -18% to -21%; x2_efit 1.85-2.00, 58-64%/yr, drop -24% to -28% (kept). About
+3.2-4.5% a month; neither reaches 10% a month.
+
+Batch 110 fingerprint: `dfcbd3329b6b4e49`

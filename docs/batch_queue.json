@@ -1004,5 +1004,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch110",
+  "script": "scripts/expanding_union_batch110.py",
+  "fingerprint": "dfcbd3329b6b4e49",
+  "ledger_before": 479,
+  "steps": [
+   "run"
+  ]
  }
 ]
