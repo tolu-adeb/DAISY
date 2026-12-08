@@ -56,8 +56,9 @@ async def strategies(request: Request):
 @router.get("/lab")
 async def lab(request: Request, sharpe: float = 1.2, max_dd: float = -0.20, beat_spy: bool = True, detail: str | None = None):
     """The Lab page: every stored test with a rating against the reader's goals. Read-only; the goals change the view only."""
+    import asyncio
     from . import lab as LB
-    return LB.view(Path(request.app.state.settings.data_dir).expanduser(), sharpe, max_dd, beat_spy, detail)
+    return await asyncio.to_thread(LB.view, Path(request.app.state.settings.data_dir).expanduser(), sharpe, max_dd, beat_spy, detail)   # off the main lane: it takes ~0.5 s
 
 
 @router.get("/lab/new")
@@ -478,8 +479,9 @@ async def paper_orders_log(request: Request):
 @router.get("/desks")
 async def desks(request: Request):
     """The Bots section's Day desk and Swing desk views: read-only, from the tracker and the result files."""
+    import asyncio
     from . import desks as DK
-    return DK.desks(Path(request.app.state.settings.data_dir).expanduser(), _tracker(request))
+    return await asyncio.to_thread(DK.desks, Path(request.app.state.settings.data_dir).expanduser(), _tracker(request))
 
 
 @router.get("/paper/live")
@@ -502,8 +504,9 @@ async def paper_desk(request: Request):
 @router.get("/paper/book/{bid}")
 async def paper_book(request: Request, bid: str):
     """One kept paper book in full: account, orders, rating and why. Read-only."""
+    import asyncio
     from . import paper_live as PL
-    out = PL.book(Path(request.app.state.settings.data_dir).expanduser(), bid, _tracker(request))
+    out = await asyncio.to_thread(PL.book, Path(request.app.state.settings.data_dir).expanduser(), bid, _tracker(request))
     if out is None:
         raise HTTPException(404, f"no kept paper book {bid}")
     return out

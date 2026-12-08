@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -34,6 +35,16 @@ STATIC = Path(__file__).parent / "static"
 REQUEST_TIMEOUT = 60.0
 
 
+def _warm_lab(data_dir) -> None:
+    """Build the Lab page once in the background after a start (or restart), so the first visitor does not pay the ~5 s
+    cold build of its per-book profit factors and one-year bands. A failure here only means a slower first Lab load."""
+    try:
+        from ..research_bot import lab as LB
+        LB.view(Path(data_dir).expanduser())
+    except Exception:
+        log.debug("Lab warm-up skipped", exc_info=True)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     from ..live import Monitor, NotificationHub
@@ -49,6 +60,7 @@ async def lifespan(app: FastAPI):
     app.state.monitor_note = None
     if s.monitor_on_serve:
         start_monitor(app)
+    threading.Thread(target=_warm_lab, args=(s.data_dir,), daemon=True).start()
     try:
         yield
     finally:

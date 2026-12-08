@@ -120,8 +120,9 @@ def profit_factor(csv: Path | None) -> dict | None:
     csv = Path(csv)
     rp = csv.parent / "profit_factor_report.json"
     key = (str(csv), csv.stat().st_mtime_ns, rp.stat().st_mtime_ns if rp.exists() else 0)
-    if key in _PF_CACHE:
-        return _PF_CACHE[key]
+    hit = _PF_CACHE.get(key, _PF_CACHE)                    # one lookup: the page is built on worker threads, which may clear it meanwhile
+    if hit is not _PF_CACHE:
+        return hit
     try:
         import pandas as pd
         r = pd.read_csv(csv, index_col=0, parse_dates=True)["ret"].dropna()

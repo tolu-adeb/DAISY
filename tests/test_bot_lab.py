@@ -294,3 +294,13 @@ def test_soft_drop_tier_read_from_the_drop_report(tmp_path):
     assert t0["soft_drop"] is None
     (b / "drop_tier_report.json").write_text(json.dumps({"moved": [{"batch": t0["file"], "book": t0["name"], "tier_soft": "passes (soft drop)"}]}))
     assert LB.view(tmp_path)["tests"][0]["soft_drop"] == "passes (soft drop)"
+
+
+def test_each_row_finds_its_series_file_as_the_old_per_row_glob_did(tmp_path):
+    _data(tmp_path)
+    b = tmp_path / "research" / "books"
+    for n in ("a_rebal_flow_ls.csv", "rebal_flow_ls.csv", "zz_blend_flow_long_v2.csv", "rebal_flow_ls.json.bak", "pead_batch13.csv"):
+        (b / n).write_text(",ret\n")
+    got = {t["name"]: t["_csv"] for t in LB.tests(tmp_path)}
+    old = {n: next(iter(sorted(b.glob(f"*{n}*.csv"))), None) for n in got}
+    assert got == old and got["rebal_flow_ls"].name == "a_rebal_flow_ls.csv" and got["pead_batch13"].name == "pead_batch13.csv"

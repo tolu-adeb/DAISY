@@ -185,6 +185,7 @@ def tests(data_dir: Path) -> list[dict]:
     books = Path(data_dir) / "research" / "books"
     out = []
     files = sorted(books.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if books.exists() else []
+    csvs = sorted(p.name for p in books.glob("*.csv")) if books.exists() else []     # listed once: a glob per row was half the page's time
     for f in files:
         d = _load(f)
         if not isinstance(d, dict) or f.stem.startswith(("holdout", "exam", "profit_factor")):      # exams and holdout looks are reports on a listed test, not tests
@@ -199,7 +200,7 @@ def tests(data_dir: Path) -> list[dict]:
             if spy is None and spy_top is not None:
                 spy = spy_top
             checks = v.get("checks") if isinstance(v.get("checks"), dict) else None
-            csv = next((c for c in sorted(books.glob(f"*{name}*.csv"))), None) if re.fullmatch(r"[\w.-]+", name) else None
+            csv = next((books / c for c in csvs if name in c[:-4]), None) if re.fullmatch(r"[\w.-]+", name) else None
             out.append({"id": f"{f.stem}:{'/'.join(path) or 'book'}", "file": f.stem, "name": name, "batch": d.get("batch") or f.stem,
                         "fingerprint": d.get("fingerprint"), "ran": datetime.fromtimestamp(f.stat().st_mtime, timezone.utc).date().isoformat(),
                         "sharpe": _num(st.get("sharpe")), "cagr": _num(st.get("cagr"), 4), "max_dd": _num(st.get("max_dd"), 4),
