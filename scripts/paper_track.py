@@ -836,11 +836,13 @@ def cross_mixes(data: Path) -> dict:
     import cross_mix_batch120 as B120                    # mix_v120b: owner's card Dec 8 2026, on the exam-passed x15_hfit anchor
     import cross_mix_batch132 as B132                    # mix_v132a/b: Toluwani "yes" Dec 8 2026 (hindsight, soft-drop band -22.4%/-23.2%)
     import cross_mix_batch154 as B154                    # mix_v154a/b: Toluwani's card Dec 8 2026 ("Both on paper, labelled hindsight")
+    import cross_mix_batch156 as B156                    # mix_v156a/b: Toluwani's card Dec 8 2026 ("Both on paper, labelled hindsight")
     out = {}
     mixes = {**{k: (B112.ANCHOR, w) for k, w in {**B112.SPEC["mixes"], **B114.SPEC["mixes"]}.items()},   # mix_v114a: Lab "Approve for paper", Dec 8 2026
              **{k: (B120.ANCHOR, w) for k, w in B120.SPEC["mixes"].items()},
              **{k: (B132.ANCHOR, {("namechg20_short_xs" if p == "namechg20_short" else p): v for p, v in w.items()}) for k, w in B132.SPEC["mixes"].items()},
-             **{k: (m["anchor"], m["w"]) for k, m in B154.SPEC["mixes"].items()}}
+             **{k: (m["anchor"], m["w"]) for k, m in B154.SPEC["mixes"].items()},
+             **{k: (m["anchor"], {("namechg20_short_xs" if p == "namechg20_short" else p): v for p, v in m["w"].items()}) for k, m in B156.SPEC["mixes"].items()}}
     for name, (an, w) in mixes.items():
         anchor = rd(an).dropna()
         r = anchor.copy()
