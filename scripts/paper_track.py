@@ -191,6 +191,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "hungry_union20_short_x15_pfit": {"tier": "kept (variant; regimes fail); on paper by owner veto", "words": "The all-hungry short at 1.5x with the all-history down-month SPY hedge, holding +0.25 SPY until the hedge can be measured: batch 116, back-test 2020-on Sharpe 1.97, 45.6% a year, worst drop -17.7%, but it lost in the covid crash window (regime rule failed). Toluwani put every batch 116 book on paper to watch its returns (Dec 8 2026)."},
     "hungry_union20_short_x2_pfit": {"tier": "kept (variant; soft drop -22.9%, regimes fail); on paper by owner veto", "words": "The same book at 2x size: batch 116, back-test 2020-on Sharpe 1.99, 62.6% a year, worst drop -22.9%, regime rule failed. On paper by owner veto (Dec 8 2026)."},
     "mood_overlay": {"tier": "kept (no gain over blend_v25a by the rule); on paper by Lab approval", "words": "blend_v25a held at half size (rest in T-bills) when the market mood score is low, full size otherwise: batch 31, back-test 2020-on Sharpe 1.66 against 1.66 for blend_v25a as it is. Toluwani approved it for paper in the Lab (Dec 7 2026). Holdings are blend_v25a's times the weight in force."},
+    "namechg20_short": {"tier": "kept (new family, under the evidence bar); on paper as a part of mixes v132a/b", "words": "Bets against companies for 20 days after they change their name or ticker (Alpaca corporate actions), hedged with SPY: batch 128, back-test 2020-on Sharpe 1.58, 14.6% a year, worst drop -11%; batch 134 repeated it on SEC records (1.47). Tracked so mixes v132a/b can use it (Toluwani yes, Dec 8 2026)."},
     "unreg_repeat20_short": {"tier": "kept (variant; drop -25% fails the guard); on paper by Lab approval", "words": "Bets against companies for 20 days after an 8-K share sale (item 3.02) when the same company sold shares that way in the previous year, hedged with SPY: batch 71, back-test 2020-on Sharpe 1.59, 31% a year, worst drop -25%; a variant of unreg_sale20_short. Toluwani approved it for paper in the Lab (Dec 7 2026)."},
     "unreg_burn20_short": {"tier": "kept (variant, exam not passed)", "words": "The 8-K share-sale short kept only for cash-burning companies (net loss and negative operating cash flow in the latest filing); a variant of unreg_sale20_short, kept, not a pass (drop -31%); its exam failed on deflated Sharpe, regimes and the drop (Dec 7 2026). On paper at Toluwani's ask."},
     "formd_fastburn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D cash-burn short kept only for fast burners, companies burning at least a quarter of their assets a year; a pre-registered variant, passed every bar after 388 trials and every exam step (Dec 7 2026). Smallest of the Form D books (about 7% gross); the parents stay the tracked books."},
@@ -777,6 +778,31 @@ def noise_lev_long(s, data: Path, idx: pd.DatetimeIndex, rf: pd.Series) -> pd.Se
     return rf.reindex(idx).fillna(0.0) + g.reindex(idx).fillna(0.0) - c.reindex(idx).fillna(0.0)
 
 
+def namechg_paper(s, data: Path, kept: set, end: pd.Timestamp) -> pd.DataFrame:
+    """Batch 128's name-change events up to today: Alpaca name_change rows for the last 400 days merged into the batch's
+    cache (research/alpaca_ca/name_changes.csv), then batch 128's own event rule (one per company per 365 days)."""
+    import httpx
+    import namechg_batch128 as B128
+    f = data / "research" / "alpaca_ca" / "name_changes.csv"
+    old = pd.read_csv(f) if f.exists() else pd.DataFrame(columns=["old_symbol", "new_symbol", "process_date"])
+    ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
+    rows, token = [], None
+    with httpx.Client(timeout=60.0) as cl:
+        while True:
+            p = {"types": "name_change", "start": str((end - pd.Timedelta(days=400)).date()), "end": str(end.date()), "limit": 1000}
+            r = cl.get(B128.SPEC["source"]["url"], params={**p, **({"page_token": token} if token else {})}, headers=ah)
+            r.raise_for_status()
+            js = r.json()
+            rows += [{"old_symbol": x.get("old_symbol"), "new_symbol": x.get("new_symbol"), "process_date": x.get("process_date")}
+                     for x in (js.get("corporate_actions") or {}).get("name_changes") or []]
+            token = js.get("next_page_token")
+            if not token:
+                break
+    nc = pd.concat([old, pd.DataFrame(rows, columns=old.columns)], ignore_index=True).dropna(subset=["process_date"]).drop_duplicates()
+    ev, _ = B128.namechg_events(nc, kept, end, pd.DataFrame(columns=["symbol", "date"]))
+    return ev["all"]
+
+
 def cross_mixes(data: Path) -> dict:
     """Batch 112's two mixes on paper (Lab "Approve for paper", Dec 8 2026): the 2.0 short book's paper return plus 0.5 x
     each futures paper book's return (those are already over cash: 0 on a flat day). Reads the files written earlier in
@@ -786,9 +812,11 @@ def cross_mixes(data: Path) -> dict:
     folder = data / "research" / "paper"
     rd = lambda b: pd.read_csv(folder / f"{b}.csv", index_col=0, parse_dates=True).iloc[:, 0].astype(float)  # noqa: E731
     import cross_mix_batch120 as B120                    # mix_v120b: owner's card Dec 8 2026, on the exam-passed x15_hfit anchor
+    import cross_mix_batch132 as B132                    # mix_v132a/b: Toluwani "yes" Dec 8 2026 (hindsight, soft-drop band -22.4%/-23.2%)
     out = {}
     mixes = {**{k: (B112.ANCHOR, w) for k, w in {**B112.SPEC["mixes"], **B114.SPEC["mixes"]}.items()},   # mix_v114a: Lab "Approve for paper", Dec 8 2026
-             **{k: (B120.ANCHOR, w) for k, w in B120.SPEC["mixes"].items()}}
+             **{k: (B120.ANCHOR, w) for k, w in B120.SPEC["mixes"].items()},
+             **{k: (B132.ANCHOR, {("namechg20_short_xs" if p == "namechg20_short" else p): v for p, v in w.items()}) for k, w in B132.SPEC["mixes"].items()}}
     for name, (an, w) in mixes.items():
         anchor = rd(an).dropna()
         r = anchor.copy()
@@ -797,7 +825,7 @@ def cross_mixes(data: Path) -> dict:
         rec = {"book": name, "paper_only": True, "sent_to_broker": False, "track_from": str(r.index[0].date()) if len(r) else TRACK_FROM,
                "as_of": str(r.index[-1].date()) if len(r) else None, "sessions": len(r),
                "total_return": round(float((1 + r).prod() - 1), 6) if len(r) else None, "parts": {an: 1.0, **w},
-               "tier": "hindsight mix, owner's pick (not a pass)",
+               "tier": "hindsight mix, owner's pick (not a pass)" + ("; back-test drop in the soft band (-20% to -25%): paper only, size halves at -15% from peak" if name in B132.SPEC["mixes"] else ""),
                "words": f"{an} plus " + ", ".join(f"{v} x {k}" for k, v in w.items()) + f" as a margin overlay on the same capital (batch {name[5:8]}, parts picked from results)."}
         (folder / f"{name}.json").write_text(json.dumps(rec, indent=1, default=str))
         r.rename("ret").rename_axis("day").to_csv(folder / f"{name}.csv", header=True)
@@ -1093,6 +1121,21 @@ def main() -> None:
                 except Exception as e:
                     fb_ev = ub_ev = ur_ev = ff_ev = hu_ev = None
                     print(json.dumps({"burn_books": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
+                try:                                               # batch 128's name-change short, a part of mixes v132a/b (Toluwani "yes", Dec 8 2026)
+                    import namechg_batch128 as B128
+                    import sec_events_batch22 as B22
+                    Cn = Cc[Cc.index <= bk.index[-1]]
+                    spy_n = px["SPY"].reindex(Cn.index).ffill()
+                    nc_ev = namechg_paper(s, data, set(Cn.columns), bk.index[-1])
+                    nb, _ = B22.event_book(nc_ev, Cn, V.reindex_like(Cn), spy_n, rf, B128.SPEC["books"]["namechg20_short"]["rule"], B22.SPEC["bps"], B128.SPEC["borrow_pa"])
+                    bk = bk.join(nb.rename("namechg20_short"))
+                    names.append("namechg20_short")
+                    xs = (nb - rf.reindex(nb.index).fillna(0.0))[nb.index >= pd.Timestamp(TRACK_FROM)]   # over cash, the mixes' overlay part
+                    (data / "research" / "paper").mkdir(parents=True, exist_ok=True)
+                    xs.rename("ret").rename_axis("day").to_csv(data / "research" / "paper" / "namechg20_short_xs.csv", header=True)
+                    print(json.dumps({"namechg20_short": {"events": int(len(nc_ev)), "last_event": str(nc_ev["date"].max().date()) if len(nc_ev) else None}}), flush=True)
+                except Exception as e:                            # noqa: BLE001  never blocks the other books
+                    print(json.dumps({"namechg20_short": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
             except Exception as e:
                 print(json.dumps({"late_filer20_short": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             try:                                                   # holdings for live marks + the decision log; never blocks the record
