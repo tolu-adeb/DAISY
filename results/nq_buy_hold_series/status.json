@@ -5,5 +5,12 @@
  "ledger_before": 484,
  "commit": "fd31f82",
  "ledger_rows": [],
- "ended": "2026-12-07T21:46:13-05:00"
+ "ended": "2026-12-07T21:46:13-05:00",
+ "published": {
+  "batch": "nq_buy_hold_series",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-08T02:48:04+00:00",
+  "graded": null
+ }
 }
