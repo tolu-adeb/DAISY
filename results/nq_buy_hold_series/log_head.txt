@@ -1,0 +1,5 @@
+$ scripts/nq_buy_hold_series.py fingerprint
+{"report": "nq_buy_hold_series", "fingerprint": "79e101d951e14e0c"}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/nq_buy_hold_series.py run
+NQ_HOLD {"file": "research/books/nq_buy_hold.csv", "days": 1569, "first": "2020-01-02", "last": "2026-03-31", "missing_as_zero": 13, "sharpe_no_rf": 0.654, "growth": 2.286, "fingerprint": "79e101d951e14e0c"}
