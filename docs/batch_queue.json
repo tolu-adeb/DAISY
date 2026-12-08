@@ -1083,5 +1083,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "drop_tier_report",
+  "script": "scripts/drop_tier_report.py",
+  "fingerprint": "2c26ae97044544ae",
+  "ledger_before": 486,
+  "steps": [
+   "run"
+  ]
  }
 ]

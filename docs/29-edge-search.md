@@ -6939,3 +6939,18 @@ selftest: a planted "stressed days carry on" effect survives, pure noise gives <
   likely noise.
 
 NQ VIX scan fingerprint: `d054d819fe608e8c`
+
+## Drop tier report (registered Dec 8 2026; report only, 0 trials): before/after for a soft -25% drop guard
+Toluwani, Dec 8 2026 (via the coordinator): keep -20% for a full pass; a book whose only miss is a worst drop between -20%
+and -25% would read "passes (soft drop)", may go to paper by the auto-paper rule, never to real money until paper
+confirms, and runs with a brake that halves size while more than 15% under its peak. The project rule asks for a
+before/after first, so this report runs before the tier is adopted. scripts/drop_tier_report.py re-derives every stored
+result's pass (batch json with tier_v33, batch 28 on) under -20% (now), soft -25% and hard -25%, applying the limit to
+both drop guards (2020-on worst drop and the 2008/2020/2022 crash windows); every other mark unchanged. Books that move are
+replayed with the brake. Exam steps that failed with a drop inside [-25%, -20%) are listed for a hand check.
+Expectations, written first: 5-15 results move, mostly hindsight mixes and the hedged short family (b100 union x15 bfit
+-20.1%, b110 union x2 efit -23.1%, b104 union x2 dfit -25.9% stays out); among exams, exam_efit (hungry d16 -20.85%) and
+exam_uefit (d16 -20.73%) and exam_ddfit (w126 -20.7%) show in the soft band; the brake trims drops by 2-5 points and
+costs 0-0.1 Sharpe. Adoption needs this result shown to him first.
+
+Drop tier fingerprint: `2c26ae97044544ae`
