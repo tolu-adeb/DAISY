@@ -90,7 +90,7 @@ function alpacaBox(a, books) {
     ${(p && p.flags && p.flags.length) ? p.flags.map((f) => `<p class="warn small">${esc(f)}</p>`).join("") : ""}${plan}${sent}</div>`;
 }
 
-const PSORTS = { default: "Suggested order", ret: "Since start", px: "Profit x a month", vs: "Ahead of SPY", sessions: "Most sessions" };
+const PSORTS = { default: "Suggested order", ret: "Since start", px: "Profit x so far", vs: "Ahead of SPY", sessions: "Most sessions" };
 const PKEY = { ret: (x) => x.total_return, px: (x) => x.profit_x, vs: (x) => x.vs_spy, sessions: (x) => (x.waiting ? null : x.sessions) };
 let psort = (() => { try { return localStorage.getItem("paper-sort") || "default"; } catch (e) { return "default"; } })();
 const sorted = (bs) => { const k = PKEY[psort]; return k ? [...bs].sort((a, b) => { const x = k(a), y = k(b); return x == null ? 1 : y == null ? -1 : y - x; }) : bs; };
@@ -108,7 +108,7 @@ function render(d) {
   const rows = bs.map((x) => [`<button type="button" class="lab-pick${x.id === pick ? " on" : ""}" data-pt="${esc(x.id)}">${esc(x.name)}</button>`,
     x.waiting ? `<span class="pt-where pt-wait">${esc(x.waiting_pill)}</span>` : x.stopped ? `<span class="pt-where">Stopped</span>` : x.on_alpaca ? `<span class="pt-where pt-al">${esc(x.where)}</span>` : `<span class="pt-where">${esc(x.where)}</span>`,
     money(x.equity), lv(x), pc(x.total_return), x.profit_x == null ? `<span class="muted small">not in data</span>` : `${num(x.profit_x, 3)}x`, pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
-  const heads = ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "Profit x a month", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"];
+  const heads = ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "Profit x so far", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"];
   const body = rows.map((r, i) => `<tr class="pt-row${bs[i].id === pick ? " on" : ""}" data-pt="${esc(bs[i].id)}">${r.map((c, j) => `<td${j >= 2 ? ' class="n"' : ""}>${c}</td>`).join("")}</tr>`
     + (bs[i].id === pick ? `<tr class="pt-open"><td colspan="${heads.length}">${bookBox(d, b)}</td></tr>` : "")).join("");
   return `<p class="small">${esc(d.note)}</p>${tiles}
