@@ -1,0 +1,46 @@
+{
+ "batch": "batch89",
+ "graded": "2026-12-07T20:00:09-05:00",
+ "rows": [
+  {
+   "id": "batch89:results/fut_first60_trend_mix",
+   "name": "fut first60 trend mix",
+   "test": "fut_first60_trend_mix",
+   "verdict": "candidate, not a pass",
+   "group": "promising",
+   "words": "worth watching, short of a bar",
+   "sharpe": 1.176,
+   "cagr": 0.2054,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.1214,
+   "pf_monthly": 3.578,
+   "pf_goal_met": true,
+   "evidence_t": 3.06,
+   "bar": 3.86,
+   "dsr": 0.9054498922138252,
+   "hindsight": false,
+   "why": "Evidence score 3.06 is under the bar of 3.86 that 447 trials set, so luck is not ruled out."
+  },
+  {
+   "id": "batch89:results/fut_first60_follow_es",
+   "name": "fut first60 follow es",
+   "test": "fut_first60_follow_es",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.104,
+   "cagr": -0.0097,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.4493,
+   "pf_monthly": 1.025,
+   "pf_goal_met": false,
+   "evidence_t": -0.21,
+   "bar": 3.86,
+   "dsr": 0.028718807598130457,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.10 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch89: 2 results; fut first60 trend mix promising (1.18), fut first60 follow es failed (-0.10)"
+}
