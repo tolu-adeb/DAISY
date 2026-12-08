@@ -119,3 +119,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   d16 neighbour -22.9%). The drop limit, not the Sharpe, still sets the size ceiling at about 2.5-3x.
 - b142: the small-auditor split holds on 8-K 3.02 (1.60 vs 0.59) and late filers (1.16 vs 0.47); auditor size marks the weak
   issuer in every supply family, but does not fix the 3.02 squeeze drop (-30%). Next: name changes (b144).
+- b144: small auditor on name changes: Alpaca 2.06 on 160 events (not in data), EDGAR 1.58 (kept, 9.6%/yr < SPY);
+  big-auditor halves 0.50/0.66. Fourth family where the split holds; auditor family mapped (audit lag = batch 25's closed
+  filing lag). Next: a new data source, not another auditor cut.

@@ -7452,3 +7452,14 @@ scripts/namechg_auditor_batch144.py (selftest passes; rules + expectations in it
 with their covered and big-auditor halves. Expectations: lifts 0.1-0.4; Alpaca version likely under 200 events.
 
 Batch 144 fingerprint: `05c19d9fe7015ae8`
+
+## Batch 144 result (runner Dec 8 2026 ~2:17 AM ET; ledger 517; pre-registered)
+| book | 2020-on Sharpe (SE) | %/yr (SPY 14.3%) | PF monthly | worst drop | alpha t (bar 3.90) | DSR | regimes | tier | covered parent / big-auditor half |
+|---|---|---|---|---|---|---|---|---|---|
+| namechg_smallaud20_short | 2.06 (0.67) | 11.6% | 8.46 | -5.7% | 4.12 | 1.00 | not robust (2019) | not in data (160 events < 200) | 1.64 / 0.50 |
+| namechg_edgar_smallaud20_short | 1.58 (0.57) | 9.6% | 8.15 | -3.3% | 3.41 | 0.98 | not robust (2019) | kept | 1.43 / 0.66 |
+Costs 3x: 1.63 / 1.23. PF rule fails on return (both under SPY's 14.3%/yr: small sleeves, ~2% gross). Expectation check:
+lifts +0.42 and +0.15 (Alpaca version just above the 0.1-0.4 range, on too few events, as expected). No exam (not passes;
+lifts under one SE). Lesson: the small-auditor split holds in a fourth family (big-auditor halves 0.50/0.66); auditor size
+marks the weak issuer everywhere, but only the hungry union has enough events to pass on it. Auditor family mapped: the
+other Form AP fields (audit report lag) repeat batch 25's closed filing-lag test, so no batch 146 on this data.
