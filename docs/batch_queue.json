@@ -1072,5 +1072,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "nq_vix_scan",
+  "script": "scripts/nq_vix_scan.py",
+  "fingerprint": "d054d819fe608e8c",
+  "ledger_before": 486,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

@@ -6919,3 +6919,23 @@ Expectations, written first: a 2.10-2.40, 52-60%/yr, drop -15% to -20%; b 2.00-2
 about 3.8-4.5% a month, neither reaches 10% a month.
 
 Batch 112 fingerprint: `fb23912690f1abc0`
+
+## NQ VIX-regime scan, walk-forward (registered Dec 8 2026 before any number is read; report only, 0 trials)
+
+Why (lessons file): the clock alone has no edge on NQ and the morning follow-through is the one effect that holds.
+Published work finds intraday momentum stronger on high-volatility days (Gao, Han, Li and Zhou, "Market intraday
+momentum", JFE 2018). New input: does the VIX regime, known the evening before, decide when that effect or any half
+hour works? Script `scripts/nq_vix_scan.py` (reuses nq_timing_scan's buckets, cells and walk-forward rules unchanged;
+selftest: a planted "stressed days carry on" effect survives, pure noise gives <= 1; fake-data dry run passed).
+
+- Regimes from FRED closes before each globex day (VIXCLS, VXVCLS = VIX3M), fixed published bands, nothing fitted:
+  calm VIX < 15, normal 15-25, stressed > 25, backwardation VIX >= VIX3M, spike VIX >= 1.10x the day before.
+- Per regime: map A (46 half-hour buckets) and map C (follow-through at 12 decision times): 290 cells, Bonferroni bar
+  about 3.76.
+- Same four folds, selection, survival rule (4/4 selected, 4/4 check sign, Stouffer t >= 2, 5 of 7 years) and 20-run
+  sign-flip null as the timing scan. Survivors become counted rule trials labelled "found by scan" and go to forward
+  paper.
+- Expected: map C stronger in stressed and spike regimes (the published effect); 0-2 survivors; anything in map A is
+  likely noise.
+
+NQ VIX scan fingerprint: `d054d819fe608e8c`
