@@ -1,0 +1,154 @@
+$ scripts/si_batch126.py fingerprint
+{"batch": "batch126", "fingerprint": "01377b8e6f1d27cb", "registered": "01377b8e6f1d27cb", "ledger_t_bar": 3.89059188641312, "ledger_trials_now": 497}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/si_batch126.py fetch
+PROGRESS 1/131
+PROGRESS 2/131
+PROGRESS 3/131
+PROGRESS 4/131
+PROGRESS 5/131
+PROGRESS 6/131
+PROGRESS 7/131
+PROGRESS 8/131
+PROGRESS 9/131
+PROGRESS 10/131
+PROGRESS 11/131
+PROGRESS 12/131
+PROGRESS 13/131
+PROGRESS 14/131
+PROGRESS 15/131
+PROGRESS 16/131
+PROGRESS 17/131
+PROGRESS 18/131
+PROGRESS 19/131
+PROGRESS 20/131
+PROGRESS 21/131
+PROGRESS 22/131
+PROGRESS 23/131
+PROGRESS 24/131
+PROGRESS 25/131
+PROGRESS 26/131
+PROGRESS 27/131
+PROGRESS 28/131
+PROGRESS 29/131
+PROGRESS 30/131
+PROGRESS 31/131
+PROGRESS 32/131
+PROGRESS 33/131
+PROGRESS 34/131
+PROGRESS 35/131
+PROGRESS 36/131
+PROGRESS 37/131
+PROGRESS 38/131
+PROGRESS 39/131
+PROGRESS 40/131
+PROGRESS 41/131
+PROGRESS 42/131
+PROGRESS 43/131
+PROGRESS 44/131
+PROGRESS 45/131
+PROGRESS 46/131
+PROGRESS 47/131
+PROGRESS 48/131
+PROGRESS 49/131
+PROGRESS 50/131
+PROGRESS 51/131
+PROGRESS 52/131
+PROGRESS 53/131
+PROGRESS 54/131
+PROGRESS 55/131
+PROGRESS 56/131
+PROGRESS 57/131
+PROGRESS 58/131
+PROGRESS 59/131
+PROGRESS 60/131
+PROGRESS 61/131
+PROGRESS 62/131
+PROGRESS 63/131
+PROGRESS 64/131
+PROGRESS 65/131
+PROGRESS 66/131
+PROGRESS 67/131
+PROGRESS 68/131
+PROGRESS 69/131
+PROGRESS 70/131
+PROGRESS 71/131
+PROGRESS 72/131
+PROGRESS 73/131
+PROGRESS 74/131
+PROGRESS 75/131
+PROGRESS 76/131
+PROGRESS 77/131
+PROGRESS 78/131
+PROGRESS 79/131
+PROGRESS 80/131
+PROGRESS 81/131
+PROGRESS 82/131
+PROGRESS 83/131
+PROGRESS 84/131
+PROGRESS 85/131
+PROGRESS 86/131
+PROGRESS 87/131
+PROGRESS 88/131
+PROGRESS 89/131
+PROGRESS 90/131
+PROGRESS 91/131
+PROGRESS 92/131
+PROGRESS 93/131
+PROGRESS 94/131
+PROGRESS 95/131
+PROGRESS 96/131
+PROGRESS 97/131
+PROGRESS 98/131
+PROGRESS 99/131
+PROGRESS 100/131
+PROGRESS 101/131
+PROGRESS 102/131
+PROGRESS 103/131
+PROGRESS 104/131
+PROGRESS 105/131
+PROGRESS 106/131
+PROGRESS 107/131
+PROGRESS 108/131
+PROGRESS 109/131
+PROGRESS 110/131
+PROGRESS 111/131
+PROGRESS 112/131
+PROGRESS 113/131
+PROGRESS 114/131
+PROGRESS 115/131
+PROGRESS 116/131
+PROGRESS 117/131
+PROGRESS 118/131
+PROGRESS 119/131
+PROGRESS 120/131
+PROGRESS 121/131
+PROGRESS 122/131
+PROGRESS 123/131
+PROGRESS 124/131
+PROGRESS 125/131
+PROGRESS 126/131
+PROGRESS 127/131
+PROGRESS 128/131
+PROGRESS 129/131
+PROGRESS 130/131
+PROGRESS 131/131
+FETCH {"files": 214, "fetched": 214, "tries": 671, "months_without_two": ["2016-01", "2016-02", "2016-03", "2016-04", "2016-05", "2016-06", "2016-07", "2016-08", "2016-09", "2016-10", "2016-11", "2016-12", "2017-01", "2017-02", "2017-03", "2017-04", "2017-05", "2017-06", "2017-07", "2017-08", "2017-09", "2017-10", "2017-11", "2017-12", "2026-11"]}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/si_batch126.py run
+{"trials_after": 500, "ledger_t_bar": 3.89059188641312, "last_bar": "2026-11-30"}
+STATES {"form_d": {"events": 4366, "burn": 1991, "noburn": 762, "no_state": 1613, "fast": 1502, "slow": 481, "burn_without_rate": 8, "burn_rate_median": -0.6284361298082113, "repeat": 1805, "burn_or_repeat": 2802, "burn_and_repeat": 994}, "late_filer": {"events": 3648, "burn": 1927, "noburn": 1429, "no_state": 292, "fast": 971, "slow": 943, "burn_without_rate": 13, "burn_rate_median": -0.25937822917585235, "raised": 2059, "burn_or_raised": 2594, "burn_and_raised": 1392}, "union": 5393, "short_interest": {"files": 209, "first": "2017-12-29", "last": "2026-08-31", "pool_names": 4974, "crowded_events": 4870, "cover_events": 4444, "lowsi": {"union": 5393, "dropped_crowded": 280, "no_row": 2512}}}
+INFO {"si_crowded20_short": {"events_used": 2959, "events_skipped": 1911, "names": 875, "avg_gross_stock": 0.3551002551950419, "share_of_days_with_positions": 0.8009478672985783, "events_selected": 4870, "names_selected": 1351}, "si_cover20_long": {"events_used": 3022, "events_skipped": 1422, "names": 1794, "avg_gross_stock": 0.3436748086037186, "share_of_days_with_positions": 0.7976667881881152, "events_selected": 4444, "names_selected": 2427}, "hungry_union20_short_x15_hfit_lowsi": {"events_used": 1457, "events_skipped": 3656, "names": 695, "avg_gross_stock": 0.30084214363835216, "share_of_days_with_positions": 0.966095515858549, "events_selected": 5113, "names_selected": 1183, "overlay_spy_weight": {"mean_since_2020": 0.243, "min": -0.081, "max": 0.421}}}
+BOOKCORR {"si_crowded20_short": {"si_crowded20_short": 1.0, "si_cover20_long": -0.47, "hungry_union20_short_x15_hfit_lowsi": 0.32, "hungry_union20_short_x15": 0.37, "hungry_union20_short_x15_dfit": 0.33, "hungry_union20_short_x15_ddfit": 0.37, "hungry_union20_short": 0.37, "hungry_union20_short_x15_hfit": 0.34, "hungry_union20_short_x2_hfit": 0.34}, "si_cover20_long": {"si_crowded20_short": -0.47, "si_cover20_long": 1.0, "hungry_union20_short_x15_hfit_lowsi": -0.27, "hungry_union20_short_x15": -0.27, "hungry_union20_short_x15_dfit": -0.28, "hungry_union20_short_x15_ddfit": -0.27, "hungry_union20_short": -0.27, "hungry_union20_short_x15_hfit": -0.28, "hungry_union20_short_x2_hfit": -0.28}, "hungry_union20_short_x15_hfit_lowsi": {"si_crowded20_short": 0.32, "si_cover20_long": -0.27, "hungry_union20_short_x15_hfit_lowsi": 1.0, "hungry_union20_short_x15": 0.95, "hungry_union20_short_x15_dfit": 0.98, "hungry_union20_short_x15_ddfit": 0.95, "hungry_union20_short": 0.95, "hungry_union20_short_x15_hfit": 0.99, "hungry_union20_short_x2_hfit": 0.99}, "hungry_union20_short_x15": {"si_crowded20_short": 0.37, "si_cover20_long": -0.27, "hungry_union20_short_x15_hfit_lowsi": 0.95, "hungry_union20_short_x15": 1.0, "hungry_union20_short_x15_dfit": 0.94, "hungry_union20_short_x15_ddfit": 0.98, "hungry_union20_short": 1.0, "hungry_union20_short_x15_hfit": 0.96, "hungry_union20_short_x2_hfit": 0.96}, "hungry_union20_short_x15_dfit": {"si_crowded20_short": 0.33, "si_cover20_long": -0.28, "hungry_union20_short_x15_hfit_lowsi": 0.98, "hungry_union20_short_x15": 0.94, "hungry_union20_short_x15_dfit": 1.0, "hungry_union20_short_x15_ddfit": 0.94, "hungry_union20_short": 0.94, "hungry_union20_short_x15_hfit": 0.99, "hungry_union20_short_x2_hfit": 0.99}, "hungry_union20_short_x15_ddfit": {"si_crowded20_short": 0.37, "si_cover20_long": -0.27, "hungry_union20_short_x15_hfit_lowsi": 0.95, "hungry_union20_short_x15": 0.98, "hungry_union20_short_x15_dfit": 0.94, "hungry_union20_short_x15_ddfit": 1.0, "hungry_union20_short": 0.98, "hungry_union20_short_x15_hfit": 0.96, "hungry_union20_short_x2_hfit": 0.96}, "hungry_union20_short": {"si_crowded20_short": 0.37, "si_cover20_long": -0.27, "hungry_union20_short_x15_hfit_lowsi": 0.95, "hungry_union20_short_x15": 1.0, "hungry_union20_short_x15_dfit": 0.94, "hungry_union20_short_x15_ddfit": 0.98, "hungry_union20_short": 1.0, "hungry_union20_short_x15_hfit": 0.96, "hungry_union20_short_x2_hfit": 0.96}, "hungry_union20_short_x15_hfit": {"si_crowded20_short": 0.34, "si_cover20_long": -0.28, "hungry_union20_short_x15_hfit_lowsi": 0.99, "hungry_union20_short_x15": 0.96, "hungry_union20_short_x15_dfit": 0.99, "hungry_union20_short_x15_ddfit": 0.96, "hungry_union20_short": 0.96, "hungry_union20_short_x15_hfit": 1.0, "hungry_union20_short_x2_hfit": 1.0}, "hungry_union20_short_x2_hfit": {"si_crowded20_short": 0.34, "si_cover20_long": -0.28, "hungry_union20_short_x15_hfit_lowsi": 0.99, "hungry_union20_short_x15": 0.96, "hungry_union20_short_x15_dfit": 0.99, "hungry_union20_short_x15_ddfit": 0.96, "hungry_union20_short": 0.96, "hungry_union20_short_x15_hfit": 1.0, "hungry_union20_short_x2_hfit": 1.0}}
+{"name": "si_crowded20_short", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.091, "recent_wf_se": 0.38, "spy_recent_sharpe": 0.626, "recent_cagr": 0.0158, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 1.171, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.036, "pf_year_mean": 1.055, "pf_year_worst": 0.751, "pf_by_year_recent": {"2020": 0.751, "2021": 1.062, "2022": 1.18, "2023": 1.122, "2024": 1.183, "2025": 0.814, "2026": 1.276}, "month_mean_recent": 0.0017, "month_median_recent": 0.0006, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.2542, "full_wf_sharpe": -0.17, "full_max_dd": -0.2784, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0496, "year_2022": -0.1183}, "alpha_pa": -0.009233958027750112, "beta": -0.036489850397977176, "alpha_t": -0.35596945600955354, "sharpe_diff_t": -1.9586782472416016, "dsr": 0.003375958553021557, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "hindsight": false, "near_stretch": false, "stretch_2_0": false, "why": null, "cost_text": "si_crowded20_short: 1x Sharpe -0.17, 2x Sharpe -0.31, 3x Sharpe -0.45; Sharpe halves at never costs, excess return hits zero at 1.0x", "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+{"name": "si_cover20_long", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.412, "recent_wf_se": 0.4, "spy_recent_sharpe": 0.626, "recent_cagr": -0.006, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.957, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 0.993, "pf_year_mean": 0.993, "pf_year_worst": 0.83, "pf_by_year_recent": {"2020": 1.008, "2021": 0.897, "2022": 1.016, "2023": 0.937, "2024": 1.142, "2025": 1.121, "2026": 0.83}, "month_mean_recent": -0.0003, "month_median_recent": -0.0003, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.193, "full_wf_sharpe": -0.365, "full_max_dd": -0.193, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0813, "year_2022": -0.0731}, "alpha_pa": -0.023244484262301888, "beta": -0.007229738344781734, "alpha_t": -1.1372848467075463, "sharpe_diff_t": -2.4545706797122606, "dsr": 0.0006360209121749826, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "hindsight": false, "near_stretch": false, "stretch_2_0": false, "why": null, "cost_text": "si_cover20_long: 1x Sharpe -0.37, 2x Sharpe -0.53, 3x Sharpe -0.70; Sharpe halves at never costs, excess return hits zero at 1.0x", "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+{"name": "hungry_union20_short_x15_hfit_lowsi", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 1.997, "recent_wf_se": 0.66, "spy_recent_sharpe": 0.626, "recent_cagr": 0.4584, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 5.72, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.463, "pf_year_mean": 1.498, "pf_year_worst": 1.109, "pf_by_year_recent": {"2020": 1.109, "2021": 1.241, "2022": 1.813, "2023": 1.72, "2024": 1.84, "2025": 1.384, "2026": 1.38}, "month_mean_recent": 0.0332, "month_median_recent": 0.0285, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.1911, "full_wf_sharpe": 1.703, "full_max_dd": -0.1911, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0781, "year_2022": -0.0699}, "alpha_pa": 0.2528641721857363, "beta": 0.06145860316874151, "alpha_t": 5.068018661977879, "sharpe_diff_t": 2.3135889030261674, "dsr": 0.9995737002086335, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": true}, "v32_significant": true, "tier_v33": "passes (variant)", "hindsight": false, "near_stretch": true, "stretch_2_0": false, "why": null, "cost_text": "hungry_union20_short_x15_hfit_lowsi: 1x Sharpe 1.70, 2x Sharpe 1.64, 3x Sharpe 1.58; Sharpe halves at 15.1x costs, excess return hits zero at 29.2x", "parent_corr": 0.988, "lift_over_parent": -0.017, "exam_earned": true}
+REFERENCE {"name": "hungry_union20_short_x15", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 1.792, "recent_wf_se": 0.61, "spy_recent_sharpe": 0.626, "recent_cagr": 0.4069, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 4.558, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.413, "pf_year_mean": 1.45, "pf_year_worst": 1.082, "pf_by_year_recent": {"2020": 1.082, "2021": 1.209, "2022": 1.95, "2023": 1.537, "2024": 1.656, "2025": 1.341, "2026": 1.375}, "month_mean_recent": 0.0301, "month_median_recent": 0.0279, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.2073, "full_wf_sharpe": 1.541, "full_max_dd": -0.2073, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0681, "year_2022": -0.089}, "alpha_pa": 0.25213957019305555, "beta": -0.11602156445180752, "alpha_t": 5.046647225248032, "sharpe_diff_t": 1.749789604059331, "dsr": 0.9974832705643532, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": false}, "v32_significant": true, "tier_v33": "kept (reference, no trial)", "hindsight": true, "near_stretch": false, "stretch_2_0": false, "why": null, "cost_text": null, "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+REFERENCE {"name": "hungry_union20_short_x15_dfit", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 1.939, "recent_wf_se": 0.65, "spy_recent_sharpe": 0.626, "recent_cagr": 0.4552, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 5.413, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.439, "pf_year_mean": 1.468, "pf_year_worst": 1.082, "pf_by_year_recent": {"2020": 1.082, "2021": 1.215, "2022": 1.82, "2023": 1.711, "2024": 1.751, "2025": 1.373, "2026": 1.322}, "month_mean_recent": 0.0331, "month_median_recent": 0.0278, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.1983, "full_wf_sharpe": 1.656, "full_max_dd": -0.1983, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0681, "year_2022": -0.0888}, "alpha_pa": 0.25378191183494325, "beta": 0.05115780085197016, "alpha_t": 4.99683778362469, "sharpe_diff_t": 2.186734540816774, "dsr": 0.9992831349479145, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": true}, "v32_significant": true, "tier_v33": "passes (reference, no trial)", "hindsight": true, "near_stretch": true, "stretch_2_0": false, "why": null, "cost_text": null, "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+REFERENCE {"name": "hungry_union20_short_x15_ddfit", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 1.889, "recent_wf_se": 0.64, "spy_recent_sharpe": 0.626, "recent_cagr": 0.4338, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 4.855, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.435, "pf_year_mean": 1.46, "pf_year_worst": 1.115, "pf_by_year_recent": {"2020": 1.115, "2021": 1.279, "2022": 1.802, "2023": 1.593, "2024": 1.66, "2025": 1.348, "2026": 1.422}, "month_mean_recent": 0.0318, "month_median_recent": 0.0275, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.193, "full_wf_sharpe": 1.626, "full_max_dd": -0.193, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0817, "year_2022": -0.0944}, "alpha_pa": 0.25782028691844816, "beta": -0.05060356669671402, "alpha_t": 5.079935734455743, "sharpe_diff_t": 1.9982101159615577, "dsr": 0.9989705014973262, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": true}, "v32_significant": true, "tier_v33": "passes (reference, no trial)", "hindsight": true, "near_stretch": true, "stretch_2_0": false, "why": null, "cost_text": null, "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+REFERENCE {"name": "hungry_union20_short", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 1.792, "recent_wf_se": 0.61, "spy_recent_sharpe": 0.626, "recent_cagr": 0.2725, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 4.807, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.433, "pf_year_mean": 1.472, "pf_year_worst": 1.084, "pf_by_year_recent": {"2020": 1.084, "2021": 1.209, "2022": 1.971, "2023": 1.587, "2024": 1.694, "2025": 1.36, "2026": 1.402}, "month_mean_recent": 0.0208, "month_median_recent": 0.0192, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.1414, "full_wf_sharpe": 1.541, "full_max_dd": -0.1414, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0458, "year_2022": -0.0596}, "alpha_pa": 0.16809304679537043, "beta": -0.07734770963453838, "alpha_t": 5.046647225248034, "sharpe_diff_t": 1.749789604059332, "dsr": 0.9974832705643532, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": true}, "v32_significant": true, "tier_v33": "passes (reference, no trial)", "hindsight": true, "near_stretch": false, "stretch_2_0": false, "why": null, "cost_text": null, "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+REFERENCE {"name": "hungry_union20_short_x15_hfit", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 2.014, "recent_wf_se": 0.66, "spy_recent_sharpe": 0.626, "recent_cagr": 0.4647, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 5.758, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.462, "pf_year_mean": 1.49, "pf_year_worst": 1.14, "pf_by_year_recent": {"2020": 1.14, "2021": 1.252, "2022": 1.818, "2023": 1.679, "2024": 1.753, "2025": 1.388, "2026": 1.4}, "month_mean_recent": 0.0336, "month_median_recent": 0.0304, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.182, "full_wf_sharpe": 1.724, "full_max_dd": -0.182, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0817, "year_2022": -0.0811}, "alpha_pa": 0.2572970047402053, "beta": 0.06401687024901766, "alpha_t": 5.137097213275843, "sharpe_diff_t": 2.3673882950169607, "dsr": 0.9996699174265831, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": true}, "v32_significant": true, "tier_v33": "passes (reference, no trial)", "hindsight": true, "near_stretch": true, "stretch_2_0": true, "why": null, "cost_text": null, "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+REFERENCE {"name": "hungry_union20_short_x2_hfit", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 2.014, "recent_wf_se": 0.66, "spy_recent_sharpe": 0.626, "recent_cagr": 0.6351, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 5.561, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.452, "pf_year_mean": 1.479, "pf_year_worst": 1.139, "pf_by_year_recent": {"2020": 1.139, "2021": 1.252, "2022": 1.809, "2023": 1.652, "2024": 1.733, "2025": 1.378, "2026": 1.387}, "month_mean_recent": 0.0441, "month_median_recent": 0.0385, "monthly_10pct": false, "monthly_1p2x": false, "recent_max_dd": -0.2365, "full_wf_sharpe": 1.724, "full_max_dd": -0.2365, "crash_dd": {"crisis_2008": null, "covid_2020": -0.1077, "year_2022": -0.1076}, "alpha_pa": 0.3430626729869403, "beta": 0.08535582699869039, "alpha_t": 5.13709721327584, "sharpe_diff_t": 2.3673882950169616, "dsr": 0.9996699174265831, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": false}, "v32_significant": true, "tier_v33": "kept (reference, no trial)", "hindsight": true, "near_stretch": true, "stretch_2_0": true, "why": null, "cost_text": null, "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+REGIMES {"si_crowded20_short": {"pos_share": 0.29, "stress_pos_share": 0.0, "down_beta": 0.08, "worst_window": "recovery_2020_21", "worst_excess": -0.0975, "robust": false}, "si_cover20_long": {"pos_share": 0.14, "stress_pos_share": 0.0, "down_beta": 0.08, "worst_window": "year_2023", "worst_excess": -0.0865, "robust": false}, "hungry_union20_short_x15_hfit_lowsi": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": -0.03, "worst_window": "covid_2020", "worst_excess": 0.0122, "robust": true}, "hungry_union20_short_x15": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": -0.17, "worst_window": "covid_2020", "worst_excess": 0.0237, "robust": true}, "hungry_union20_short_x15_dfit": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": -0.06, "worst_window": "covid_2020", "worst_excess": 0.0237, "robust": true}, "hungry_union20_short_x15_ddfit": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": -0.21, "worst_window": "covid_2020", "worst_excess": 0.0088, "robust": true}, "hungry_union20_short": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": -0.12, "worst_window": "covid_2020", "worst_excess": 0.0162, "robust": true}, "hungry_union20_short_x15_hfit": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": -0.05, "worst_window": "covid_2020", "worst_excess": 0.0088, "robust": true}, "hungry_union20_short_x2_hfit": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": -0.06, "worst_window": "covid_2020", "worst_excess": 0.0107, "robust": true}}
+STRETCH {"hungry_union20_short_x15_hfit_lowsi": 1.997}
+{"ledger_row": {"name": "batch126", "script": "scripts/si_batch126.py", "spec_fingerprint": "01377b8e6f1d27cb", "trials_added": 3, "trials_after": 500, "where": "server", "provenance": "03e5cfce838fe7c8", "result_sha256": "[hidden]", "ran_at": "2026-12-08T05:08:47Z", "note": "docs/29 batch 126: FINRA short interest (new source): si_crowded20_short, si_cover20_long, union x15_hfit minus crowded names; sample to 2026-11"}}
