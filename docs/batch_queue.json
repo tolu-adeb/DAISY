@@ -907,5 +907,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch101",
+  "script": "scripts/fut_spread_busy_batch101.py",
+  "fingerprint": "03bccdeae64c1507",
+  "ledger_before": 466,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

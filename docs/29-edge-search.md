@@ -6392,3 +6392,19 @@ alpha t 2.83, DSR 0.88, beta 0.20, correlation 0.36 with NQ; costs 2x 0.85, 3x 0
 By year: 2020 +11%, 2021 +1%, 2022 +24%, 2023 +38%, 2024 +23%, 2025 +19%, 2026 Q1 -0.4%. It is inside the written
 1.0-1.2 and a little under batch 89's 1.18, but it needs no 10:30 pick and made money in every full year. About 1.4% a
 month: far from the 10% goal. Chart: research/futures/batch99-mix.png.
+
+## Batch 101: the five-time first-hour spread on busy mornings only (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday)
+
+Two findings joined, each broad on its own: the first-hour lean holds across decision times (batches 91, 97), and it
+sits in busy first hours (batch 95). Queued after the stock thread's batch 102 (464 -> 466). Script
+`scripts/fut_spread_busy_batch101.py`. Its selftest checks that the 09:45 slice never sees volume after 09:44 and
+that every trade is on a busy session; a fake-data dry run passed. 1 trial, 466 -> 467, Bonferroni bar 3.876.
+
+- `fut_spread_busy`: batch 97's spread (a fifth of 2x each at 09:45, 10:00, 10:15, 10:30, 10:45). Each slice trades only
+  on sessions where NQ volume from 09:30 to that slice's decision time is at or above the median of the same window
+  over the previous 60 sessions. There is no look-ahead: the 09:45 slice uses only 09:30-09:44 volume. NQ 1 point a
+  side (2x/3x).
+- Expectation, written first: Sharpe 0.8-1.0, with fewer trades and a smaller worst drop than the spread (-22%). It is
+  a labelled variant; a filter stacked on a filter can overfit (batch 87 lost when pieces were joined).
+
+Batch 101 fingerprint: `03bccdeae64c1507`
