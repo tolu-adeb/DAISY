@@ -19,7 +19,12 @@ PREV = None
 if len(sys.argv) > 3 and os.path.exists(sys.argv[3]):
     m = re.search(r"const D=(\{.*?\});\n", open(sys.argv[3]).read(), re.S)
     PREV = json.loads(m.group(1)) if m else None
-if os.path.exists(DASH + "recent_wf.json"):
+CAND = os.path.join(HERE, "candidate.json")
+if os.path.exists(CAND):
+    src = "docs/29 (candidate.json)"
+    _c = json.load(open(CAND))
+    name, S, SE, cagr, at, dsr, spy_in, hind = (_c[k] for k in ("name", "S", "SE", "cagr", "at", "dsr", "spyS", "hind"))
+elif os.path.exists(DASH + "recent_wf.json"):
     src = "dashboard"
     wf = [r for r in json.load(open(DASH + "recent_wf.json"))["rows"] if r.get("recent_wf_sharpe") and r.get("recent_wf_se")]
     sb = {r["strategy"]: r for r in json.load(open(DASH + "scoreboard.json"))["rows"]}
