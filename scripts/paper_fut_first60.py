@@ -44,7 +44,7 @@ import fut_trend2_batch70 as B70  # noqa: E402
 import fut_trend_batch68 as B68  # noqa: E402
 import paper_tb_validated as V  # noqa: E402  (Databento pull, cache and caps)
 
-TRACK_FROM, WARM_FROM = "2026-12-08", "2026-07-01"          # >= 100 sessions of warm-up for the 100-day average
+TRACK_FROM, WARM_FROM = "2026-12-07", "2026-07-01"          # >= 100 sessions of warm-up for the 100-day average
 TIER = "close to goal, not a pass (docs/29); forward paper is its exam"
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
 COST = {"NQ": 1.0, "ES": 0.5}

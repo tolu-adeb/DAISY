@@ -89,6 +89,8 @@ def _futures_idea(r: dict) -> bool:
     return bool(re.search(r"\b(?:MNQ|NQ|MES|ES|RTY|M2K|YM|MYM)\b|\bfutures?\b", text))
 
 
+# Owner vetoes: shown as a pass with hindsight by Toluwani's choice; the registered verdict, numbers and ledger stay as tested.
+OWNER_VETO = {"fut_first60_follow": "passes (owner veto, hindsight)"}     # his veto Dec 7 2026 7:32 PM ET (docs/29 batch 84)
 MIX_PARTS = {"blend_flow_long": ("tlt_month_end", "rebal_flow_ls")}      # mixes whose parts were inside the one holdout look
 GRADES = ((85, "A"), (70, "B"), (55, "C"), (40, "D"), (0, "F"))
 STAT_KEYS = ("full", "wf", "stats")
@@ -207,7 +209,7 @@ def tests(data_dir: Path) -> list[dict]:
                         "verdict": _verdict(v, checks),
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
-                        "hindsight": _hindsight_label(v),
+                        "hindsight": _hindsight_label(v), "owner_veto": OWNER_VETO.get(name),
                         "checks": {k: bool(x) for k, x in checks.items()} if checks else None,
                         "recent": {k: _num(v.get(k, st.get(k))) for k in RECENT_KEYS}, "tier": next((v[k] for k in ("tier_v32", "tier") if isinstance(v.get(k), str)), None), "twin_caveat": twin_caveat(data_dir, name),
                         "holdout": "spent" if name in HOLDOUT_PARTS else "sealed", "_csv": csv,
@@ -835,6 +837,12 @@ def _why_not(t: dict, goal: float) -> str:
     if r["capped_by_holdout"]:
         return ("Its part" + ("s " if len(r["weak_parts"]) > 1 else " ") + ", ".join(r["weak_parts"]) + " did badly on unseen data." if r["weak_parts"]
                 else "It failed its one final exam on unseen data.")
+    if t.get("owner_veto"):
+        miss = ([f"Sharpe {head:.2f} under the {goal:.1f} goal"] if head is not None and head < goal else []) + (
+            [f"alpha t {t['t']:.2f} under the bar {t['t_bar']:.2f}"] if t["t"] is not None and t["t_bar"] and t["t"] < t["t_bar"] else []) + (
+            [f"worst drop {t['max_dd']:.0%} past -20%"] if t.get("max_dd") is not None and t["max_dd"] < -0.20 else [])
+        return ("Shown as a pass by owner veto (Toluwani), with hindsight. By the rules it is not a pass"
+                + (": " + "; ".join(miss) if miss else "") + ". Forward paper is its exam.")
     if t["verdict"] == "passes" and t.get("hindsight"):
         return ("Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. "
                 "Unverified; paper trading is its exam.")
@@ -890,7 +898,7 @@ def _card(data_dir: Path, t: dict, goal: float, approved: dict, stops: dict | No
              and t["pf_goal"]["meets"] else
              "closed" if old == "closed" else "candidate")
     # four plain sections (Toluwani's yes, Dec 5 evening): wording and grouping only, the verdicts are unchanged
-    group = ("proven" if badge == "pass" else "hindsight" if t["verdict"] == "passes" and t.get("hindsight") else
+    group = ("proven" if badge == "pass" else "hindsight" if (t["verdict"] == "passes" and t.get("hindsight")) or t.get("owner_veto") else
              "failed" if old == "closed" else "promising")
     ap = approved.get(bid)
     paper = ("alpaca" if bid in ALPACA_BOOKS else "internal") if (rec is not None or ap is not None) else "none"

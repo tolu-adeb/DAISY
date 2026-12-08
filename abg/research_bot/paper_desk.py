@@ -28,7 +28,7 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "resid_mom_monthly_x": "Monthly momentum (stocks)", "resid_rev_weekly_x_clean": "Weekly reversal, real companies",
          "resid_mom_monthly_x_clean": "Monthly momentum, real companies",
          "tb_ict": "TB-ICT (on paper by Toluwani's choice; not tested)",
-         "fut_first60_follow": "NQ first-hour follow, 10:30 (close to goal, not a pass)",
+         "fut_first60_follow": "NQ first-hour follow, 10:30 (passes by owner veto, hindsight; not a pass by the rules)",
          "fut_first30_mix": "NQ 10:00 follow + half NQ held (not a pass)", "fut_rates_calm_long": "NQ long while rates calm (not a pass)",
          "fut_trend_50d": "NQ long above its 50-day average (not a pass)", "fut_trend_50d_es": "ES long above its 50-day average (not a pass)",
          "fut_first30_breakeven": "NQ 10:00 follow, stop to entry (not a pass)", "fut_trend_100d": "NQ long above its 100-day average (not a pass)",

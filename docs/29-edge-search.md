@@ -5806,3 +5806,13 @@ Reading: joining the pieces made it worse than 10:30 alone (0.89). The strong-da
 days of 2022 that carried that year's +96%, and breakeven scratches cut the win rate. Not worth more combinations of
 these filters. The plain 10:30 rule (batch 84 fut_first60_follow) goes on forward internal paper from Dec 8 2026 on
 Toluwani's yes (scripts/paper_fut_first60.py, tier "close to goal, not a pass"). Chart: research/futures/batch87-combined.png.
+
+### Owner veto: fut_first60_follow shown as a pass with hindsight (Dec 7 2026, 7:32 PM ET)
+
+Toluwani: "i veto this one and give it a pass with hindsight" (the 10:30 first-hour follow, batch 84). Like TB-ICT's
+veto, this is the owner's choice, not a protocol pass. The Lab (Futures tab) and the Paper page label it
+"passes (owner veto, hindsight)". Its registered verdict, numbers, ledger count (443) and the pass rules are unchanged.
+The card lists the three misses by the rules: Sharpe 0.89 is under the 1.2 goal; alpha t 2.47 is under the bar
+(3.86 at 443 trials); the worst drop of -25.9% is past the -20% limit. It also lost in 2025 and 2026 Q1. Its exam is
+forward internal paper (scripts/paper_fut_first60.py, with the other 7 futures books that beat NQ buy and hold). On his
+ask ("could it start tonight?") scoring starts with the Mon Dec 7 2026 session, which no search or batch has read.
