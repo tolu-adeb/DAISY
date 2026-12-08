@@ -353,7 +353,7 @@ scorecard), `abg/research_bot/noise_live.py` (watcher), `scripts/live_signals.py
   UPRO/TQQQ, exactly batch 29's rules (checks every half hour 10:00-15:30, out at the band or the close; tier "paper ·
   hindsight variant, cost-sensitive"). Note: with long only, the tested code exits only when a check closes at or below the
   upper band; the VWAP part of the stop never closes a trade, and the live watcher copies the tested code. The daily paper
-  books (`scripts/paper_orders.py`, 22:40 ET) post their orders after the close, with no heads-up.
+  books (`scripts/paper_orders.py`, 17:15 ET weekdays since Dec 8 2026; was 22:40) post their orders after the close, with no heads-up.
   blend_v25a's single-stock picks post nightly from `scripts/paper_track.py` (after 16:20 ET): names it opens, closes or
   resizes by 0.5% or more, to trade at the NEXT close, once per decision (`posted_blend_v25a.json`).
 - **NQ channel.** Posts nothing until a futures strategy passes the full protocol and goes on paper

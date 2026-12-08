@@ -7,7 +7,7 @@
 - Live prices, display only (`/api/stocks/quotes`, Alpaca IEX): cards, theses, pitches, Portfolio. Rules use the close.
   While the market is open the store holds part-day bars (the 30-minute sweep); Portfolio labels them.
 - Paper record: `scripts/paper_track.py` (search thread), `scripts/paper_orders.py` (internal $100k accounts, decision
-  log `decisions.jsonl`, hash-chained, append-only, void lines, running loss test), cron 22:40 ET weekdays on the test server.
+  log `decisions.jsonl`, hash-chained, append-only, void lines, running loss test), cron 17:15 ET weekdays on the test server (22:40 until Dec 8 2026).
 - `scripts/paper_alpaca.py`: Alpaca PAPER mirror, dry run unless `--send` and `ABG_PAPER_SEND=yes`. Dry run verified Dec 4.
 - Discord for signals and bots: `ABG_STOCKS_SIGNALS_WEBHOOK_URL`, `ABG_STOCKS_POST_SIGNALS`, `ABG_STOCKS_POST_BOTS`
   (off by default; on for the test site's own test channel).
