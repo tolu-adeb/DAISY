@@ -36,3 +36,4 @@ darts".) Window 2020-01-02 to 2026-03-31; costs NQ 1 point / ES 0.5 point a side
 - 103: no clock outside the morning matters -> stop guessing windows; scan instead.
 - 105: lunch fade loses, Mondays were strong -> the morning move persists; skip calendar ideas.
 - timing scan (walk-forward): 0 survivors; only the morning follow-through holds -> build on it (109, 111).
+- 109: scale in on continuation = 0.92, drop -17% (vs -26%), every year 2021-25 up -> sizing beats filtering; test exits next (111).

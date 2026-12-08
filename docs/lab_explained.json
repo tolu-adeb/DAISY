@@ -1835,7 +1835,9 @@
     "fut_spread_trend_mix",
     "batch99",
     "fut_spread_busy",
-    "batch101"
+    "batch101",
+    "fut_morning_scale_in",
+    "batch109"
    ],
    "by": "futures search",
    "updated": "2026-12-08",
@@ -1861,7 +1863,8 @@
     "fut_first60_quiet": "intraday",
     "fut_first_hour_spread": "intraday",
     "fut_spread_trend_mix": "swing",
-    "fut_spread_busy": "intraday"
+    "fut_spread_busy": "intraday",
+    "fut_morning_scale_in": "intraday"
    },
    "what": "Most NQ sessions have a 100+ point one-way move. A map measured when it happens and what predicts its direction; batch 82 trades the only clue with a lean: the first half hour's direction, held to the close.",
    "why": "Toluwani's idea: time the day's big move and call its direction.",
@@ -1878,7 +1881,7 @@
     "Batch 99 (hindsight): 50/50 of the five-time spread and the NQ 50-day trend filter.",
     "Batch 101: the five-time spread on busy mornings, each slice judging busy-ness on volume up to its own time."
    ],
-   "result": "Map: a 100+ point move on 92% of sessions (median 208); gap, overnight and prior day call the rest of the day 48-52%, the first half hour 53.4%. Batch 82 (ledger 430, bar 3.854): every-day follow Sharpe 0.51, 13.2%/yr, +6.1 points gross a trade, worst drop -33%, no correlation with NQ; wide days 0.13. Batches 84-85 (ledger 440): deciding at 10:30 is best, Sharpe 0.89, 24%/yr, PF monthly 2.32, worst drop -26%, win rate 48%, +7.9 points gross, 'close to goal'; the 50/50 mix with NQ 0.83 with a -20.5% drop; breakeven 0.70 (drop -20%); targets and wide stops lift win rate to ~50% but lower Sharpe. Batch 87 (ledger 443): the combination scores 0.51, 10%/yr, win rate 37%, +6.7 points gross, worst drop -19%, about 0.8% a month: below 10:30 alone, because the strong-day filter skipped most of 2022's gain. Batch 89 (ledger 447): the 50/50 mix with the NQ trend filter scores 1.18, 20.5%/yr, PF monthly 3.6, worst drop -12% (tier kept, hindsight; alpha t 3.06 under the bar). The same 10:30 rule on ES scores -0.10, so the first-hour lean does not carry over to ES. Batch 91 (ledger 451): 10:15 scores 0.73 and 10:45 scores 0.65, so the lean on NQ holds across decision times (the written test was both at least 0.6), though neither is near the bar. Batches 95 and 97: busy mornings score 0.78 (worst drop -13%) and quiet ones 0.49; trading all five times at once scores 0.80, with steadier recent years than 10:30 alone. Batch 99 (ledger 462): the five-time spread mixed with the trend filter scores 1.12, 18%/yr, worst drop -14%, positive every full year (tier kept, hindsight). Batch 101 (ledger 467): the busy-only spread scores 0.53, worse than the plain spread; stacking filters hurt again.",
+   "result": "Map: a 100+ point move on 92% of sessions (median 208); gap, overnight and prior day call the rest of the day 48-52%, the first half hour 53.4%. Batch 82 (ledger 430, bar 3.854): every-day follow Sharpe 0.51, 13.2%/yr, +6.1 points gross a trade, worst drop -33%, no correlation with NQ; wide days 0.13. Batches 84-85 (ledger 440): deciding at 10:30 is best, Sharpe 0.89, 24%/yr, PF monthly 2.32, worst drop -26%, win rate 48%, +7.9 points gross, 'close to goal'; the 50/50 mix with NQ 0.83 with a -20.5% drop; breakeven 0.70 (drop -20%); targets and wide stops lift win rate to ~50% but lower Sharpe. Batch 87 (ledger 443): the combination scores 0.51, 10%/yr, win rate 37%, +6.7 points gross, worst drop -19%, about 0.8% a month: below 10:30 alone, because the strong-day filter skipped most of 2022's gain. Batch 89 (ledger 447): the 50/50 mix with the NQ trend filter scores 1.18, 20.5%/yr, PF monthly 3.6, worst drop -12% (tier kept, hindsight; alpha t 3.06 under the bar). The same 10:30 rule on ES scores -0.10, so the first-hour lean does not carry over to ES. Batch 91 (ledger 451): 10:15 scores 0.73 and 10:45 scores 0.65, so the lean on NQ holds across decision times (the written test was both at least 0.6), though neither is near the bar. Batches 95 and 97: busy mornings score 0.78 (worst drop -13%) and quiet ones 0.49; trading all five times at once scores 0.80, with steadier recent years than 10:30 alone. Batch 99 (ledger 462): the five-time spread mixed with the trend filter scores 1.12, 18%/yr, worst drop -14%, positive every full year (tier kept, hindsight). Batch 101 (ledger 467): the busy-only spread scores 0.53, worse than the plain spread; stacking filters hurt again. Batch 109 (ledger 482): scaling in at 10:30, then 11:30 and 12:00 only if the move continues = 0.92, 21%/yr, worst drop -17% (vs -26%), every year 2021-25 positive; close to goal, hindsight.",
    "watch": [
     "Half the trades are stopped out; the profit comes from a few strong trend days.",
     "The rule was picked after the map, so it is hindsight; it is also sensitive to costs (half the Sharpe at 1.9x).",

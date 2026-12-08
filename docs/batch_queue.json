@@ -1024,5 +1024,16 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch111",
+  "script": "scripts/fut_scale_out_batch111.py",
+  "fingerprint": "431c65471ded10a0",
+  "ledger_before": 482,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

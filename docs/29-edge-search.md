@@ -6797,3 +6797,35 @@ of the run step passed).
   go to him, not the auto-paper rule).
 
 Batch 109 fingerprint: `6e93de218f45d2ca`
+
+### Batch 109 result (runner, Dec 7 2026 ~9:38 PM ET; ledger 482, row by the runner; bar 3.882)
+
+| book | days | Sharpe 2020-on (before costs) | %/yr (SPY 13.6%, NQ hold 17.6%) | PF monthly (SPY 1.81) | worst drop | win rate (per slice) | pts/slice net (gross) | alpha t | DSR | 2x / 3x | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_morning_scale_in (found by scan) | 1,552 (4,039 slices) | 0.92 (1.21) | 21.3% | 2.55 | -16.8% | 49.5% | +6.3 (+8.3) | 2.56 | 0.75 | 0.63 / 0.34 | close to goal (hindsight) |
+| 10:30 rule alone (batch 84, reference) | - | 0.89 | 24.2% | 2.32 | -25.9% | 47.7% | +5.9 (+7.9) | 2.47 | - | - | close to goal |
+
+- By year: 2020 -1.6%, 2021 +12.5%, 2022 +66.7%, 2023 +24.9%, 2024 +17.0%, 2025 +24.1%, 2026 Q1 -0.7%. Every full year from
+  2021 on is positive; the 10:30 rule alone lost in 2025. Corr with NQ 0.01.
+- Average month about 1.6%; goal_10pct_month and the 30-point goal not met. Below the evidence bar (alpha t 2.56 < 3.88).
+- Taught us: adding to the morning move only while it keeps going cut the worst drop by a third at the same Sharpe,
+  so sizing beats filtering on this effect. Next adapts: batch 111 tests the exit side (scale out, and in plus out).
+
+## Batch 111: scale out of the morning move, and scale in plus out, on NQ (registered Dec 8 2026 before any number is read; protocol v3.3; asset futures, intraday; found by scan)
+
+Why: Toluwani (Dec 8 2026): "also start thinking of a scale out rule and a mix of both". Lessons file: the morning
+follow-through is the one effect that holds; sizing (batch 109) helped where filters hurt. This batch tests the exit
+side. 2 trials, 482 -> 484, Bonferroni bar 3.883. Script `scripts/fut_scale_out_batch111.py` (selftest: with no
+target a piece equals batch 84's rule exactly; total cost equals the 10:30 rule's and batch 109's, so only exits
+differ; targets fill at the limit; planted trend found; fake-data dry run of the run step passed).
+
+- `fut_morning_scale_out`: batch 84's 10:30 rule (2x) in thirds sharing its stop: one third out at +0.5% from entry,
+  one at +1.0%, the last rides to 15:59. Targets are limits filled one tick through (batch 85's walk2).
+- `fut_morning_scale_both`: batch 109's three 2/3x slices (10:30; 11:30 and 12:00 only in the 10:30 direction), each
+  split in half: one half out at +0.5% from that slice's entry, the other rides to 15:59; each slice keeps its stop.
+- Label: found by scan (hindsight). Report lines as batch 109.
+- Expectations written first: batch 85's single 0.6% target scored 0.60 (below 0.89), so taking profit early has cut
+  this edge before; scale_out 0.6-0.85, scale_both 0.7-0.9, both with a higher win rate and fewer points a trade.
+  If either beats 0.92 with a smaller drop, the exit side helps too.
+
+Batch 111 fingerprint: `431c65471ded10a0`
