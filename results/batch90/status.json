@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch90,scripts/late_hungry_batch90.py,260aedd483bf965c,2,449,server,4842a67fd6fa29c3,7fb5c3f10c45cae176c364965dd4d1cd682063f43d4c2c9c75974936c632185d,2026-12-08T01:00:29Z,docs/29 batch 90: late-filer short cut to cash burners and to burners-or-recent-raisers (variants); sample to 2026-11"
  ],
- "ended": "2026-12-07T20:00:29-05:00"
+ "ended": "2026-12-07T20:00:29-05:00",
+ "published": {
+  "batch": "batch90",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T01:02:07+00:00",
+  "graded": null
+ }
 }
