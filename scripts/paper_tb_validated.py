@@ -34,6 +34,14 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 BOOK, TRACK_FROM, RULE_FIXED = "tb_validated", "2026-10-23", "2026-12-08"
 TIER = "forward paper exam (lab request c4ddb74b2d); back-test rounds found no edge at validation (docs/29)"
+# Second book (Toluwani, card "All three", Dec 8 2026 12:29 PM ET): the bot's runaway trade ideas, chased at market when
+# posted ("price is already N pts past the entry, don't chase"). Same exits and costs. Never back-tested: untested.
+BOOKS = {
+    BOOK: {"kind": "validated", "track_from": TRACK_FROM, "rule_fixed": RULE_FIXED, "name": "TB-ICT validated signals", "tier": TIER},
+    "tb_runaway": {"kind": "runaway", "track_from": "2026-10-16", "rule_fixed": "2026-12-09", "name": "TB-ICT runaway ideas, chased",
+                   "tier": "untested forward paper (lab request c4ddb74b2d): market entry when the bot posts a trade idea that is "
+                           "already past its entry; never back-tested"},
+}
 TICK, COST = 0.25, 1.0
 RUN_CAP, MONTH_CAP = 1.0, 3.0
 BARS = Path("~/minute-data/futures_paper").expanduser()
@@ -46,14 +54,23 @@ def _num(s: str) -> float:
     return float(s.replace(",", ""))
 
 
-def parse_embed(title: str, d: str) -> dict | None:
-    """One validated-signal embed -> {side, stop, t1}; None when it is not one or lacks a stop."""
+def parse_embed(title: str, d: str, kind: str = "validated") -> dict | None:
+    """One signal embed -> {side, stop, t1}; None when it is not one or lacks a stop.
+    kind "validated": SIGNAL VALIDATED cards. kind "runaway": TRADE IDEA cards (not RISKY) whose text says price is already
+    N pts past the entry; the side follows the stop (stop below the entry = long). The message time is the idea's post time:
+    later edits (cancelled, resolved, expired) change the card, not the time."""
     t = (title or "").upper()
-    if "SIGNAL VALIDATED" not in t:
-        return None
-    side = 1 if "LONG" in t else -1 if "SHORT" in t else 0
     st = re.search(r"Stop(?: loss)?:\*\*\s*([\d,\.]+)", d) or re.search(r"\*\*Stop\*\*\s*([\d,\.]+)", d)
     t1 = re.search(r"Target 1[^:]*:\*\*\s*([\d,\.]+)", d) or re.search(r"\*\*Target 1\*\*\s*([\d,\.]+)", d)
+    if kind == "runaway":
+        en = re.search(r"\*\*Entry\*\*\s*([\d,\.]+)", d)
+        if "TRADE IDEA" not in t or "RISKY" in t or not re.search(r"pts past the entry", d) or not (st and en):
+            return None
+        side = 1 if _num(st.group(1)) < _num(en.group(1)) else -1
+    else:
+        if "SIGNAL VALIDATED" not in t:
+            return None
+        side = 1 if "LONG" in t else -1 if "SHORT" in t else 0
     if not side or not st:
         return None
     return {"side": side, "stop": _num(st.group(1)), "t1": _num(t1.group(1)) if t1 else None}
@@ -76,12 +93,12 @@ def messages(text: str) -> list[tuple[str, list]]:
         return out
 
 
-def signals(texts: list[str]) -> pd.DataFrame:
+def signals(texts: list[str], kind: str = "validated") -> pd.DataFrame:
     rows = []
     for text in texts:
         for ts, embeds in messages(text):
             for e in embeds:
-                s = parse_embed(e.get("title") or "", e.get("description") or "")
+                s = parse_embed(e.get("title") or "", e.get("description") or "", kind)
                 if s and ts:
                     rows.append({"ts": ts, **s})
     if not rows:
@@ -99,7 +116,7 @@ def signals(texts: list[str]) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- scoring
-def score(sig: pd.Series, b: pd.DataFrame) -> dict:
+def score(sig: pd.Series, b: pd.DataFrame, rule_fixed: str = RULE_FIXED) -> dict:
     """b: one session's 1-minute bars (index = ET minute start, open/high/low/close), 09:30-15:59."""
     rec = {"ts": str(sig["ts"]), "day": str(sig["ts"].date()), "side": int(sig["side"]), "stop": sig["stop"], "t1": sig["t1"]}
     k0 = b.index.searchsorted(sig["ts"].floor("min") + pd.Timedelta(minutes=1))
@@ -125,7 +142,7 @@ def score(sig: pd.Series, b: pd.DataFrame) -> dict:
             break
     pts = s * (px - e) - 2 * COST
     return {**rec, "entry": e, "exit": float(px), "how": how, "R_pts": R, "pts_net": round(pts, 2), "r_net": round(pts / R, 4),
-            "status": "ok", "after_rule_fixed": str(sig["ts"].date()) >= RULE_FIXED}
+            "status": "ok", "after_rule_fixed": str(sig["ts"].date()) >= rule_fixed}
 
 
 def summary(rows: list[dict]) -> dict:
@@ -184,32 +201,36 @@ def main() -> dict:
                 texts.append(t)
     now = pd.Timestamp.now(tz="America/New_York").tz_localize(None)
     last = now.normalize() if (now.hour, now.minute) >= (16, 20) else now.normalize() - pd.Timedelta(days=1)
-    sig = signals(texts)
-    sig = sig[(sig["ts"] >= TRACK_FROM) & (sig["ts"].dt.normalize() <= last)]
     spent_f = BARS / "spent.json"
     spent = {**(json.loads(spent_f.read_text()) if spent_f.exists() else {}), "run": 0.0}
-    rows, note = [], None
     key = KEY.read_text().strip() if KEY.exists() else ""
+    folder = data / "research" / "paper"
+    folder.mkdir(parents=True, exist_ok=True)
+    out = {}
     with httpx.Client(timeout=120.0) as cl:
-        for day, g in sig.groupby(sig["ts"].dt.date):
-            try:
-                b = session_bars(day, cl, key, spent) if key else None
-            except Exception as e:  # noqa: BLE001  (cap or network: keep what is scored, say why)
-                note = f"{type(e).__name__}: {str(e)[:160]}"
-                b = None
-            rows += [score(r, b) if b is not None else {"ts": str(r["ts"]), "day": str(day), "status": "no bars"} for _, r in g.iterrows()]
+        for book, cfg in BOOKS.items():
+            sig = signals(texts, cfg["kind"])
+            sig = sig[(sig["ts"] >= cfg["track_from"]) & (sig["ts"].dt.normalize() <= last)]
+            rows, note = [], None
+            for day, g in sig.groupby(sig["ts"].dt.date):
+                try:
+                    b = session_bars(day, cl, key, spent) if key else None
+                except Exception as e:  # noqa: BLE001  (cap or network: keep what is scored, say why)
+                    note = f"{type(e).__name__}: {str(e)[:160]}"
+                    b = None
+                rows += [score(r, b, cfg["rule_fixed"]) if b is not None else {"ts": str(r["ts"]), "day": str(day), "status": "no bars"}
+                         for _, r in g.iterrows()]
+            rec = {"book": book, "name": cfg["name"], "track_from": cfg["track_from"], "rule_fixed": cfg["rule_fixed"], "tier": cfg["tier"],
+                   "paper_only": True, "sent_to_broker": False, "as_of": str(last.date()), "uploads_read": len(texts),
+                   "note": note or ("no Databento key" if not key else None), **summary(rows)}
+            (folder / f"{book}.json").write_text(json.dumps(rec, indent=1, default=str))
+            pd.DataFrame(rows).to_csv(folder / f"{book}.csv", index=False)
+            out[book] = {k: rec.get(k) for k in ("as_of", "uploads_read", "signals", "scored", "all", "note")}
     if spent["run"]:
         BARS.mkdir(parents=True, exist_ok=True)
         spent_f.write_text(json.dumps({k: round(v, 4) for k, v in spent.items() if k != "run"}))
-    rec = {"book": BOOK, "name": "TB-ICT validated signals", "track_from": TRACK_FROM, "rule_fixed": RULE_FIXED, "tier": TIER,
-           "paper_only": True, "sent_to_broker": False, "as_of": str(last.date()), "uploads_read": len(texts),
-           "bought_usd_this_run": round(spent["run"], 4), "note": note or ("no Databento key" if not key else None), **summary(rows)}
-    folder = data / "research" / "paper"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{BOOK}.json").write_text(json.dumps(rec, indent=1, default=str))
-    pd.DataFrame(rows).to_csv(folder / f"{BOOK}.csv", index=False)
-    print(json.dumps({k: rec.get(k) for k in ("as_of", "uploads_read", "signals", "scored", "all", "bought_usd_this_run", "note")}))
-    return rec
+    print(json.dumps({**out, "bought_usd_this_run": round(spent["run"], 4)}))
+    return out
 
 
 # --------------------------------------------------------------------------- self-check
@@ -235,6 +256,12 @@ def selftest() -> None:
     gone.loc["2026-11-02 10:01":, ["open", "high", "low", "close"]] = 85.0
     assert score(s.iloc[0], gone)["status"] == "stop already passed"
     assert summary([score(s.iloc[0], up), score(s.iloc[0], both)])["scored"] == 2
+    idea = {"title": "⚪ TRADE IDEA #2 CANCELLED", "description": "**The setup confirmed, but price is already 30 pts past the entry.**\n"
+            "**Entry**  95  ·  zone 94 – 95\n**Stop**  105  ·  10 pts\n**Target 1**  85  ·  1.00R"}
+    risky = {"title": "⚠️ RISKY TRADE IDEA — possible SELL", "description": idea["description"]}
+    ru = signals([json.dumps({"messages": [{"timestamp": "2026-11-02T15:00:30+00:00", "embeds": [idea, risky, emb]}]})], "runaway")
+    assert len(ru) == 1 and ru["side"].iat[0] == -1 and ru["stop"].iat[0] == 105 and ru["t1"].iat[0] == 85, ru
+    assert len(signals([json.dumps({"messages": [{"timestamp": "2026-11-02T15:00:30+00:00", "embeds": [idea]}]})])) == 0
     print("selftest ok")
 
 
