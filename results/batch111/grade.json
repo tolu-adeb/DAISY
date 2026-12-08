@@ -1,0 +1,46 @@
+{
+ "batch": "batch111",
+ "graded": "2026-12-07T21:45:03-05:00",
+ "rows": [
+  {
+   "id": "batch111:results/fut_morning_scale_out",
+   "name": "fut morning scale out",
+   "test": "fut_morning_scale_out",
+   "verdict": "candidate, not a pass",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.879,
+   "cagr": 0.1961,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2179,
+   "pf_monthly": 2.322,
+   "pf_goal_met": false,
+   "evidence_t": 2.49,
+   "bar": 3.88,
+   "dsr": 0.7016285794695977,
+   "hindsight": false,
+   "why": "Evidence score 2.49 is under the bar of 3.88 that 484 trials set, so luck is not ruled out."
+  },
+  {
+   "id": "batch111:results/fut_morning_scale_both",
+   "name": "fut morning scale both",
+   "test": "fut_morning_scale_both",
+   "verdict": "candidate, not a pass",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.862,
+   "cagr": 0.1587,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.1296,
+   "pf_monthly": 2.572,
+   "pf_goal_met": true,
+   "evidence_t": 2.4,
+   "bar": 3.88,
+   "dsr": 0.6892808262399992,
+   "hindsight": false,
+   "why": "Evidence score 2.40 is under the bar of 3.88 that 484 trials set, so luck is not ruled out."
+  }
+ ],
+ "exam": null,
+ "line": "batch111: 2 results; fut morning scale out failed (0.88), fut morning scale both failed (0.86)"
+}

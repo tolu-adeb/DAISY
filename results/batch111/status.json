@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch111,scripts/fut_scale_out_batch111.py,431c65471ded10a0,2,484,server,e42102f14e79f1f4,45b2ed0d0bcee12bae62ed241c817d9e3f8b539e442a6ae8bd6ee49cf7bd0323,2026-12-08T02:40:26Z,\"docs/29 batch 111: scale out of the morning move, and scale in plus out (found by scan; asset futures)\""
  ],
- "ended": "2026-12-07T21:40:26-05:00"
+ "ended": "2026-12-07T21:40:26-05:00",
+ "published": {
+  "batch": "batch111",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T02:42:08+00:00",
+  "graded": null
+ }
 }
