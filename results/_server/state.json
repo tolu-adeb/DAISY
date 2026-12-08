@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-08T10:40:03-05:00",
- "summary": "runner nothing: git pull failed: paper run in progress, pull skipped until it ends",
+ "checked": "2026-12-08T10:45:02-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-08T10:40:02-05:00",
+  "at": "2026-12-08T10:44:01-05:00",
   "did": "nothing",
-  "why": "git pull failed: paper run in progress, pull skipped until it ends"
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T10:40:03-05:00",
+  "at": "2026-12-08T10:45:02-05:00",
   "step": "waiting",
-  "words": "test site has served 6e18c4e for 0 of 10 minutes",
+  "words": "test site has served 6e18c4e for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
