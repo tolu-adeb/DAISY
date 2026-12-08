@@ -985,5 +985,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "nq_timing_scan_wf",
+  "script": "scripts/nq_timing_scan.py",
+  "fingerprint": "2edf18e31b221e02",
+  "ledger_before": 479,
+  "steps": [
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

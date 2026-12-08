@@ -6653,4 +6653,26 @@ and the confirm count matches chance; a fake-data dry run of the run step passed
   new finding. Rules built from candidates are new counted trials on the full window, labelled "found by scan
   (2020-23), confirmed 2024-26Q1"; forward paper is the exam. No book, no ledger row here.
 
-NQ timing scan fingerprint: `f9c5a48de3705ef9`
+Retired fingerprint (never ran; replaced by the walk-forward design below): f9c5a48de3705ef9
+
+### NQ timing scan, walk-forward design (registered Dec 8 2026 before any number is read; replaces the single split above; report only, 0 trials)
+
+Toluwani paused the single 2020-23 / 2024-26 split (risks: patterns change, one short check, 2022 dominates the scan)
+and chose rolling checks, plus forward testing of anything that survives (Dec 8 2026). Same maps and 483 cells.
+
+- Four folds: scan 2020-21, check 2022; scan 2020-22, check 2023; scan 2020-23, check 2024; scan 2020-24, check 2025
+  to 2026-03-31. Each check year is untouched by its own scan.
+- Selected in a fold: scan |t| at the Bonferroni bar for all 483 cells (two-sided 5%, about t 3.88) or among the 20
+  largest |t|.
+- SURVIVES only if selected in all four folds, the check-year mean has the scan's sign in all four, the four check
+  years together give t >= 2 (Stouffer, signed by the latest scan), and the calendar-year means have that sign in at
+  least 5 of 7 years.
+- Plausible cause tag where known (globex reopen, Europe open, 08:30 releases, cash open, 10:00, FOMC 14:00, close);
+  survivors without one are labelled "no known cause".
+- Chance control: the whole walk-forward re-run 20 times with every half-hour return's sign flipped at random. On fake
+  random data the dry run gave 1 survivor against a null mean of 0.15 (max 2), so a count near the null max is noise.
+- After: each survivor becomes a counted rule trial on the full window, labelled "found by scan, walk-forward checked",
+  and goes on the nightly futures paper track as the forward test (his ask). Note: the Apr-Oct 2026 window is already
+  spent (TB-ICT fit, Dec 7), so forward paper is the only untouched exam for futures.
+
+NQ timing scan fingerprint: `2edf18e31b221e02`

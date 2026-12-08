@@ -11,10 +11,16 @@ month, the return of each bucket (bucket-end price over the previous bucket-end 
      years), next bucket signed by the previous one (positive = momentum, negative = reversal)     (45 cells)
   E  release days vs other days, NQ (batch 74's definition): difference in bucket mean            (46 cells)
   F  after a big regular session (|09:30-15:59| >= 1.5%), NQ: next day's buckets signed by it      (46 cells)
-Discovery = sessions 2020-01-02 .. 2023-12-29; confirmation = 2024-01-02 .. 2026-03-31, which the scan's choices never
-see. A cell "stands out" when its discovery |t| reaches the Bonferroni bar for all cells scanned (two-sided 5%); the
-top 10 by discovery |t| are listed with their confirmation t whatever it is. A cell "confirms" when the confirmation
-mean has the same sign with t >= 2. Rules built from confirmed cells are new counted trials, labelled "found by scan".
+Walk-forward (Toluwani chose rolling checks, Dec 8 2026): four folds, each scanning every session before its check
+year and checking that year untouched: scan 2020-21 -> check 2022; 2020-22 -> 2023; 2020-23 -> 2024; 2020-24 -> 2025 to
+2026-03-31. In each fold a cell is "selected" when its scan |t| reaches the Bonferroni bar for all cells (two-sided 5%)
+or it is among the 20 largest |t|. A pattern SURVIVES only if it is selected in all four folds, its check-year mean has
+the scan's sign in all four, the four check years together give t >= 2 (Stouffer), and its calendar-year means have that
+sign in at least 5 of the 7 years. Each cell carries a plausible-cause tag where one is known (open, close, release
+times, FOMC, Europe open, globex reopen); a survivor without one is labelled "no known cause". Chance control: the
+whole walk-forward is re-run 20 times on the same data with every half-hour return's sign flipped at random (keeps the
+volatility, kills every pattern); the survivor count means something only if it clearly beats that null's count. Survivors become rule
+trials (counted, labelled "found by scan, walk-forward checked") and go on the nightly futures paper track.
 No book, no ledger row. The exam window (2026-04-01 on) is not read.
 
   cd ~/abg-next && .venv/bin/python scripts/nq_timing_scan.py fingerprint | run
@@ -41,8 +47,12 @@ import fut_inputs_batch74 as B74  # noqa: E402  (release-day definition)
 
 DOC = ROOT / "docs" / "29-edge-search.md"
 SPEC = {"report": "nq_timing_scan", "markets": ["NQ", "ES"], "since": "2020-01-02", "until": "2026-04-01",
-        "confirm_from": "2024-01-01", "bucket_min": 30, "first": "18:00", "n_buckets": 46, "big_bucket_pctile": 0.9,
-        "big_day_pct": 0.015, "confirm_t": 2.0, "alpha": 0.05, "top_n": 10, "report_only": True, "trials_added": 0}
+        "folds": [["2022-01-01", "2023-01-01"], ["2023-01-01", "2024-01-01"], ["2024-01-01", "2025-01-01"], ["2025-01-01", "2026-04-01"]],
+        "select_top": 20, "min_years_same_sign": 5, "null_runs": 20, "bucket_min": 30, "first": "18:00", "n_buckets": 46, "big_bucket_pctile": 0.9,
+        "big_day_pct": 0.015, "forward_t": 2.0, "alpha": 0.05,
+        "causes": {"18:00": "globex reopen", "03:00": "Europe open", "08:30": "08:30 releases", "09:30": "cash open",
+                   "10:00": "10:00 releases / first half hour", "14:00": "FOMC 14:00", "15:30": "close and imbalances",
+                   "16:00": "cash close"}, "report_only": True, "trials_added": 0}
 MIN = H.MIN
 T0, NB, BM = MIN(SPEC["first"]), SPEC["n_buckets"], SPEC["bucket_min"]
 EDGES = [T0 + BM * (k + 1) - 1 for k in range(NB)]                          # last minute of each bucket
@@ -121,31 +131,69 @@ def map_d(b: pd.DataFrame, thr: pd.Series) -> dict:
     return o
 
 
-def scan(nq: pd.DataFrame, es: pd.DataFrame | None, release: set) -> dict:
-    cut = pd.Timestamp(SPEC["confirm_from"])
-    d, c = nq[nq.index < cut], nq[nq.index >= cut]
-    de, ce = (None, None) if es is None else (es[es.index < cut], es[es.index >= cut])
+def one_fold(nq: pd.DataFrame, es: pd.DataFrame | None, release: set, lo: pd.Timestamp, hi: pd.Timestamp) -> tuple[dict, dict]:
+    """Scan maps on sessions before lo, check maps on [lo, hi); the big-bucket threshold comes from the scan part."""
+    d, c = nq[nq.index < lo], nq[(nq.index >= lo) & (nq.index < hi)]
+    de, ce = (None, None) if es is None else (es[es.index < lo], es[(es.index >= lo) & (es.index < hi)])
     thr = d.abs().quantile(SPEC["big_bucket_pctile"])
     disc, conf = maps(d, de, release), maps(c, ce, release)
     disc["D"], conf["D"] = map_d(d, thr), map_d(c, thr)
-    n_cells = sum(len(v) for v in disc.values())
-    bar = NormalDist().inv_cdf(1 - SPEC["alpha"] / (2 * n_cells))
+    return disc, conf
+
+
+def cause(mp: str, k: str) -> str | None:
+    t = k.split("|")[-1]
+    if mp.startswith("C_"):
+        return "follow-through of the day's move"
+    return SPEC["causes"].get(t) or ("08:30 releases" if mp == "E" and t in ("08:00", "08:30") else None)
+
+
+def scan(nq: pd.DataFrame, es: pd.DataFrame | None, release: set) -> dict:
+    folds, cells = [], {}
+    for lo_, hi_ in SPEC["folds"]:
+        disc, conf = one_fold(nq, es, release, pd.Timestamp(lo_), pd.Timestamp(hi_))
+        n_cells = sum(len(v) for v in disc.values())
+        bar = NormalDist().inv_cdf(1 - SPEC["alpha"] / (2 * n_cells))
+        ranked = sorted(((abs(v["t"]), mp, k) for mp, cs in disc.items() for k, v in cs.items() if v["t"] is not None), reverse=True)
+        top = {(mp, k) for _, mp, k in ranked[:SPEC["select_top"]]}
+        for mp, cs in disc.items():
+            for k, v in cs.items():
+                w = conf[mp].get(k, {})
+                r = cells.setdefault((mp, k), {"map": mp, "cell": k, "cause": cause(mp, k), "folds": []})
+                r["folds"].append({"scan_t": v["t"], "scan_bps": v["bps"], "check_t": w.get("t"), "check_bps": w.get("bps"),
+                                   "check_n": w.get("n"), "selected": v["t"] is not None and (abs(v["t"]) >= bar or (mp, k) in top)})
+        folds.append({"check": [lo_, hi_], "scan_sessions": int((nq.index < pd.Timestamp(lo_)).sum()), "n_cells": n_cells, "bar": round(bar, 3)})
+    years = sorted(set(nq.index.year))
+    yearly = {y: maps(nq[nq.index.year == y], None if es is None else es[es.index.year == y], release) for y in years}
+    for y, m in yearly.items():
+        m["D"] = map_d(nq[nq.index.year == y], nq.abs().quantile(SPEC["big_bucket_pctile"]))   # shortcut: full-sample threshold for the year split only
     rows = []
-    for mp, cells in disc.items():
-        for k, v in cells.items():
-            if v["t"] is None:
-                continue
-            w = conf[mp].get(k, {})
-            ok = w.get("t") is not None and np.sign(w["t"]) == np.sign(v["t"]) and abs(w["t"]) >= SPEC["confirm_t"]
-            rows.append({"map": mp, "cell": k, "disc_bps": v["bps"], "disc_t": v["t"], "disc_hit": v["hit"], "n": v["n"],
-                         "conf_bps": w.get("bps"), "conf_t": w.get("t"), "conf_hit": w.get("hit"), "conf_n": w.get("n"),
-                         "stands_out": abs(v["t"]) >= bar, "confirms": bool(ok)})
-    rows.sort(key=lambda r: -abs(r["disc_t"]))
-    return {"n_cells": n_cells, "bonferroni_t": round(bar, 3), "discovery_sessions": len(d), "confirm_sessions": len(c),
-            "stand_out": [r for r in rows if r["stands_out"]], "top": rows[:SPEC["top_n"]],
-            "confirmed": [r for r in rows if r["confirms"] and (r["stands_out"] or r in rows[:SPEC["top_n"]])],
-            "confirmed_any": sum(r["confirms"] for r in rows), "expected_by_chance": round(len(rows) * 0.0228, 1),
-            "disc": disc, "conf": conf}
+    for (mp, k), r in cells.items():
+        f = r["folds"]
+        sgn = np.sign(f[-1]["scan_t"] or 0)
+        ct = [x["check_t"] for x in f]
+        r["n_selected"] = sum(x["selected"] for x in f)
+        r["n_check_same_sign"] = sum(1 for x in f if x["check_t"] is not None and x["scan_t"] is not None and np.sign(x["check_t"]) == np.sign(x["scan_t"]))
+        r["forward_t"] = round(float(np.nansum([c for c in ct if c is not None]) / np.sqrt(len(f))) * sgn, 2) if sgn else None
+        ys = [yearly[y].get(mp, {}).get(k, {}).get("t") for y in years]
+        r["years_same_sign"] = sum(1 for t in ys if t is not None and np.sign(t) == sgn)
+        r["survives"] = bool(sgn and r["n_selected"] == len(f) and r["n_check_same_sign"] == len(f)
+                             and (r["forward_t"] or 0) >= SPEC["forward_t"] and r["years_same_sign"] >= SPEC["min_years_same_sign"])
+        r["label"] = None if not r["survives"] else ("found by scan, walk-forward checked" + ("" if r["cause"] else "; no known cause"))
+        rows.append(r)
+    rows.sort(key=lambda r: (-r["n_selected"], -(r["forward_t"] or -9)))
+    return {"folds": folds, "n_cells": folds[-1]["n_cells"], "survivors": [r for r in rows if r["survives"]],
+            "watch": [r for r in rows if not r["survives"] and r["n_selected"] >= 3][:20], "cells": rows, "years": years}
+
+
+def null_counts(nq: pd.DataFrame, es: pd.DataFrame | None, release: set) -> list[int]:
+    """Survivor counts with each bucket return's sign flipped at random (same flips for NQ and ES)."""
+    rng = np.random.default_rng(20261208)
+    out = []
+    for _ in range(SPEC["null_runs"]):
+        f = pd.DataFrame(rng.choice([-1.0, 1.0], size=nq.shape), index=nq.index, columns=nq.columns)
+        out.append(len(scan(nq * f, None if es is None else es * f.reindex(es.index).fillna(1.0), release)["survivors"]))
+    return out
 
 
 def main(argv=None) -> None:
@@ -174,16 +222,22 @@ def main(argv=None) -> None:
         days = {k: v for k, v in H.day_arrays(F.load_fut(root, mk, SPEC["since"], SPEC["until"])).items() if st <= k < cut}
         br[mk] = bucket_returns(days)
     rep = {**scan(br["NQ"], br.get("ES"), release), "news_file": nf.exists(), "fingerprint": fingerprint(), "labels": LABELS}
+    rep["null_survivors"] = null_counts(br["NQ"], br.get("ES"), release)
     out = data / "research" / "futures"
     out.mkdir(parents=True, exist_ok=True)
     (out / "nq_timing_scan.json").write_text(json.dumps(rep, indent=1, default=str))
-    print("SCAN_SUMMARY " + json.dumps({k: rep[k] for k in ("n_cells", "bonferroni_t", "discovery_sessions", "confirm_sessions",
-                                                             "confirmed_any", "expected_by_chance", "news_file")}))
-    for k in ("stand_out", "top", "confirmed"):
-        print(f"SCAN_{k.upper()} " + json.dumps(rep[k], default=str))
-    for part in ("disc", "conf"):                                     # compact t / bps grids for the heatmaps
-        for mp, cells in rep[part].items():
-            print(f"SCAN_{part.upper()}_{mp} " + json.dumps({k: [v["t"], v["bps"]] for k, v in cells.items()}))
+    print("SCAN_SUMMARY " + json.dumps({"folds": rep["folds"], "n_cells": rep["n_cells"], "survivors": len(rep["survivors"]),
+                                         "null_survivors_mean": round(float(np.mean(rep["null_survivors"])), 2), "null_survivors_max": max(rep["null_survivors"]),
+                                         "watch": len(rep["watch"]), "news_file": rep["news_file"]}))
+    slim = lambda r: {k: r[k] for k in ("map", "cell", "cause", "n_selected", "n_check_same_sign", "forward_t", "years_same_sign", "label")} | {
+        "scan_t": [x["scan_t"] for x in r["folds"]], "check_t": [x["check_t"] for x in r["folds"]], "check_bps": [x["check_bps"] for x in r["folds"]]}
+    print("SCAN_SURVIVORS " + json.dumps([slim(r) for r in rep["survivors"]], default=str))
+    print("SCAN_WATCH " + json.dumps([slim(r) for r in rep["watch"]], default=str))
+    grid = {}
+    for r in rep["cells"]:                                            # compact grid for the heatmaps: last scan t, forward t, folds selected
+        grid.setdefault(r["map"], {})[r["cell"]] = [r["folds"][-1]["scan_t"], r["forward_t"], r["n_selected"]]
+    for mp, g in grid.items():
+        print(f"SCAN_GRID_{mp} " + json.dumps(g))
 
 
 def selftest() -> None:
@@ -202,17 +256,15 @@ def selftest() -> None:
     a = days[pd.Timestamp("2020-01-02")]
     assert abs((1 + b.iloc[0].fillna(0)).prod() - a["c"][-1] / a["o"][0]) < 1e-9      # buckets chain to the day's move
     rep = scan(b, None, set())
-    top = {(r["map"], r["cell"]) for r in rep["stand_out"]}
-    assert ("B", "Fri|14:00") in top and ("A_NQ", "10:00") in top, rep["top"][:5]
-    assert any(r["cell"] == "Fri|14:00" and r["confirms"] for r in rep["confirmed"])
-    for d in days:                                                       # no planted effect: nothing should stand out
+    surv = {(r["map"], r["cell"]) for r in rep["survivors"]}
+    assert ("B", "Fri|14:00") in surv and ("A_NQ", "10:00") in surv, [(r["map"], r["cell"]) for r in rep["cells"][:5]]
+    assert len(rep["folds"]) == 4 and rep["folds"][0]["scan_sessions"] < rep["folds"][-1]["scan_sessions"]
+    for d in days:                                                       # no planted effect: nothing should survive
         days[d]["c"] = days[d]["o"][0] * np.exp(np.cumsum(rng.normal(0, 3e-4, len(days[d]["mm"]))))
         days[d]["o"] = np.r_[days[d]["o"][0], days[d]["c"][:-1]]
     null = scan(bucket_returns(days), None, set())
-    assert len(null["stand_out"]) <= 1, null["stand_out"]
-    print(json.dumps({"n_cells": rep["n_cells"], "bar": rep["bonferroni_t"], "stand_out": [(r["map"], r["cell"], r["disc_t"], r["conf_t"]) for r in rep["stand_out"]][:8],
-                      "confirmed_any": rep["confirmed_any"], "expected": rep["expected_by_chance"],
-                      "null_stand_out": len(null["stand_out"]), "null_confirmed_any": null["confirmed_any"]}))
+    assert not null["survivors"], [(r["map"], r["cell"]) for r in null["survivors"]]
+    print(json.dumps({"n_cells": rep["n_cells"], "survivors": sorted(surv)[:8], "null_survivors": len(null["survivors"]), "null_watch": len(null["watch"])}))
     print("selftest ok")
 
 
