@@ -7635,3 +7635,12 @@ prints only column names, counts, non-empty shares (all and pool issuers), disti
 rows. A batch on any field is registered only after this shows the field exists and covers the pool.
 
 Form AP probe fingerprint: `e9330c053007fc7e`
+
+### Batch 161 result (runner Dec 8 2026, 12:35 PM ET; ledger 534; hindsight)
+
+Below. `tb_runaway_stop`: 1,150 trades 2020-01 to 2026-03, 49% winners, -0.03R gross / -0.08R net a trade (-2.6 points),
+recent WF Sharpe -1.10 (SE 0.51) vs SPY 0.59, -4.7%/yr vs SPY 13.6%, monthly PF 0.59 vs SPY's, worst drop -30%, alpha t
+-2.85, DSR 0.00, regimes not robust. Only 2025-26 slightly positive. Check months Aug-Oct 2026 (already used): -0.17R
+(18 trades). NQ buy and hold 0.66. Chasing the signal's move is worse than entering at the signal (batch 83: 0.00R gross),
+so on our signals "runaway" moves do not keep running. Chart research/intraday/batch161-tb-runaway.png (project files).
+The tb_runaway paper book (the bot's own runaway ideas) keeps running as the forward test.
