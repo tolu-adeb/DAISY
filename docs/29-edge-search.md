@@ -5792,3 +5792,17 @@ result (batch 84 first60_follow + first30_strong, batch 85 breakeven). Script `s
   far below 10% a month at this size; does not reach the bar. Labelled hindsight whatever it shows.
 
 Batch 87 fingerprint: `96abd3c5adf475e2`
+
+### Batch 87 result (runner, Dec 7 2026 7:04 PM ET; ledger 443, row by the runner; bar 3.861; HINDSIGHT)
+
+| book | Sharpe 2020-on | %/yr (SPY 13.6) | PF monthly (SPY 1.81) | worst drop | win rate | NQ pts gross / net | alpha t | tier |
+|---|---|---|---|---|---|---|---|---|
+| fut_first60_strong_be | 0.51 +/- 0.43 | 10.1 | 1.78 | -19.2% | 37% | +6.7 / +4.7 | 1.42 | below |
+
+745 trades (119 a year); exits 351 time, 234 breakeven, 160 stop. Before costs 0.73; 2x costs 0.30, 3x 0.08. Regimes
+robust; correlation with NQ -0.02, with noise_ref 0.41. By year: 2020 +17%, 2021 -3%, 2022 +1%, 2023 +34%, 2024 +16%,
+2025 +1%, 2026 Q1 +1%. About 0.8% a month at 2x notional: goal_10pct_month and stretch_1_2x_month false; goal_30pts false.
+Reading: joining the pieces made it worse than 10:30 alone (0.89). The strong-day filter dropped the many small-move
+days of 2022 that carried that year's +96%, and breakeven scratches cut the win rate. Not worth more combinations of
+these filters. The plain 10:30 rule (batch 84 fut_first60_follow) goes on forward internal paper from Dec 8 2026 on
+Toluwani's yes (scripts/paper_fut_first60.py, tier "close to goal, not a pass"). Chart: research/futures/batch87-combined.png.
