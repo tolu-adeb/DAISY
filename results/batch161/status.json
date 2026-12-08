@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "76bd681837725474",
+ "started": "2026-12-08T12:34:00-05:00",
+ "ledger_before": 533,
+ "commit": "155d186",
+ "ledger_rows": [
+  "batch161,scripts/tb_runaway_batch161.py,76bd681837725474,1,534,server,6fb658555c855491,3f912633cb43229514b09e562023c510a938a5b0f9b1bcb369bb796277257110,2026-12-08T17:35:27Z,\"docs/29 batch 161: TB-ICT runaway momentum, stop-entry (hindsight)\""
+ ],
+ "ended": "2026-12-08T12:35:27-05:00"
+}
