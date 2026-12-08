@@ -7659,3 +7659,13 @@ routine late filings: no published match found (deep research running). Expectat
 possibly under 200 events.
 
 Batch 160 fingerprint: `aa91fae80672836a`
+
+## Batch 160 result (runner Dec 8 2026 ~1:09 PM ET; ledger 536; pre-registered, novelty-first)
+| book | 2020-on Sharpe (SE) | full | %/yr | PF monthly | worst drop | alpha t (bar 3.91) | DSR | events used | corr union | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| partner_contagion20_short | 0.50 (0.40) | 0.45 | 7.1% | 1.95 | -15.7% | 1.59 | 0.24 | 1,275 | 0.41 | below |
+| smallfirm_contagion20_short | 0.23 (0.39) | 0.08 | 4.6% | 1.53 | -17.3% | 0.28 | 0.03 | 3,598 | 0.38 | below |
+Costs 3x: 0.31 / -0.19. 2,943 of 3,648 late filings linked to a partner; 796 targets dropped for their own NT. Expectation
+check: both inside their ranges (0.2-0.8 / 0.4-1.0 missed low for the small-firm book). Enough events this time, so this is a
+real "no": a late filing says little about the same partner's other clients, and nothing about the same small firm's. The
+partner book's 0.41 correlation with the union says what little it earns is the shared weak-issuer pool. Closed.

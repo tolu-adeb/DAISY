@@ -137,3 +137,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - b158: the ETF books at 0.5 lift the mix to 2.56 (68%/yr, -16.3%); at 1.0 the drop reaches -20.1%. Mix family mapped:
   every low-correlation ingredient is in, and further weight changes would be fitting. New lifts need new data (open with
   Toluwani) or paper evidence.
+- b160 (novelty-first): audit-partner contagion from late filings 0.50, small-firm contagion 0.23, both on plenty of
+  events: trouble at one client does not spread to the partner's or firm's other clients in prices. The Form AP edge is the
+  issuer's own auditor size, not links between clients. Next: ideas from the literature check's "no published match" list.
