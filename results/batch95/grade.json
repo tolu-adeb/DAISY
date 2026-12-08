@@ -1,0 +1,46 @@
+{
+ "batch": "batch95",
+ "graded": "2026-12-07T20:25:09-05:00",
+ "rows": [
+  {
+   "id": "batch95:results/fut_first60_busy",
+   "name": "fut first60 busy",
+   "test": "fut_first60_busy",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.78,
+   "cagr": 0.1706,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.1333,
+   "pf_monthly": 2.234,
+   "pf_goal_met": true,
+   "evidence_t": 2.12,
+   "bar": 3.87,
+   "dsr": 0.6190515378673014,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.78 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch95:results/fut_first60_quiet",
+   "name": "fut first60 quiet",
+   "test": "fut_first60_quiet",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.487,
+   "cagr": 0.0918,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2133,
+   "pf_monthly": 1.748,
+   "pf_goal_met": false,
+   "evidence_t": 1.29,
+   "bar": 3.87,
+   "dsr": 0.32650319470538186,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.49 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch95: 2 results; fut first60 busy failed (0.78), fut first60 quiet failed (0.49)"
+}

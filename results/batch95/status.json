@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch95,scripts/fut_volume_batch95.py,901ca9ba5ecd17d9,2,458,server,089251bb9120a9e8,1d7977a1ff1ea8082fe8ce4d07ef06c4370b6b29d17ab5efb4be5ebf9578e4e6,2026-12-08T01:22:28Z,docs/29 batch 95: 10:30 rule on busy and quiet first hours (asset futures)"
  ],
- "ended": "2026-12-07T20:22:29-05:00"
+ "ended": "2026-12-07T20:22:29-05:00",
+ "published": {
+  "batch": "batch95",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T01:24:06+00:00",
+  "graded": null
+ }
 }
