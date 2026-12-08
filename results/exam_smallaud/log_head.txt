@@ -1,0 +1,12 @@
+$ scripts/exam_smallaud.py fingerprint
+{"exam": "exam_smallaud", "fingerprint": "9f84d917056d40ba", "registered": "9f84d917056d40ba", "ledger_trials_now": 509}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/exam_smallaud.py run
+Traceback (most recent call last):
+  File "/home/ubuntu/abg-next/scripts/exam_smallaud.py", line 277, in <module>
+    main()
+    ~~~~^^
+  File "/home/ubuntu/abg-next/scripts/exam_smallaud.py", line 194, in main
+    e, rem = split(st0)
+             ~~~~~^^^^^
+TypeError: 'Timestamp' object is not callable
