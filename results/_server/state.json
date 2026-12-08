@@ -1,30 +1,17 @@
 {
- "checked": "2026-12-07T21:20:10-05:00",
- "summary": "running nq_timing_scan_wf (None)",
+ "checked": "2026-12-07T21:25:09-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T21:18:02-05:00",
+  "at": "2026-12-07T21:24:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "batch108",
-    "ledger": "pushed",
-    "results": "pushed"
-   }
-  ]
+  "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "nq_timing_scan_wf",
-   "step": null,
-   "started": "2026-12-07T21:20:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T21:20:10-05:00",
+  "at": "2026-12-07T21:25:09-05:00",
   "step": "synced",
-  "words": "Live updated to ec0425c (nq_timing_scan: walk-forward design (4 rolling folds, year split, sign-flip null); registe); no restart needed; rollback tag pre-sync-2026-12-07-2120; GitHub main pushed.",
+  "words": "Live updated to ff7b44b (exam_ddfit not passed (126-session neighbour drop -20.7%); batch 108: all-history down-mon); no restart needed; rollback tag pre-sync-2026-12-07-2125; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
