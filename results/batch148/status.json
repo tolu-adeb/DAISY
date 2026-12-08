@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "36622c2013656835",
+ "started": "2026-12-08T08:50:00-05:00",
+ "ledger_before": 520,
+ "commit": "d28c39b",
+ "ledger_rows": [
+  "batch148,scripts/sec_proxy_batch148.py,36622c2013656835,2,522,server,bb712290a6da0d38,90a6ed4a2947dc616aa869913f02ab46ff711ed342a30fb6dabd6e6536cb3437,2026-12-08T13:51:55Z,docs/29 batch 148: PRE 14A preliminary proxies at hungry issuers (new EDGAR form); sample to 2026-11"
+ ],
+ "ended": "2026-12-08T08:51:55-05:00"
+}
