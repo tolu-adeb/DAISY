@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "c78f1dcd0e0b99bf",
+ "started": "2026-12-07T22:14:02-05:00",
+ "ledger_before": 488,
+ "commit": "99b84ee",
+ "ledger_rows": [
+  "batch116,scripts/prior_union_batch116.py,c78f1dcd0e0b99bf,2,490,server,cb0dc137e7f2bd83,44ca4d314d240ca4989b24d7275bec3595e8bb7be51009f1def9bb9d650249d0,2026-12-08T03:14:26Z,\"docs/29 batch 116: all-history down-month-beta SPY overlay with a +0.25 prior until estimable, union short 1.5x and 2x; sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T22:14:26-05:00"
+}
