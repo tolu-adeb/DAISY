@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "4cbf555780b0c5fc",
+ "started": "2026-12-08T14:12:02-05:00",
+ "ledger_before": 561,
+ "commit": "cd0e86b",
+ "ledger_rows": [
+  "batch170,scripts/dual_dated_batch170.py,4cbf555780b0c5fc,1,562,server,af573be200ee1b83,d55c342236ede12b2d59de47316de15a1cfe58ca516d12be97750bf4dcd26412,2026-12-08T19:12:27Z,docs/29 batch 170: dual-dated audit reports (Form AP flag; novelty-first); sample to 2026-11"
+ ],
+ "ended": "2026-12-08T14:12:27-05:00"
+}
