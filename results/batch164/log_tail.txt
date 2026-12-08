@@ -1,0 +1,9 @@
+$ scripts/side_overnight_batch164.py fingerprint
+{"batch": "batch164", "fingerprint": "80bcd4a75423b7e0", "registered": "80bcd4a75423b7e0", "ledger_t_bar": 3.9092252640914924, "ledger_trials_now": 539}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/side_overnight_batch164.py run
+{"trials_after": 540, "ledger_t_bar": 3.9092252640914924, "last_bar": "2026-11-30"}
+CONFIRM {"minute_history_from": "2000-01-04", "quarters": 105, "before_confirm": {"n": 95, "slope_pct_per_sd": -2.51, "t": -3.08}, "confirm_2023q4_on": {"n": 9, "slope_pct_per_sd": -61.15, "t": -3.19}, "sign_holds": true, "weights_last8": {"2024-06-30": 1.27, "2024-09-30": 1.16, "2024-12-31": 1.15, "2025-03-31": 1.23, "2025-06-30": 1.27, "2025-09-30": 1.23, "2025-12-31": 1.14, "2026-03-31": 1.19}}
+{"name": "lps_z_timing", "from": "2016-01-06", "to": "2026-11-30", "recent_wf_sharpe": 0.694, "recent_wf_se": 0.42, "spy_recent_sharpe": 0.626, "recent_cagr": 0.1905, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 1.924, "recent_max_dd": -0.4056, "full_wf_sharpe": 0.779, "full_max_dd": -0.4056, "alpha_pa": 0.014742042704292541, "beta": 1.3225789861250483, "alpha_t": 2.325899503672252, "dsr": 0.6342340381221688, "checks": {"recent_t": false, "beats_spy_recent": true, "crash_safe": false, "full_sharpe": true, "full_t_at_bar": false, "pf_rule": false}, "tier_v33": "below (published signal)"}
+REGIMES {"lps_z_timing": {"pos_share": 0.5, "stress_pos_share": 0.0, "down_beta": 1.29, "worst_window": "covid_2020", "robust": false}}
+{"ledger_row": {"name": "batch164", "script": "scripts/side_overnight_batch164.py", "spec_fingerprint": "80bcd4a75423b7e0", "trials_added": 1, "trials_after": 540, "where": "server", "provenance": "ab330fa4e7883733", "result_sha256": "[hidden]", "ran_at": "2026-12-08T18:30:09Z", "note": "docs/29 batch 164: published side signal (overnight-return quarterly timing, LPS); sign check"}}
