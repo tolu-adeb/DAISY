@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "1fd692bee75614b6",
+ "started": "2026-12-07T22:04:02-05:00",
+ "ledger_before": 486,
+ "commit": "404a538",
+ "ledger_rows": [
+  "batch114,scripts/cross_mix_batch114.py,1fd692bee75614b6,2,488,server,4194bb5ac47df4f3,ad0f7fa0ac88d0e328b9e91b81f0977ba70d6314fd9d32011f91260800460882,2026-12-08T03:04:05Z,docs/29 batch 112: union 1.5x all-history-hedged short + futures morning rules (and NQ trend) as a margin overlay (hindsight); sample to 2026-11"
+ ],
+ "ended": "2026-12-07T22:04:06-05:00"
+}
