@@ -1410,5 +1410,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch166",
+  "script": "scripts/pattern_scan_batch166.py",
+  "fingerprint": "1432c4b2cd63c653",
+  "ledger_before": 540,
+  "steps": [
+   "run"
+  ]
  }
 ]

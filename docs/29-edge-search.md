@@ -7745,3 +7745,17 @@ recent WF 0.69 vs SPY 0.63, 19.1%/yr vs 14.3%, but beta 1.32, worst drop -40.6% 
 DSR 0.63, regimes fail; below. Expectation check: sign at even odds (held), book below (as expected).
 Lesson: the predictor is real but a levered-SPY weight rule turns it into market beta; a use would be a sizing input for
 an existing book (hindsight trial), not a book of its own.
+
+## Batch 166 registration (Dec 8 2026; stocks; NOVELTY-FIRST pattern discovery; 20 trials, ledger 540 -> 560)
+
+Toluwani asked for patterns found by combing the data, new to the world. A pre-registered scan of 20 close-and-volume
+event patterns (list and definitions in scripts/pattern_scan_batch166.py) on the DISCOVERY half only: pool names with an
+even sha1(symbol), events 2016-07 .. 2021-12. Outcome = 20-session return after the event close minus SPY's, gross;
+t from monthly averages. Nine patterns are labelled published (volume shocks, 52-week high/low, neglect, reversal x
+volume, momentum x volume, $5 threshold) and are reported but never taken forward. Every pattern counts as a trial.
+Forward rule (written first): batch 168 takes up to 3 UNPUBLISHED patterns with >= 300 events and |t| >= 3.0 (best |t|
+first, sign as found) and tests them as hedged books on the OTHER half of names over 2022-01 .. 2026-11 (unseen), after a
+literature check of each. Expectation: most patterns |t| < 2; 0-2 unpublished ones clear 3.0 (volume_leads_flat,
+vol_spike_flat and snapback_50 are my guesses); a published one (crash reversal or 52-week high) is likely the strongest.
+
+Batch 166 fingerprint: `1432c4b2cd63c653`
