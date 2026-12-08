@@ -7002,3 +7002,17 @@ Expectations, written first: a 2.05-2.25, 54-60%/yr, drop -18% to -23%; b 2.05-2
 3.8-4.3% a month; regimes may still fail on down beta; neither reaches 10% a month.
 
 Batch 114 fingerprint: `1fd692bee75614b6`
+
+### NQ VIX-regime scan result (runner, Dec 7 2026 9:57 PM ET; report only, ledger unchanged)
+
+- 290 cells x 4 folds; regime days 2020-2026Q1: calm 296, normal 966, stressed 352, backwardation 118, spike 140.
+  SURVIVORS: 0 (sign-flip null mean 0.05, max 1). No cell reached the bar (3.76).
+- Follow-through by regime (check-year t): stressed days carry on a little at every time from 11:00 to 13:00
+  (t 1.4-1.8), normal days best at 10:30 (1.6), calm days 10:30 (1.5); after a VIX spike the move slightly reverses
+  (t -0.2 to -0.9). None is strong enough, and the published "stronger on volatile days" effect is weak on NQ since 2020.
+- Watch list only: normal-VIX 14:30 up (scan t 3.0-3.6, faded in 2024), the same as the plain timing scan.
+- Chart: /mnt/project-files/research/futures/nq-vix-scan.png (private project files).
+- Taught us: the morning follow-through does not depend on the VIX regime, so a VIX filter would be another day filter
+  (lesson 5). Next adapts: no VIX rule; futures rule search on NQ prices plus daily macro inputs has run dry at this
+  sample; next futures work = forward paper of the 11 books, cross-desk mixes with small futures weights, and new
+  inputs only when new data exists (options positioning archive).

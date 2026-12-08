@@ -25,6 +25,9 @@ darts".) Window 2020-01-02 to 2026-03-31; costs NQ 1 point / ES 0.5 point a side
    found nothing after costs.
 8. Rates and dollar "calm" filters behave like the trend filter (0.81 / 0.53), not a new edge (batch 75).
 
+9. The VIX regime (calm, normal, stressed, backwardation, spike) does not change the morning follow-through: 0 of 290
+   cells survived (VIX scan). After a VIX spike it slightly reverses; on stressed days it is a little broader, both weak.
+
 ## How the next batches adapt
 - Build on item 1 by changing how much is held and when (scale in, scale out), not by filtering days (item 5).
 - Test new inputs only through the walk-forward scan first (item 4's method), then make a rule of what survives.
@@ -56,4 +59,5 @@ labelled hindsight and counts as a new trial.
 - timing scan (walk-forward): 0 survivors; only the morning follow-through holds -> build on it (109, 111).
 - 109: scale in on continuation = 0.92, drop -17% (vs -26%), every year 2021-25 up -> sizing beats filtering; test exits next (111).
 - 111: scale out 0.88 (drop -22%), in+out 0.86 (drop -13%) -> exits trade return for a smaller drop; the entry side matters more. Stop exit variants; scale-in goes to paper (his call) and to cross-desk mixes.
+- VIX scan: 0 survivors (null 0.05) -> no VIX filter; NQ price + daily macro inputs have run dry; wait for new data (options positioning) and let paper judge.
 - cross-desk (stock thread's batch 112): morning_scale_in and the 10:30 rule correlate 0.84, so in a mix they are one bet; at 0.5 each on the 2.0 short book the mix reached 2.0-2.1 Sharpe but a -30% drop and failed regimes (down beta -0.53) -> size futures legs small (0.25) in cross-desk mixes and use only one morning-follow version.
