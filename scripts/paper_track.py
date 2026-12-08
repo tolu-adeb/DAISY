@@ -184,6 +184,11 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "hungry_union20_short_x15_ddfit": {"tier": "passes back-test (exam not passed, owner veto)", "words": "The all-hungry Form D and late-filer short at 1.5x size with a SPY hedge sized to its beta on falling days: back-test 2020-on Sharpe 1.89, 43.4% a year, worst drop -19.3%; pre-registered in batch 106 and passed every bar, but its exam failed narrowly (one hedge setting dropped -20.7%); on paper by Toluwani's owner veto (Dec 7 2026)."},
     "noise_lev_long": {"tier": "kept (cost-sensitive)", "words": "The day leg of blend_v29: buys UPRO/TQQQ when SPY or QQQ breaks out of its usual intraday range, checks every 30 minutes, out by the close; back-test 2020-on Sharpe 1.26, but half of it goes at 1.9x costs. Scored from 5-minute bars after each close."},
     "blend_v29": {"tier": "passes back-test (hindsight, cost-sensitive, unverified)", "words": "blend_v25a's parts plus the noise-band day leg, sized by recent risk: back-test 2020-on Sharpe 1.98, 21.3% a year, worst drop -12.2%; the day leg was added with hindsight; exam_v29 passed; on paper from the Lab's Approve for paper (Dec 5 2026). Paper trading is its exam."},
+    "formd_fastburn20_short_x3": {"tier": "fitted variant (counted trial; Lab Approve for paper)", "words": "batch 94's 3x size of the fast-burner Form D short, no hedge (down beta -0.40, regimes fail); one of several hedge and size fits of the same short, each counted in the ledger. On paper from a Lab Approve for paper press (Dec 8 2026)."},
+    "formd_fastburn20_short_x3_bfit": {"tier": "fitted variant (counted trial; Lab Approve for paper)", "words": "batch 100: the 3x fast-burner short with a rolling-beta SPY hedge; one of several hedge and size fits of the same short, each counted in the ledger. On paper from a Lab Approve for paper press (Dec 8 2026)."},
+    "formd_fastburn20_short_x3_dfit": {"tier": "fitted variant (counted trial; Lab Approve for paper)", "words": "batch 102: the 3x fast-burner short with a SPY hedge sized to its beta in falling months over 36 months; one of several hedge and size fits of the same short, each counted in the ledger. On paper from a Lab Approve for paper press (Dec 8 2026)."},
+    "hungry_union20_short_x15_dfit": {"tier": "fitted variant (counted trial; Lab Approve for paper)", "words": "batch 104: the all-hungry short at 1.5x with the 36-month falling-month hedge; one of several hedge and size fits of the same short, each counted in the ledger. On paper from a Lab Approve for paper press (Dec 8 2026)."},
+    "hungry_union20_short_x2_dfit": {"tier": "fitted variant (counted trial; Lab Approve for paper)", "words": "batch 104: the all-hungry short at 2x with the 36-month falling-month hedge; one of several hedge and size fits of the same short, each counted in the ledger. On paper from a Lab Approve for paper press (Dec 8 2026)."},
     "formd_fastburn20_short_x3_efit": {"tier": "passes back-test (exam not passed, owner veto)", "words": "The fast-burner Form D short at 3x size with a SPY hedge sized to its beta in falling months, measured over all history: back-test 2020-on Sharpe 1.96, 47.8% a year, worst drop -15.5%; pre-registered in batch 108, passed every bar; its exam failed on one of three hedge settings; on paper by Toluwani's owner veto (Dec 7 2026)."},
     "formd_hungry20_short_x2_efit": {"tier": "passes back-test (exam not passed, owner veto)", "words": "The hungry-issuer Form D short at 2x size with a SPY hedge sized to its beta in falling months, measured over all history: back-test 2020-on Sharpe 1.93, 41.7% a year, worst drop -18.8%; pre-registered in batch 108, passed every bar; its exam failed on one of three hedge settings (drop -20.85%); on paper by Toluwani's owner veto (Dec 7 2026)."},
     "hungry_union20_short_x15_efit": {"tier": "passes back-test (exam not passed: one neighbour drop -20.7%); on paper by owner veto", "words": "The all-hungry Form D and late-filer short at 1.5x size with a SPY hedge sized to its beta in falling months over all history: back-test 2020-on Sharpe 2.02, 46.6% a year, worst drop -17.8%; pre-registered in batch 110, the first clean book at the 2.0 stretch line; on paper at Toluwani's word; its exam missed on one step (16-month start neighbour drop -20.7% vs -20%) (Dec 8 2026)."},
@@ -875,6 +880,12 @@ def main() -> None:
                         bk = bk.join(hg.rename("formd_hungry20_short"))         # batch 81's hungry-issuer variant (burn OR repeat raise), exam passed Dec 7 2026
                         names.append("formd_hungry20_short")
                         print(json.dumps({"formd_hungry20_short": {"events": int(len(hg_ev)), "issuers": int(hg_ev["symbol"].nunique())}}), flush=True)
+                        import hedge_fit_batch100 as B100
+                        import downside_fit_batch102 as B102                # Lab "Approve for paper" presses on the test site, Dec 8 2026 (rules frozen)
+                        ff3, _ = B22.event_book(ff_ev, Cd, V.reindex_like(Cd), spy_d, rf, B102.SHORT20_X3, B22.SPEC["bps"], B62.SPEC["borrow_pa"])
+                        for en, ov in (("formd_fastburn20_short_x3", None), ("formd_fastburn20_short_x3_bfit", B100.overlay), ("formd_fastburn20_short_x3_dfit", B102.overlay)):
+                            bk = bk.join((ff3 if ov is None else ov(ff3, spy_d.pct_change(fill_method=None), rf)[0]).rename(en))
+                            names.append(en)
                         import expanding_fit_batch108 as B108               # batch 108's all-history down-month hedge (owner veto, Dec 7 9:33 PM ET)
                         for en, ev_e, pe, cp in (("formd_fastburn20_short_x3_efit", ff_ev, 0.06, 1.5), ("formd_hungry20_short_x2_efit", hg_ev, 0.04, 1.0)):
                             be, _ = B22.event_book(ev_e, Cd, V.reindex_like(Cd), spy_d, rf, {**B62.SPEC["rule"], "per_event": pe, "cap": cp}, B22.SPEC["bps"], B62.SPEC["borrow_pa"])
@@ -909,6 +920,11 @@ def main() -> None:
                         hu15d, hu15d_w = B106.overlay(hu15d, spy_d.pct_change(fill_method=None), rf)
                         bk = bk.join(hu15d.rename("hungry_union20_short_x15_ddfit"))
                         names.append("hungry_union20_short_x15_ddfit")
+                        import downside_union_batch104 as B104              # batch 104's down-month hedge on the union (Lab "Approve for paper", Dec 8 2026)
+                        for en, rule in (("hungry_union20_short_x15_dfit", B104.SHORT20_X15), ("hungry_union20_short_x2_dfit", B104.SHORT20_X2)):
+                            be, _ = B22.event_book(hu_ev, Cd, V.reindex_like(Cd), spy_d, rf, rule, B22.SPEC["bps"], B62.SPEC["borrow_pa"])
+                            bk = bk.join(B104.overlay(be, spy_d.pct_change(fill_method=None), rf)[0].rename(en))
+                            names.append(en)
                         import expanding_fit_batch108 as B108               # batch 110: union + all-history down-month hedge (Toluwani "pass both", Dec 7 9:43 PM ET)
                         for en, pe, cp in (("hungry_union20_short_x15_efit", 0.03, 0.75), ("hungry_union20_short_x2_efit", 0.04, 1.0)):
                             be, _ = B22.event_book(hu_ev, Cd, V.reindex_like(Cd), spy_d, rf, {**B62.SPEC["rule"], "per_event": pe, "cap": cp}, B22.SPEC["bps"], B62.SPEC["borrow_pa"])
