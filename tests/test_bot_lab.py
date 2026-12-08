@@ -281,3 +281,16 @@ def test_pf_goal_falls_back_to_the_runs_own_spy_profit_factor(tmp_path):
     r.rename("ret").to_csv(b / "batch99_zz_short.csv", header=True)
     t = next(x for x in LB.view(tmp_path)["tests"] if x["name"] == "zz_short")
     assert t["pf_goal"]["spy_monthly"] == 1.8 and "above_spy_profit_factor" not in t["pf_goal"]["not_in_data"]
+
+
+def test_soft_drop_tier_read_from_the_drop_report(tmp_path):
+    from abg.research_bot import lab as LB
+    b = tmp_path / "research" / "books"
+    b.mkdir(parents=True)
+    (b / "pead_batch13.json").write_text(json.dumps({"batch": "pead_batch13", "ledger_t_bar": 3.56, "book": {
+        "from": "2005-09-27", "years": 19.7, "sharpe": 1.3, "t": 4.0, "halves_sharpe": [1.2, 1.4], "max_dd": -0.22,
+        "checks": {"sharpe": True, "halves": True, "max_dd": False, "t": True}, "verdict": "fails"}}))
+    t0 = LB.view(tmp_path)["tests"][0]
+    assert t0["soft_drop"] is None
+    (b / "drop_tier_report.json").write_text(json.dumps({"moved": [{"batch": t0["file"], "book": t0["name"], "tier_soft": "passes (soft drop)"}]}))
+    assert LB.view(tmp_path)["tests"][0]["soft_drop"] == "passes (soft drop)"

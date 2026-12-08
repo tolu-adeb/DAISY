@@ -99,7 +99,7 @@ function regrade(d) {
 }
 const open = (t, text) => `<a class="lab-open" href="#/labtest/${encodeURIComponent(t.id)}">${esc(text)}</a>`;
 const pillFor = (t) => { const c = t.card, b = BADGE[c.badge] || BADGE.closed;
-  return `<span class="pill" style="border-color:${b[1]};color:${b[1]}">${t.owner_veto ? "Passes (owner veto, hindsight)" : c.group === "hindsight" ? "Hindsight" : t.verdict === "passes" && c.badge === "candidate" ? "Passed, under goal" : b[0]}</span>`; };
+  return `<span class="pill" style="border-color:${b[1]};color:${b[1]}">${t.owner_veto ? "Passes (owner veto, hindsight)" : c.group === "hindsight" ? "Hindsight" : t.soft_drop && t.soft_drop.startsWith("passes (soft drop)") ? "Passes (soft drop)" : t.verdict === "passes" && c.badge === "candidate" ? "Passed, under goal" : b[0]}</span>`; };
 const paperBadge = (c) => `<span class="lab-paper lab-paper-${esc(c.paper_stopped ? "stopped" : c.paper_status || "none")}">${esc(c.paper_words || "Not on paper")}</span>`;
 // admin buttons: hide or show, stop or resume paper, approve for paper (each one log line on the server; never an order)
 function actions(t, big = false) {

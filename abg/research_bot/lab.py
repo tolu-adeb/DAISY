@@ -953,7 +953,9 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     goal, dd_limit = max(0.1, min(5.0, float(goal))), max(-0.95, min(-0.01, float(dd_limit)))
     rows = tests(data_dir)
     fams = explained()["families"]
+    soft = {(m.get("batch"), m.get("book")): m.get("tier_soft") for m in (_load(Path(data_dir) / "research" / "books" / "drop_tier_report.json") or {}).get("moved") or []}
     for t in rows:
+        t["soft_drop"] = soft.get((t["file"], t["name"]))         # "passes (soft drop)": every mark but a -20% to -25% drop (his yes, Dec 8 2026)
         t["explained"] = _explain_for(t, fams)
         t["hold"] = hold_style(t) if t["asset"] == "futures" else None
     ledger_bar = max((t["t_bar"] for t in rows if t["t_bar"]), default=None)     # the trial ledger's bar today applies to every test
