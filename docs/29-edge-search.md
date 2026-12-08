@@ -7108,3 +7108,9 @@ exam (halves 1.76/1.36, neighbours 2.00/1.99/2.01 inside -20%). Path: hungry uni
 hedge from the book's own down-day beta (b118). Caveats: labelled variant (warm-up rule written after b116); SE 0.66 means
 the true Sharpe could be ~0.7-3.3; one sleeve of small-cap shorts; 3.4%/month is a third of the 10%/month line. Forward
 paper (from Dec 8 2026, auto-paper rule) is the final exam; no real money until paper confirms.
+
+## Batch 120 result (runner Dec 7 2026 ~10:45 PM ET; ledger 493; HINDSIGHT)
+mix_v120b (exam-passed hungry_union20_short_x15_hfit + 0.25 fut_morning_scale_in + 0.25 fut_trend_50d): 2.25 (0.72),
+56.5%/yr, 4.0% a month, PF monthly 7.23, drop -18.9%, alpha t 5.39, DSR 0.99999, regimes robust (down beta -0.06) =
+passes (hindsight). Expectation check: inside every range (2.21-2.30, 55-58%, -18.5..-19.5%). Same as mix_v114b to 0.01;
+the anchor swap costs nothing. Candidate for paper only by Toluwani's word.

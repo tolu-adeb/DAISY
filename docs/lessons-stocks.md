@@ -77,3 +77,4 @@ uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops 
   -> exam_uhfit tests whether the d16 neighbour now stays inside the drop mark.
 - exam_uhfit: x15_hfit PASSED (d16 -19.3%) -> the data-driven warm-up closed the dormant-hedge gap; first exam-passed book
   at 2.0, on paper (auto). x2 misses the soft mark by 0.02 -> size, not signal, is the limit at 2x.
+- b120: mix rule on the exam-passed anchor = 2.25, same as v114b -> the mix gain is the futures overlay, not the anchor's hedge form.
