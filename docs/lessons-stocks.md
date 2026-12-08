@@ -65,3 +65,6 @@ uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops 
 - b114: futures overlay at 0.25, one morning rule only (+ 0.25 NQ trend) = 2.16 / 2.26, drop -18.9%, robust -> sizing by
   each part's own drop works; best mix so far (hindsight). Next: fix the hedge's warm-up gap so exams stop failing on
   dormant neighbours (b116, +0.25 SPY prior).
+- b116: +0.25 SPY warm-up prior = 1.97 / 1.99 but regimes fail (lost in covid) -> the hedge's direction matters by
+  regime: long SPY helps in squeezes, hurts in crashes; a fixed prior is not the fix. Next idea: a prior that is the
+  book's own early down-day beta (data-driven, 0 when unknown), or accept the soft band and let paper decide.

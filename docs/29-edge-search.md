@@ -7040,3 +7040,14 @@ versions. Expectations, written first: 2020-on numbers match batch 110 within 0.
 the passes tier (soft drop counts for x2 per the Dec 8 tier).
 
 Batch 116 fingerprint: `c78f1dcd0e0b99bf`
+
+## Batch 116 result (runner Dec 7 2026 ~10:15 PM ET; ledger 490)
+| book | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | regimes | tier |
+|---|---|---|---|---|---|---|---|
+| hungry_union20_short_x15_pfit | 1.97 (0.65) | 45.6% | 3.3% | 5.59 | -17.7% | FAIL (pos 0.71, stress 1/3, covid -7%) | kept (variant) |
+| hungry_union20_short_x2_pfit | 1.99 (0.66) | 62.6% | 4.4% | 5.46 | -22.9% | FAIL (same) | kept (variant; soft drop band) |
+Expectation WRONG: I expected 2020-on to match batch 110 within 0.02; instead the warm-up reaches into early 2020, so the
++0.25 SPY prior was held through the covid crash (the dormant hedge held nothing there and the short book gained). Overlay
+mean since 2020 0.27. Lesson: a long-SPY prior protects against squeezes but costs in crashes; the dormant start of the
+all-history hedge was helping in covid and hurting in squeezes. No exam earned (regimes). Both books ON PAPER by owner
+veto (Toluwani, Dec 8 2026: every batch 116 book, to watch its paper returns), honest label "kept, regimes fail".

@@ -73,6 +73,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "hungry_union20_short_x15_bfit": 1.63,                     # batch 100, 2016-07 to 2026-11 (2020-on 1.89 +/- 0.64), kept, owner veto
                 "formd_fastburn20_short_x3_efit": 1.68, "formd_hungry20_short_x2_efit": 1.70,   # batch 108 full sample (2020-on 1.96 / 1.93), passes, exams not passed, owner veto
                 "hungry_union20_short_x15_efit": 1.72, "hungry_union20_short_x2_efit": 1.72,   # batch 110 full sample (2020-on 2.02 / 2.02)
+                "hungry_union20_short_x15_pfit": 1.746, "hungry_union20_short_x2_pfit": 1.746,   # batch 116 full sample (2020-on 1.97 / 1.99), regimes fail, owner veto
                 "mood_overlay": 1.656,                                     # batch 31, 2020-on (v25a as-is 1.663; no gain by the rule), Lab approve
                 "unreg_repeat20_short": 1.23,                              # batch 71, 2016-07 to 2026-11 (2020-on 1.59 +/- 0.57), kept (variant), Lab approve
                 "hungry_union20_short_x15_ddfit": 1.63,                    # batch 106, 2016-07 to 2026-11 (2020-on 1.89 +/- 0.64), passes, exam not passed, owner veto
@@ -179,6 +180,8 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
     "blend_v32": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades and the late-filer, private-share-sale and Form D shorts, sized by recent risk; the strongest mix on paper (Sharpe 1.94), but its last leg was picked with hindsight. Paper trading is its exam."},
     "formd_burn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D short kept only for companies whose latest 10-K or 10-Q showed a net loss and negative operating cash flow; a pre-registered variant of the Form D short, passed every bar after 369 trials and every exam step (Dec 7 2026). On paper at Toluwani's ask; the parent stays the tracked book."},
+    "hungry_union20_short_x15_pfit": {"tier": "kept (variant; regimes fail); on paper by owner veto", "words": "The all-hungry short at 1.5x with the all-history down-month SPY hedge, holding +0.25 SPY until the hedge can be measured: batch 116, back-test 2020-on Sharpe 1.97, 45.6% a year, worst drop -17.7%, but it lost in the covid crash window (regime rule failed). Toluwani put every batch 116 book on paper to watch its returns (Dec 8 2026)."},
+    "hungry_union20_short_x2_pfit": {"tier": "kept (variant; soft drop -22.9%, regimes fail); on paper by owner veto", "words": "The same book at 2x size: batch 116, back-test 2020-on Sharpe 1.99, 62.6% a year, worst drop -22.9%, regime rule failed. On paper by owner veto (Dec 8 2026)."},
     "mood_overlay": {"tier": "kept (no gain over blend_v25a by the rule); on paper by Lab approval", "words": "blend_v25a held at half size (rest in T-bills) when the market mood score is low, full size otherwise: batch 31, back-test 2020-on Sharpe 1.66 against 1.66 for blend_v25a as it is. Toluwani approved it for paper in the Lab (Dec 7 2026). Holdings are blend_v25a's times the weight in force."},
     "unreg_repeat20_short": {"tier": "kept (variant; drop -25% fails the guard); on paper by Lab approval", "words": "Bets against companies for 20 days after an 8-K share sale (item 3.02) when the same company sold shares that way in the previous year, hedged with SPY: batch 71, back-test 2020-on Sharpe 1.59, 31% a year, worst drop -25%; a variant of unreg_sale20_short. Toluwani approved it for paper in the Lab (Dec 7 2026)."},
     "unreg_burn20_short": {"tier": "kept (variant, exam not passed)", "words": "The 8-K share-sale short kept only for cash-burning companies (net loss and negative operating cash flow in the latest filing); a variant of unreg_sale20_short, kept, not a pass (drop -31%); its exam failed on deflated Sharpe, regimes and the drop (Dec 7 2026). On paper at Toluwani's ask."},
@@ -980,6 +983,12 @@ def main() -> None:
                             be, efit_w[en] = B108.overlay(be, spy_d.pct_change(fill_method=None), rf)
                             bk = bk.join(be.rename(en))
                             names.append(en)
+                        import prior_union_batch116 as B116                 # batch 116: same hedge with a +0.25 SPY warm-up prior (owner veto, Dec 8 2026)
+                        for en, pe, cp in (("hungry_union20_short_x15_pfit", 0.03, 0.75), ("hungry_union20_short_x2_pfit", 0.04, 1.0)):
+                            be, _ = B22.event_book(hu_ev, Cd, V.reindex_like(Cd), spy_d, rf, {**B62.SPEC["rule"], "per_event": pe, "cap": cp}, B22.SPEC["bps"], B62.SPEC["borrow_pa"])
+                            be, efit_w[en] = B116.overlay(be, spy_d.pct_change(fill_method=None), rf)
+                            bk = bk.join(be.rename(en))
+                            names.append(en)
                         print(json.dumps({"hungry_union20_short": {"events": int(len(hu_ev)), "issuers": int(hu_ev["symbol"].nunique())}}), flush=True)
                 except Exception as e:
                     fb_ev = ub_ev = ur_ev = ff_ev = hu_ev = None
@@ -1029,7 +1038,8 @@ def main() -> None:
                 for bname, bev in (("formd_burn20_short", fb_ev), ("unreg_burn20_short", ub_ev), ("unreg_repeat20_short", ur_ev), ("formd_fastburn20_short", ff_ev), ("formd_hungry20_short", hg_ev), ("hungry_union20_short", hu_ev),
                                    ("formd_fastburn20_short_x2", ff_ev), ("hungry_union20_short_x15_bfit", hu_ev), ("hungry_union20_short_x15_ddfit", hu_ev),
                                    ("formd_fastburn20_short_x3_efit", ff_ev), ("formd_hungry20_short_x2_efit", hg_ev),
-                                   ("hungry_union20_short_x15_efit", hu_ev), ("hungry_union20_short_x2_efit", hu_ev)):
+                                   ("hungry_union20_short_x15_efit", hu_ev), ("hungry_union20_short_x2_efit", hu_ev),
+                                   ("hungry_union20_short_x15_pfit", hu_ev), ("hungry_union20_short_x2_pfit", hu_ev)):
                     if bev is not None:
                         rule_b = ({**B62.SPEC["rule"], "per_event": 0.06, "cap": 1.5} if "_x3_" in bname
                                   else {**B62.SPEC["rule"], "per_event": 0.04, "cap": 1.0} if bname.endswith("_x2") or "_x2_" in bname
@@ -1089,6 +1099,13 @@ def main() -> None:
             rec["variant_of"] = "formd20_short" if name == "formd_burn20_short" else "unreg_sale20_short"
             rec["exam"] = ("passed every step (scripts/exam_burn.py, Dec 7 2026)" if name == "formd_burn20_short"
                            else "not passed: deflated Sharpe 0.94, regimes, drop -31% (scripts/exam_burn.py, Dec 7 2026)")
+        if name in ("hungry_union20_short_x15_pfit", "hungry_union20_short_x2_pfit"):
+            rec["backtest_note"] = V92_NOTE + "; batch 116: batch 110's hedge with a +0.25 SPY prior until 12 down months exist"
+            rec["variant_of"] = "hungry_union20_short_x15_efit" if "_x15_" in name else "hungry_union20_short_x2_efit"
+            rec["exam"] = "none earned (regime rule failed: lost in the covid window); on paper by owner veto (Toluwani, Dec 8 2026)"
+            w_ = efit_w.get(name)
+            rec["spy_overlay_weight_now"] = round(float(w_.dropna().iloc[-1]), 3) if w_ is not None and w_.notna().any() else None
+            rec["holdings_note"] = "logged holdings are the stock shorts and their SPY hedge; the beta overlay (spy_overlay_weight_now) is not in the decision log"
         if name == "mood_overlay":
             rec["variant_of"] = "blend_v25a"
             rec["mood_now"] = mood_now
