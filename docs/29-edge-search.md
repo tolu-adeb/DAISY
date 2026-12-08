@@ -6587,3 +6587,48 @@ thread's batch 106), Bonferroni bar 3.879.
   Neither is expected to pass the bar.
 
 Batch 105 fingerprint: `2670e833fb55b995`
+
+### Batch 106 result (runner, Dec 7 2026 ~9:05 PM ET; ledger 475, row by the runner; bar 3.878)
+
+| book | SPY overlay (mean since 2020) | 2020-on Sharpe | %/yr | mean / median month | PF monthly | worst drop | alpha t | DSR | 3x costs | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| formd_fastburn20_short_x3_ddfit | +0.02 | 1.74 | 40.3% | 3.0% / 2.3% | 4.75 | -17.2% | 4.65 | 0.997 | 1.45 | NOT robust, down beta -0.42 | passes (tier); regime rule fails |
+| formd_hungry20_short_x2_ddfit | +0.09 | 1.73 | 35.9% | 2.7% / 2.3% | 4.51 | -19.9% | 4.72 | 0.998 | 1.45 | NOT robust, down beta -0.35 | passes (tier); regime rule fails |
+| hungry_union20_short_x15_ddfit | +0.12 | 1.89 | 43.4% | 3.2% / 2.8% | 4.86 | -19.3% | 5.08 | 0.999 | 1.50 | robust 7/7, down beta -0.21 | **passes** |
+
+The down-day beta is small, so the hedge holds little SPY and does not fix the Form D books' lean (down beta -0.42 /
+-0.35 vs -0.17 / -0.13 with the monthly hedge). The lean lives in falling MONTHS (squeezes build over weeks), not on
+falling days. The union book, whose lean was already inside the rule, gets just enough hedge to come inside the drop
+guard (-19.3% vs -20.7% unhedged) and passes: exam earned (registered below). Expectations check: fastburn 1.74 (written
+1.75-1.90, just under), down beta -0.42 (expected -0.20 to -0.35: MISSED), drop met; hungry 1.73 (met), drop -19.9%
+(met); union 1.89 (met), drop -19.3% (met). About 3% a month; 10% a month still out of reach. Chart:
+research/sharpe-search/batch106-downday.png.
+
+## Exam of hungry_union20_short_x15_ddfit (registered Dec 8 2026 before any number is read; report only, 0 trials)
+
+scripts/exam_ddfit.py (selftest passes). Rebuilt first (within 1e-5 of batch 106's stored series or nothing is scored).
+The parent's selection steps were passed in exam_union. Marks: halves by ticker parity (each half gets its own overlay)
+Sharpe >= 0.35 and alpha t >= 1.0; 3x costs Sharpe >= 1.0 with positive excess; DSR >= 0.95 at 477+ trials; regime
+rule; overlay neighbours 126 and 504 sessions, 40 and 90 minimum down days, each 2020-on Sharpe >= 1.2 AND regime rule
+AND drop inside -20% (the book sits near the guard, so the guard is part of the overlay's job); drop >= -20%; RSP when
+in data. Exam passed = every step with data passes; a pass puts it on paper under the auto-paper rule (Dec 7 8:57 PM ET).
+
+Exam ddfit fingerprint: `56c028b2d53befcc`
+
+## Batch 108: the down-month hedge measured on all history so far (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Two trials, ledger 477 -> 479, Bonferroni bar 3.880 at 479. Script scripts/expanding_fit_batch108.py (selftest passes:
+no overlay before 12 down months, weight fixed within a month, once on it stays on; no fetch). Queued after futures
+batch 105 and the report-only exam above.
+
+Rule, fixed before the run: batch 102's down-month beta, but over EVERY completed month since the book's first
+(expanding window, at least 12 down months), so it cannot go dormant in a long rising market (exam_dfit's failure).
+Books: formd_fastburn20_short_x3_efit (6% a position, cap 150%) and formd_hungry20_short_x2_efit (4%, cap 100%); parents
+formd_fastburn20_short_x3 and formd_hungry20_short_x2; references also batch 102's 36-month versions (0 trials,
+hindsight). Each earns an exam at the passes tier (min 8 and 16 down months, start delayed 12 months).
+
+Expectations, written first: the expanding beta is steadier and close to the full-sample down beta (about -0.35), so the
+hedge holds about +0.3 SPY most of the time after 2018: fastburn 1.75-1.90, down beta inside 0.3, drop -16% to -19%;
+hungry 1.70-1.85, drop -18% to -21%. About 3-3.5% a month; neither reaches 10% a month.
+
+Batch 108 fingerprint: `d7c1c017f0d99367`

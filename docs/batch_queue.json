@@ -967,5 +967,23 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "exam_ddfit",
+  "script": "scripts/exam_ddfit.py",
+  "fingerprint": "56c028b2d53befcc",
+  "ledger_before": 477,
+  "steps": [
+   "run"
+  ]
+ },
+ {
+  "name": "batch108",
+  "script": "scripts/expanding_fit_batch108.py",
+  "fingerprint": "d7c1c017f0d99367",
+  "ledger_before": 477,
+  "steps": [
+   "run"
+  ]
  }
 ]
