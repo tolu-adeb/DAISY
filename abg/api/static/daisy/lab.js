@@ -88,9 +88,9 @@ function regrade(d) {
   const g = d.pf_regrade, by = Object.fromEntries(d.tests.map((t) => [t.id, t]));
   if (!g || !g.order.length) return empty("No stored daily series on this server, so profit factor is not in data.");
   const row = (id) => { const t = by[id], p = t.pf, q = t.pf_goal, mv = t.sharpe_rank - t.pf_rank; return [`${t.pf_rank}`, `<b>${open(t, t.card.plain_name)}</b><br><span class="small muted">${esc(t.batch)}</span>`, `<b>${num(q.monthly, 2)}</b>`, nd(q.spy_monthly, (x) => num(x, 2)), nd(pfDay(p), (x) => num(x, 2)),
-    nd(t.headline, (x) => num(x, 2)), `${nd(t.cagr, (x) => pct(x, 1))} <span class="muted small">SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}</span>`, nd(t.max_dd, (x) => pct(x, 1)), goalCell(q), `${t.sharpe_rank}${mv ? ` <span class="muted small">${mv > 0 ? "up" : "down"} ${Math.abs(mv)}</span>` : ""}`, esc(t.verdict)]; };
-  const head = ["Rank", "Strategy", "Profit factor, by month", "SPY, same days", "By day", "Sharpe", "Return a year", "Worst drop", "Profit factor goal", "Rank by Sharpe", "Verdict"];
-  const opt = { numeric: [0, 2, 3, 4, 5, 6, 7, 9] };
+    nd(t.headline, (x) => num(x, 2)), nd(fullS(t), (x) => num(x, 2)), `${nd(t.cagr, (x) => pct(x, 1))} <span class="muted small">SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}</span>`, nd(t.max_dd, (x) => pct(x, 1)), goalCell(q), `${t.sharpe_rank}${mv ? ` <span class="muted small">${mv > 0 ? "up" : "down"} ${Math.abs(mv)}</span>` : ""}`, esc(t.verdict)]; };
+  const head = ["Rank", "Strategy", "Profit factor, by month", "SPY, same days", "By day", "Sharpe 2020-now", "Sharpe 2016-now", "Return a year", "Worst drop", "Profit factor goal", "Rank by Sharpe", "Verdict"];
+  const opt = { numeric: [0, 2, 3, 4, 5, 6, 7, 8, 10] };
   const top = g.order.slice(0, 12).map(row), rest = g.order.slice(12).map(row), both = g.meets_with_sharpe_goal.map((id) => esc(by[id].card.plain_name));
   return `<p><b>The profit factor goal, beside Sharpe ${num(d.goals.sharpe, 1)}:</b> ${esc(g.rule_words)}. ${g.meets.length} of ${g.with_series} results with a stored series meet it, and ${both.length} of those also reach Sharpe ${num(d.goals.sharpe, 1)}${both.length ? `: ${both.join(", ")}` : ""}. Reaching both goal lines is not a pass: the evidence bar, the cost and regime checks and paper trading still apply.</p>`
     + table("Strategies ranked by profit factor", head, top, opt)
@@ -164,11 +164,13 @@ function futBox(d) {
     <h3>Futures ideas in the Lab's queue</h3>${ideas ? `<ul class="lab-fut-ideas">${ideas}</ul>` : `<p class="muted small">None yet. Add one on the Ask the Lab tab.</p>`}
     <p class="muted small">Stock strategies are on the Stock strategies tab. Nothing on this page places an order.</p>`;
 }
+const fullS = (t) => (t.recent || {}).full_wf_sharpe;             // walk-forward Sharpe over the whole sample (2016 or the first day on); display only
 export function card(t, bare = false) {      // bare: the desk pages show the same card without the Lab's admin buttons
   const c = t.card, b = BADGE[c.badge] || BADGE.closed, rec = t.recent && t.recent.recent_wf_sharpe != null;
   const spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, spy = (v, f) => (v == null ? "" : ` <span class="muted">SPY ${f(v)}</span>`);
   const rows = [];
-  if (t.headline != null) rows.push(line(`${term("sharpe", "Sharpe")} ${rec ? `(${term("wf", "since 2020")})` : "(full history)"}`, `<b>${num(t.headline, 2)}</b>${spy(spyS, (x) => num(x, 2))}`));
+  if (t.headline != null) rows.push(line(rec ? `${term("sharpe", "Sharpe")} ${term("wf", "2020-now")}` : `${term("sharpe", "Sharpe")} (full history)`, `<b>${num(t.headline, 2)}</b>${spy(spyS, (x) => num(x, 2))}`));
+  rows.push(line(`${term("sharpe", "Sharpe")} 2016-now`, fullS(t) == null ? `<span class="muted">not in data</span>` : `<b>${num(fullS(t), 2)}</b>`));
   if (t.cagr != null) rows.push(line("Return a year", `${pct(t.cagr, 1)}${spy(t.spy_cagr, (x) => pct(x, 1))}`));
   if ((t.pf_goal || {}).monthly != null) rows.push(line(`${term("pf", "Profit factor")} (by month)`, pfCell(t)));
   rows.push(line("Profit x", pxCell(t.profit_x)));
@@ -195,9 +197,9 @@ function holdChips(d) {
     + Object.keys(st).filter((k) => st[k] || k === "scalp").map((k) => `<button type="button" class="lab-chip${FH.show === k ? " on" : ""}" data-fut-hold="${esc(k)}" aria-pressed="${FH.show === k}">${esc(k[0].toUpperCase() + k.slice(1))} <span class="lab-count">${num(st[k], 0)}</span></button>`).join("")
     + `<span class="small muted" style="align-self:center">Scalp: an average hold of about ${num(f.scalp_minutes, 0)} minutes or less.</span></div>`;
 }
-const SORTS = { default: "Suggested order", tier: "Pass tier and rating", sharpe: "Sharpe", ret: "Return a year", px: "Profit x a month", pf: "Profit factor", dd: "Smallest worst drop", recent: "Newest first" };
+const SORTS = { default: "Suggested order", tier: "Pass tier and rating", sharpe: "Sharpe 2020-now", full: "Sharpe 2016-now", ret: "Return a year", px: "Profit x a month", pf: "Profit factor", dd: "Smallest worst drop", recent: "Newest first" };
 const SHOWS = { all: "All", paper: "On paper", proven: "Proven", hindsight: "Hindsight", promising: "Promising", failed: "Failed", hidden: "Hidden" };
-const key = { tier: (t) => (t.rating ? (4 - "ABCDF".indexOf(t.rating.grade)) * 1000 + t.rating.score : null), px: (t) => (t.profit_x || {}).monthly, sharpe: (t) => t.headline, pf: (t) => (t.pf_goal || {}).monthly, ret: (t) => t.cagr, dd: (t) => t.max_dd, recent: (t) => Date.parse(t.ran || "") || null };
+const key = { tier: (t) => (t.rating ? (4 - "ABCDF".indexOf(t.rating.grade)) * 1000 + t.rating.score : null), px: (t) => (t.profit_x || {}).monthly, sharpe: (t) => t.headline, full: (t) => fullS(t), pf: (t) => (t.pf_goal || {}).monthly, ret: (t) => t.cagr, dd: (t) => t.max_dd, recent: (t) => Date.parse(t.ran || "") || null };
 const onPaper = (ts) => { const xs = ts.filter((t) => t.card.paper_status !== "none" && !t.card.hidden), books = new Set(xs.map((t) => t.card.paper_id)).size;
   return `${xs.length} card${xs.length === 1 ? "" : "s"}, ${books} book${books === 1 ? "" : "s"}`; };   // one book can have a card in every batch that re-tested it
 function toolbar(d) {
@@ -235,10 +237,10 @@ function labCards(d) {
 function results(d) {
   if (!d.tests.length) return empty("No test result file is on this server yet.");
   const rows = d.tests.map((t) => [String(t.rank), grade(t.rating), `${open(t, t.name)}<br><span class="small muted">${esc(t.batch)} · ran ${esc(t.ran)}</span>`,
-    recentCell(t.recent), nd(t.sharpe, (x) => num(x, 2)), nd(t.spy_sharpe, (x) => num(x, 2)), nd(t.cagr, (x) => pct(x, 1)), nd(t.max_dd, (x) => pct(x, 1)),
+    recentCell(t.recent), nd(fullS(t), (x) => num(x, 2)), nd(t.sharpe, (x) => num(x, 2)), nd(t.spy_sharpe, (x) => num(x, 2)), nd(t.cagr, (x) => pct(x, 1)), nd(t.max_dd, (x) => pct(x, 1)),
     t.odds ? pct(t.odds.p_goal, 0) : "not in data", esc(t.verdict || "not in data"), t.rating.meets_all ? `<span class="pill desk-ok">meets your goals</span>` : `<span class="pill">short</span>`,
     t.holdout === "spent" ? pill("final exam spent") : t.holdout === "parts spent" ? pill(t.rating.weak_parts.length ? "parts failed the final exam" : "parts in the final exam") : t.twin_caveat ? `<span class="small" title="${esc(t.twin_caveat)}">sealed, kin failed</span>` : `<span class="muted small">sealed</span>`]);
-  return table("Every stored test, best rating first", ["#", "Rating", "Test", "Since 2020, walk-forward", "Full-history Sharpe", "SPY, same years", "Return a year", "Worst drop", "Odds of the goal", "Registered verdict", "Your goals", "Final exam"], rows, { numeric: [0, 3, 4, 5, 6, 7, 8] })
+  return table("Every stored test, best rating first", ["#", "Rating", "Test", "Sharpe 2020-now (walk-forward)", "Sharpe 2016-now", "Full-history Sharpe (as scored)", "SPY, same years", "Return a year", "Worst drop", "Odds of the goal", "Registered verdict", "Your goals", "Final exam"], rows, { numeric: [0, 3, 4, 5, 6, 7, 8, 9] })
     + `<p class="muted small">Click a test's name to open its page. The rating (A to F) is a reading aid, untested as a predictor.</p>`;
 }
 function explainBlock(d, t) {
@@ -817,7 +819,8 @@ export async function labtest([id] = []) {
   const c = t.card, rec = t.recent && t.recent.recent_wf_sharpe != null, spyS = rec ? t.recent.spy_recent_sharpe : t.spy_sharpe, g = t.pf_goal || {};
   const tile = (k, v, sub) => `<div class="stat"><span class="caps muted">${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
   const tiles = [
-    tile(rec ? "Sharpe since 2020" : "Sharpe, full history", nd(t.headline, (x) => num(x, 2)), `SPY ${nd(spyS, (x) => num(x, 2))} · goal ${num(d.goals.sharpe, 1)}`),
+    tile(rec ? "Sharpe 2020-now" : "Sharpe, full history", nd(t.headline, (x) => num(x, 2)), `SPY ${nd(spyS, (x) => num(x, 2))} · goal ${num(d.goals.sharpe, 1)}`),
+    tile("Sharpe 2016-now", nd(fullS(t), (x) => num(x, 2)), "whole sample, walk-forward · display only"),
     tile("Return a year", nd(t.cagr, (x) => pct(x, 1)), `SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}`),
     tile("Profit factor, by month", nd(g.monthly, (x) => num(x, 2)), `SPY ${nd(g.spy_monthly, (x) => num(x, 2))} · goal 2.0`),
     tile("Profit x a month", nd(t.profit_x, (p) => xm(p.monthly)), `${nd((t.profit_x || {}).yearly, (x) => `${num(x, 2)}x a year`)} · realistic 1.10x · stretch 1.2x`),
