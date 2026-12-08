@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "2670e833fb55b995",
+ "started": "2026-12-07T21:12:02-05:00",
+ "ledger_before": 475,
+ "commit": "c17640c",
+ "ledger_rows": [
+  "batch105,scripts/fut_lunch_dow_batch105.py,2670e833fb55b995,2,477,server,60f23b2000258f14,bfb3e540b1bbf9349ae5797f2e8419a6bfc424a9e99a2615987f19f29c26d05f,2026-12-08T02:12:23Z,docs/29 batch 105: lunch-hour reversal and skip-Monday long on NQ (asset futures)"
+ ],
+ "ended": "2026-12-07T21:12:24-05:00"
+}
