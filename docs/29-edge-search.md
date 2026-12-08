@@ -7800,3 +7800,30 @@ found that trades partner switches for returns (partner disclosure reaction is a
 label "no match found". Expectation: 200-500 events (no early switch is visible before 2019), Sharpe 0.2-0.8.
 
 Batch 168 fingerprint: `28d571fb7c0bc4bf`
+
+## Borrow cost report result (runner Dec 8 2026 1:55 PM ET; report only, 0 trials; ledger stays 560)
+
+Parity with the stored hungry union series: corr 1.0. Estimated spreads (Abdi-Ranaldo, a side): median 0.68% for the
+union events (90th pct 2.4%), 0.97% for its small-auditor cut, 0.57% for Form D; the estimator returns its floor for a
+quarter of events, so these are if anything low. HTB tier (SEC fails top 2%): 7% of union events, 10% of small-auditor.
+Sharpe 2020-now by variant (as registered / estimated spread / + tiered borrow 25%-1% / spread, HTB dropped / spread,
+easy-to-borrow today only):
+- hungry_union20_short: 1.79 / 1.15 / 1.19 / 0.98 / 0.08
+- hungry_union20_short_smallaud: 1.84 / 1.37 / 1.38 / 1.04 / 0.36
+- formd20_short: 1.52 / 0.93 / 0.98 / 0.83 / 0.01
+- formd20_short_smallaud: 1.55 / 1.05 / 1.07 / 0.83 / 0.03
+Answers: (1) real spreads cut the anchors' Sharpe by about a third; (2) the edge does NOT live only in the hard-to-borrow
+tier: without those events the books still run 0.83-1.04 after spreads, and a 25% fee on the HTB events changes little
+because they are few; (3) WARNING: restricted to names Alpaca calls easy to borrow TODAY the edge is about zero. That
+proxy is not point in time (names that collapsed or delisted are not easy to borrow now, and those are where a short
+earns), so it is biased low, but it means we cannot yet rule out that the profitable names were the unborrowable ones at
+the time. The nightly fee archive (IBKR + Alpaca, first day 2026-12-08: 20,487 IBKR rows, median fee 1.23%; Alpaca 5,130
+easy to borrow) and the Alpaca paper desk, which refuses shorts that are not easy to borrow, will answer it forward.
+No tier or rule changed. The Sharpe 2.0+ hindsight mixes built on these anchors should be read as ceilings.
+
+## Batch 168 result (runner Dec 8 2026 1:56 PM ET; ledger 561; novelty-first)
+
+early_partner_switch20_short: 1,402 events (981 names; 6,869 same-firm partner switches and 2,432 firm changes in 36,165
+audit cycles), recent WF 0.24, 3.7%/yr, alpha t 0.92 vs bar 3.92, DSR 0.06, Sharpe halves at 1.7x costs; below, CLOSED.
+Reference other switches -0.34. Expectation (0.2-0.8) met at the low end. Lesson: a partner change at the same firm
+carries no price signal; the auditor channel that works is the issuer's own small auditor plus a cash need.
