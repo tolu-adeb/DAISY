@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch132,scripts/cross_mix_batch132.py,79d7d9997c4ab4fe,2,506,server,22d17d4ec50c394f,d73d152dbf9aef04214563e062f5e2c2305ff30635ffcdc43e82e7ba4fb19c28,2026-12-08T05:46:05Z,\"docs/29 batch 132: exam-passed union 1.5x hfit + name-change short (a), + 0.25 NQ morning + 0.25 NQ trend (b); hindsight; sample to 2026-11\""
  ],
- "ended": "2026-12-08T00:46:05-05:00"
+ "ended": "2026-12-08T00:46:05-05:00",
+ "published": {
+  "batch": "batch132",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T05:48:06+00:00",
+  "graded": null
+ }
 }
