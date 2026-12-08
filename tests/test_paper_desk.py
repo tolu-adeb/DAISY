@@ -173,3 +173,9 @@ def test_futures_books_compare_with_nq_buy_and_hold(tmp_path):
     out = LB._with_spy(tmp_path, tmp_path / "s.csv", None, futures=True)
     assert [k for k, _ in out["nq_curve"]] == ["2024-01", "2024-02"] and abs(out["nq_curve"][-1][1] - 1.01 ** 6) < 1e-3
     assert LB._with_spy(tmp_path, tmp_path / "s.csv", None)["nq_curve"] is None
+
+
+def test_loop_appended_and_day_leg_books_are_listed():
+    t = PD.tracked_books()
+    assert {"formd_fastburn20_short_x3_efit", "hungry_union20_short_x2_efit", "noise_lev_long", "blend_v29"} <= set(t)
+    assert all(b in PD.PLAIN for b in t)

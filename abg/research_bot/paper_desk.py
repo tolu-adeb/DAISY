@@ -38,6 +38,7 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "resid_mom_monthly_x_clean": "Monthly momentum, real companies",
          "tb_ict": "TB-ICT (on paper by Toluwani's choice; not tested)",
          "tb_validated": "TB-ICT validated signals (forward paper exam)",
+         "noise_lev_long": "Day trade: noise-band breakout (UPRO/TQQQ), day leg of blend v29", "blend_v29": "Blend v29: v25a parts + the day trade (hindsight)",
          "fut_first60_follow": "NQ first-hour follow, 10:30 (passes by owner veto, hindsight; not a pass by the rules)",
          "fut_first30_mix": "NQ 10:00 follow + half NQ held (not a pass)", "fut_rates_calm_long": "NQ long while rates calm (not a pass)",
          "fut_trend_50d": "NQ long above its 50-day average (not a pass)", "fut_trend_50d_es": "ES long above its 50-day average (not a pass)",
@@ -64,6 +65,9 @@ def tracked_books() -> list[str]:
     out: list[str] = []
     for m in re.finditer(r"names(?:\.append\(|\s*\+?=\s*\[)([^\n]*)", src):
         out += re.findall(r'"([a-z][a-z0-9_]+)"', m.group(1).split("]")[0] if "[" in m.group(0) else m.group(1))
+    for v in set(re.findall(r"names\.append\((\w+)\)", src)):        # books appended from a loop: for en, ... in (("name", ...), ...)
+        for m in re.finditer(rf"for {v}\b[^\n]*", src):
+            out += re.findall(r'(?:\(\(|\), \()"([a-z][a-z0-9_]+)"', m.group(0))
     v6 = re.search(r"v6_names\s*=\s*\(([^)]*)\)", src)
     if v6:
         out += [f"{x}_clean" for x in re.findall(r'"([a-z][a-z0-9_]+)"', v6.group(1))]
