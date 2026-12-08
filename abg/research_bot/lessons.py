@@ -12,9 +12,10 @@ DOCS = Path(__file__).resolve().parents[2] / "docs"
 FILES = {"stocks": "lessons-stocks.md", "futures": "lessons-futures.md"}
 
 # section kind by heading words, and what that kind means in one plain line
-KINDS = [("works", r"works|holds"), ("closed", r"does ?n[o']t|doesn't|closed"), ("limits", r"limit"),
+KINDS = [("paper", r"paper taught|learned from paper|from paper"), ("works", r"works|holds"), ("closed", r"does ?n[o']t|doesn't|closed"), ("limits", r"limit"),
          ("next", r"next|adapt"), ("ingredients", r"ingredient"), ("log", r"latest|log")]
-PLAIN_KIND = {"works": "Ideas that made money in back-tests that were written down before they ran.",
+PLAIN_KIND = {"paper": "What forward paper trading showed that the back-tests did not: real costs, data gaps, and which kinds of edge hold up live. Written weekly. No rule is changed because of it.",
+              "works": "Ideas that made money in back-tests that were written down before they ran.",
               "closed": "Ideas tested and dropped. They lost money after costs or were luck. They are not tried again.",
               "limits": "What still holds the search back.",
               "next": "How the next tests are being chosen from what was learned.",
@@ -134,4 +135,8 @@ def view(kind: str) -> dict:
     f = DOCS / FILES.get(kind, "")
     if kind not in FILES or not f.is_file():
         return {"kind": kind, "missing": True, "note": "not in data"}
-    return {"kind": kind, "file": f"docs/{f.name}", **parse(f.read_text())}
+    out = parse(f.read_text())
+    paper = next((s for s in out["sections"] if s["kind"] == "paper"), None)
+    return {"kind": kind, "file": f"docs/{f.name}", **out,
+            "paper": paper or {"kind": "paper", "title": "What paper taught us", "plain": PLAIN_KIND["paper"], "items": [], "missing": True,
+                               "note": "not in data: the first weekly entry is written once there are a few weeks of paper results."}}

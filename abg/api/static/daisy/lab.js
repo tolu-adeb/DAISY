@@ -8,7 +8,7 @@ import { orderSection, loadOrders } from "./orderlog.js";
 import { ichart, wireIcharts } from "./ichart.js";
 import { runningSection, loadRunning } from "./running.js";
 import { opsSection, loadOps, opsClick } from "./opsdeck.js";
-import { lessonsSection, loadLessons } from "./lessons.js";
+import { lessonsSection, loadLessons, loadPaperLearn, paperLearnSection } from "./lessons.js";
 
 let after = null;
 // styles for the futures tab and the Explained panel load with the Lab, so the dashboard's first load stays small
@@ -722,6 +722,7 @@ export async function lab([t0] = []) {
     if (tab === "running") loadRunning(box);
     if (tab === "ops") loadOps(box);
     if (tab === "lessons" || tab === "futlessons") loadLessons(box);
+    if (tab === "" || tab === "futures") loadPaperLearn(box);
     everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "orders") loadOrders(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); if (tab === "new") loadNew(box, true); if (tab === "ops") loadOps(box, true); });
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
     bind(box, "input", (e) => {
@@ -784,6 +785,7 @@ export async function lab([t0] = []) {
   }[tab];
   return hero("Bots", "Lab.", "Every strategy test in one place: what was tried, how it scored, why it worked or did not, and what is on paper now.", { short: true, extra: botTabs("lab") + tabs + `<p class="small muted lab-fresh" id="lab-fresh"></p>` })
     + (tab === "" || tab === "futures" ? section("At a glance", `<div id="lab-sum"></div>`, { wide: true }) : "")
+    + (tab === "" || tab === "futures" ? section("What paper taught us", paperLearnSection(tab === "futures" ? "futures" : "stocks"), { wide: true }) : "")
     + body
     + `<section><div class="wrap">${data.notes.map((n) => `<p class="muted small">${esc(n)}</p>`).join("")}<p class="muted small">Research, not a signal. Research, not advice. Past results do not predict the next trade.</p></div></section>`;
 }

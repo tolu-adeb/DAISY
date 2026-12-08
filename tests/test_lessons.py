@@ -41,3 +41,13 @@ def test_both_real_files_read_and_unknown_kind_is_not_in_data():
     for k in ("stocks", "futures"):
         assert L.view(k)["sections"]
     assert L.view("nope")["note"] == "not in data"
+
+
+def test_paper_section_is_its_own_kind_and_missing_reads_not_in_data(tmp_path, monkeypatch):
+    md = "# L\n\n## What works\n- **A** b.\n\n## What paper taught us\n- **Costs were higher than tested.** detail.\n"
+    o = L.parse(md)
+    assert [s["kind"] for s in o["sections"]] == ["works", "paper"]
+    (tmp_path / "lessons-stocks.md").write_text("# L\n\n## What works\n- **A** b.\n")
+    monkeypatch.setattr(L, "DOCS", tmp_path)
+    v = L.view("stocks")
+    assert v["paper"]["missing"] and v["paper"]["note"].startswith("not in data")
