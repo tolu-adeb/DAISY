@@ -81,8 +81,13 @@ function alpacaBox(a, books) {
     ${(p && p.flags && p.flags.length) ? p.flags.map((f) => `<p class="warn small">${esc(f)}</p>`).join("") : ""}${plan}${sent}</div>`;
 }
 
+const PSORTS = { default: "Suggested order", ret: "Since start", px: "Profit x a month", vs: "Ahead of SPY", sessions: "Most sessions" };
+const PKEY = { ret: (x) => x.total_return, px: (x) => x.profit_x, vs: (x) => x.vs_spy, sessions: (x) => (x.waiting ? null : x.sessions) };
+let psort = (() => { try { return localStorage.getItem("paper-sort") || "default"; } catch (e) { return "default"; } })();
+const sorted = (bs) => { const k = PKEY[psort]; return k ? [...bs].sort((a, b) => { const x = k(a), y = k(b); return x == null ? 1 : y == null ? -1 : y - x; }) : bs; };
 function render(d) {
   if (!d.available) return empty(d.why || "not in data yet");
+  const bs = sorted(d.books);
   const b = d.books.find((x) => x.id === pick) || null;       // nothing open until a row is tapped
   const nA = d.books.filter((x) => x.on_alpaca).length, nW = d.books.filter((x) => x.waiting).length;
   const tiles = `<div class="pt-tiles"><div><span class="small muted">Alpaca paper</span><b>${esc(d.alpaca.mode)}</b></div>
@@ -91,14 +96,15 @@ function render(d) {
     <div><span class="small muted">Last paper close</span><b>${esc(d.books.map((x) => x.as_of).filter(Boolean).sort().pop() || "not in data")}</b></div></div>`;
   const lv = (x) => { const m = L && L.available && (L.books || {})[x.id]; if (x.stopped) return `<span class="muted small">stopped</span>`; if (x.waiting) return `<span class="muted small">not started</span>`;
     return m && m.available && m.today_pct != null && x.equity != null ? `${money(x.equity * (1 + m.today_pct))} <span class="small">${pc(m.today_pct)}</span>` : `<span class="muted small">${L && L.available ? "no live trade" : "not in data"}</span>`; };
-  const rows = d.books.map((x) => [`<button type="button" class="lab-pick${x.id === pick ? " on" : ""}" data-pt="${esc(x.id)}">${esc(x.name)}</button>`,
+  const rows = bs.map((x) => [`<button type="button" class="lab-pick${x.id === pick ? " on" : ""}" data-pt="${esc(x.id)}">${esc(x.name)}</button>`,
     x.waiting ? `<span class="pt-where pt-wait">${esc(x.waiting_pill)}</span>` : x.stopped ? `<span class="pt-where">Stopped</span>` : x.on_alpaca ? `<span class="pt-where pt-al">${esc(x.where)}</span>` : `<span class="pt-where">${esc(x.where)}</span>`,
     money(x.equity), lv(x), pc(x.total_return), x.profit_x == null ? `<span class="muted small">not in data</span>` : `${num(x.profit_x, 3)}x`, pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
   const heads = ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "Profit x a month", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"];
-  const body = rows.map((r, i) => `<tr class="pt-row${d.books[i].id === pick ? " on" : ""}" data-pt="${esc(d.books[i].id)}">${r.map((c, j) => `<td${j >= 2 ? ' class="n"' : ""}>${c}</td>`).join("")}</tr>`
-    + (d.books[i].id === pick ? `<tr class="pt-open"><td colspan="${heads.length}">${bookBox(d, b)}</td></tr>` : "")).join("");
+  const body = rows.map((r, i) => `<tr class="pt-row${bs[i].id === pick ? " on" : ""}" data-pt="${esc(bs[i].id)}">${r.map((c, j) => `<td${j >= 2 ? ' class="n"' : ""}>${c}</td>`).join("")}</tr>`
+    + (bs[i].id === pick ? `<tr class="pt-open"><td colspan="${heads.length}">${bookBox(d, b)}</td></tr>` : "")).join("");
   return `<p class="small">${esc(d.note)}</p>${tiles}
     <h3>Every paper account against SPY</h3>${allChart(d)}
+    <label class="lab-sort small">Sort <select id="pt-sort">${Object.entries(PSORTS).map(([k, v]) => `<option value="${k}"${psort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>${psort !== "default" ? ` <span class="small muted">Books without that number go last.</span>` : ""}
     <div class="table-wrap"><table><caption>Paper accounts</caption><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
     <p class="small muted">Tap a book's row to open what it does, its chart, holdings and trade log; tap again to close. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close.</p>
     ${guardBox(d.alpaca)}${alpacaBox(d.alpaca, d.books)}<p class="small muted">${esc(d.label)}</p>`;
@@ -117,6 +123,7 @@ export async function loadPaper(box, quiet = false) {
   if (host._wired) return;
   host._wired = true;
   wireIcharts(host);
+  host.addEventListener("change", (e) => { if (e.target.id !== "pt-sort") return; psort = e.target.value; try { localStorage.setItem("paper-sort", psort); } catch (x) { /* a convenience only */ } host.innerHTML = render(D); });
   host.addEventListener("click", async (e) => {
     const p = e.target.closest("[data-pt]"), s = e.target.closest("[data-pt-stop], [data-pt-resume]");
     if (p && !e.target.closest(".pt-open")) { pick = pick === p.dataset.pt ? null : p.dataset.pt; host.innerHTML = render(D); return; }

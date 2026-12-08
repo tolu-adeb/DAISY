@@ -183,7 +183,8 @@ export function card(t, bare = false) {      // bare: the desk pages show the sa
     <p class="small" style="margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="link-caps" href="#/labtest/${encodeURIComponent(t.id)}">Open full page →</a>${bare ? "" : variantBtn(t)}</p>${bare ? "" : actions(t)}</article>`;
 }
 // search, sort and filter (kept while the page refreshes)
-const F = { q: "", sort: "default", show: "all" }, FF = { q: "", sort: "default", show: "all" };
+const saved = (k) => { try { return localStorage.getItem(k) || "default"; } catch (e) { return "default"; } };   // remembered sort per tab (a convenience only)
+const F = { q: "", sort: saved("lab-sort"), show: "all" }, FF = { q: "", sort: saved("lab-sort-futures"), show: "all" };
 // the Futures tab is the same page over the futures results, with its own search, sort and filter
 const flt = () => (tab === "futures" ? FF : F);
 const cur = (d) => (tab === "futures" ? { ...d, tests: d.fut || [], groups: { proven: [], hindsight: [], promising: [], failed: [], hidden: [], ...((d.futures || {}).groups || {}) } } : d);
@@ -194,9 +195,9 @@ function holdChips(d) {
     + Object.keys(st).filter((k) => st[k] || k === "scalp").map((k) => `<button type="button" class="lab-chip${FH.show === k ? " on" : ""}" data-fut-hold="${esc(k)}" aria-pressed="${FH.show === k}">${esc(k[0].toUpperCase() + k.slice(1))} <span class="lab-count">${num(st[k], 0)}</span></button>`).join("")
     + `<span class="small muted" style="align-self:center">Scalp: an average hold of about ${num(f.scalp_minutes, 0)} minutes or less.</span></div>`;
 }
-const SORTS = { default: "Suggested order", sharpe: "Sharpe", pf: "Profit factor", ret: "Return a year", dd: "Smallest worst drop", recent: "Newest first" };
+const SORTS = { default: "Suggested order", tier: "Pass tier and rating", sharpe: "Sharpe", ret: "Return a year", px: "Profit x a month", pf: "Profit factor", dd: "Smallest worst drop", recent: "Newest first" };
 const SHOWS = { all: "All", paper: "On paper", proven: "Proven", hindsight: "Hindsight", promising: "Promising", failed: "Failed", hidden: "Hidden" };
-const key = { sharpe: (t) => t.headline, pf: (t) => (t.pf_goal || {}).monthly, ret: (t) => t.cagr, dd: (t) => t.max_dd, recent: (t) => Date.parse(t.ran || "") || null };
+const key = { tier: (t) => (t.rating ? (4 - "ABCDF".indexOf(t.rating.grade)) * 1000 + t.rating.score : null), px: (t) => (t.profit_x || {}).monthly, sharpe: (t) => t.headline, pf: (t) => (t.pf_goal || {}).monthly, ret: (t) => t.cagr, dd: (t) => t.max_dd, recent: (t) => Date.parse(t.ran || "") || null };
 function toolbar(d) {
   const fut = tab === "futures", F = flt(), all = d; d = cur(d);
   const n = (k) => (k === "all" ? d.tests.length - d.groups.hidden.length : k === "paper" ? d.tests.filter((t) => t.card.paper_status !== "none" && !t.card.hidden).length : (d.groups[k] || []).length);
@@ -716,7 +717,7 @@ export async function lab([t0] = []) {
       if (e.target.id === "lg-d") { G.max_dd = -Number(e.target.value) / 100; $("#lg-d-v", box).textContent = pct(-G.max_dd, 0); later(); }
       if (e.target.id === "lg-b") { G.beat_spy = e.target.checked; later(); }
       if (e.target.id === "lab-q") { flt().q = e.target.value.trim(); $("#lab-cards", box).innerHTML = labCards(data); }
-      if (e.target.id === "lab-sort") { flt().sort = e.target.value; $("#lab-cards", box).innerHTML = labCards(data); }
+      if (e.target.id === "lab-sort") { flt().sort = e.target.value; try { localStorage.setItem(tab === "futures" ? "lab-sort-futures" : "lab-sort", e.target.value); } catch (x) { /* a convenience only */ } $("#lab-cards", box).innerHTML = labCards(data); }
       if (e.target.id === "li-t" || e.target.id === "li-v") { ASK.text = $("#li-t", box).value; askLater(box); }
     });
     if (!box._lbDrop) {
