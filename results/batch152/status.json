@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch152,scripts/sec_formda_batch152.py,7da4890f12832668,3,527,server,0ae017d4140d736d,1818b65e75dec96f2b12110afcaf7c83072adfca552d1caf7046decba1fcb8bd,2026-12-08T14:24:04Z,docs/29 batch 152: Form D/A amendments and Reg A offerings (new EDGAR forms); sample to 2026-11"
  ],
- "ended": "2026-12-08T09:24:05-05:00"
+ "ended": "2026-12-08T09:24:05-05:00",
+ "published": {
+  "batch": "batch152",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T14:24:10+00:00",
+  "graded": null
+ }
 }
