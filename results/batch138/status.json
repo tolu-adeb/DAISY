@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "68ae9c69b3549f87",
+ "started": "2026-12-08T01:36:02-05:00",
+ "ledger_before": 509,
+ "commit": "d3613ea",
+ "ledger_rows": [
+  "batch138,scripts/auditor_more_batch138.py,68ae9c69b3549f87,2,511,server,d32bffc7befcc933,aca8c5ceb4ca8f7f1c7c2195e5bc2291e8efd0838fd6bd290b164a6aa6cd60e6,2026-12-08T06:37:33Z,docs/29 batch 138: Form AP auditor change on the hungry union; small auditor on the not-hungry remainder; sample to 2026-11"
+ ],
+ "ended": "2026-12-08T01:37:33-05:00"
+}
