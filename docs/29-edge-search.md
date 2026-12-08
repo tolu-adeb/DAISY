@@ -7550,3 +7550,12 @@ Expectations, written first: Sharpe 2.15-2.40; v154a 46-52%/yr, drop -12% to -16
 Hindsight: paper only by Toluwani's word. Step run only.
 
 Batch 154 fingerprint: `cabbeb47de441ca8`
+
+## Batch 154 result (runner Dec 8 2026 ~9:43 AM ET; ledger 529; HINDSIGHT)
+| mix | 2020-on Sharpe (SE) | %/yr (SPY 14.3%) | mean month | PF monthly | worst drop | alpha t (bar 3.90) | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| mix_v154a (smallaud x2 hfit + NQ overlay) | 2.23 (0.71) | 52.2% | 3.7% | 7.77 | -13.9% | 5.29 | 0.99997 | robust | passes (hindsight) |
+| mix_v154b (smallaud x3 hfit + NQ overlay) | 2.18 (0.70) | 77.0% | 5.1% | 7.24 | -18.5% | 5.17 | 0.99995 | robust | passes (hindsight) |
+Anchors alone 2.00 (42.4% / 65.8%); overlay parts correlate 0.04-0.05 with them. Expectation check: Sharpe inside 2.15-2.40;
+v154a return and drop inside; v154b return above its 68-75% range (77%), drop inside. Highest %/yr at a full-pass drop so far
+(v154b) and a near-stretch flag (>= 1.8). Hindsight: paper only by Toluwani's word.

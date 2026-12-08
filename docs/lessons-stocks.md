@@ -129,3 +129,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   events. Intent filings closed for good. Next (b152): the unused raise records, Form D amendments (D/A) and Reg A.
 - b152: Form D/A and Reg A: 409 and 115 pool filings but only 89 / 9 tradable events (liquidity filters): not in data.
   Free EDGAR raise records are exhausted on this pool. Next (b154): the NQ overlay on the small-auditor anchors (mix rule).
+- b154: the NQ overlay lifts the small-auditor anchors by +0.2 Sharpe and +10 pts/yr at almost the same drop (v154a 2.23,
+  52%/yr, -13.9%; v154b 2.18, 77%/yr, 5.1%/mo, -18.5%): uncorrelated parts are the cheapest lift left. Free EDGAR sources
+  are exhausted; next stock alpha needs a new data source (asked Toluwani).
