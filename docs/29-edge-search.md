@@ -5775,3 +5775,20 @@ rule half plus 0.125 of NQ hold); none is near the 1.2x-a-month stretch line.
 - Expectation check: 09:45/10:30 within 0.3 of 0.51 (met; 10:30 at +0.38 just outside); wide stop 0.3-0.6 (0.29,
   under); strong +10-25 gross (+9.6, under); mix 0.7-0.9 with a smaller drop (met); confirm win rate 45-50% (50%, met);
   target 45-55% capped points (met); breakeven fewer big losers (met, drop smallest).
+
+## Batch 87: first-hour follow + strong days + breakeven combined (registered Dec 8 2026 before any number is read; protocol v3.3; asset futures, intraday; HINDSIGHT)
+
+Toluwani liked the 10:30 first-hour rule (batch 84 fut_first60_follow, Sharpe 0.89, "close to goal") and the
+coordinator relayed "keep testing": one LABELLED HINDSIGHT VARIANT joining three pieces each chosen after its own
+result (batch 84 first60_follow + first30_strong, batch 85 breakeven). Script `scripts/fut_first60_batch87.py`
+(batch 85's engine; selftest and fake-data dry run passed). 1 trial, 442 -> 443, Bonferroni bar 3.861.
+
+- `fut_first60_strong_be`: decide 10:30 on the 09:30-10:29 move, trade only if it is at least 0.4%; stop at the other
+  end of the first-hour range (0.3%-1.2%), moved to entry once 0.4% in favour; exit 15:59. 2x notional
+  (0.5 NQ contract per $100k), NQ 1 point a side (2x/3x).
+- New report fields (no tier change): futures.avg_month_pct (geometric mean month), goal_10pct_month (Toluwani's
+  realistic goal, Dec 7), stretch_1_2x_month (stretch).
+- Expectations: Sharpe 0.6-1.0, about 90 trades a year, win rate 35-45% (breakeven scratches), +8-12 points gross,
+  far below 10% a month at this size; does not reach the bar. Labelled hindsight whatever it shows.
+
+Batch 87 fingerprint: `96abd3c5adf475e2`

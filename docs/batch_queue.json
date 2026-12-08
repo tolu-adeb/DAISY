@@ -749,5 +749,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch87",
+  "script": "scripts/fut_first60_batch87.py",
+  "fingerprint": "96abd3c5adf475e2",
+  "ledger_before": 442,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
