@@ -1,29 +1,17 @@
 {
- "checked": "2026-12-08T02:05:01-05:00",
- "summary": "running batch142 (None)",
+ "checked": "2026-12-08T02:10:10-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-08T02:02:02-05:00",
+  "at": "2026-12-08T02:10:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "exam_shfit",
-    "regrade": "pushed"
-   }
-  ]
+  "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch142",
-   "step": null,
-   "started": "2026-12-08T02:04:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T02:05:01-05:00",
+  "at": "2026-12-08T02:10:10-05:00",
   "step": "waiting",
-  "words": "test site has served d94acad for 0 of 10 minutes",
+  "words": "test site has served db5ac3e for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
