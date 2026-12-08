@@ -5933,3 +5933,42 @@ the set tilts to small cash burners. Neither is a route to 10% a month; both ask
 general marker or a Form D one. Stretch line: nothing expected at 1.8.
 
 Batch 90 fingerprint: `260aedd483bf965c`
+
+### Batch 88 result (runner, Dec 7 2026 7:56 PM ET; ledger 445, row by the runner; sample to 2026-11-30; bar 3.8622)
+
+Parts rebuilt and matched (corr 0.995-1.000). Monthly lines: 10% a month realistic, 1.2x (20%) stretch; neither flag
+lit anywhere in the batch.
+
+| series | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | mean / median month | PF monthly | worst drop | under water (months) | alpha t (3.86) | DSR | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| **blend_v88** (hindsight) | **2.01 (0.66)** | 22.4% | 1.7% / 1.6% | 6.28 | -13.5% | 20.5 | 5.64 | 0.99998 | passes (hindsight): first mix at the 2.0 stretch mark |
+| blend_v88_x2 (hindsight) | 1.19 (0.50) | 24.9% | 2.0% / 1.7% | 3.03 | -29.8% | 21.7 | 3.06 | 0.93 | kept (hindsight): drop, DSR |
+| blend_v32 (reference) | 1.92 (0.64) | 21.9% | 1.7% / 1.5% | 5.47 | -14.1% | 20.5 | 5.45 | 0.99997 | passes (reference) |
+
+Leverage grid (report only, financing at T-bill + 2% on the exposure above 1x, no cap or liquidity limit: the kind case):
+
+| book | 1x | 2x | 3x | 4x |
+|---|---|---|---|---|
+| formd_hungry20_short: mean month / drop | 1.4% / -11% | 2.4% / -21% | 3.4% / -31% | 4.4% / -39% |
+| formd_fastburn20_short | 1.1% / -6% | 1.9% / -13% | 2.6% / -19% | 3.4% / -26% |
+| formd20_short | 1.3% / -14% | 2.4% / -26% | 3.4% / -37% | 4.4% / -46% |
+| blend_v32 (hindsight) | 1.7% / -14% | 3.0% / -28% | 4.3% / -40% | 5.6% / -51% |
+
+Sharpe falls slowly with leverage (financing): formd_hungry 1.67 -> 1.55 -> 1.51 -> 1.49; blend_v32 1.92 -> 1.81 ->
+1.77 -> 1.75. Only formd_fastburn at 2x and 3x stays inside the drop guard (-13%, -19%, Sharpe 1.59 / 1.54, 1.9% /
+2.6% a month).
+
+Reading. (1) blend_v88 is the first mix to touch the 2.0 stretch mark, 0.09 over blend_v32, with the same drop and PF
+6.3: the hungry leg is a better leg. It is hindsight (the leg was picked after batch 81), so it counts for the record,
+not as a pass; it is a candidate for the paper track beside blend_v32 if Toluwani wants it there. (2) Twice the risk
+inside the engine did not double the return: the 20% target with gross cap 4 earned 24.9% against 22.4% while the drop
+went to -30% and the Sharpe to 1.19, because the extra gross is financed at T-bill + 2% (about 6%/yr on each extra
+turn of exposure at today's rates) and the engine's risk estimate lags; a bigger mix is not a better one. (3) The grid
+answers the monthly question in numbers: nothing we hold reaches 10% a month under 4x; the best mix at 4x makes 5.6%
+a month with a -51% drop, and 10% a month would need about 7x with a drop near -90%. Expectations check: blend_v88
+2.01 (written 1.9-2.2, met), 22.4%/yr (21-25%, met), 1.7%/month (1.6-1.9%, met), drop -13.5% (met); blend_v88_x2
+1.19 (written 0.1-0.2 under v88: NOT met, far lower, the financing and lagged sizing cost more than written), 24.9%/yr
+(40-50%, NOT met), drop -29.8% (met); grid as written (nothing at 10% under 6x; formd_hungry 4x 4.4% a month, drop
+-39%, written 5-6% and -45%: close). Closed: leverage inside the mix engine as a route to return. Open: a 2x
+formd_fastburn sleeve stays inside the guard at 1.9% a month, the only levered book that does. Chart:
+research/sharpe-search/batch88-mix-lever.png.
