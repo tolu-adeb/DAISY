@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "d7c1c017f0d99367",
+ "started": "2026-12-07T21:16:02-05:00",
+ "ledger_before": 477,
+ "commit": "2ebbc73",
+ "ledger_rows": [
+  "batch108,scripts/expanding_fit_batch108.py,d7c1c017f0d99367,2,479,server,1e121c201daddbfd,5da97a15ae78547d625c1f33969721750bbfaeef03dcbf792082af5e9b8d1987,2026-12-08T02:16:26Z,docs/29 batch 108: expanding-window down-month-beta SPY overlay on fast burn 3x and hungry Form D 2x; sample to 2026-11"
+ ],
+ "ended": "2026-12-07T21:16:26-05:00"
+}
