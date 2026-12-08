@@ -820,5 +820,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch94",
+  "script": "scripts/fastburn_size_batch94.py",
+  "fingerprint": "a498fd5cfe874909",
+  "ledger_before": 454,
+  "steps": [
+   "run"
+  ]
  }
 ]

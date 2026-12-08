@@ -6063,3 +6063,29 @@ for Jan-Mar 2024 and a planted effect; a fake-data dry run passed. 1 trial, 453 
   candidate third leg for the mix (that would be a new trial).
 
 Batch 93 fingerprint: `109a56c2919bdb9f`
+
+## Batch 94: the fast-burn Form D short at 2x and 3x size inside the event engine (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Two trials, ledger 454 -> 456, Bonferroni bar 3.868 at 456. Script scripts/fastburn_size_batch94.py (selftest passes;
+no fetch). Queued after futures batch 93.
+
+Why: batch 88's leverage grid scaled stored series by arithmetic, and formd_fastburn20_short (1.75, exam passed, on
+paper) was the only levered book inside the -20% guard (2x: 1.9% a month, drop -13%; 3x: 2.6%, drop -19%). Arithmetic
+ignores borrow on more shares and the gross cap on crowded days; this batch builds the sizes for real, toward the
+monthly lines (10% a month realistic, 1.2x stretch).
+
+| book | sizing | parent |
+|---|---|---|
+| formd_fastburn20_short_x2 | 4% a position, gross cap 100% | formd_fastburn20_short |
+| formd_fastburn20_short_x3 | 6% a position, gross cap 150% | formd_fastburn20_short |
+
+Same events (batch 65's fast burners), entry at the close after the filing, SPY hedge at the stock weight, hold 20,
+10 bps a side, 5%/yr borrow. Assumption, stated: the short proceeds fund the hedge, so no financing line (a broker's
+margin terms may differ). References (0 trials, hindsight: true): formd_fastburn20_short, formd_hungry20_short. Both
+trials earn an exam at the passes tier. Monthly lines reported.
+
+Expectations, written first: x2 Sharpe 1.65-1.75, 26-30%/yr, 1.9-2.2% a month, drop -12% to -15% (passes if the
+guard, PF and the bar hold); x3 1.6-1.75, 38-44%/yr, 2.7-3.1% a month, drop -18% to -22% (the guard may bind).
+Neither reaches 10% a month. Stretch line: nothing expected at 1.8.
+
+Batch 94 fingerprint: `a498fd5cfe874909`
