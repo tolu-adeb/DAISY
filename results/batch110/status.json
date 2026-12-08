@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "dfcbd3329b6b4e49",
+ "started": "2026-12-07T21:34:02-05:00",
+ "ledger_before": 479,
+ "commit": "39ded57",
+ "ledger_rows": [
+  "batch110,scripts/expanding_union_batch110.py,dfcbd3329b6b4e49,2,481,server,03eea5a784e7c9d3,081ea42f26d00fe85ddbfba3b506ae106b58fac18392e5daf49958bbf0f77362,2026-12-08T02:34:26Z,docs/29 batch 110: batch 108 all-history down-month-beta SPY overlay on the all-hungry union short at 1.5x and 2x; sample to 2026-11"
+ ],
+ "ended": "2026-12-07T21:34:26-05:00"
+}
