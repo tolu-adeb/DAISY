@@ -7594,3 +7594,33 @@ Caveat: the two ETF series end 2025-06-30 (old sample), so the overlay is flat f
 -16.3% inside); v158a's full weight pushed the drop to -20.1% (outside). Lesson: even near-zero-correlation parts add drop at
 full weight; half weight is the ceiling. Highest Sharpe at a full-pass drop on the ledger (hindsight). The mix family is
 now mapped: every listed low-correlation ingredient is in; more weight-tuning would be curve fitting.
+
+## TB-ICT direction vs our first-hour NQ books (report only, 0 trials; Toluwani card "All three", Dec 8 2026)
+
+Is the bot the same bet as our futures paper books? NQ 1-minute bars to Oct 22 2026 (nothing later loaded). Bot trades:
+its journal (44 trades Aug 17 - Oct 22, posted points) and the 96 validated signals (Jul 21 - Oct 16). Same direction as:
+first-15-minute book 52% / 48%, first-30 57% / 49%, first-60 57% / 56%, the 50-day trend book (long only) 35% / 36%.
+The bot was short ~70% of the time while NQ trended up, so its direction is close to independent of our first-hour books
+and mostly against the trend book. When it agreed with the first-60 direction its posted trades did better (56 vs 13 pts;
+our replay +0.18R vs +0.04R gross), a small-sample lead, not a rule. Script and json in project files (private).
+
+## TB-ICT forward paper: second book tb_runaway (Dec 8 2026; untested, never back-tested)
+
+scripts/paper_tb_validated.py now also tracks the bot's runaway trade ideas (a TRADE IDEA card, not RISKY, saying price is
+already past the entry): market entry the minute after the idea's post time, posted stop, all out at Target 1, 1 point a
+side. 19 such ideas Oct 21 - Dec 7 in the Dec 8 export. Rule fixed Dec 8; rows from Dec 9 on are flagged after_rule_fixed.
+
+## Batch 161: TB-ICT runaway momentum, stop-entry (registered Dec 8 2026 before any number is read; protocol v3.3; asset futures, intraday; lab c4ddb74b2d)
+
+HINDSIGHT, 1 trial, 533 -> 534, Bonferroni bar 3.907 (his card "All three": an exception to the futures-batch pause).
+Script `scripts/tb_runaway_batch161.py` (selftest: fills only beyond the signal minute's extreme, never after a cancel or
+past 30 minutes, exits never beyond +1R, batch 79 settings restored).
+
+- `tb_runaway_stop`: batch 79's model signals and day rules; a stop order 1 tick beyond the signal minute's high (long) /
+  low (short), live 30 minutes, cancelled if price first returns to that minute's open; fill at trigger or gap open plus
+  1 tick; batch 79 swing stop (20-60 pts); all out at 1R; flat 15:58; 1 NQ point a side; 1-second fills where stored.
+- Test 2020-01-06 to 2026-03-31 (tier "(hindsight)"); report only: Aug-Oct 2026 check months (already used).
+- Expectations: market entry on these signals was ~0R gross (batches 79, 83); a stop-entry adds a worse fill and keeps the
+  runners, so Sharpe -0.8 to +0.3, fewer trades than batch 83; it does not pass the bar.
+
+Batch 161 fingerprint: `76bd681837725474`
