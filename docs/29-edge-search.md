@@ -7559,3 +7559,10 @@ Batch 154 fingerprint: `cabbeb47de441ca8`
 Anchors alone 2.00 (42.4% / 65.8%); overlay parts correlate 0.04-0.05 with them. Expectation check: Sharpe inside 2.15-2.40;
 v154a return and drop inside; v154b return above its 68-75% range (77%), drop inside. Highest %/yr at a full-pass drop so far
 (v154b) and a near-stretch flag (>= 1.8). Hindsight: paper only by Toluwani's word.
+
+## Batch 156 registration (Dec 8 2026; stocks; 2 trials, ledger 529 -> 531; HINDSIGHT; Toluwani's card: mixes only, no data bought)
+scripts/cross_mix_batch156.py (selftest passes): mix_v154a + 0.5 (mix_v156a) or 0.75 (mix_v156b) x namechg20_short, sized
+per batch 132's lesson (a full-size second short pushed the drop past -20%). Expectations, written first: v156a 2.35-2.50,
+58-62%/yr, drop -15% to -17%; v156b 2.40-2.55, 62-66%/yr, drop -16% to -19%. Hindsight: paper only by Toluwani's word.
+
+Batch 156 fingerprint: `a7a8a2b93db00004`
