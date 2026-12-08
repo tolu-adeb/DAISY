@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "e23d5ffbd6a843b4",
+ "started": "2026-12-07T21:04:02-05:00",
+ "ledger_before": 472,
+ "commit": "299ab22",
+ "ledger_rows": [
+  "batch106,scripts/downday_fit_batch106.py,e23d5ffbd6a843b4,3,475,server,9db3b1f62f3eaa5a,f6270c8a5f2491c9c981eec82fd2a0fc34fc9c139d1a8bf76e827481e961493d,2026-12-08T02:04:33Z,\"docs/29 batch 106: down-DAY beta SPY overlay (252 sessions, >= 60 down days) on fast burn 3x, hungry Form D 2x, union 1.5x; sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T21:04:33-05:00"
+}
