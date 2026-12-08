@@ -7776,3 +7776,15 @@ Expectation: estimated spreads put the median event near 0.5-1% a side; Sharpe f
 version stays positive (batch 41 found HTB names carry about a fifth of the Sharpe).
 
 Borrow cost report fingerprint: `75505d266a1ab064`
+
+## Batch 166 result (runner Dec 8 2026 1:38 PM ET; ledger 560; pattern discovery, report only)
+
+Nothing goes forward: no pattern reaches |t| 3.0 on the discovery half (2,492 names, 2016-07..2021-12). Best:
+vol_spike_down (published) t -2.06 (-174 bp over 20 days, 4,623 events); best unpublished snapback_50 t -1.55,
+volume_erratic -1.51, up_streak_vol_rising -1.36, dv_rank_jump -1.21 (314 events). Most patterns show negative mean
+20-day excess returns (small caps lagging SPY in general), so means alone mislead; clustered t is the honest read.
+Batch 168 (confirmation) is not run: the forward rule took zero patterns. Expectation check: I expected 0-2 to clear;
+0 did, and my three guesses (volume_leads_flat, vol_spike_flat, snapback_50) were -0.14, -0.73, -1.55.
+Lesson: plain close/volume event patterns on daily bars carry no edge strong enough to survive a pre-registered scan;
+the edge in this project has come from information outside prices (SEC filings, auditor data). Next novelty work goes
+to untested public data, after a narrower literature search of which datasets have no return study.
