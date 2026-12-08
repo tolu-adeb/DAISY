@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "3e9f74633f3a3553",
+ "started": "2026-12-07T20:16:02-05:00",
+ "ledger_before": 451,
+ "commit": "c26bb4e",
+ "ledger_rows": [
+  "batch92,scripts/hungry_union_batch92.py,3e9f74633f3a3553,2,453,server,df8afdf7b4589383,8429f0db1133d0ee69a8edcf2663ef0c723dbb552eaf7a5ea9420ec300200be5,2026-12-08T01:16:29Z,\"docs/29 batch 92: one short sleeve for every hungry issuer (Form D + NT filings), plain size and 1.5x; sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T20:16:29-05:00"
+}
