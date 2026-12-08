@@ -6105,3 +6105,19 @@ look-ahead and that the split is exact; a fake-data dry run passed. 2 trials, 45
   about equal, volume adds nothing. Both are labelled variants; a better half is not a pass by itself.
 
 Batch 95 fingerprint: `901ca9ba5ecd17d9`
+
+## Batch 96: the hungry-issuer Form D short at 2x size inside the event engine (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+One trial, ledger 458 -> 459, Bonferroni bar 3.870 at 459. Script scripts/hungry_size_batch96.py (selftest passes; no
+fetch). Queued after futures batch 95.
+
+formd_hungry20_short_x2: batch 81's events (Form D by a cash burner OR a repeat raiser) at 4% a position, gross cap
+100%; parent formd_hungry20_short (1.67, exam passed, on paper). Batch 88's arithmetic grid put it at 2.4% a month with
+a -21% drop at 2x; this builds it for real beside batch 94's fast-burn sizes. Rules otherwise unchanged (SPY hedge,
+hold 20, 10 bps a side, 5%/yr borrow); assumption, stated: no financing line. References (0 trials, hindsight: true):
+formd_hungry20_short, formd_fastburn20_short. Earns an exam at the passes tier. Monthly lines reported.
+
+Expectations, written first: Sharpe 1.60-1.70, 32-36%/yr, 2.3-2.6% a month, drop -19% to -23% (on the guard's edge).
+Not a route to 10% a month. Stretch line: nothing expected at 1.8.
+
+Batch 96 fingerprint: `b335b4bb85e8f4d3`

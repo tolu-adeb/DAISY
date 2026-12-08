@@ -840,5 +840,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch96",
+  "script": "scripts/hungry_size_batch96.py",
+  "fingerprint": "b335b4bb85e8f4d3",
+  "ledger_before": 458,
+  "steps": [
+   "run"
+  ]
  }
 ]
