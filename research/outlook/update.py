@@ -100,11 +100,11 @@ M, n = 36, 20000; sh = live[rng.integers(0, N, n)]
 z = shocks(n, M); w = 100000 * np.cumprod(1 + rf / 12 + sh[:, None] * vol / 12 + vol / np.sqrt(12) * z, 1)
 zs = rng.standard_t(5, (n, M)) / np.sqrt(5 / 3); ws = 100000 * np.cumprod(1 + rf / 12 + 0.5 * 0.16 / 12 + 0.16 / np.sqrt(12) * zs, 1)
 pq = lambda W: {k: np.percentile(W, v, 0).round(0).tolist() for k, v in [("p10", 10), ("p25", 25), ("p50", 50), ("p75", 75), ("p90", 90)]}
-# ---- monthly return goals (Toluwani Dec 7 2026: realistic 1.5%+ a month, stretch 1.2x a month = +20%; drop guard -20%)
+# ---- monthly return goals (Toluwani Dec 7 2026: realistic 10%+ a month (was 1.5%, changed Dec 7 7:01 PM ET), stretch 1.2x a month = +20%; drop guard -20%)
 mo = lambda a: a / 12                              # yearly mean return -> average month (same model as dd_sim)
 ann_live = rf + live * vol                         # live yearly return at book vol (no leverage)
 GOALS = []
-for gname, g in [("Realistic: 1.5% a month", 0.015), ("Stretch: 1.2x a month (+20%)", 0.20)]:
+for gname, g in [("Realistic: 10% a month", 0.10), ("Stretch: 1.2x a month (+20%)", 0.20)]:
     need = 12 * g                                  # average month g = yearly mean 12g (compounds to (1+g)^12 before volatility drag)
     lev_med = (need - rf) / (float(np.median(live)) * vol)   # leverage on the book at the median live Sharpe
     lev_bt = (need - rf) / (S * vol)                          # at the full back-tested Sharpe
