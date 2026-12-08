@@ -228,3 +228,19 @@ def test_cancelled_run_is_not_a_failure(data):
     MT.tick(data, NOW, gh=gh([{"status": "completed", "conclusion": "cancelled"}]), revert_fn=lambda s, n: (reverts.append(n) or True, "r", "x"),
             do_watch=False, rescue_fn=None)
     assert reverts == [] and not MT.bad_patches(data, NOW)
+
+
+def test_merged_fix_shows_merged_before_github_catches_up(data):
+    """Dec 8 2026: fix #4 merged, but the deck (GitHub read up to 15 minutes old) still listed it open, the next tick
+    recorded it again and the deck said "daily cap of 3 reached"."""
+    MT.decide(data, 4, "approve", "Toluwani", "abc1234", now=NOW)
+    (MT.mdir(data) / "prs.json").write_text(json.dumps({"at": NOW.isoformat(), "prs": {"4": {**pr(4, "major"), "url": "u", "created": None}}}))
+    calls = []
+    MT.tick(data, NOW, gh=fake_gh({}), merge_fn=lambda p: (calls.append(1) or True, "merged", "m4"), do_watch=False, rescue_fn=None)
+    MT.tick(data, NOW, gh=fake_gh({}), merge_fn=lambda p: (calls.append(1) or True, "merged", "m4"), do_watch=False, rescue_fn=None)
+    assert calls == [1]                                   # merged once
+    c = MT.deck(data, NOW)["cards"][0]
+    assert c["status"] == "merged" and c["waits_for"] is None and not c["can_decide"]
+    with (MT.mdir(data) / "merges.jsonl").open("a") as fh:   # an old duplicate record does not use up the cap
+        fh.write(json.dumps({"at": NOW.isoformat(), "kind": "merge", "pr": 4, "sha": "m4"}) + "\n")
+    assert MT.deck(data, NOW)["merged_today"] == 1

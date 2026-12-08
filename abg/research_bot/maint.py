@@ -406,7 +406,24 @@ def watch(data: Path, now: dt.datetime | None = None, write: bool = True, server
 
 # --------------------------------------------------------------------------- merging and reverting (test site only)
 def _today_merges(data: Path, now: dt.datetime) -> list[dict]:
-    return [r for r in _jl(mdir(data) / "merges.jsonl") if r.get("kind") == "merge" and str(r.get("at", ""))[:10] == now.date().isoformat()]
+    """One per pull request: a second record for the same one (Dec 8 2026: fix #4 was recorded twice because the
+    GitHub read still listed it open) does not use up the daily cap."""
+    out = {}
+    for r in _jl(mdir(data) / "merges.jsonl"):
+        if r.get("kind") == "merge" and str(r.get("at", ""))[:10] == now.date().isoformat():
+            out.setdefault(r.get("pr"), r)
+    return list(out.values())
+
+
+def _merged(data: Path) -> dict:
+    """Pull requests this server merged (the latest record each), for the minutes before the GitHub read catches up."""
+    out = {}
+    for r in _jl(mdir(data) / "merges.jsonl"):
+        if r.get("kind") == "merge":
+            out[r.get("pr")] = r
+        elif r.get("kind") == "revert":
+            out.pop(r.get("pr"), None)
+    return out
 
 
 def bad_patches(data: Path, now: dt.datetime) -> list[dict]:
@@ -419,9 +436,12 @@ def plan(data: Path, prs: dict, now: dt.datetime) -> list[dict]:
     sw, dec = switch(data), decisions(data)
     room = DAILY_CAP - len(_today_merges(data, now))
     out = []
+    done = _merged(data)
     for p in sorted(prs.values(), key=lambda p: p["number"]):
         if p.get("state") != "open":
             continue
+        if p["number"] in done and done[p["number"]].get("head") in (None, p.get("sha")):
+            continue                                       # merged here; the GitHub read has not caught up yet
         size = (p.get("class") or {}).get("size", "major")
         rec = dec.get(p["number"]) or {}
         d = rec.get("decision")
@@ -463,6 +483,8 @@ def _merge_push(p: dict) -> tuple[bool, str, str | None]:
         head = RP._g("rev-parse", f"origin/{p['branch']}").stdout.strip()
         if head != p["sha"]:
             return False, "the branch moved since its tests ran; waiting for the new tests", None
+        if RP._g("merge-base", "--is-ancestor", head, "origin/next").returncode == 0:
+            return False, "already on next", None
         RP._g("checkout", "-q", "-B", "next", "origin/next", check=True)
         m = RP._g("merge", "--no-ff", "-q", "-m", f"Merge fix #{p['number']}: {p.get('title') or ''}"[:200], head)
         if m.returncode != 0:
@@ -640,7 +662,7 @@ def tick(data: Path, now: dt.datetime | None = None, gh=_gh, merge_fn=_merge_pus
         except Exception as e:  # noqa: BLE001
             ok, words, sha = False, f"{type(e).__name__}: {OPS.scrub(str(e))[:160]}", None
         if ok:
-            _append(mdir(data) / "merges.jsonl", {"at": now.isoformat(timespec="seconds"), "kind": "merge", "pr": p["number"], "sha": sha,
+            _append(mdir(data) / "merges.jsonl", {"at": now.isoformat(timespec="seconds"), "kind": "merge", "pr": p["number"], "sha": sha, "head": p.get("sha"),
                                                   "size": step["size"], "by": "auto (small)" if step["decision"] != "approve" else "your approval"})
             if post:
                 post(f"Fix #{p['number']} merged into next ({step['size']}): {p.get('title')}. Live follows in about 15 minutes.", "Maintenance bot")
@@ -666,6 +688,7 @@ def deck(data: Path, now: dt.datetime | None = None) -> dict:
     prs = (json.loads(f.read_text()) if f.exists() else {"prs": {}}) or {"prs": {}}
     steps = {s["number"]: s for s in plan(data, prs.get("prs", {}), now)}
     merges = _jl(mdir(data) / "merges.jsonl")
+    done = _merged(data)
     dec = decisions(data)
     cards = []
     for p in sorted(prs.get("prs", {}).values(), key=lambda p: -p["number"]):
@@ -673,6 +696,9 @@ def deck(data: Path, now: dt.datetime | None = None) -> dict:
         mrec = next((m for m in reversed(merges) if m.get("pr") == n and m.get("kind") == "merge"), None)
         rv = next((m for m in reversed(merges) if m.get("pr") == n and m.get("kind", "").startswith("revert")), None)
         st = p.get("state")
+        if st == "open" and n in done and done[n].get("head") in (None, p.get("sha")):
+            st = "merged"                                  # merged by this server minutes ago
+            p = {**p, "merged_at": p.get("merged_at") or done[n].get("at")}
         status = ("reverted" if rv and rv.get("kind") == "revert" else "merged" if st == "merged" else
                   "denied" if (dec.get(n) or {}).get("decision") == "deny" else "closed" if st == "closed" else
                   "waiting" if not (steps.get(n) or {}).get("merge") else "merging")
