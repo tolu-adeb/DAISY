@@ -1053,5 +1053,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "nq_buy_hold_series",
+  "script": "scripts/nq_buy_hold_series.py",
+  "fingerprint": "79e101d951e14e0c",
+  "ledger_before": 484,
+  "steps": [
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

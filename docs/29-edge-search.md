@@ -6864,3 +6864,11 @@ here; any mix built from it is a hindsight trial registered on its own. Output r
 list is copied into docs/lessons-stocks.md.
 
 Mix ingredients fingerprint: `d38abb8714171088`
+
+## NQ buy-and-hold series for the site (Dec 8 2026; report only, 0 trials)
+
+Toluwani: futures charts compare to NQ, not SPY. `scripts/nq_buy_hold_series.py` (fingerprint `79e101d951e14e0c`)
+writes <data>/research/books/nq_buy_hold.csv (day,ret) with batch 50's roll-aware NQ buy and hold, 15:59 to 15:59,
+on SPY's trading days 2020-01-02 to 2026-03-31; sessions with no closing bar read 0 (count printed). The nightly
+futures paper tracker now adds nq_ret (NQ held long, same days) to each book's csv. The pass rule still measures
+alpha against SPY; switching that would be a rule change.

@@ -17,7 +17,8 @@ Each rule is its registered batch function, unchanged (back-test Sharpe in brack
 Costs as registered (NQ 1 point a side, ES 0.5). Bars: {NQ,ES}.v.0 ohlcv-1m 09:30-16:00 ET from Databento through
 paper_tb_validated.session_bars (cache ~/minute-data/futures_paper/, priced first, caps $1 a run and $3 a month shared
 with that tracker). The trend books warm up on sessions from WARM_FROM; only days from TRACK_FROM are scored.
-Writes <data>/research/paper/<book>.json and .csv (day,ret; 0 on a day with no position) for each book.
+Writes <data>/research/paper/<book>.json and .csv (day,ret,nq_ret; ret 0 on a day with no position; nq_ret = NQ held
+long close to close, the site's benchmark line, blank when not in data) for each book.
 
   python scripts/paper_fut_first60.py run        # from ~/abg-next after 16:20 ET (paper_track calls it)
   python scripts/paper_fut_first60.py check      # key present + free price quote for one session; buys nothing
@@ -156,6 +157,7 @@ def main() -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     summary = {}
     rets, trs = books(mk, dgs10) if mk["NQ"] else ({}, {})
+    nqr = {str(d.date()): v for d, v in hold_ret(mk["NQ"]).items()} if mk["NQ"] else {}
     for book, r in rets.items():
         ret = {str(d.date()): v for d, v in sorted(r.items()) if str(d.date()) >= TRACK_FROM}
         od = orders(book, [t for t in trs.get(book, []) if str(pd.Timestamp(t["day"]).date()) >= TRACK_FROM])
@@ -165,7 +167,8 @@ def main() -> dict:
                "total_return": round(float(np.prod([1 + x for x in ret.values()]) - 1), 6) if ret else None,
                "bought_usd_this_run": round(spent["run"], 4), "note": "; ".join(notes[-3:]) or ("no Databento key" if not key else None)}
         (folder / f"{book}.json").write_text(json.dumps(rec, indent=1, default=str))
-        (folder / f"{book}.csv").write_text("day,ret\n" + "".join(f"{k},{v:.8f}\n" for k, v in ret.items()))
+        nq_col = lambda k: "" if nqr.get(k) is None else f"{nqr[k]:.8f}"
+        (folder / f"{book}.csv").write_text("day,ret,nq_ret\n" + "".join(f"{k},{v:.8f},{nq_col(k)}\n" for k, v in ret.items()))
         summary[book] = rec["total_return"]
     out = {"as_of": str(last.date()), "books": summary, "bought_usd_this_run": round(spent["run"], 4), "notes": notes[-3:]}
     print(json.dumps(out))
