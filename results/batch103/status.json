@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch103,scripts/fut_timing_batch103.py,1db662bc4b9ba93a,3,472,server,418b51aec963c204,79190276fa20a34c97b410aefb0eb4ca81f278412e8ed21b4ef9b9c97f7e5892,2026-12-08T02:00:26Z,\"docs/29 batch 103: other times of day and the calendar on NQ (europe open, 13:00 follow variant, opex week; asset futures)\""
  ],
- "ended": "2026-12-07T21:00:27-05:00"
+ "ended": "2026-12-07T21:00:27-05:00",
+ "published": {
+  "batch": "batch103",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T02:02:06+00:00",
+  "graded": null
+ }
 }
