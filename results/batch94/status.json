@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch94,scripts/fastburn_size_batch94.py,a498fd5cfe874909,2,456,server,f6384d5ff0331908,3c3ac7cff67879a2eb9b5e4661bfd38443b9655a89ede8d1ea60aef65aaaf894,2026-12-08T01:20:25Z,docs/29 batch 94: formd_fastburn20_short at 2x and 3x size in the event engine; sample to 2026-11"
  ],
- "ended": "2026-12-07T20:20:26-05:00"
+ "ended": "2026-12-07T20:20:26-05:00",
+ "published": {
+  "batch": "batch94",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T01:22:09+00:00",
+  "graded": null
+ }
 }
