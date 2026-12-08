@@ -6724,3 +6724,20 @@ rule AND drop inside -20%; drop >= -20%; RSP when in data. Exam passed = every s
 book on paper under the auto-paper rule.
 
 Exam efit fingerprint: `2d2b5ced9368e192`
+
+### NQ timing scan, walk-forward result (runner, Dec 7 2026 9:22 PM ET; report only, ledger unchanged at 479)
+
+- 483 cells x 4 folds (scan sessions 518 / 776 / 1,034 / 1,293). SURVIVORS: 0. Sign-flip null: mean 0.35, max 2
+  survivors over 20 runs. Nothing found beyond luck; no rule to register, nothing new for paper.
+- No cell reached the Bonferroni bar (3.88) in the last fold. The largest were Friday 14:30-14:59 up (scan t 3.8) and
+  NQ 14:30 on all days (3.1). Both faded in the check years (2022 +1.4, 2023 +1.9, 2024 +0.3, 2025-26 -0.4 for all
+  days), so neither survived.
+- Watch list (selected in 3-4 folds, failed a later test): NQ/ES 07:30-07:59 down (scan t -2.7/-2.8, check years
+  weaker, last one flat), Friday 14:30 and 14:30 all days (above), the next day's 07:00 after a 1.5% day (too few
+  big days in 2023-24 to check).
+- Follow-through (map C, not new: batches 82-101): the morning move carrying on to the close checks out of sample on NQ
+  at 10:30 (t 2.96), 11:30 (2.4) and 12:00 (2.1), and weaker on ES (1.7 at 10:30). It agrees with the existing 10:30
+  rule, which is already on paper (owner veto, hindsight).
+- Chart: /mnt/project-files/research/futures/nq-timing-scan.png (private project files).
+- Reading: in 2020 to March 2026, NQ and ES have no time-of-day, weekday, release-day or after-a-big-move pattern
+  that survives rolling checks, apart from the morning follow-through already being traded on paper.
