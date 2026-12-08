@@ -1013,5 +1013,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch109",
+  "script": "scripts/fut_scale_in_batch109.py",
+  "fingerprint": "6e93de218f45d2ca",
+  "ledger_before": 481,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

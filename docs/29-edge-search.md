@@ -6777,3 +6777,23 @@ SPY: x15_efit 1.85-2.00, 43-48%/yr, drop -18% to -21%; x2_efit 1.85-2.00, 58-64%
 3.2-4.5% a month; neither reaches 10% a month.
 
 Batch 110 fingerprint: `dfcbd3329b6b4e49`
+
+## Batch 109: scale into the morning move on NQ (registered Dec 8 2026 before any number is read; protocol v3.3; asset futures, intraday; found by scan)
+
+Why: the walk-forward timing scan (above) found 0 new patterns; the one effect that held out of sample is the morning
+move carrying on to the close (NQ check-year t 2.96 at 10:30, 2.4 at 11:30, 2.1 at 12:00). Toluwani asked how the
+search adapts (Dec 8 2026): build on that effect instead of adding filters. One counted trial, 481 -> 482 (after the
+stock thread's batch 110), Bonferroni bar 3.882. Script `scripts/fut_scale_in_batch109.py` (selftest: days without
+adds equal a third of the 10:30 rule; adds only in the 10:30 direction; a planted trend is found; fake-data dry run
+of the run step passed).
+
+- `fut_morning_scale_in`: batch 84's rule as three slices of 2/3x: at 10:30, then at 11:30 and at 12:00 only if the
+  move since 09:30 still points the same way as at 10:30. Each slice keeps its own stop (other end of the range so far,
+  clipped 0.3%-1.2%) and exits at 15:59. A stopped 10:30 slice does not block the adds. NQ 1 point a side per slice
+  (2x/3x stress).
+- Label: found by scan (the scan and batches 82-101 saw this data), so it is a hindsight result whatever the number.
+- Expectations written first: Sharpe 0.7-1.0 (10:30 alone 0.89; adds share its days, so the gain is mainly fewer
+  bad-day losses); below the bar. If it beats 0.89 with a smaller drop, it goes to Toluwani for paper (hindsight rules
+  go to him, not the auto-paper rule).
+
+Batch 109 fingerprint: `6e93de218f45d2ca`
