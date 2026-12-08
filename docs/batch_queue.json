@@ -1382,5 +1382,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch160",
+  "script": "scripts/partner_contagion_batch160.py",
+  "fingerprint": "aa91fae80672836a",
+  "ledger_before": 534,
+  "steps": [
+   "run"
+  ]
  }
 ]

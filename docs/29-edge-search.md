@@ -7636,6 +7636,10 @@ rows. A batch on any field is registered only after this shows the field exists 
 
 Form AP probe fingerprint: `e9330c053007fc7e`
 
+Probe result (runner Dec 8 2026 1:00 PM ET): 157,816 rows, 49,678 for 4,306 pool issuers. Engagement Partner ID 100% filled
+(9,370 partners); firm issuing city/country 100%; other-participant count on 30% of pool rows; dual-dated reports 4.5%;
+audit report and fiscal period dates 100%. Partner id is the richest unused field.
+
 ### Batch 161 result (runner Dec 8 2026, 12:35 PM ET; ledger 534; hindsight)
 
 Below. `tb_runaway_stop`: 1,150 trades 2020-01 to 2026-03, 49% winners, -0.03R gross / -0.08R net a trade (-2.6 points),
@@ -7644,3 +7648,14 @@ recent WF Sharpe -1.10 (SE 0.51) vs SPY 0.59, -4.7%/yr vs SPY 13.6%, monthly PF 
 (18 trades). NQ buy and hold 0.66. Chasing the signal's move is worse than entering at the signal (batch 83: 0.00R gross),
 so on our signals "runaway" moves do not keep running. Chart research/intraday/batch161-tb-runaway.png (project files).
 The tb_runaway paper book (the bot's own runaway ideas) keeps running as the forward test.
+
+## Batch 160 registration (Dec 8 2026; stocks; 2 trials, ledger 534 -> 536; NOVELTY-FIRST: audit-partner contagion)
+scripts/partner_contagion_batch160.py (selftest passes; rules + expectations in its docstring). When a pool company files an
+NT 10-K/10-Q, short for 20 sessions the OTHER pool clients of the same engagement partner (partner_contagion20_short) or of
+the same small audit firm (smallfirm_contagion20_short); partner/firm from the latest Form AP filed before the day (within
+550 days); targets with their own NT in the prior 60 days dropped; one event per target per 60 days. Literature check: firm-
+and office-level contagion after scandals/restatements is published as event studies; a partner-level trading rule from
+routine late filings: no published match found (deep research running). Expectations: 0.2-0.8 / 0.4-1.0, partner book
+possibly under 200 events.
+
+Batch 160 fingerprint: `aa91fae80672836a`
