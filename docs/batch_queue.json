@@ -1324,5 +1324,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch152",
+  "script": "scripts/sec_formda_batch152.py",
+  "fingerprint": "7da4890f12832668",
+  "ledger_before": 524,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

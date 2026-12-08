@@ -125,3 +125,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - b146/b148: new EDGAR forms RW (withdrawn registration), S-8 and PRE 14A: all below (0.10-0.61), and hunger does NOT
   sharpen them. An intent or admin filing is not the raise; only filings that record money raised or needed now carry the
   edge. Next (b150): use them only as flags on the passing union, not as events.
+- b150: PRE 14A / RW as flags on the union: proxy half 1.43, no-proxy half 1.34, whole union 1.79; the flag does not sort
+  events. Intent filings closed for good. Next (b152): the unused raise records, Form D amendments (D/A) and Reg A.

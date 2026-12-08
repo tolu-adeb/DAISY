@@ -7514,3 +7514,21 @@ hungry_union20_short parity check. Reads the stores batches 146/148 fetched; ste
 +0.3) / likely "not in data".
 
 Batch 150 fingerprint: `42f18dfee8bc98e8`
+
+## Batch 150 result (runner Dec 8 2026 ~9:08 AM ET; ledger 524; pre-registered)
+| book | 2020-on Sharpe (SE) | %/yr (SPY 14.3%) | PF monthly | worst drop | alpha t (bar 3.90) | DSR | events used | tier | complement (no flag) |
+|---|---|---|---|---|---|---|---|---|---|
+| union_proxy20_short | 1.43 (0.54) | 13.2% | 6.45 | -7.7% | 3.78 | 0.95 | 339 | kept | 1.34 |
+| union_rw20_short | 1.01 (0.47) | 5.8% | 5.42 | -5.0% | 2.43 | 0.57 | 84 | not in data | 1.66 |
+Whole union 1.79 (parity matched). Costs 3x: 1.14 / 0.70. Expectation check: union_proxy under its 1.6-2.0 range (lift -0.36);
+both halves of the proxy split sit below the whole union, so the flag does not sort good events from bad (thinner sleeves
+just lose diversification); union_rw "not in data" as expected. Lesson: intent filings add nothing even as flags. Closed.
+
+## Batch 152 registration (Dec 8 2026; stocks; 3 trials, ledger 524 -> 527; Form D amendments and Reg A offerings)
+New data: EDGAR form.idx rows for D/A, 1-A and 253G2 (never used; batch 30 read only first-time Form D), pool CIKs only
+(fetch writes research/sec_index_da). scripts/sec_formda_batch152.py (selftest passes; rules + expectations in its
+docstring): formda20_short (D/A, 1 per company per 60 days), formda_hungry20_short (same at a cash burner), rega20_short (1-A
+or 253G2, 1 per 90 days); short 20, 2%, cap 50%, SPY hedge; hungry_union20_short parity check. Expectations: 0.5-1.1 /
+0.9-1.5 / likely "not in data". Designed from b146-b150: only filings that record a raise carry the edge.
+
+Batch 152 fingerprint: `7da4890f12832668`
