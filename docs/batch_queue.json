@@ -1334,5 +1334,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch154",
+  "script": "scripts/cross_mix_batch154.py",
+  "fingerprint": "cabbeb47de441ca8",
+  "ledger_before": 527,
+  "steps": [
+   "run"
+  ]
  }
 ]

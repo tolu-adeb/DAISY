@@ -127,3 +127,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   edge. Next (b150): use them only as flags on the passing union, not as events.
 - b150: PRE 14A / RW as flags on the union: proxy half 1.43, no-proxy half 1.34, whole union 1.79; the flag does not sort
   events. Intent filings closed for good. Next (b152): the unused raise records, Form D amendments (D/A) and Reg A.
+- b152: Form D/A and Reg A: 409 and 115 pool filings but only 89 / 9 tradable events (liquidity filters): not in data.
+  Free EDGAR raise records are exhausted on this pool. Next (b154): the NQ overlay on the small-auditor anchors (mix rule).

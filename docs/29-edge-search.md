@@ -7532,3 +7532,21 @@ or 253G2, 1 per 90 days); short 20, 2%, cap 50%, SPY hedge; hungry_union20_short
 0.9-1.5 / likely "not in data". Designed from b146-b150: only filings that record a raise carry the edge.
 
 Batch 152 fingerprint: `7da4890f12832668`
+
+## Batch 152 result (runner Dec 8 2026 ~9:23 AM ET; ledger 527; pre-registered)
+| book | 2020-on Sharpe (SE) | %/yr | PF monthly | worst drop | alpha t (bar 3.90) | events selected / used | tier |
+|---|---|---|---|---|---|---|---|
+| formda20_short | 0.37 (0.39) | 3.4% | 7.82 | -1.8% | 0.75 | 409 / 89 | not in data |
+| formda_hungry20_short | 0.53 (0.41) | 3.6% | 11.5 | -1.8% | 1.26 | 118 / 23 | not in data |
+| rega20_short | 0.82 (0.44) | 3.4% | 356 | -0.7% | 2.06 | 115 / 9 | not in data |
+Most pool D/A and Reg A filers fail the batch 22 liquidity filters (D/A rows fall from 57 a year in 2015 to 11 in 2026):
+too few tradable events. Expectation check: D/A under its range and thin; Reg A "not in data" as expected. Lesson: the free
+EDGAR raise records are exhausted on this pool; new stock alpha needs a paid or new source (data-source plan).
+
+## Batch 154 registration (Dec 8 2026; stocks; 2 trials, ledger 527 -> 529; HINDSIGHT)
+scripts/cross_mix_batch154.py (selftest passes): batch 120's overlay rule (+0.25 x fut_morning_scale_in + 0.25 x
+fut_trend_50d) on the exam-passed small-auditor anchors: mix_v154a (smallaud x2 hfit) and mix_v154b (x3 hfit, soft drop).
+Expectations, written first: Sharpe 2.15-2.40; v154a 46-52%/yr, drop -12% to -16%; v154b 68-75%/yr, drop -18% to -22%.
+Hindsight: paper only by Toluwani's word. Step run only.
+
+Batch 154 fingerprint: `cabbeb47de441ca8`
