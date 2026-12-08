@@ -6741,3 +6741,22 @@ Exam efit fingerprint: `2d2b5ced9368e192`
 - Chart: /mnt/project-files/research/futures/nq-timing-scan.png (private project files).
 - Reading: in 2020 to March 2026, NQ and ES have no time-of-day, weekday, release-day or after-a-big-move pattern
   that survives rolling checks, apart from the morning follow-through already being traded on paper.
+### Exam of the all-history-hedged books: result (runner, Dec 7 2026 ~9:30 PM ET; report only; DSR at 479)
+
+| step | formd_fastburn20_short_x3_efit | formd_hungry20_short_x2_efit |
+|---|---|---|
+| rebuild | exact | exact |
+| halves A / B | 1.49 / 1.55 (alpha t 4.35 / 3.25): pass | 1.55 / 1.45 (alpha t 4.58 / 3.09): pass |
+| 3x costs | pass | pass |
+| DSR | 0.999: pass | 0.999: pass |
+| regimes | robust, down beta -0.19: pass | robust, down beta -0.16: pass |
+| overlay: 8 down months | 1.93, down beta -0.16, drop -15.5%, regime rule NOT met (window shares, not down beta): FAIL | 1.92, -0.14, -18.8%: pass |
+| overlay: 16 down months | 1.86, -0.20, -17.9%: pass | 1.84, -0.16, drop -20.85%: FAIL |
+| overlay: start 12 months later | 1.96, -0.19, -15.5%: pass | 1.93, -0.16, -18.8%: pass |
+| drop | -15.5%: pass | -18.8%: pass |
+| RSP | not in data | not in data |
+| **verdict** | **exam NOT passed (one overlay neighbour)** | **exam NOT passed (one overlay neighbour)** |
+
+Both fail narrowly on one of three hedge neighbours (fast burn: the regime rule at 8 down months; hungry: drop -20.85%
+at 16 down months, 0.85 points past the guard). Every neighbour keeps Sharpe 1.83-1.96. By the written rule neither
+passes, so neither goes on paper automatically; owner veto is Toluwani's call.
