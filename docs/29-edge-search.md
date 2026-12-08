@@ -5747,3 +5747,31 @@ Only 2025 is positive for both (+0.03R / +0.05R). Neither near 30 points a trade
 Aug-Oct 2026 (already used): -0.10R (23 trades) / -0.23R (12). NQ buy and hold 0.66. As expected: the exit and the
 early/tight filter do not create an edge on signals that are a coin flip at entry. Chart
 research/intraday/batch83-tb-t1.png (project files).
+
+### Batch 84 and 85 results (runner, Dec 7 2026 ~6:40-6:55 PM ET; ledger 437 then 440, bars 3.863 / 3.869; NQ 1-minute 2020-01-02 to 2026-03-31; asset futures)
+
+Nothing passes; fut_first60_follow is "close to goal" (first futures rule to get there). All are labelled variants of
+batch 82 (hindsight). Monthly return is at the tested size: 2x notional = 0.5 NQ contract per $100k (0.25 for the mix's
+rule half plus 0.125 of NQ hold); none is near the 1.2x-a-month stretch line.
+
+| book | Sharpe | return/yr (SPY 13.6%) | ~%/month per $100k | PF monthly (SPY 1.81) | worst drop | win rate | pts gross / net | trades/yr | alpha t | 2x / 3x cost | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_first15_follow (09:45) | 0.67 | 18.7% | 1.4% | 1.99 | -45.5% | 35.6% | +8.8 / +6.8 | 249 | 1.72 | 0.41 / 0.16 | below |
+| fut_first60_follow (10:30) | 0.89 (±0.47) | 24.2% | 1.8% | 2.32 | -25.9% | 47.7% | +7.9 / +5.9 | 249 | 2.47 | 0.61 / 0.34 | close to goal |
+| fut_first30_wide_stop (1.2%) | 0.29 | 7.2% | 0.6% | 1.33 | -42.8% | 50.7% | +4.6 / +2.6 | 249 | 0.75 | 0.05 / -0.18 | below |
+| fut_first30_strong (>= 0.4%) | 0.52 | 11.3% | 0.9% | 1.78 | -25.8% | 48.8% | +9.6 / +7.6 | 90 | 1.37 | 0.38 / 0.24 | below |
+| fut_first30_mix (rule + NQ hold) | 0.83 | 17.2% | 1.3% | 2.46 | -20.5% | 40.5% | +6.1 / +4.1 | 249 | 1.70 | 0.64 / 0.45 | below |
+| fut_first30_confirm | 0.41 | 8.9% | 0.7% | 1.63 | -21.9% | 50.0% | +5.2 / +3.2 | 129 | 1.19 | 0.22 / 0.02 | below |
+| fut_first30_target (0.6%) | 0.60 | 12.3% | 1.0% | 1.77 | -21.7% | 49.7% | +5.5 / +3.5 | 249 | 1.64 | 0.20 / -0.20 | below |
+| fut_first30_breakeven | 0.70 | 16.2% | 1.3% | 2.05 | -20.2% | 29.5% | +6.1 / +4.1 | 249 | 2.09 | 0.37 / 0.03 | below |
+
+- 10:30 (first hour) is the best: Sharpe 0.89 vs NQ hold 0.66, 24%/yr, PF monthly 2.32, no correlation with NQ (-0.04),
+  +96% in 2022. It misses the drop guard (-25.9% vs -20%) and the alpha bar (2.47 vs 3.87), and it lost in 2025 (-2%) and
+  2026 Q1 (-6%): the edge looks strongest in 2022-24.
+- Win rate vs points pull apart as expected: the 1.2% stop and the 0.6% target lift win rate to ~50% but cut points and
+  Sharpe; the strong-days filter lifts both (48.8%, +9.6) on fewer trades; breakeven cuts the drop to -20.2% with a 29.5%
+  win rate (438 scratches). No version comes near 30 points a trade (best +9.6 gross).
+- The 50/50 mix with NQ hold: 0.83, drop -20.5% vs NQ's -34.9%, 17.2%/yr (just under NQ's 17.6%).
+- Expectation check: 09:45/10:30 within 0.3 of 0.51 (met; 10:30 at +0.38 just outside); wide stop 0.3-0.6 (0.29,
+  under); strong +10-25 gross (+9.6, under); mix 0.7-0.9 with a smaller drop (met); confirm win rate 45-50% (50%, met);
+  target 45-55% capped points (met); breakeven fewer big losers (met, drop smallest).

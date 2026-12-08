@@ -1791,7 +1791,17 @@
     "nq_legs_map",
     "fut_first30_follow",
     "fut_first30_follow_wide",
-    "batch82"
+    "batch82",
+    "fut_first15_follow",
+    "fut_first60_follow",
+    "fut_first30_wide_stop",
+    "fut_first30_strong",
+    "fut_first30_mix",
+    "batch84",
+    "fut_first30_confirm",
+    "fut_first30_target",
+    "fut_first30_breakeven",
+    "batch85"
    ],
    "by": "futures search",
    "updated": "2026-12-07",
@@ -1799,7 +1809,15 @@
    "untested": false,
    "hold_style": {
     "fut_first30_follow": "intraday",
-    "fut_first30_follow_wide": "intraday"
+    "fut_first30_follow_wide": "intraday",
+    "fut_first15_follow": "intraday",
+    "fut_first60_follow": "intraday",
+    "fut_first30_wide_stop": "intraday",
+    "fut_first30_strong": "intraday",
+    "fut_first30_mix": "intraday",
+    "fut_first30_confirm": "intraday",
+    "fut_first30_target": "intraday",
+    "fut_first30_breakeven": "intraday"
    },
    "what": "Most NQ sessions have a 100+ point one-way move. A map measured when it happens and what predicts its direction; batch 82 trades the only clue with a lean: the first half hour's direction, held to the close.",
    "why": "Toluwani's idea: time the day's big move and call its direction.",
@@ -1807,19 +1825,21 @@
     "Map (report only): biggest one-way move of each session, its timing, and clues known before it.",
     "At 10:00 trade in the direction of 09:30 open to 09:59 close; stop at the other end of the 09:30-10:00 range (0.3%-1.2%); exit 15:59; 2x notional.",
     "Wide-days version: only when the first half hour's range is in the top third of the past 60 sessions.",
-    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026."
+    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026.",
+    "Batches 84-85 (variants): decide at 09:45 or 10:30; a fixed 1.2% stop; only strong first half hours (0.4%+); a 50/50 mix with NQ held long; second half hour must agree; a 0.6% profit target; a stop moved to entry after +0.4%."
    ],
-   "result": "Map: a 100+ point move on 92% of sessions (median 208); gap, overnight and prior day call the rest of the day 48-52%, the first half hour 53.4%. Batch 82 (ledger 430, bar 3.854): every-day follow Sharpe 0.51, 13.2%/yr, +6.1 points gross a trade, worst drop -33%, no correlation with NQ; wide days 0.13.",
+   "result": "Map: a 100+ point move on 92% of sessions (median 208); gap, overnight and prior day call the rest of the day 48-52%, the first half hour 53.4%. Batch 82 (ledger 430, bar 3.854): every-day follow Sharpe 0.51, 13.2%/yr, +6.1 points gross a trade, worst drop -33%, no correlation with NQ; wide days 0.13. Batches 84-85 (ledger 440): deciding at 10:30 is best, Sharpe 0.89, 24%/yr, PF monthly 2.32, worst drop -26%, win rate 48%, +7.9 points gross, 'close to goal'; the 50/50 mix with NQ 0.83 with a -20.5% drop; breakeven 0.70 (drop -20%); targets and wide stops lift win rate to ~50% but lower Sharpe.",
    "watch": [
     "Half the trades are stopped out; the profit comes from a few strong trend days.",
-    "The rule was picked after the map, so it is hindsight; it is also sensitive to costs (half the Sharpe at 1.9x)."
+    "The rule was picked after the map, so it is hindsight; it is also sensitive to costs (half the Sharpe at 1.9x).",
+    "The 10:30 version made most of its money in 2022-24 and lost in 2025 and early 2026."
    ],
-   "lesson": "The size of the day's NQ move is easy to predict, its direction is not; following the first half hour has a small lean that does not move with NQ.",
+   "lesson": "The first hour of NQ has a small lean toward continuing to the close; it is independent of NQ's direction but thin, so it fits as a mix part, not a stand-alone trade.",
    "worked": false,
    "summary": [
-    "None passed. Following the first half hour made +6 points a trade before costs and 13%/yr, unrelated to NQ's own direction, but with a -33% drop.",
-    "Waiting for a wide first half hour did not help.",
-    "Take away: a small, independent edge that might help as part of a mix but not alone."
+    "None passed. The best, deciding at 10:30 on the first hour, reached Sharpe 0.89 and 'close to goal', uncorrelated with NQ, but its worst drop (-26%) and evidence are short of the rules and it faded in 2025-26.",
+    "Higher win rates (targets, wider stops) came with smaller points and lower Sharpe; no version came near 30 points a trade.",
+    "Take away: the first hour's direction carries a small, independent edge, best used beside holding NQ."
    ],
    "variants": {}
   }
