@@ -1,0 +1,27 @@
+{
+ "batch": "batch97",
+ "graded": "2026-12-07T20:30:03-05:00",
+ "rows": [
+  {
+   "id": "batch97:results/fut_first_hour_spread",
+   "name": "fut first hour spread",
+   "test": "fut_first_hour_spread",
+   "verdict": "candidate, not a pass",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.8,
+   "cagr": 0.1968,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.2191,
+   "pf_monthly": 2.251,
+   "pf_goal_met": false,
+   "evidence_t": 2.25,
+   "bar": 3.87,
+   "dsr": 0.6390029496031657,
+   "hindsight": false,
+   "why": "Evidence score 2.25 is under the bar of 3.87 that 460 trials set, so luck is not ruled out."
+  }
+ ],
+ "exam": null,
+ "line": "batch97: 1 results; fut first hour spread failed (0.80)"
+}
