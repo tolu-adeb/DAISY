@@ -142,12 +142,12 @@ def summary(rows: list[dict]) -> dict:
 
 
 # --------------------------------------------------------------------------- bars (Databento, priced first)
-def session_bars(day: dt.date, cl, key: str, spent: dict) -> pd.DataFrame | None:
-    f = BARS / f"NQ_1m_{day:%Y%m%d}.csv"
+def session_bars(day: dt.date, cl, key: str, spent: dict, mkt: str = "NQ") -> pd.DataFrame | None:
+    f = BARS / f"{mkt}_1m_{day:%Y%m%d}.csv"
     if not f.exists():
         start = pd.Timestamp(f"{day} 09:30", tz="America/New_York").tz_convert("UTC").isoformat()
         end = pd.Timestamp(f"{day} 16:00", tz="America/New_York").tz_convert("UTC").isoformat()
-        p = {"dataset": "GLBX.MDP3", "symbols": "NQ.v.0", "stype_in": "continuous", "schema": "ohlcv-1m", "start": start, "end": end}
+        p = {"dataset": "GLBX.MDP3", "symbols": f"{mkt}.v.0", "stype_in": "continuous", "schema": "ohlcv-1m", "start": start, "end": end}
         c = cl.post(API + "metadata.get_cost", data=p, auth=(key, ""))
         c.raise_for_status()
         cost, month = float(c.json()), pd.Timestamp.now(tz="America/New_York").strftime("%Y-%m")
@@ -164,7 +164,7 @@ def session_bars(day: dt.date, cl, key: str, spent: dict) -> pd.DataFrame | None
     if d.empty:
         return None
     d["ts"] = pd.to_datetime(d["ts_event"], utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
-    return d.drop_duplicates("ts").set_index("ts").sort_index()[["open", "high", "low", "close"]]
+    return d.drop_duplicates("ts").set_index("ts").sort_index()[["open", "high", "low", "close"] + [c for c in ("instrument_id",) if c in d]]
 
 
 def main() -> dict:

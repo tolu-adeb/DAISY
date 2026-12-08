@@ -1,15 +1,23 @@
-"""Nightly internal paper record for the NQ first-hour follow rule (batch 84 fut_first60_follow, decide at 10:30).
+"""Nightly internal paper record for the futures rules that beat NQ buy and hold (Sharpe 0.66, 2020 to Mar 2026).
 
-Toluwani, Dec 7 2026 7:05 PM ET: "i approve the nightly pull". Tier: close to goal, not a pass (batch 84: Sharpe 0.89,
-alpha t 2.47 under the bar; lost in 2025 and 2026 Q1). Internal paper only: no broker order, no Alpaca account, the kill
-switch is not touched, and no search or batch may read these bars (forward paper is the futures exam, docs/29).
+Toluwani, Dec 7 2026: "i approve the nightly pull" (7:05 PM ET, the 10:30 rule) and "i would like to paper track it"
+(7:18 PM ET, every version that beat holding NQ). Tier for all: close to goal or below, not a pass (docs/29). Internal
+paper only: no broker order, no Alpaca account, the kill switch is not touched, and no search or batch may read these
+bars (forward paper is the futures exam, docs/29).
 
-Rule = scripts/fut_first30v_batch84.py book_first30(..., "fut_first60_follow") unchanged: at 10:30 ET follow the
-09:30-10:29 direction, stop at the other end of that range clipped to 0.3%-1.2% (one tick of slip, gap fills at the
-open), exit at the 15:59 close; 2x notional (0.5 NQ contract per $100k), NQ 1 point a side.
-Bars: NQ.v.0 ohlcv-1m 09:30-16:00 ET from Databento through paper_tb_validated.session_bars (same cache
-~/minute-data/futures_paper/, same priced-first caps of $1 a run and $3 a month shared with that tracker).
-Writes <data>/research/paper/fut_first60_follow.json and .csv (day,ret; 0 on a day with no trade).
+Each rule is its registered batch function, unchanged (back-test Sharpe in brackets):
+  fut_first60_follow    batch 84  10:30 follow the first hour, 2x                       (0.89)
+  fut_first30_mix       batch 84  10:00 follow 1x + 0.5x NQ held long                    (0.83)
+  fut_rates_calm_long   batch 75  long NQ 1x while the 10-year yield (FRED DGS10, 4-day lag) is under its 50-obs mean (0.81)
+  fut_trend_50d         batch 68  long NQ 1x while above its 50-day average             (0.79)
+  fut_trend_50d_es      batch 70  the same on ES                                          (0.71)
+  fut_first30_breakeven batch 85  10:00 follow 2x, stop to entry after +0.4%             (0.70)
+  fut_trend_100d        batch 70  100-day average on NQ                                   (0.69)
+  fut_first15_follow    batch 84  09:45 follow 2x                                         (0.67)
+Costs as registered (NQ 1 point a side, ES 0.5). Bars: {NQ,ES}.v.0 ohlcv-1m 09:30-16:00 ET from Databento through
+paper_tb_validated.session_bars (cache ~/minute-data/futures_paper/, priced first, caps $1 a run and $3 a month shared
+with that tracker). The trend books warm up on sessions from WARM_FROM; only days from TRACK_FROM are scored.
+Writes <data>/research/paper/<book>.json and .csv (day,ret; 0 on a day with no position) for each book.
 
   python scripts/paper_fut_first60.py run        # from ~/abg-next after 16:20 ET (paper_track calls it)
   python scripts/paper_fut_first60.py check      # key present + free price quote for one session; buys nothing
@@ -19,6 +27,7 @@ Research, not advice.
 from __future__ import annotations
 
 import datetime as dt
+import io
 import json
 import sys
 from pathlib import Path
@@ -28,27 +37,57 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-import fut_first30v_batch84 as B  # noqa: E402  (the registered rule, unchanged)
+import fut_first30v_batch84 as B84  # noqa: E402  (registered rules, unchanged)
+import fut_first30x_batch85 as B85  # noqa: E402
+import fut_macro_batch75 as B75  # noqa: E402
+import fut_trend2_batch70 as B70  # noqa: E402
+import fut_trend_batch68 as B68  # noqa: E402
 import paper_tb_validated as V  # noqa: E402  (Databento pull, cache and caps)
 
-BOOK, RULE, TRACK_FROM = "fut_first60_follow", "fut_first60_follow", "2026-12-08"
-TIER = "close to goal, not a pass (batch 84, docs/29); forward paper is its exam"
+TRACK_FROM, WARM_FROM = "2026-12-08", "2026-07-01"          # >= 100 sessions of warm-up for the 100-day average
+TIER = "close to goal, not a pass (docs/29); forward paper is its exam"
+FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
+COST = {"NQ": 1.0, "ES": 0.5}
 
 
-def arrays(b: pd.DataFrame) -> dict:
-    """session_bars frame (ET index) -> the minute-array dict the batch engine reads."""
-    mm = (b.index.hour * 60 + b.index.minute).values
-    return {"mm": mm, "o": b["open"].values.astype(float), "h": b["high"].values.astype(float), "l": b["low"].values.astype(float),
-            "c": b["close"].values.astype(float), "v": np.ones(len(b)), "sym": "NQ.v.0"}
+def arrays(b: pd.DataFrame, mkt: str = "NQ") -> dict:
+    """session_bars frame (ET index) -> the minute-array dict the batch engines read; sym = Databento contract id (rolls)."""
+    sym = str(int(b["instrument_id"].iloc[-1])) if "instrument_id" in b else f"{mkt}.v.0"
+    return {"mm": (b.index.hour * 60 + b.index.minute).values, "o": b["open"].values.astype(float), "h": b["high"].values.astype(float),
+            "l": b["low"].values.astype(float), "c": b["close"].values.astype(float), "v": np.ones(len(b)), "sym": sym}
 
 
-def score(bars: dict) -> tuple[dict, list[dict]]:
-    """{day: bars frame} -> ({day: net return}, trades)."""
-    trades = B.book_first30({pd.Timestamp(d): arrays(b) for d, b in bars.items()}, RULE)
-    ret = {str(d): 0.0 for d in bars}
-    for t in trades:
-        ret[str(t["day"].date())] += float(t["gross"]) - float(t["cost"])
-    return ret, trades
+def hold_ret(nq: dict) -> dict:
+    """NQ held long, 15:59 close to 15:59 close of the same contract.
+    shortcut: a roll day counts 0 (only the front contract's RTH bars are pulled); pull both contracts if the mix matters."""
+    days = sorted(nq)
+    marks = B68.marks_of(nq, days)
+    adj = B68.adjusted(nq, days, marks)
+    return {d: float(adj[k] / adj[k - 1] - 1) for k, d in enumerate(days) if k}
+
+
+def books(mk: dict, dgs10: pd.Series | None) -> dict:
+    """{book: {day: net return}} over every session in mk (scoring cut is applied by the caller)."""
+    nq = mk["NQ"]
+    days = sorted(nq)
+
+    def by_day(xs: list[dict], scale: float = 1.0) -> dict:
+        r = {d: 0.0 for d in days}
+        for t in xs:
+            r[pd.Timestamp(t["day"])] += scale * (float(t["gross"]) - float(t["cost"]))
+        return r
+    out = {n: by_day(B84.book_first30(nq, n)) for n in ("fut_first60_follow", "fut_first15_follow")}
+    out["fut_first30_breakeven"] = by_day(B85.book_first30(nq, "fut_first30_breakeven"))
+    mix, h = by_day(B84.book_first30(nq, "fut_first30_mix")), hold_ret(nq)
+    out["fut_first30_mix"] = {d: mix[d] + B84.SPEC["books"]["fut_first30_mix"]["hold_weight"] * h.get(d, 0.0) for d in days}
+    out["fut_trend_50d"] = by_day(B68.book_trend(nq)[0])
+    for n in ("fut_trend_100d", "fut_trend_50d_es"):
+        if B70.SPEC["books"][n]["mkt"] in mk:
+            out[n] = by_day(B70.book_trend(mk, n)[0])
+    if dgs10 is not None:
+        p = B75.SPEC["books"]["fut_rates_calm_long"]
+        out["fut_rates_calm_long"] = by_day(B75.book_filter(nq, B75.want_below_mean(dgs10, days, p["lag_days"], p["n_obs"]), "fut_rates_calm_long")[0])
+    return out
 
 
 def main() -> dict:
@@ -61,37 +100,44 @@ def main() -> dict:
         sys.exit(f"refusing to run against the live data directory ({data}); run from ~/abg-next")
     now = pd.Timestamp.now(tz="America/New_York").tz_localize(None)
     last = now.normalize() if (now.hour, now.minute) >= (16, 20) else now.normalize() - pd.Timedelta(days=1)
-    days = [d.date() for d in pd.bdate_range(TRACK_FROM, last)]
     spent_f = V.BARS / "spent.json"
     spent = {**(json.loads(spent_f.read_text()) if spent_f.exists() else {}), "run": 0.0}
     key = V.KEY.read_text().strip() if V.KEY.exists() else ""
-    bars, note = {}, None
+    mk, notes, dgs10 = {"NQ": {}, "ES": {}}, [], None
     with httpx.Client(timeout=120.0) as cl:
-        for d in days:
-            try:
-                b = V.session_bars(d, cl, key, spent) if key else None
-            except Exception as e:  # noqa: BLE001  (cap, network or not yet published: retried next night)
-                note, b = f"{d}: {type(e).__name__}: {str(e)[:160]}", None
-            if b is not None and len(b) >= 300:          # whole sessions only (holidays and half days skipped)
-                bars[d] = b
+        for mkt in mk:
+            for d in (x.date() for x in pd.bdate_range(WARM_FROM, last)):
+                try:
+                    b = V.session_bars(d, cl, key, spent, mkt) if key else None
+                except Exception as e:  # noqa: BLE001  (cap, network or not yet published: retried next night)
+                    notes.append(f"{mkt} {d}: {type(e).__name__}: {str(e)[:120]}")
+                    b = None
+                if b is not None and len(b) >= 300:          # whole sessions only (holidays and half days skipped)
+                    mk[mkt][pd.Timestamp(d)] = arrays(b, mkt)
+        try:
+            r = cl.get(FRED)
+            r.raise_for_status()
+            dgs10 = B75.load_fred(io.StringIO(r.text))
+        except Exception as e:  # noqa: BLE001
+            notes.append(f"FRED DGS10: {type(e).__name__}: {str(e)[:120]}")
     if spent["run"]:
         V.BARS.mkdir(parents=True, exist_ok=True)
         spent_f.write_text(json.dumps({k: round(v, 4) for k, v in spent.items() if k != "run"}))
-    ret, trades = score(bars)
-    rec = {"book": BOOK, "name": "NQ first-hour follow (10:30)", "track_from": TRACK_FROM, "tier": TIER, "paper_only": True,
-           "sent_to_broker": False, "as_of": max(ret) if ret else None, "sessions": len(ret), "trades": len(trades),
-           "wins": sum(t["pts"] > 2 * V.COST for t in trades), "nq_pts_net": round(sum(t["pts"] - 2 * V.COST for t in trades), 2),
-           "total_return": round(float(np.prod([1 + x for x in ret.values()]) - 1), 6) if ret else None,
-           "last_trades": [{"day": str(t["day"].date()), "side": t["side"], "entry": t["entry"], "exit": t["exit"], "how": t["exit_kind"],
-                            "pts_net": round(t["pts"] - 2 * V.COST, 2)} for t in trades[-10:]],
-           "bought_usd_this_run": round(spent["run"], 4), "rule": "scripts/fut_first30v_batch84.py fut_first60_follow, 2x notional, 1 pt a side",
-           "note": note or ("no Databento key" if not key else None)}
     folder = data / "research" / "paper"
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{BOOK}.json").write_text(json.dumps(rec, indent=1, default=str))
-    (folder / f"{BOOK}.csv").write_text("day,ret\n" + "".join(f"{k},{v:.8f}\n" for k, v in sorted(ret.items())))
-    print(json.dumps({k: rec[k] for k in ("as_of", "sessions", "trades", "nq_pts_net", "total_return", "bought_usd_this_run", "note")}))
-    return rec
+    summary = {}
+    for book, r in (books(mk, dgs10) if mk["NQ"] else {}).items():
+        ret = {str(d.date()): v for d, v in sorted(r.items()) if str(d.date()) >= TRACK_FROM}
+        rec = {"book": book, "track_from": TRACK_FROM, "tier": TIER, "paper_only": True, "sent_to_broker": False,
+               "as_of": max(ret) if ret else None, "sessions": len(ret), "days_with_position": sum(v != 0 for v in ret.values()),
+               "total_return": round(float(np.prod([1 + x for x in ret.values()]) - 1), 6) if ret else None,
+               "bought_usd_this_run": round(spent["run"], 4), "note": "; ".join(notes[-3:]) or ("no Databento key" if not key else None)}
+        (folder / f"{book}.json").write_text(json.dumps(rec, indent=1, default=str))
+        (folder / f"{book}.csv").write_text("day,ret\n" + "".join(f"{k},{v:.8f}\n" for k, v in ret.items()))
+        summary[book] = rec["total_return"]
+    out = {"as_of": str(last.date()), "books": summary, "bought_usd_this_run": round(spent["run"], 4), "notes": notes[-3:]}
+    print(json.dumps(out))
+    return out
 
 
 def check() -> None:
@@ -110,18 +156,26 @@ def check() -> None:
 
 
 def selftest() -> None:
-    def day(d: str, drift: float) -> pd.DataFrame:
+    def day(d, drift: float, base: float = 20000.0, iid: int = 1) -> pd.DataFrame:
         idx = pd.date_range(f"{d} 09:30", f"{d} 15:59", freq="min")
-        c = 20000.0 + drift * np.arange(len(idx))
-        return pd.DataFrame({"open": c, "high": c + 1, "low": c - 1, "close": c}, index=idx)
-    ret, trades = score({dt.date(2026, 12, 8): day("2026-12-08", 0.5), dt.date(2026, 12, 9): day("2026-12-09", -0.5)})
-    assert [t["side"] for t in trades] == [1, -1] and all(t["exit_kind"] == "time" for t in trades), trades
-    pts = trades[0]["pts"]                                            # entry 10:30 open, exit 15:59 close: 329 minutes x 0.5
-    assert abs(pts - 0.5 * 329) < 1e-9 and abs(ret["2026-12-08"] - 2 * (pts - 2) / trades[0]["entry"]) < 1e-12, (pts, ret)
-    short = day("2026-12-10", 0.0)
-    short.loc["2026-12-10 10:00":"2026-12-10 10:29", ["open", "high", "low", "close"]] = 19990.0   # first hour falls 10 pts
-    ret, trades = score({dt.date(2026, 12, 10): short})               # then flat: short, out at the close, -2 pts of cost
-    assert len(trades) == 1 and trades[0]["side"] == -1 and ret["2026-12-10"] < 0, trades
+        c = base + drift * np.arange(len(idx))
+        return pd.DataFrame({"open": c, "high": c + 1, "low": c - 1, "close": c, "instrument_id": iid}, index=idx)
+    b = {dt.date(2026, 12, 8): day("2026-12-08", 0.5), dt.date(2026, 12, 9): day("2026-12-09", -0.5)}
+    t = B84.book_first30({pd.Timestamp(d): arrays(x) for d, x in b.items()}, "fut_first60_follow")
+    assert [x["side"] for x in t] == [1, -1] and abs(t[0]["pts"] - 0.5 * 329) < 1e-9, t   # 10:30 open -> 15:59 close
+    # 120 rising sessions: every book returns a series; trend books are long by the end and the mix carries the hold leg
+    ds = pd.bdate_range("2026-06-01", periods=120)
+    nq = {d: arrays(day(d.date(), 0.05, 15000.0 + 30 * k, 7 if k < 60 else 8)) for k, d in enumerate(ds)}   # a roll at k=60
+    es = {d: arrays(day(d.date(), 0.01, 5000.0 + 5 * k), "ES") for k, d in enumerate(ds)}
+    rates = pd.Series(np.linspace(5.0, 3.0, 300), index=pd.date_range("2026-03-01", periods=300, freq="D"))   # falling: below its mean
+    r = books({"NQ": nq, "ES": es}, rates)
+    assert set(r) == {"fut_first60_follow", "fut_first15_follow", "fut_first30_breakeven", "fut_first30_mix", "fut_trend_50d",
+                      "fut_trend_100d", "fut_trend_50d_es", "fut_rates_calm_long"}, set(r)
+    last = ds[-1]
+    for n in ("fut_trend_50d", "fut_trend_100d", "fut_trend_50d_es", "fut_rates_calm_long"):
+        assert r[n][last] > 0, (n, r[n][last])
+    h = hold_ret(nq)
+    assert h[ds[60]] == 0.0 and h[ds[61]] > 0                        # roll day counts 0, the next day the new contract moves
     print("selftest ok")
 
 
