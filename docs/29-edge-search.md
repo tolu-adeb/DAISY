@@ -7363,3 +7363,13 @@ within 1e-5; halves by ticker each >= 0.35 and alpha t >= 1.0; 3x costs >= 1.0 w
 data passes -> auto-paper (pre-registered, no hindsight).
 
 Exam smallaud fingerprint: `9f84d917056d40ba`
+
+## Batch 138 registration (Dec 8 2026; stocks; 2 trials, ledger 509 -> 511; Form AP joins, data from batch 136)
+scripts/auditor_more_batch138.py (selftest passes; rules + expectations in its docstring): hungry_union20_short_audchg
+(union events whose issuer changed audit firm in the 365 days before; Form APs filed before the event) and
+rest_smallaud20_short (the NOT-hungry Form D / late-filer remainder at small auditors). References: union covered /
+no-change, remainder covered / big-auditor, batch 136's small-auditor union (stored). Expectations: audchg likely under
+200 events ("not in data"), else within +/-0.4 of the union; rest_smallaud 0.3-0.8 (below): the small auditor sharpens
+hunger rather than standing alone. Queued after exam_smallaud (report only, same count).
+
+Batch 138 fingerprint: `68ae9c69b3549f87`

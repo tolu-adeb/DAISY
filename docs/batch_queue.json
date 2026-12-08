@@ -1250,5 +1250,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch138",
+  "script": "scripts/auditor_more_batch138.py",
+  "fingerprint": "68ae9c69b3549f87",
+  "ledger_before": 509,
+  "steps": [
+   "run"
+  ]
  }
 ]
