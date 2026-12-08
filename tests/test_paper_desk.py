@@ -208,3 +208,14 @@ def test_trades_from_target_weights_with_realised_pnl(tmp_path):
     rows = [r for r in OL.view(tmp_path)["rows"] if r["book"] == "zz_short"]
     assert [r["side"] for r in rows] == ["buy to cover", "sell short"]          # newest first
     assert rows[1]["shares"] == 500.0 and rows[0]["pnl"] == 1000.0            # short 500 at 10, cover at 8
+
+
+def test_records_and_sparkle_come_from_stored_files(tmp_path):
+    from abg.research_bot import paper_desk as PD
+    (tmp_path / "29-edge-search.md").write_text("## Batch 7 result\n\nzz_book made 1.2.\n\nOther text.\n\n## Batch 8\n\nnothing\n")
+    (tmp_path / "ledger.csv").write_text("name,script,spec_fingerprint,trials_added,trials_after,where,provenance,result_sha256,ran_at,note\nbatch7,s.py,,3,10,server,,,2026-12-01,x\n")
+    r = PD.records("zz_book", tmp_path)
+    assert [x["title"] for x in r["sections"]] == ["Batch 7 result"] and r["sections"][0]["text"] == "zz_book made 1.2."
+    assert [x["name"] for x in r["ledger"]] == ["batch7"]
+    sp = PD.sparkle({"name": "ZZ", "track_from": "2026-12-01", "sessions": 3, "total_return": 0.01, "spy_return": 0.005, "tier": "hindsight mix", "trades": [], "trades_note": "A mix.", "flags": []}, None)
+    assert sp["chip"] == "hindsight" and "+1.00%" in sp["text"] and "A mix." in sp["text"]

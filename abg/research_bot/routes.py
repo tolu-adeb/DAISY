@@ -501,6 +501,17 @@ async def paper_desk(request: Request):
     return await asyncio.to_thread(PD.view, Path(request.app.state.settings.data_dir).expanduser())
 
 
+@router.get("/paper/page/{bid}")
+async def paper_page(request: Request, bid: str):
+    """One paper book on its own page: account, trades, summary and what was done (from docs/29 and the ledger). Read-only."""
+    import asyncio
+    from . import paper_desk as PD
+    out = await asyncio.to_thread(PD.page, Path(request.app.state.settings.data_dir).expanduser(), bid)
+    if out is None:
+        raise HTTPException(404, f"no paper book {bid}: not in data")
+    return out
+
+
 @router.get("/paper/book/{bid}")
 async def paper_book(request: Request, bid: str):
     """One kept paper book in full: account, orders, rating and why. Read-only."""

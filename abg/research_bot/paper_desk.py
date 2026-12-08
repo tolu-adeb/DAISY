@@ -411,6 +411,75 @@ def decisions(paper: Path, n: int = 15) -> dict[str, list[dict]]:
     return out
 
 
+DOCS = Path(__file__).resolve().parents[2] / "docs"
+
+
+def records(bid: str, docs: Path = DOCS, cap: int = 20) -> dict:
+    """What was done, from the stored research records only: every docs/29 section that names the book (oldest first,
+    text as written there) and every ledger row whose name or note names it. Nothing is written freehand here."""
+    import csv as _csv
+    rx = re.compile(rf"(?<![\w]){re.escape(bid.removesuffix('_clean'))}(?![\w])")
+    secs, cur = [], None
+    f = docs / "29-edge-search.md"
+    for line in f.read_text(encoding="utf-8", errors="replace").splitlines() if f.exists() else []:
+        if line.startswith("## "):
+            cur = {"title": line[3:].strip(), "lines": []}
+            secs.append(cur)
+        elif cur is not None:
+            cur["lines"].append(line)
+    hits = []
+    for x in secs:
+        text = "\n".join(x["lines"]).strip()
+        if rx.search(x["title"]) or rx.search(text):
+            paras = [p.strip() for p in text.split("\n\n") if rx.search(p)]
+            hits.append({"title": x["title"], "text": "\n\n".join(paras)[:2400]})
+    batches = {f"batch{m}" for h in hits for m in re.findall(r"\bBatch (\d+)", h["title"])}      # the batches whose write-ups name it
+    led = []
+    lf = docs / "ledger.csv"
+    if lf.exists():
+        with lf.open(encoding="utf-8", errors="replace") as fh:
+            for r in _csv.DictReader(fh):
+                if rx.search(str(r.get("name") or "")) or rx.search(str(r.get("note") or "")) or str(r.get("name") or "") in batches:
+                    led.append({k: r.get(k) for k in ("name", "trials_added", "trials_after", "ran_at", "note")})
+    return {"sections": hits[:3] + hits[3:][-(cap - 3):] if len(hits) > cap else hits, "sections_total": len(hits), "ledger": led,
+            "source": "docs/29-edge-search.md and docs/ledger.csv, as written there"}
+
+
+def sparkle(b: dict, approval: dict | None) -> dict:
+    """A short summary at the top of a book's page, filled from the book's stored numbers only (a template, not AI)."""
+    t = (b.get("tier") or "").lower()
+    chip = ("owner veto" if "veto" in t or "owner" in t else "hindsight" if "hindsight" in t else "fitted variant" if "fit" in t
+            else "passes" if "pass" in t else "untested" if "untested" in t else "kept" if "kept" in t else "on paper")
+    pc = lambda x: "not in data" if x is None else f"{x * 100:+.2f}%"
+    trs = b.get("trades") or []
+    pnl = [r["pnl"] for r in trs if isinstance(r.get("pnl"), (int, float))]
+    s1 = (f"{b['name']} has been on paper since {b.get('track_from') or 'not in data'}"
+          + (f": {b['sessions']} session{'' if b['sessions'] == 1 else 's'}, {pc(b.get('total_return'))} against SPY's {pc(b.get('spy_return'))} on the same days." if b.get("sessions") else ", with no scored session yet."))
+    s2 = (f"It has made {len(trs)} paper trade{'' if len(trs) == 1 else 's'}" + (f", with {sum(pnl):+,.0f} USD realised on the ones closed so far." if pnl else ".")
+          if trs else (b.get("trades_note") or "Its trade log is not in data yet."))
+    watch = "; ".join(b.get("flags") or []) or ("its first sessions" if not b.get("sessions") else
+             "the sample: a few weeks of paper say little; the loss test is the check that matters")
+    s3 = f"Watch: {watch}." + (f" Put on paper by {approval.get('by') or 'not given'} on {str(approval.get('at'))[:10]}." if approval else "")
+    return {"chip": chip, "text": " ".join([s1, s2, s3]), "made_by": "template from stored numbers (not AI)"}
+
+
+def page(data_dir: Path, bid: str) -> dict | None:
+    """One paper book on its own page: the tracker's row (account, chart, holdings, trades, decisions), its Lab approval,
+    a summary from its numbers, and what was done from the research records."""
+    from .lab import paper_approvals
+    if not re.fullmatch(r"[\w.-]+", bid):
+        return None
+    v = view(data_dir)
+    b = next((x for x in v["books"] if x["id"] == bid), None)
+    if b is None:
+        return None
+    ap = paper_approvals(Path(data_dir).expanduser())["books"].get(bid)
+    rec = _load(Path(data_dir).expanduser() / "research" / "paper" / f"{bid}.json")
+    return {"book": b, "approval": ap, "sparkle": sparkle(b, ap), "records": records(bid), "label": v["label"], "alpaca": v["alpaca"],
+            "stored": {k: rec.get(k) for k in ("tier", "words", "parts", "sharpe_so_far", "sharpe_std_error", "max_drawdown", "backtest_10y_sharpe", "status", "note", "error")
+                       if k in rec} if isinstance(rec, dict) else {}}
+
+
 def _day_before(day: str) -> str:
     from datetime import date, timedelta
     return (date.fromisoformat(day) - timedelta(days=10)).isoformat()

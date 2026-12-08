@@ -2,7 +2,7 @@
 // PAPER account, Alpaca's plan, sent orders and holdings, and every account against SPY on the same days.
 // Every number comes from /api/research-bot/paper/desk (computed in Python from the nightly paper files). Display only:
 // nothing here decides or sends anything. Research, not a signal. Research, not advice.
-import { $, api, post, esc, num, table, empty, state, toast } from "./ui.js";
+import { $, api, post, esc, num, table, empty, state, toast, hero, section } from "./ui.js";
 import { ichart, wireIcharts } from "./ichart.js";
 
 const COLORS = ["#4e9af1", "#e8a33d", "#3fb68b", "#d0679d", "#8f7cf0", "#5cc4d8", "#c8b43a", "#e2725b", "#7fb24a", "#b07ad6", "#d98c5f", "#56a8a0", "#c46b6b", "#8a9bb0"];
@@ -55,7 +55,7 @@ function bookBox(d, b) {
   }
   const st = b.stopped ? `<p class="warn small">Paper trading stopped ${esc(String(b.stopped.at).slice(0, 16).replace("T", " "))} UTC by ${esc(b.stopped.by || "admin")}: its value is frozen after the ${esc(b.stopped.last_session_in)} close. The history is kept.</p>` : "";
   const btn = isAdmin() ? `<div class="lab-actions">${b.stopped ? `<button class="btn small" type="button" data-pt-resume="${esc(b.id)}">Resume paper trading</button>` : `<button class="btn small" type="button" data-pt-stop="${esc(b.id)}">Stop paper trading</button>`}</div>` : "";
-  return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.stopped ? "stopped" : b.where)}</span></h3>
+  return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.stopped ? "stopped" : b.where)}</span> <a class="link-caps small" href="#/paperbook/${encodeURIComponent(b.id)}">Open its full page →</a></h3>
     <p class="small muted">On paper since ${esc(b.track_from || "not in data")}, last close ${esc(b.as_of || "not in data")}, ${b.sessions} sessions. ${b.tier ? esc(b.tier) : ""}</p>${st}${btn}
     ${about}${chart(`book-${b.id}`, s, "$", `${b.name} paper account value against ${b.nq_curve ? "NQ buy and hold" : "SPY"}`)}${b.nq_curve && !b.nq_curve.length ? `<p class="muted small">NQ buy and hold over the same days: not in data yet.</p>` : ""}
     ${ords}${pos}${decs}${alp}
@@ -153,4 +153,35 @@ export async function loadPaper(box, quiet = false) {
       catch (x) { s.disabled = false; toast(x.message); }
     }
   });
+}
+
+// one paper book on its own page (#/paperbook/<id>): a summary from its stored numbers, what was done (the research
+// records that name it, as written there), then the same account, trades, holdings and decisions as the tap panel
+export async function paperbook([id] = [], box) {
+  let o;
+  try { o = await api(`/api/research-bot/paper/page/${encodeURIComponent(id || "")}`); }
+  catch (e) { return hero("Paper trading", "Book not found.", `not in data: ${e.message}`, { short: true, extra: `<a class="link-caps" href="#/lab/paper">Back to paper trading</a>` }); }
+  const b = o.book, sp = o.sparkle, r = o.records, ap = o.approval;
+  const spark = `<div class="pt-sparkle"><p><span class="pill">${esc(sp.chip)}</span> <b>✨ Summary</b></p><p>${esc(sp.text)}</p><p class="muted small">Made by ${esc(sp.made_by)}.</p></div>`;
+  const appr = ap ? `<p class="small">Put on paper from the Lab by <b>${esc(ap.by || "not given")}</b> on ${esc(String(ap.at).slice(0, 16).replace("T", " "))} UTC${ap.label ? ` (${esc(ap.label)})` : ""}${ap.from_live ? ", on the live site" : ""}.</p>`
+    : `<p class="small muted">No Lab approval line: it is on paper through the nightly tracker's own list (a kept book, or by owner veto).</p>`;
+  const st = o.stored || {};
+  const facts = [["Tier", st.tier], ["Sharpe so far", st.sharpe_so_far == null ? null : `${num(st.sharpe_so_far, 2)} (± ${num(st.sharpe_std_error, 2)})`], ["Worst drop so far", st.max_drawdown == null ? null : `${(st.max_drawdown * 100).toFixed(1)}%`],
+    ["Back-test Sharpe (10 years)", st.backtest_10y_sharpe == null ? null : num(st.backtest_10y_sharpe, 2)], ["Status", st.status || st.error]].filter(([, v]) => v != null && v !== "");
+  const done = r.sections.length
+    ? r.sections.map((x, i) => `<details class="pt-rec"${i === 0 ? " open" : ""}><summary><b>${esc(x.title)}</b></summary><div class="small pt-rec-text">${esc(x.text)}</div></details>`).join("")
+      + (r.sections_total > r.sections.length ? `<p class="muted small">${r.sections_total} write-ups name this book; the first 3 and the latest are shown.</p>` : "")
+    : empty("not in data: no research write-up names this book.");
+  const led = r.ledger.length ? table("Trials counted for it (the ledger)", ["Batch", "Trials added", "Ledger after", "Ran", "Note"], r.ledger.map((x) => [esc(x.name), esc(x.trials_added), esc(x.trials_after), esc(String(x.ran_at || "").slice(0, 10)), esc(x.note || "")]), { numeric: [1, 2] }) : "";
+  box.innerHTML = hero("Paper trading", esc(b.name), esc(st.words ? [].concat(st.words).join(" ") : "One paper book in full: what it is, what was done, and every trade."), { short: true, extra: `<a class="link-caps" href="#/lab/paper">← All paper books</a>` })
+    + section("Summary", spark + appr + (facts.length ? `<dl class="pt-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(String(v))}</dd>`).join("")}</dl>` : ""), { wide: true })
+    + section("What was done", `<p class="small muted">Every research write-up that names this book, oldest first, as written in ${esc(r.source)}. Tap one to read it.</p>${done}${led}`, { wide: true })
+    + section("The paper account", bookBox({ books: [b], alpaca: o.alpaca || {} }, b), { wide: true })
+    + `<section><div class="wrap"><p class="muted small">${esc(o.label)}</p></div></section>`;
+  if (!document.getElementById("pt-page-css")) {
+    const css = document.createElement("style"); css.id = "pt-page-css";
+    css.textContent = ".pt-sparkle{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:12px}.pt-rec{border-top:1px solid var(--line);padding:8px 0}.pt-rec-text{white-space:pre-wrap;margin-top:6px}.pt-facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px}.pt-facts dt{color:var(--muted)}";
+    document.head.appendChild(css);
+  }
+  wireIcharts(box);
 }
