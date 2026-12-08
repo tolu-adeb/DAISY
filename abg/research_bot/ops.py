@@ -90,7 +90,7 @@ def pull_next(repo: Path = ROOT, tries: int = 3) -> tuple[int, str]:
     txt = ""
     paper = (Path(repo) / ".git" / "abg-paper.lock").open("w")   # the nightly paper run holds it: never change its code mid-run
     try:
-        fcntl.flock(paper, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(paper, fcntl.LOCK_SH | fcntl.LOCK_NB)   # shared: pullers never block each other, only a paper run (LOCK_EX)
     except OSError:
         paper.close()
         return 1, "paper run in progress, pull skipped until it ends"
