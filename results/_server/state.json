@@ -1,19 +1,30 @@
 {
- "checked": "2026-12-07T21:35:07-05:00",
- "summary": "runner ran: batch110",
+ "checked": "2026-12-07T21:40:09-05:00",
+ "summary": "running batch111 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T21:34:02-05:00",
-  "did": "ran",
-  "batch": "batch110",
-  "status": "done",
-  "why": null
+  "at": "2026-12-07T21:38:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "batch109",
+    "ledger": "pushed",
+    "results": "pushed"
+   }
+  ]
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch111",
+   "step": null,
+   "started": "2026-12-07T21:40:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T21:35:07-05:00",
+  "at": "2026-12-07T21:40:09-05:00",
   "step": "waiting",
-  "words": "test site has served 3b7b675 for 0 of 10 minutes",
+  "words": "test site has served 73854d3 for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
