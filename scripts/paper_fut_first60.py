@@ -66,27 +66,56 @@ def hold_ret(nq: dict) -> dict:
     return {d: float(adj[k] / adj[k - 1] - 1) for k, d in enumerate(days) if k}
 
 
-def books(mk: dict, dgs10: pd.Series | None) -> dict:
-    """{book: {day: net return}} over every session in mk (scoring cut is applied by the caller)."""
+def books(mk: dict, dgs10: pd.Series | None) -> tuple[dict, dict]:
+    """({book: {day: net return}}, {book: [round-trip trades]}) over every session in mk (scoring cut by the caller)."""
     nq = mk["NQ"]
     days = sorted(nq)
+    out, trades = {}, {}
 
-    def by_day(xs: list[dict], scale: float = 1.0) -> dict:
+    def by_day(xs: list[dict]) -> dict:
         r = {d: 0.0 for d in days}
         for t in xs:
-            r[pd.Timestamp(t["day"])] += scale * (float(t["gross"]) - float(t["cost"]))
+            r[pd.Timestamp(t["day"])] += float(t["gross"]) - float(t["cost"])
         return r
-    out = {n: by_day(B84.book_first30(nq, n)) for n in ("fut_first60_follow", "fut_first15_follow")}
-    out["fut_first30_breakeven"] = by_day(B85.book_first30(nq, "fut_first30_breakeven"))
-    mix, h = by_day(B84.book_first30(nq, "fut_first30_mix")), hold_ret(nq)
-    out["fut_first30_mix"] = {d: mix[d] + B84.SPEC["books"]["fut_first30_mix"]["hold_weight"] * h.get(d, 0.0) for d in days}
-    out["fut_trend_50d"] = by_day(B68.book_trend(nq)[0])
+
+    def add(name: str, legs: list[dict], tr: list[dict]) -> None:
+        out[name], trades[name] = by_day(legs), tr
+    for n in ("fut_first60_follow", "fut_first15_follow", "fut_first30_mix"):
+        t = B84.book_first30(nq, n)
+        add(n, t, t)
+    t = B85.book_first30(nq, "fut_first30_breakeven")
+    add("fut_first30_breakeven", t, t)
+    h, w = hold_ret(nq), B84.SPEC["books"]["fut_first30_mix"]["hold_weight"]
+    out["fut_first30_mix"] = {d: out["fut_first30_mix"][d] + w * h.get(d, 0.0) for d in days}
+    add("fut_trend_50d", *B68.book_trend(nq))
     for n in ("fut_trend_100d", "fut_trend_50d_es"):
         if B70.SPEC["books"][n]["mkt"] in mk:
-            out[n] = by_day(B70.book_trend(mk, n)[0])
+            add(n, *B70.book_trend(mk, n))
     if dgs10 is not None:
         p = B75.SPEC["books"]["fut_rates_calm_long"]
-        out["fut_rates_calm_long"] = by_day(B75.book_filter(nq, B75.want_below_mean(dgs10, days, p["lag_days"], p["n_obs"]), "fut_rates_calm_long")[0])
+        add("fut_rates_calm_long", *B75.book_filter(nq, B75.want_below_mean(dgs10, days, p["lag_days"], p["n_obs"]), "fut_rates_calm_long"))
+    return out, trades
+
+
+DECIDE = {"fut_first60_follow": "10:30", "fut_first15_follow": "09:45", "fut_first30_mix": "10:00", "fut_first30_breakeven": "10:00"}
+
+
+def orders(book: str, trades: list[dict]) -> list[dict]:
+    """Round trips as rows for the paper page's trade log (abg/research_bot/order_log.py reads research/paper/orders_<book>.json).
+    One row per trade: the entry side and price, its size in contracts per $100,000, and the result after costs."""
+    out = []
+    for t in trades:
+        mkt, day = t.get("mkt", "NQ"), str(pd.Timestamp(t["day"]).date())
+        mult, cs = (50.0, COST["ES"]) if mkt == "ES" else (20.0, COST["NQ"])
+        net = float(t["pts"]) - 2 * cs
+        how = {"time": "closed at 15:59", "stop": "stopped out", "breakeven": "stopped at entry", "signal": "closed when the signal turned off",
+               "roll": "closed at the contract roll", "end": "still open at the last close"}.get(t.get("exit_kind"), str(t.get("exit_kind")))
+        when = f"entered {DECIDE[book]} ET" if book in DECIDE else "entered at the 09:30 open"
+        out.append({"day": day, "for_session": day, "time": DECIDE.get(book, "09:30"), "symbol": f"{mkt} front month",
+                    "side": "buy" if t["side"] > 0 else "sell short", "shares": round(float(t["notional"]) * 100000 / (float(t["entry"]) * mult), 2),
+                    "price": round(float(t["entry"]), 2), "notional": round(float(t["notional"]) * 100000, 2),
+                    "reason": f"{when}; {how} at {float(t['exit']):.2f} (contracts per $100,000)",
+                    "status": "open (paper)" if t.get("exit_kind") == "end" else f"{net:+.2f} {mkt} pts, {float(t['gross']) - float(t['cost']):+.2%} after costs"})
     return out
 
 
@@ -126,8 +155,11 @@ def main() -> dict:
     folder = data / "research" / "paper"
     folder.mkdir(parents=True, exist_ok=True)
     summary = {}
-    for book, r in (books(mk, dgs10) if mk["NQ"] else {}).items():
+    rets, trs = books(mk, dgs10) if mk["NQ"] else ({}, {})
+    for book, r in rets.items():
         ret = {str(d.date()): v for d, v in sorted(r.items()) if str(d.date()) >= TRACK_FROM}
+        od = orders(book, [t for t in trs.get(book, []) if str(pd.Timestamp(t["day"]).date()) >= TRACK_FROM])
+        (folder / f"orders_{book}.json").write_text(json.dumps({"book": book, "paper_only": True, "orders": od}, indent=1, default=str))
         rec = {"book": book, "track_from": TRACK_FROM, "tier": TIER, "paper_only": True, "sent_to_broker": False,
                "as_of": max(ret) if ret else None, "sessions": len(ret), "days_with_position": sum(v != 0 for v in ret.values()),
                "total_return": round(float(np.prod([1 + x for x in ret.values()]) - 1), 6) if ret else None,
@@ -168,7 +200,12 @@ def selftest() -> None:
     nq = {d: arrays(day(d.date(), 0.05, 15000.0 + 30 * k, 7 if k < 60 else 8)) for k, d in enumerate(ds)}   # a roll at k=60
     es = {d: arrays(day(d.date(), 0.01, 5000.0 + 5 * k), "ES") for k, d in enumerate(ds)}
     rates = pd.Series(np.linspace(5.0, 3.0, 300), index=pd.date_range("2026-03-01", periods=300, freq="D"))   # falling: below its mean
-    r = books({"NQ": nq, "ES": es}, rates)
+    r, trs = books({"NQ": nq, "ES": es}, rates)
+    for n, xs in trs.items():                                         # every book's trade log rows read back as its returns
+        od = orders(n, xs)
+        assert len(od) == len(xs) and all(o["side"] in ("buy", "sell short") and o["shares"] > 0 for o in od), n
+    o = orders("fut_first60_follow", t)[0]
+    assert o["day"] == "2026-12-08" and o["side"] == "buy" and o["time"] == "10:30" and o["status"].startswith(f"{t[0]['pts'] - 2:+.2f} NQ pts")
     assert set(r) == {"fut_first60_follow", "fut_first15_follow", "fut_first30_breakeven", "fut_first30_mix", "fut_trend_50d",
                       "fut_trend_100d", "fut_trend_50d_es", "fut_rates_calm_long"}, set(r)
     last = ds[-1]

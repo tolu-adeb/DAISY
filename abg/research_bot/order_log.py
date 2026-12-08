@@ -72,9 +72,9 @@ def view(data_dir: Path) -> dict:
             after = before + (n if x.get("side") in ("buy", "buy to cover") else -n)
             held[sym] = 0.0 if abs(after) < 1e-6 else after
             a = al.get((x.get("for_session"), sym)) if bid in ALPACA_BOOKS else None
-            rows.append({"book": bid, "name": name, "desk": "swing", "day": x.get("day"), "time": "close", "for_session": x.get("for_session"),
+            rows.append({"book": bid, "name": name, "desk": "swing", "day": x.get("day"), "time": x.get("time") or "close", "for_session": x.get("for_session"),
                          "symbol": sym, "side": x.get("side"), "shares": x.get("shares"), "price": x.get("price"), "notional": x.get("notional"),
-                         "cost_est": x.get("cost_est"), "reason": f"{_reason(before, after)}: rebalance to the book's target weight",
+                         "cost_est": x.get("cost_est"), "reason": x.get("reason") or f"{_reason(before, after)}: rebalance to the book's target weight",
                          "fill": x.get("fill"), "status": x.get("status") or "filled (paper)",
                          "alpaca": a["status"] if a else ("not in data: no Alpaca record for that day" if bid in ALPACA_BOOKS else None)})
             books[bid]["orders"] += 1
