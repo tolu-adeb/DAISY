@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "2517b7e5b739a944",
+ "started": "2026-12-07T19:56:02-05:00",
+ "ledger_before": 443,
+ "commit": "63ba583",
+ "ledger_rows": [
+  "batch88,scripts/mix_lever_batch88.py,2517b7e5b739a944,2,445,server,b2bc5f637e66b8db,1df822fc0a6b609ae668cae1c6bf294315db31eeffd3572a19d6136783067aec,2026-12-08T00:56:29Z,docs/29 batch 88: blend_v88 (v32 parts with the hungry Form D leg) at 1x and 2x risk (hindsight) plus a leverage grid of the kept books (report); sample to 2026-11"
+ ],
+ "ended": "2026-12-07T19:56:29-05:00"
+}
