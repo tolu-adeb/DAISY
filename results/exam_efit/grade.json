@@ -1,0 +1,21 @@
+{
+ "batch": "exam_efit",
+ "graded": "2026-12-07T21:30:03-05:00",
+ "rows": [],
+ "exam": {
+  "exam_passed": null,
+  "keys": [
+   "books",
+   "dsr_trials",
+   "exam",
+   "fingerprint",
+   "last_bar",
+   "ledger_t_bar",
+   "marks",
+   "provenance",
+   "rsp_source",
+   "trials"
+  ]
+ },
+ "line": "exam_efit: exam_passed None"
+}
