@@ -157,3 +157,19 @@ def test_each_book_carries_what_it_does_and_its_trade_log(tmp_path):
     t = v["tlt_month_end"]
     assert "Treasuries" in str(t["about"]["what"]) and [r["symbol"] for r in t["trades"]] == ["ZZB"]
     assert v["zz_mix"]["trades"] == [] and "about" in v["zz_mix"]
+
+
+def test_futures_books_compare_with_nq_buy_and_hold(tmp_path):
+    from abg.research_bot import lab as LB
+    f = tmp_path / "fut_x.csv"
+    f.write_text("day,ret,nq_ret\n2026-12-08,0.01,0.02\n2026-12-09,0.0,-0.01\n")
+    nq = PD.nq_returns(f, "nq_ret")
+    assert PD._vs_nq([["2026-12-08", 101000.0], ["2026-12-09", 101000.0]], nq) == [["2026-12-08", 102000.0], ["2026-12-09", 100980.0]]
+    assert PD._vs_nq([["2026-12-10", 1.0]], nq) == [] and PD.nq_returns(tmp_path / "none.csv") == {}
+    books = tmp_path.joinpath("research", "books"); books.mkdir(parents=True)
+    days = [f"2024-0{m}-0{d}" for m in (1, 2) for d in (2, 3, 4)]
+    (books / "nq_buy_hold.csv").write_text("day,ret\n" + "".join(f"{d},0.01\n" for d in days))
+    (tmp_path / "s.csv").write_text("day,ret\n" + "".join(f"{d},0.0\n" for d in days))
+    out = LB._with_spy(tmp_path, tmp_path / "s.csv", None, futures=True)
+    assert [k for k, _ in out["nq_curve"]] == ["2024-01", "2024-02"] and abs(out["nq_curve"][-1][1] - 1.01 ** 6) < 1e-3
+    assert LB._with_spy(tmp_path, tmp_path / "s.csv", None)["nq_curve"] is None

@@ -247,10 +247,18 @@ function explainBlock(d, t) {
         <p class="small">Against your goals: Sharpe ${yes(r.meets.sharpe)}, worst drop ${yes(r.meets.max_dd)}, beats SPY ${yes(r.meets.beat_spy)}.</p></div></div>
     <h3>Projection</h3>${od ? `<p>Measured Sharpe ${num(t.sharpe, 2)}, give or take ${num(od.std_error, 2)}: the true figure is probably between ${num(od.range_95[0], 2)} and ${num(od.range_95[1], 2)}. Rough odds that it is really at least ${num(d.goals.sharpe, 2)}: <b>${pct(od.p_goal, 0)}</b>. Odds that it is above zero: ${pct(od.p_positive, 0)}. <span class="muted small">These use this one back-test and ignore how many ideas were tried, so they read too high for the best ones.</span></p>` : `<p class="muted">Odds: not in data (the test stores no length of history).</p>`}
     ${projection(t, o)}
-    ${o.curve ? `<h3>Back-test history</h3><p class="small muted">Growth of $1 by month after costs, with SPY over the same months. Zoom with the buttons; a zoomed stretch restarts at $1.</p>`
-      + ichart(`hist-${t.id}`, [{ name: t.name.replace(/_/g, " "), color: "#4e9af1", pts: o.curve }].concat(o.spy_curve ? [{ name: "SPY", color: "var(--muted)", dash: true, pts: o.spy_curve }] : []),
-        { unit: "x", base: 1, rebase: true, label: `${t.name} back-test growth with SPY`, ranges: [{ label: "Since 2020", from: "2020-01" }, { label: "Since 2023", from: "2023-01" }] })
-      + (o.spy_curve ? "" : `<p class="muted small">SPY over the same months: not in data on this server.</p>`) : ""}`;
+    ${o.curve ? histChart(t, o) : ""}`;
+}
+// futures compare with NQ buy and hold first (his ask, Dec 8 2026); SPY stays as a faint line because the pass rules use it
+function histChart(t, o) {
+  const fut = t.asset === "futures", bench = fut ? "NQ buy and hold" : "SPY";
+  const s = [{ name: t.name.replace(/_/g, " "), color: "#4e9af1", pts: o.curve }];
+  if (fut && o.nq_curve) s.push({ name: "NQ buy and hold", color: "var(--ema50)", pts: o.nq_curve });
+  if (o.spy_curve) s.push(fut ? { name: "SPY (faint)", color: "var(--muted)", dash: true, width: 1, pts: o.spy_curve } : { name: "SPY", color: "var(--muted)", dash: true, pts: o.spy_curve });
+  return `<h3>Back-test history</h3><p class="small muted">Growth of $1 by month after costs, with ${fut ? "NQ buy and hold (and SPY faint)" : "SPY"} over the same months. Zoom with the buttons; a zoomed stretch restarts at $1.</p>`
+    + ichart(`hist-${t.id}`, s, { unit: "x", base: 1, rebase: true, label: `${t.name} back-test growth with ${bench}`, ranges: [{ label: "Since 2020", from: "2020-01" }, { label: "Since 2023", from: "2023-01" }] })
+    + (fut && !o.nq_curve ? `<p class="muted small">NQ buy and hold over the same months: not in data on this server yet.</p>` : "")
+    + (o.spy_curve ? "" : `<p class="muted small">SPY over the same months: not in data on this server.</p>`);
 }
 function projection(t, o) {
   const f = o.fan;

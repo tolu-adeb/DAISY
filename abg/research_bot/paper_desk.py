@@ -219,6 +219,36 @@ def spy_closes(data_dir: Path, start: str) -> dict[str, float]:
     return {str(d)[:10]: float(c) for d, c in rows}
 
 
+NQ_FILE = ("research", "books", "nq_buy_hold.csv")      # the futures thread's roll-aware NQ buy and hold, day,ret
+
+
+def nq_returns(f: Path, col: str = "ret") -> dict[str, float]:
+    """{day: NQ buy-and-hold daily return} from a day,<col> csv; {} when the file or column is missing (not in data)."""
+    import csv
+    try:
+        with Path(f).open() as fh:
+            out = {}
+            for r in csv.DictReader(fh):
+                try:
+                    out[str(r.get("day") or r.get("") or next(iter(r.values())))[:10]] = float(r[col])
+                except (KeyError, TypeError, ValueError):
+                    continue
+            return out
+    except OSError:
+        return {}
+
+
+def _vs_nq(curve: list, nq: dict[str, float]) -> list:
+    """$100,000 in NQ buy and hold over the same tracked days; [] unless every day has an NQ return."""
+    if not curve or any(d not in nq for d, _ in curve):
+        return []
+    eq, out = 100_000.0, []
+    for d, _ in curve:
+        eq *= 1 + nq[d]
+        out.append([d, round(eq, 2)])
+    return out
+
+
 def _vs_spy(curve: list, spy: dict[str, float]) -> tuple[list, float | None]:
     """SPY's growth of the same $ start over the same days, anchored on the close before the first tracked day."""
     if not curve or not spy:
@@ -286,6 +316,7 @@ def view(data_dir: Path) -> dict:
             "profit_x": None if a.get("total_return") is None or len(curve) < 21 else round((1 + a["total_return"]) ** (21 / len(curve)), 4),  # a month = 21 sessions; under a month: not in data
             "spy_return": spy_ret, "vs_spy": None if spy_ret is None or a.get("total_return") is None else round(a["total_return"] - spy_ret, 5),
             "curve": curve, "spy_curve": spy_curve,
+            "nq_curve": _vs_nq(curve, nq_returns(paper / f"{bid}.csv", "nq_ret")) if bid.startswith("fut_") else None,
             "positions": a.get("positions"), "orders": (a.get("orders") or [])[-8:][::-1], "n_orders": len(a.get("orders") or []),
             "alpaca_slice": (al["slices"] or {}).get(bid) if on_alpaca else None,
             "alpaca_plan": ((al["plan"] or {}).get("books") or {}).get(bid) if on_alpaca and al["plan"] else None,

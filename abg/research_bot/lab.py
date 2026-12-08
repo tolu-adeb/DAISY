@@ -915,12 +915,12 @@ def _card(data_dir: Path, t: dict, goal: float, approved: dict, stops: dict | No
 
 
 # --------------------------------------------------------------------------- the page
-def _with_spy(data_dir: Path, csv: Path, fan_: dict | None) -> dict:
+def _with_spy(data_dir: Path, csv: Path, fan_: dict | None, futures: bool = False) -> dict:
     """SPY over the same history as the picked test (growth of 1 by month, read-only from the local bar store), and
     the projection's realistic and SPY lines. Missing SPY bars read not in data."""
     from .desks import fan_extras
     from .paper_desk import spy_closes
-    out: dict = {"spy_curve": None}
+    out: dict = {"spy_curve": None, "nq_curve": None}
     try:
         import pandas as pd
         r = pd.read_csv(csv, index_col=0, parse_dates=True)["ret"].dropna()
@@ -938,6 +938,12 @@ def _with_spy(data_dir: Path, csv: Path, fan_: dict | None) -> dict:
             out["spy_curve"] = [[str(k), round(float(v), 4)] for k, v in list(g.items())[::step]]
         else:
             spy_r = None
+    if futures:                                          # futures: NQ buy and hold is the main comparison (his ask, Dec 8 2026)
+        nq = PD.nq_returns(Path(data_dir).joinpath(*PD.NQ_FILE))
+        q = pd.Series({pd.Timestamp(k): v for k, v in nq.items()}, dtype=float).reindex(r.index).dropna() if nq else None
+        if q is not None and len(q) >= 0.9 * len(r):
+            g = (1 + q).cumprod().groupby(q.index.to_period("M")).last()
+            out["nq_curve"] = [[str(k), round(float(v), 4)] for k, v in list(g.items())[::max(1, len(g) // 240)]]
     if fan_:
         fan_.update(fan_extras(r.to_numpy(), None if spy_r is None else spy_r.to_numpy()))
     return out
@@ -1001,7 +1007,7 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
             one = {"id": t["id"], "why": explain(t, goal), "curve": growth_curve(t["_csv"]) if t["_csv"] else None,
                    "fan": fan(t["_csv"]) if t["_csv"] else None}
             if one["fan"] or one["curve"]:
-                one.update(_with_spy(data_dir, t["_csv"], one["fan"]))
+                one.update(_with_spy(data_dir, t["_csv"], one["fan"], t.get("asset") == "futures"))
     for t in every:
         t.pop("_csv")
     n = len(rows)

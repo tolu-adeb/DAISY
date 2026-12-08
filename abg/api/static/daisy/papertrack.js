@@ -26,7 +26,8 @@ function bookBox(d, b) {
   if (!b) return "";
   if (b.waiting) return `<div class="pt-book">${b.about && b.about.what ? `<p class="small">${esc([].concat(b.about.what).join(" "))}</p>` : ""}<h3>${esc(b.name)} <span class="pill">${esc(b.waiting_pill)}</span></h3><p class="small">${esc(b.waiting)}</p>${b.tier ? `<p class="small muted">${esc(b.tier)}</p>` : ""}<p class="small muted">Its account, chart and holdings show here after its first tracked session.</p></div>`;
   const s = [{ name: b.name, color: COLORS[d.books.indexOf(b) % COLORS.length], pts: b.curve }];
-  if (b.spy_curve.length) s.push({ name: "SPY, same days", color: "var(--muted)", dash: true, pts: b.spy_curve });
+  if (b.nq_curve && b.nq_curve.length) s.push({ name: "NQ buy and hold, same days", color: "var(--ema200)", pts: b.nq_curve });
+  if (b.spy_curve.length) s.push({ name: "SPY, same days", color: "var(--muted)", dash: true, width: b.nq_curve ? 1 : 2, pts: b.spy_curve });
   const pos = b.positions == null ? `<p class="muted small">This account follows the book's tracked daily return, so its holdings are not listed share by share.</p>`
     : b.positions.length ? table("Holding at the last close", ["Symbol", "Shares", "Price", "Value", "Share of account"], b.positions.map((p) => [esc(p.symbol), num(p.shares, 1), `$${num(p.price, 2)}`, money(p.value), `${(p.weight * 100).toFixed(0)}%`]), { numeric: [1, 2, 3, 4] })
     : `<p class="muted small">All cash at the last close.</p>`;
@@ -47,7 +48,7 @@ function bookBox(d, b) {
   const btn = isAdmin() ? `<div class="lab-actions">${b.stopped ? `<button class="btn small" type="button" data-pt-resume="${esc(b.id)}">Resume paper trading</button>` : `<button class="btn small" type="button" data-pt-stop="${esc(b.id)}">Stop paper trading</button>`}</div>` : "";
   return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.stopped ? "stopped" : b.where)}</span></h3>
     <p class="small muted">On paper since ${esc(b.track_from || "not in data")}, last close ${esc(b.as_of || "not in data")}, ${b.sessions} sessions. ${b.tier ? esc(b.tier) : ""}</p>${st}${btn}
-    ${about}${chart(`book-${b.id}`, s, "$", `${b.name} paper account value against SPY`)}
+    ${about}${chart(`book-${b.id}`, s, "$", `${b.name} paper account value against ${b.nq_curve ? "NQ buy and hold" : "SPY"}`)}${b.nq_curve && !b.nq_curve.length ? `<p class="muted small">NQ buy and hold over the same days: not in data yet.</p>` : ""}
     ${pos}${ords}${alp}
     ${b.flags.length ? b.flags.map((f) => `<p class="warn small">${esc(f)}</p>`).join("") : ""}</div>`;
 }
