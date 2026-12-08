@@ -5888,3 +5888,22 @@ measures the distance from the best we hold. Stretch line: blend_v88 may touch 2
 nothing but the record).
 
 Batch 88 fingerprint: `2517b7e5b739a944`
+
+## Batch 89: the 10:30 rule on ES, and the 10:30 rule mixed with the NQ trend filter (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures; HINDSIGHT)
+
+Queued after the stock search thread's batch 88 (443 -> 445), so stocks and futures alternate on the runner (Toluwani,
+Dec 7 7:49 PM ET). Script `scripts/fut_es_mix_batch89.py`: it imports batch 84's book_first30 and batch 68's book_trend
+unchanged. The selftest checks the ES cost, the exact 50/50 sum and a planted effect, and a fake-data dry run passed.
+2 trials, 445 -> 447, Bonferroni bar 3.863.
+
+- `fut_first60_follow_es`: batch 84's 10:30 first-hour follow, unchanged, on ES. ES costs 0.5 point a side
+  (2x/3x stress), 2x notional. Points are reported in ES points and in dollars a contract (the 30-point NQ goal = $600).
+  A labelled variant on a second market: it asks whether the first-hour lean is broad or an NQ accident.
+- `fut_first60_trend_mix`: 0.5 x fut_first60_follow (NQ, 2x) + 0.5 x fut_trend_50d (NQ, 1x), daily, at fixed weights.
+  Both parts were chosen after their results and looked close to uncorrelated, so this asks whether together they
+  reach 1.2.
+- Expectations, written first: ES Sharpe 0.2-0.6 (ES trends less inside the day than NQ); the mix 0.9-1.2, with a
+  worst drop of about -15% to -20%. Neither reaches the alpha-t bar. Every number is labelled hindsight whatever it shows.
+  Monthly flags are reported as in batch 87 (both far from 10% a month at these sizes).
+
+Batch 89 fingerprint: `88d1d783adb7a97c`
