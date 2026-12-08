@@ -5972,3 +5972,20 @@ a month with a -51% drop, and 10% a month would need about 7x with a drop near -
 -39%, written 5-6% and -45%: close). Closed: leverage inside the mix engine as a route to return. Open: a 2x
 formd_fastburn sleeve stays inside the guard at 1.9% a month, the only levered book that does. Chart:
 research/sharpe-search/batch88-mix-lever.png.
+
+### Batch 89 result (runner, Dec 7 2026 7:58 PM ET; ledger 447, row by the runner; bar 3.863; HINDSIGHT)
+
+| book | Sharpe 2020-on | %/yr (SPY 13.6) | PF monthly (SPY 1.81) | worst drop | win rate | points / trade net | alpha t | DSR | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| fut_first60_trend_mix | 1.18 +/- 0.52 | 20.5 | 3.59 | -12.1% | 48% | +11.4 NQ | 3.06 | 0.91 | kept (hindsight) |
+| fut_first60_follow_es | -0.10 | -1.0 | 1.03 | -44.9% | 45% | -0.18 ES | -0.21 | 0.03 | below |
+
+- The mix is the first futures result at tier "kept". It misses a pass on the alpha-t bar (3.06 vs 3.863) and on the
+  regime rule (stress windows 1 of 2 positive; worst window covid 2020). Costs: 2x 0.93, 3x 0.69. Before costs it is
+  1.42. Correlation 0.28 with NQ and 0.33 with noise_ref. By year: 2020 +16%, 2021 +5%, 2022 +39%, 2023 +46%,
+  2024 +29%, 2025 +7%, 2026 Q1 -6%. About 1.6% a month: goal_10pct_month and stretch_1_2x_month are false.
+  It is hindsight: both parts were chosen after their results.
+- The 10:30 rule on ES fails: -0.10 after costs, 0.48 before. It lost 18-19% in each of 2020 and 2021 and made 33% in
+  2022. The first-hour lean does not carry to ES, so the NQ result may be specific to NQ or partly chance. That weakens
+  the case for fut_first60_follow; it stays on forward paper (owner veto) as its exam. Chart:
+  research/futures/batch89-es-mix.png.
