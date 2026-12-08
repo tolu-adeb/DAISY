@@ -5816,3 +5816,75 @@ The card lists the three misses by the rules: Sharpe 0.89 is under the 1.2 goal;
 (3.86 at 443 trials); the worst drop of -25.9% is past the -20% limit. It also lost in 2025 and 2026 Q1. Its exam is
 forward internal paper (scripts/paper_fut_first60.py, with the other 7 futures books that beat NQ buy and hold). On his
 ask ("could it start tonight?") scoring starts with the Mon Dec 7 2026 session, which no search or batch has read.
+
+### Exam of formd_hungry20_short: result (runner, Dec 7 2026 6:38 PM ET; one look; DSR at 440; bar 3.8606; RSP not in data)
+
+Rebuild check: max abs diff 0.0 over 2,743 days. States: 4,366 Form D events, 1,991 burning, 1,805 repeats, 2,802 hungry
+(846 used after the price and volume filters), 1,564 neither.
+
+| step | reading | mark | passes |
+|---|---|---|---|
+| 1 halves | A 1.49 (1,334 events, alpha t 4.53), B 1.16 (1,468 events, alpha t 3.10) | each >= 0.35 and alpha t >= 1.0 | yes |
+| 2 costs | 1x 1.50, 2x 1.45, 3x 1.40; halves at 16.3x | 3x >= 1.0, excess > 0 | yes |
+| 3 DSR | 0.996 at 440 trials | >= 0.95 | yes |
+| 4 regimes | 7/7 windows positive, stress 3/3, down beta -0.16 | every-regime rule | yes |
+| 5 neighbours | filing window 300 d 1.66, 500 d 1.70; repeat window 180 d 1.71 (drop -9.1%), 730 d 1.67 | each >= 1.0 | yes |
+| 6 drop | -10.9% | >= -20% | yes |
+| 7 parent | corr 0.93 with formd20_short since 2020; remainder (neither reading, 1,564 events, 1,007 names) 0.12, 3.3%/yr, alpha t 0.84 | remainder < 0.8 | yes |
+| 8 equal weight | RSP not in data | | not in data |
+| windows (info) | before 2025-07: 1.85, 18.7%/yr; from 2025-07: seen for the parent, not scored as holdout | | |
+| **verdict** | **exam passed, every step with data** | | |
+
+Reading. The two windows are not fitted: all four neighbours sit within 0.05 of the book. The remainder is the clean
+result of the night: Form D filers that are neither burning nor repeating read 0.12 since 2020, so the Form D edge
+lives almost entirely in the hungry issuers, and the plain formd20_short (1.51) is the hungry book diluted. Expectation
+check: every step as written; the repeat-window neighbours were expected to move (180 d toward the burn book, 730 d
+toward the parent) and did not, which reads as "repeat raising is a stable marker, not a tuned window". Tier stays
+passes (variant); formd_hungry20_short is now a candidate beside formd20_short, formd_burn20_short and
+formd_fastburn20_short, not a replacement, and joins the paper track (scripts/paper_track.py, first run with it at the
+next 22:40 ET cron; Toluwani's yes 6:39 PM ET). Chart: research/sharpe-search/exam-hungry.png.
+
+### Batch 86 result (runner, Dec 7 2026 6:40 PM ET; ledger 442, row by the runner; sample to 2026-11-30; bar 3.8606)
+
+Same 846 events (432 names) as formd_hungry20_short; gross 6% / 12% / 24% at hold 10 / 20 / 40.
+
+| book | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF year worst | worst drop | alpha t (3.86) | DSR | regimes | 3x costs | corr w/ parent | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| formd_hungry10_short | 1.28 (0.51) | 10.4% | 4.34 | 1.11 | -6.5% | 3.88 | 0.956 | robust 7/7 | 1.07 | 0.81 | -0.39 | kept (variant): return under SPY |
+| formd_hungry40_short | 1.43 (0.54) | 22.7% | 3.88 | 0.93 (2020) | -23.2% | 4.08 | 0.979 | robust 6/7, stress 2/3 | 1.23 | 0.80 | -0.25 | kept (variant): drop past the guard |
+
+References (hindsight: true, 0 trials): formd_hungry20_short 1.67 (17.9%/yr, drop -10.9%), formd20_short 1.51.
+Stretch line: nothing at or above 1.8. Monthly lines (added this batch): neither book near 10% a month (hold 40 earns
+about 1.7% a month on average).
+
+Reading. The 20-session hold is the best of the three, and it was fixed in batch 22, not tuned here. Ten days keeps
+the Sharpe over 1.2 but earns 10.4%/yr, under SPY: the drift runs past two weeks. Forty days doubles the exposure for
+five points more return and a -23% drop (the 2020 squeeze, PF under 1 that year): past the guard. Expectations check:
+hold 10 1.28 (written 1.3-1.7, just under), 10.4%/yr (10-14%, met), drop -6.5% (under -8%, met); hold 40 1.43
+(1.4-1.7, met), 22.7%/yr (20-26%, met), drop -23.2% (-12% to -18%, WORSE than written). No exam earned. Closed: hold
+length for this sleeve; 20 sessions stands. Chart: research/sharpe-search/batch86-hold.png.
+
+## Batch 88: the best mix with the hungry Form D leg at 1x and 2x risk, and a leverage grid for the kept books (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks)
+
+Two trials, ledger 443 -> 445, Bonferroni bar 3.862 at 445. Script scripts/mix_lever_batch88.py (selftest passes; no
+fetch). Toluwani (Dec 7 2026, 6:46-7:01 PM ET): the realistic monthly line is 10% a month and 1.2x a month is the
+stretch; lean toward return and show leverage with its drop and wipe-out risk; pass rules unchanged.
+
+| trial | what | note |
+|---|---|---|
+| blend_v88 (HINDSIGHT) | blend_v32's parts with formd_hungry20_short in place of formd20_short (SPY, tlt_month_end, rebal_flow_ls, late_filer20_short, unreg_sale20_short, formd_hungry20_short), batch 3's blend rule (10% risk target, gross cap 2) | the leg was chosen after its result: never a clean pass |
+| blend_v88_x2 (HINDSIGHT) | the same mix at a 20% risk target and gross cap 4; gross above 1 financed at T-bill + 2%/yr | twice the size, same trades |
+
+Report only (0 trials, hindsight: true): blend_v32 rebuilt (reference); a leverage grid of the stored
+formd_hungry20_short, formd_fastburn20_short, formd20_short and the rebuilt blend_v32 at 2x, 3x, 4x (returns scaled,
+financing at T-bill + 2% on the extra exposure), each with mean and median month, worst drop, the 10%-a-month and
+1.2x-a-month flags and the longest time under water. Parts rebuilt and checked against stored series (corr >= 0.95).
+
+Expectations, written first: blend_v88 1.9-2.2 (v32 1.92; the hungry leg is 0.93 correlated with the plain leg and
+reads 1.67 against 1.51), 21-25%/yr, 1.6-1.9% a month, drop -13% to -17%; blend_v88_x2 0.1-0.2 under v88 (financing),
+40-50%/yr, 3-3.5% a month, drop -26% to -34% (fails the guard: kept at best). Grid: nothing reaches 10% a month under
+6x; at 4x formd_hungry 5-6% a month with a drop near -45%. Neither trial can reach the 10%-a-month line; the batch
+measures the distance from the best we hold. Stretch line: blend_v88 may touch 2.0 (hindsight, so it counts for
+nothing but the record).
+
+Batch 88 fingerprint: `2517b7e5b739a944`

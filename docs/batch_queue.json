@@ -760,5 +760,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch88",
+  "script": "scripts/mix_lever_batch88.py",
+  "fingerprint": "2517b7e5b739a944",
+  "ledger_before": 443,
+  "steps": [
+   "run"
+  ]
  }
 ]
