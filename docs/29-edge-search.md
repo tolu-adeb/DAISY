@@ -5989,3 +5989,20 @@ research/sharpe-search/batch88-mix-lever.png.
   2022. The first-hour lean does not carry to ES, so the NQ result may be specific to NQ or partly chance. That weakens
   the case for fut_first60_follow; it stays on forward paper (owner veto) as its exam. Chart:
   research/futures/batch89-es-mix.png.
+
+## Batch 91: is 10:30 a lucky time? The first-hour rule at 10:15 and 10:45 (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday)
+
+The 10:30 rule (batch 84 fut_first60_follow, 0.89) failed on ES in batch 89. This batch asks whether the NQ result
+depends on the exact decision time. Script `scripts/fut_time_batch91.py`: batch 84's book_first30 is imported with only
+the decision time changed. Its selftest checks the direction, that the borrowed setting is restored, and a planted
+effect; a fake-data dry run passed. 2 trials, 449 -> 451 (it follows the stock thread's batch 90, so the runner
+alternates), Bonferroni bar 3.865.
+
+- `fut_first45_follow`: decide at 10:15 on the 09:30-10:14 move. `fut_first75_follow`: decide at 10:45 on 09:30-10:44.
+  Everything else is the 10:30 rule: stop at the other end of the range so far, clipped to 0.3%-1.2%; exit 15:59; 2x;
+  NQ 1 point a side (2x/3x).
+- Reading, written first: if both neighbours score well under 0.89 (below about 0.5), then 10:30 is a lucky time and the
+  10:30 rule should be read as chance. If both score 0.6 or more, the first-hour lean on NQ is broad across decision
+  times. Expectation: 0.4-0.8 each. Both are labelled variants.
+
+Batch 91 fingerprint: `ad69c07ce8f26e4d`
