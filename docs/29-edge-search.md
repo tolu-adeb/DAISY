@@ -7267,3 +7267,28 @@ cash). Expectations, written first: "not in data" likely for both (rare in the p
 stock dividends -0.2 to 0.5. Designed before batch 128's result (it does not depend on it) so the runner stays busy.
 
 Batch 130 fingerprint: `83b51226903f9ff5`
+
+## Batch 128 result (runner Dec 8 2026 ~12:45 AM ET; ledger 502)
+Feed: 11 requests all 200; 3,755 name changes, 1,014 touching pool names, first 2019-10-28 (the feed holds none earlier);
+973 pool events (one per company per 365 d), 448 with a raise in the prior year.
+| book | 2020-on Sharpe (SE) | %/yr | PF monthly | worst drop | alpha t (bar 3.89) | DSR | 3x costs (full) | regimes | corr w/ union | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| namechg20_short | 1.58 (0.57) | 14.6% | 4.42 | -11.1% | 3.53 | 0.960 | 1.20 | not robust (4/7; no events before Oct 2019) | 0.19 | kept |
+| namechg_raise20_short | 1.30 (0.52) | 9.8% | 4.83 | -8.5% | 3.05 | 0.857 | 0.99 | not robust | 0.17 | kept |
+556 events used / 543 names, gross about 8% (namechg); per-year PF every year above x1.1 (2023-25 above x2).
+Expectation check: namechg20 ABOVE the 0.2-0.7 range written first; namechg_raise inside 0.5-1.2 but BELOW the plain
+book, so the raise join does not sharpen it (unlike Form D, where hunger did). Not a pass: alpha t under the bar and the
+regime rule fails mostly because the feed starts in late 2019 (the 2016-19 windows hold no trades). A new family with low
+correlation to the union short (0.19): a mix part, and a candidate for an exam only once a longer event history exists.
+
+## Batch 130 result (runner Dec 8 2026 ~12:50 AM ET; ledger 504)
+Feed: 437 rows (314 stock dividends, 123 rights); pool: 38 stock-dividend and 23 rights events. Both "not in data" by the
+200-event minimum, as expected first (rights 0.27, stock dividends 0.21; PF 32-33 on a handful of trades = PF trap).
+Family closed for the pool.
+
+## Batch 132 registration (Dec 8 2026; stocks; 2 trials, ledger 504 -> 506; HINDSIGHT)
+scripts/cross_mix_batch132.py (selftest passes): batch 120's overlay rule; mix_v132a = hungry_union20_short_x15_hfit +
+1.0 x namechg20_short; mix_v132b = mix_v120b's parts + 1.0 x namechg20_short. Expectations, written first: v132a 2.1-2.3,
+drop no worse than -18.5%; v132b 2.3-2.5. Hindsight: paper only by Toluwani's word.
+
+Batch 132 fingerprint: `79d7d9997c4ab4fe`

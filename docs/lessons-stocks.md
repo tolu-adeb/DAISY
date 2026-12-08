@@ -99,3 +99,7 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   signal and as a crowding filter on the union book (squeeze fuel measured directly, not fitted to episodes).
 - b126: short interest = nothing (crowded short -0.09, covering long -0.41; dropping crowded names from the union made
   its drop worse) -> the union's pain is not about crowded shorts; family closed. Next: name/ticker changes (b128).
+- b128: name/ticker changes = NEW EDGE FAMILY: namechg20_short 1.58, drop -11%, corr 0.19 with the union (kept: alpha t
+  3.53 < bar, feed only from Oct 2019); the raise join does NOT sharpen it (1.30) -> renames carry their own information.
+  b130: rights/stock dividends too rare in the pool (not in data). Next: namechg as a mix part (b132, hindsight); an exam
+  needs a longer event history (another source for pre-2019 renames, e.g. EDGAR former-name records).

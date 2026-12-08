@@ -1212,5 +1212,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch132",
+  "script": "scripts/cross_mix_batch132.py",
+  "fingerprint": "79d7d9997c4ab4fe",
+  "ledger_before": 504,
+  "steps": [
+   "run"
+  ]
  }
 ]
