@@ -108,3 +108,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - b134 (EDGAR former names): the name-change short replicates on SEC records (1.47, corr 0.60 with b128) and is positive
   before 2020 (0.62) with robust regimes, but stays kept (t 3.59 < 3.89, return = SPY's). Next: a small, drop-sized mix part;
   new data next = auditor size (PCAOB Form AP) as a hunger join.
+- b136 (PCAOB Form AP, new data): the auditor splits the supply edge. Hungry-union events at small audit firms (<= 100
+  issuer clients) read 1.84 (passes, drop -8.6%); the same events at bigger firms 0.79. Next: exam; then auditor
+  turnover / tiny firms as joins.

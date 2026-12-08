@@ -1241,5 +1241,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "exam_smallaud",
+  "script": "scripts/exam_smallaud.py",
+  "fingerprint": "9f84d917056d40ba",
+  "ledger_before": 509,
+  "steps": [
+   "run"
+  ]
  }
 ]

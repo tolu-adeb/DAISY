@@ -7339,3 +7339,27 @@ their covered parents; a lift above one SE earns an exam; below the covered pare
 if the file cannot be read (no trial spent).
 
 Batch 136 fingerprint: `0a5c754e40d7b432`
+
+## Batch 136 result (runner Dec 8 2026 ~1:09 AM ET; ledger 509; pre-registered, no hindsight; NEW DATA PCAOB Form AP)
+Form AP: 156,877 filings 2017-02..2026-12, 29,388 issuers, 734 firms. Union events 5,393: 4,216 covered by an earlier
+Form AP, 2,311 small-auditor (55%; median firm 76 issuer clients). Form D events 4,366: 2,688 covered, 1,497 small (56%).
+| book | 2020-on Sharpe (SE) | %/yr (SPY 14.3%) | mean month | PF monthly | worst drop | alpha t (bar 3.89) | DSR | 3x costs | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hungry_union20_short_smallaud | 1.84 (0.63) | 19.7% | 1.5% | 6.11 | -8.6% | 4.68 | 0.996 | 1.45 | robust | PASSES (exam earned) |
+| formd20_short_smallaud | 1.55 (0.56) | 13.6% | 1.1% | 5.48 | -8.8% | 4.24 | 0.983 | 1.28 | robust | kept (return < SPY) |
+| ref: union covered / big-auditor half | 1.72 / 0.79 | 26.1% / 9.4% | | 4.70 / 2.73 | -13.6% / -9.1% | 4.91 / 2.96 | | | | reference |
+| ref: Form D covered / big-auditor half | 1.55 / 0.80 | 18.1% / 7.3% | | 4.17 / 2.79 | -12.8% / -7.3% | | | | | reference |
+Union rebuilt matched batch 92's stored series. Lifts over the covered parents: union +0.12 (< 1 SE), Form D 0.00.
+Expectation check: small share 55% (inside 55-75%, at the low end); small-auditor books inside +/-0.3 of their parents as
+expected; NOT expected: the big-auditor halves read only 0.79-0.80, so the auditor line splits the edge (small-auditor
+issuers carry it; the same events at bigger firms are half as good). The union book passes on its own merits (near the
+1.8 flag) with a smaller drop than its parent but less return (fewer names, gross 8.5%). Exam earned (passes tier).
+
+## Exam of hungry_union20_short_smallaud (registered Dec 8 2026 before any number is read; report only, 0 trials)
+scripts/exam_smallaud.py (selftest passes; marks in its MARKS): rebuild must match batch136_hungry_union20_short_smallaud
+within 1e-5; halves by ticker each >= 0.35 and alpha t >= 1.0; 3x costs >= 1.0 with excess > 0; DSR at >= 509 trials >=
+0.95; regimes robust; auditor neighbours (<= 50 and <= 200 clients; 180- and 730-day client windows) each >= 1.2; drop >=
+-20%; big-auditor remainder < 0.8 (0.794 in batch 136, known before the exam); RSP if in data. Pass = every step with
+data passes -> auto-paper (pre-registered, no hindsight).
+
+Exam smallaud fingerprint: `9f84d917056d40ba`
