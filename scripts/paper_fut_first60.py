@@ -43,6 +43,8 @@ import fut_first30x_batch85 as B85  # noqa: E402
 import fut_macro_batch75 as B75  # noqa: E402
 import fut_trend2_batch70 as B70  # noqa: E402
 import fut_trend_batch68 as B68  # noqa: E402
+import fut_scale_in_batch109 as B109  # noqa: E402  (scale-in, unchanged; his card Dec 8 2026)
+import fut_scale_out_batch111 as B111  # noqa: E402  (scale in + out, unchanged)
 import paper_tb_validated as V  # noqa: E402  (Databento pull, cache and caps)
 
 TRACK_FROM, WARM_FROM = "2026-12-07", "2026-07-01"          # >= 100 sessions of warm-up for the 100-day average
@@ -92,6 +94,12 @@ def books(mk: dict, dgs10: pd.Series | None) -> tuple[dict, dict]:
     for n in ("fut_trend_100d", "fut_trend_50d_es"):
         if B70.SPEC["books"][n]["mkt"] in mk:
             add(n, *B70.book_trend(mk, n))
+    for mod, n in ((B109, "fut_morning_scale_in"), (B111, "fut_morning_scale_both")):
+        g, c, tr = mod.book_series({"NQ": nq}, n, pd.DatetimeIndex(days))
+        out[n] = {d: float(g[d] - c[d]) for d in days}
+        p = mod.SPEC["books"][n]
+        k = lambda t: t.get("share", p.get("slice_notional", 2.0) / 2.0)          # piece share of a 2x trade
+        trades[n] = [{**t, "notional": t["notional"] * k(t), "gross": t["gross"] * k(t), "cost": t["cost"] * k(t)} for t in tr]
     if dgs10 is not None:
         p = B75.SPEC["books"]["fut_rates_calm_long"]
         add("fut_rates_calm_long", *B75.book_filter(nq, B75.want_below_mean(dgs10, days, p["lag_days"], p["n_obs"]), "fut_rates_calm_long"))
@@ -111,8 +119,9 @@ def orders(book: str, trades: list[dict]) -> list[dict]:
         net = float(t["pts"]) - 2 * cs
         how = {"time": "closed at 15:59", "stop": "stopped out", "breakeven": "stopped at entry", "signal": "closed when the signal turned off",
                "roll": "closed at the contract roll", "end": "still open at the last close"}.get(t.get("exit_kind"), str(t.get("exit_kind")))
-        when = f"entered {DECIDE[book]} ET" if book in DECIDE else "entered at the 09:30 open"
-        out.append({"day": day, "for_session": day, "time": DECIDE.get(book, "09:30"), "symbol": f"{mkt} front month",
+        at = t.get("decide") or DECIDE.get(book)
+        when = f"entered {at} ET" + (f", target +{t['target']:.1%}" if t.get("target") else "") if at else "entered at the 09:30 open"
+        out.append({"day": day, "for_session": day, "time": at or "09:30", "symbol": f"{mkt} front month",
                     "side": "buy" if t["side"] > 0 else "sell short", "shares": round(float(t["notional"]) * 100000 / (float(t["entry"]) * mult), 2),
                     "price": round(float(t["entry"]), 2), "notional": round(float(t["notional"]) * 100000, 2),
                     "reason": f"{when}; {how} at {float(t['exit']):.2f} (contracts per $100,000)",
@@ -210,7 +219,13 @@ def selftest() -> None:
     o = orders("fut_first60_follow", t)[0]
     assert o["day"] == "2026-12-08" and o["side"] == "buy" and o["time"] == "10:30" and o["status"].startswith(f"{t[0]['pts'] - 2:+.2f} NQ pts")
     assert set(r) == {"fut_first60_follow", "fut_first15_follow", "fut_first30_breakeven", "fut_first30_mix", "fut_trend_50d",
-                      "fut_trend_100d", "fut_trend_50d_es", "fut_rates_calm_long"}, set(r)
+                      "fut_trend_100d", "fut_trend_50d_es", "fut_rates_calm_long", "fut_morning_scale_in", "fut_morning_scale_both"}, set(r)
+    for n in ("fut_morning_scale_in", "fut_morning_scale_both"):            # scaled pieces add up to the book's daily return
+        per = {}
+        for x in trs[n]:
+            per[pd.Timestamp(x["day"])] = per.get(pd.Timestamp(x["day"]), 0.0) + x["gross"] - x["cost"]
+        assert all(abs(per.get(d, 0.0) - v) < 1e-12 for d, v in r[n].items()), n
+        assert max(sum(x["notional"] for x in trs[n] if x["day"] == d) for d in {x["day"] for x in trs[n]}) <= 2.0 + 1e-9, n
     last = ds[-1]
     for n in ("fut_trend_50d", "fut_trend_100d", "fut_trend_50d_es", "fut_rates_calm_long"):
         assert r[n][last] > 0, (n, r[n][last])
