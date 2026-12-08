@@ -779,17 +779,20 @@ def cross_mixes(data: Path) -> dict:
     import cross_mix_batch114 as B114                    # mix_v114b: owner's card Dec 8 2026 ("Yes, on paper (veto)"), same overlay rule
     folder = data / "research" / "paper"
     rd = lambda b: pd.read_csv(folder / f"{b}.csv", index_col=0, parse_dates=True).iloc[:, 0].astype(float)  # noqa: E731
-    anchor, out = rd(B112.ANCHOR).dropna(), {}
-    mixes = {**B112.SPEC["mixes"], **B114.SPEC["mixes"]}           # mix_v114a: Lab "Approve for paper", Dec 8 2026
-    for name, w in mixes.items():
+    import cross_mix_batch120 as B120                    # mix_v120b: owner's card Dec 8 2026, on the exam-passed x15_hfit anchor
+    out = {}
+    mixes = {**{k: (B112.ANCHOR, w) for k, w in {**B112.SPEC["mixes"], **B114.SPEC["mixes"]}.items()},   # mix_v114a: Lab "Approve for paper", Dec 8 2026
+             **{k: (B120.ANCHOR, w) for k, w in B120.SPEC["mixes"].items()}}
+    for name, (an, w) in mixes.items():
+        anchor = rd(an).dropna()
         r = anchor.copy()
         for k, wk in w.items():
             r = r + wk * rd(k).reindex(anchor.index).fillna(0.0)
         rec = {"book": name, "paper_only": True, "sent_to_broker": False, "track_from": str(r.index[0].date()) if len(r) else TRACK_FROM,
                "as_of": str(r.index[-1].date()) if len(r) else None, "sessions": len(r),
-               "total_return": round(float((1 + r).prod() - 1), 6) if len(r) else None, "parts": {B112.ANCHOR: 1.0, **w},
+               "total_return": round(float((1 + r).prod() - 1), 6) if len(r) else None, "parts": {an: 1.0, **w},
                "tier": "hindsight mix, owner's pick (not a pass)",
-               "words": f"{B112.ANCHOR} plus " + ", ".join(f"{v} x {k}" for k, v in w.items()) + f" as a margin overlay on the same capital (batch {name[5:8]}, parts picked from results)."}
+               "words": f"{an} plus " + ", ".join(f"{v} x {k}" for k, v in w.items()) + f" as a margin overlay on the same capital (batch {name[5:8]}, parts picked from results)."}
         (folder / f"{name}.json").write_text(json.dumps(rec, indent=1, default=str))
         r.rename("ret").rename_axis("day").to_csv(folder / f"{name}.csv", header=True)
         out[name] = rec["total_return"]
