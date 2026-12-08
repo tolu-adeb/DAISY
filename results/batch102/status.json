@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "e7f51dfffd06e0a9",
+ "started": "2026-12-07T20:44:02-05:00",
+ "ledger_before": 464,
+ "commit": "6181adb",
+ "ledger_rows": [
+  "batch102,scripts/downside_fit_batch102.py,e7f51dfffd06e0a9,2,466,server,0d0c31367f4b4974,1855aa6a7fb954ec0b9c5e45f996a5c551e6d16597d1906865414e4ddcad23c6,2026-12-08T01:44:24Z,docs/29 batch 102: down-month-beta SPY overlay on the sized-up fast-burn (3x) and hungry Form D (2x) shorts; sample to 2026-11"
+ ],
+ "ended": "2026-12-07T20:44:24-05:00"
+}
