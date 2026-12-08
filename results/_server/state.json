@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-08T00:05:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-08T00:10:09-05:00",
+ "summary": "runner nothing: git pull failed: paper run in progress, pull skipped until it ends",
  "runner_last_tick": {
-  "at": "2026-12-08T00:04:02-05:00",
+  "at": "2026-12-08T00:10:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "git pull failed: paper run in progress, pull skipped until it ends"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T00:05:03-05:00",
+  "at": "2026-12-08T00:10:09-05:00",
   "step": "synced",
-  "words": "Live updated to 7d05378 (Si probe result; register + queue batch 126 (FINRA short interest: crowded short, covering); no restart needed; rollback tag pre-sync-2026-12-08-0005; GitHub main pushed.",
+  "words": "Live updated to 15ecd5c (Ledger: batch126 row, trials 500 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-08-0010; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
