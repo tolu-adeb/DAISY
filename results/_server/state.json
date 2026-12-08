@@ -1,24 +1,25 @@
 {
- "checked": "2026-12-08T08:45:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-08T08:50:07-05:00",
+ "summary": "running batch148 (None)",
  "runner_last_tick": {
-  "at": "2026-12-08T08:44:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "batch146",
-    "ledger": "failed run: no row",
-    "results": "pushed"
-   }
-  ]
+  "at": "2026-12-08T08:48:02-05:00",
+  "did": "ran",
+  "batch": "batch146",
+  "status": "done",
+  "why": null
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch148",
+   "step": null,
+   "started": "2026-12-08T08:50:00-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T08:45:03-05:00",
+  "at": "2026-12-08T08:50:07-05:00",
   "step": "waiting",
-  "words": "test site has served 9df7324 for 0 of 10 minutes",
+  "words": "test site has served d28c39b for 0 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
