@@ -171,6 +171,7 @@ export function card(t, bare = false) {      // bare: the desk pages show the sa
   const rows = [];
   if (t.headline != null) rows.push(line(rec ? `${term("sharpe", "Sharpe")} ${term("wf", "2020-now")}` : `${term("sharpe", "Sharpe")} (full history)`, `<b>${num(t.headline, 2)}</b>${spy(spyS, (x) => num(x, 2))}`));
   rows.push(line(`${term("sharpe", "Sharpe")} 2016-now`, fullS(t) == null ? `<span class="muted">not in data</span>` : `<b>${num(fullS(t), 2)}</b>`));
+  if (t.spread) rows.push(line("Sharpe with real spreads", `<b>${t.spread.recent == null ? "not in data" : num(t.spread.recent, 2)}</b> <span class="muted">2020-now · ${t.spread.full == null ? "not in data" : num(t.spread.full, 2)} 2016-now</span>`));
   if (t.cagr != null) rows.push(line("Return a year", `${pct(t.cagr, 1)}${spy(t.spy_cagr, (x) => pct(x, 1))}`));
   if ((t.pf_goal || {}).monthly != null) rows.push(line(`${term("pf", "Profit factor")} (by month)`, pfCell(t)));
   rows.push(line("Profit x", pxCell(t.profit_x)));
@@ -821,6 +822,7 @@ export async function labtest([id] = []) {
   const tiles = [
     tile(rec ? "Sharpe 2020-now" : "Sharpe, full history", nd(t.headline, (x) => num(x, 2)), `SPY ${nd(spyS, (x) => num(x, 2))} · goal ${num(d.goals.sharpe, 1)}`),
     tile("Sharpe 2016-now", nd(fullS(t), (x) => num(x, 2)), "whole sample, walk-forward · display only"),
+    ...(t.spread ? [tile("Sharpe with real spreads", nd(t.spread.recent, (x) => num(x, 2)), `2020-now · ${nd(t.spread.full, (x) => num(x, 2))} 2016-now · per-stock spreads`)] : []),
     tile("Return a year", nd(t.cagr, (x) => pct(x, 1)), `SPY ${nd(t.spy_cagr, (x) => pct(x, 1))}`),
     tile("Profit factor, by month", nd(g.monthly, (x) => num(x, 2)), `SPY ${nd(g.spy_monthly, (x) => num(x, 2))} · goal 2.0`),
     tile("Profit x a month", nd(t.profit_x, (p) => xm(p.monthly)), `${nd((t.profit_x || {}).yearly, (x) => `${num(x, 2)}x a year`)} · realistic 1.10x · stretch 1.2x`),

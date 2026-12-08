@@ -955,7 +955,10 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     rows = tests(data_dir)
     fams = explained()["families"]
     soft = {(m.get("batch"), m.get("book")): m.get("tier_soft") for m in (_load(Path(data_dir) / "research" / "books" / "drop_tier_report.json") or {}).get("moved") or []}
+    anchors = (_load(Path(data_dir) / "research" / "books" / "borrow_cost_report.json") or {}).get("anchors") or {}
     for t in rows:
+        es = ((anchors.get(t["name"]) or {}).get("variants") or {}).get("est_spread") or {}
+        t["spread"] = {"recent": _num(es.get("recent_wf_sharpe")), "full": _num(es.get("full_wf_sharpe"))} if es else None   # per-stock spreads (his card, Dec 8)
         t["soft_drop"] = soft.get((t["file"], t["name"]))         # "passes (soft drop)": every mark but a -20% to -25% drop (his yes, Dec 8 2026)
         t["explained"] = _explain_for(t, fams)
         t["hold"] = hold_style(t) if t["asset"] == "futures" else None
