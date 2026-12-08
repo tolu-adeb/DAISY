@@ -809,5 +809,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch93",
+  "script": "scripts/fut_tom_batch93.py",
+  "fingerprint": "109a56c2919bdb9f",
+  "ledger_before": 453,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

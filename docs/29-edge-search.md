@@ -6047,3 +6047,19 @@ each measured with its drop. Expectations, written first: hungry_union 1.5-1.7, 
 month, drop -16% to -22% (the guard may bind). Neither reaches 10% a month. Stretch line: nothing expected at 1.8.
 
 Batch 92 fingerprint: `3e9f74633f3a3553`
+
+## Batch 93: turn of the month on NQ (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, swing)
+
+A new input for futures (calendar), not a variant of a tested book. Queued after the stock thread's batch 92
+(451 -> 453), so the runner alternates. Script `scripts/fut_tom_batch93.py`: the window comes from the session list,
+and fills, marks, rolls and costs are batch 75's book_filter, imported unchanged. The selftest checks the window dates
+for Jan-Mar 2024 and a planted effect; a fake-data dry run passed. 1 trial, 453 -> 454, Bonferroni bar 3.867.
+
+- `fut_tom_long`: long NQ 1x from the 09:30 open of the month's last session to the 09:30 open of the next month's
+  4th session (the last session plus the first three); flat otherwise. NQ 1 point a side (2x/3x). The 200-day minimum
+  counts every held day (batch 67 rule).
+- Expectation, written first: Sharpe 0.4-0.9, holding about a fifth of the days, with return well under NQ buy and hold
+  (17.6%/yr). It does not reach the bar. If it scores above 0.66 with low correlation to the 10:30 rule, it is a
+  candidate third leg for the mix (that would be a new trial).
+
+Batch 93 fingerprint: `109a56c2919bdb9f`
