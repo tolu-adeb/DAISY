@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-08T01:45:03-05:00",
+ "checked": "2026-12-08T01:55:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-08T01:44:02-05:00",
+  "at": "2026-12-08T01:54:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T01:45:03-05:00",
-  "step": "synced",
-  "words": "Live updated to f97a2fa (Batch 138 result (closed); exam_smallaud re-registered after a name-clash crash; batch 140); no restart needed; rollback tag pre-sync-2026-12-08-0145; GitHub main pushed.",
-  "light": "success"
+  "at": "2026-12-08T01:55:03-05:00",
+  "step": "waiting",
+  "words": "test site has served e9427a2 for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
