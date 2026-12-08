@@ -105,3 +105,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   needs a longer event history (another source for pre-2019 renames, e.g. EDGAR former-name records).
 - b132: union x15_hfit + 1.0 namechg = 2.31 (2.52 with the futures parts), 4.3-4.9%/month, but drop -22-23%: two shorts
   share the rally risk even at corr 0.19 -> size added short parts by the drop (about 0.5), not by correlation.
+- b134 (EDGAR former names): the name-change short replicates on SEC records (1.47, corr 0.60 with b128) and is positive
+  before 2020 (0.62) with robust regimes, but stays kept (t 3.59 < 3.89, return = SPY's). Next: a small, drop-sized mix part;
+  new data next = auditor size (PCAOB Form AP) as a hunger join.

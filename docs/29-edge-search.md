@@ -7302,6 +7302,19 @@ Alpaca's rename feed starts) and its correlation with namechg20_short. Expectati
 
 Batch 134 fingerprint: `8a0ffb0746b2ae65`
 
+## Batch 134 result (runner Dec 8 2026 ~1:02 AM ET; ledger 507; pre-registered, no hindsight)
+EDGAR formerNames for all 4,306 pool CIKs (0 failed): 3,713 name changes, 2,156 since 2016 -> 1,900 events (1,593 names,
+550 before Oct 2019), 1,006 used.
+| book | 2020-on Sharpe (SE) | %/yr (SPY) | mean month | PF monthly (SPY) | worst drop | alpha t (bar) | DSR | 3x costs | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| namechg_edgar20_short | 1.47 (0.55) | 14.0% (14.3%) | ~1.1% | 4.68 (1.89) | -10.0% | 3.59 (3.89) | 0.961 | 1.12 | robust (all windows, stress 3/3) | kept |
+2016-07..2019-09 part alone: Sharpe 0.62 (817 days). Correlation with batch 128's namechg20_short 0.60. Full-history 1.25.
+Fails the PF goal only on return a year (14.0% vs SPY 14.3%); misses the evidence bar (t 3.59 < 3.89).
+Expectation check: 2020-on 1.47 vs 0.8-1.4 (slightly above); 2016-19 part positive as expected (0.62). Batch 128's
+effect is NOT just a 2020s artefact: it holds on a second, independent record and in the earlier years, but it is weaker
+there and stays "kept" (no exam: not a pass). It now has full regime coverage (robust), which batch 128 lacked.
+Lesson: name changes are a real but small, low-correlation short (0.19 with the union book); a mix part, not a book.
+
 ## Batch 132 result (runner Dec 8 2026 ~12:50 AM ET; ledger 506; HINDSIGHT)
 | mix | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
 |---|---|---|---|---|---|---|---|---|---|
