@@ -152,7 +152,7 @@ def profit_factor(csv: Path | None) -> dict | None:
     return out
 
 
-PROFIT_X_LINES = {"realistic": 1.015, "stretch": 1.2}    # Toluwani, Dec 7 2026: "profit x" a month; not PF and never a pass rule
+PROFIT_X_LINES = {"realistic": 1.10, "stretch": 1.2}      # Toluwani: realistic 10%/mo (Dec 7 2026 7:01 PM ET, was 1.015): "profit x" a month; not PF and never a pass rule
 
 
 def profit_x(avg_month: float | None, cagr: float | None) -> dict | None:

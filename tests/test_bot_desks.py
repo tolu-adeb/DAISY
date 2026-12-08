@@ -363,5 +363,5 @@ def test_profit_x_growth_multiple():
     p = profit_x(0.014, 0.18)
     assert p["monthly"] == 1.014 and p["yearly"] == 1.18 and p["basis"].startswith("average") and not p["meets_realistic"]
     q = profit_x(None, 0.2)                                     # no stored series: the yearly return compounded to a month
-    assert abs(q["monthly"] - 1.2 ** (1 / 12)) < 1e-4 and q["meets_realistic"] and not q["meets_stretch"]
+    assert abs(q["monthly"] - 1.2 ** (1 / 12)) < 1e-4 and not q["meets_realistic"] and profit_x(0.12, None)["meets_realistic"]
     assert profit_x(None, None) is None
