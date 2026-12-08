@@ -1,17 +1,29 @@
 {
- "checked": "2026-12-08T02:00:04-05:00",
- "summary": "runner nothing: git pull failed: paper run in progress, pull skipped until it ends",
+ "checked": "2026-12-08T02:05:01-05:00",
+ "summary": "running batch142 (None)",
  "runner_last_tick": {
-  "at": "2026-12-08T02:00:02-05:00",
+  "at": "2026-12-08T02:02:02-05:00",
   "did": "nothing",
-  "why": "git pull failed: paper run in progress, pull skipped until it ends"
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "exam_shfit",
+    "regrade": "pushed"
+   }
+  ]
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch142",
+   "step": null,
+   "started": "2026-12-08T02:04:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T02:00:04-05:00",
+  "at": "2026-12-08T02:05:01-05:00",
   "step": "waiting",
-  "words": "test site has served e9427a2 for 5 of 10 minutes",
+  "words": "test site has served d94acad for 0 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
