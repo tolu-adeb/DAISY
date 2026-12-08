@@ -1,0 +1,68 @@
+$ scripts/formap_probe.py fingerprint
+{"probe": "formap_probe", "fingerprint": "e9330c053007fc7e", "registered": "e9330c053007fc7e"}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/formap_probe.py run
+HEAD {"csv": "FirmFilings.csv", "rows": 157816, "cik_column": "Issuer CIK", "pool_issuers": 4306, "pool_rows": 49678}
+COLUMNS ["Form Filing ID", "Latest Form AP Filing", "Firm ID", "Firm Name", "Firm Other Name", "Firm Country", "Amendment Previous Filing", "Amendment Firm Identification", "Amendment Audit Report", "Amendment Other Firms", "Amendment Divided Responsibility", "Amendment Participants > 5%", "Amendment Participants < 5%", "Amendment Audit Divided", "Amendment Certified Firm", "Amendment Certified Firm Info", "Audit Report Type", "Issuer ID", "Issuer Name", "Issuer CIK", "Issuer Ticker \n(Not Available)", "Issuer CIK None", "Audit Fund Series", "Audit Report Date", "Fiscal Period End Date", "Engagement Partner Last Name", "Engagement Partner First Name", "Engagement Partner Middle Name", "Engagement Partner Suffix", "Engagement Partner ID", "Engagement Partner Other Ids", "Firm Issuing Country", "Firm Issuing City", "Firm Issuing State", "Is Multiple Audit Period", "Audit Period Information", "Dual Dated", "Audit Dual Date", "Secondary Engagement Partner Last Name", "Secondary Engagement Partner First Name", "Secondary Engagement Partner Middle Name", "Secondary Engagement Partner Suffix", "Secondary Engagement Partner ID", "Secondary Engagement Partner Other Ids", "Is Audit Not Divided", "Is Audit Divided", "Use Range", "Audit Not Divided Percent Information", "Number of Participants", "Participant Percentage", "Participant Range", "Audit Divided Information", "Signed Last Name", "Signed First Name", "Signed Date", "Signed Business Title", "Signed Capacity", "Signed Phone Number", "Signed Email Address", "Original Firm Form ID", "Amends Firm Form ID", "Filing Date"]
+FIELD {"col": "Form Filing ID", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 157816}
+FIELD {"col": "Latest Form AP Filing", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2}
+FIELD {"col": "Firm ID", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 748}
+FIELD {"col": "Firm Name", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 841}
+FIELD {"col": "Firm Other Name", "nonempty": 0.0083, "nonempty_pool": 0.0103, "distinct": 144}
+FIELD {"col": "Firm Country", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 55}
+FIELD {"col": "Amendment Previous Filing", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2}
+FIELD {"col": "Amendment Firm Identification", "nonempty": 0.87, "nonempty_pool": 0.811, "distinct": 2}
+FIELD {"col": "Amendment Audit Report", "nonempty": 0.87, "nonempty_pool": 0.811, "distinct": 2}
+FIELD {"col": "Amendment Other Firms", "nonempty": 0.87, "nonempty_pool": 0.8108, "distinct": 2}
+FIELD {"col": "Amendment Divided Responsibility", "nonempty": 0.87, "nonempty_pool": 0.8108, "distinct": 2}
+FIELD {"col": "Amendment Participants > 5%", "nonempty": 0.87, "nonempty_pool": 0.8108, "distinct": 2}
+FIELD {"col": "Amendment Participants < 5%", "nonempty": 0.87, "nonempty_pool": 0.8108, "distinct": 2}
+FIELD {"col": "Amendment Audit Divided", "nonempty": 0.87, "nonempty_pool": 0.8108, "distinct": 2}
+FIELD {"col": "Amendment Certified Firm", "nonempty": 0.87, "nonempty_pool": 0.811, "distinct": 2}
+FIELD {"col": "Amendment Certified Firm Info", "nonempty": 0.0026, "nonempty_pool": 0.0028, "distinct": 209}
+FIELD {"col": "Audit Report Type", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 3}
+FIELD {"col": "Issuer ID", "nonempty": 0.9872, "nonempty_pool": 0.9982, "distinct": 33983}
+FIELD {"col": "Issuer Name", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 42282}
+FIELD {"col": "Issuer CIK", "nonempty": 0.9941, "nonempty_pool": 1.0, "distinct": 34765}
+FIELD {"col": "Issuer Ticker \n(Not Available)", "nonempty": 0.0, "nonempty_pool": 0.0, "distinct": 0}
+FIELD {"col": "Issuer CIK None", "nonempty": 0.8699, "nonempty_pool": 0.8092, "distinct": 2}
+FIELD {"col": "Audit Fund Series", "nonempty": 0.3179, "nonempty_pool": 0.0, "distinct": 24623}
+FIELD {"col": "Audit Report Date", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2909, "min": "2014-02-12", "max": "2026-12-04"}
+FIELD {"col": "Fiscal Period End Date", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2877, "min": "1919-02-02", "max": "2026-12-04"}
+FIELD {"col": "Engagement Partner Last Name", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 6874}
+FIELD {"col": "Engagement Partner First Name", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 3049}
+FIELD {"col": "Engagement Partner Middle Name", "nonempty": 0.809, "nonempty_pool": 0.8112, "distinct": 2083}
+FIELD {"col": "Engagement Partner Suffix", "nonempty": 0.0313, "nonempty_pool": 0.0371, "distinct": 7}
+FIELD {"col": "Engagement Partner ID", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 9370}
+FIELD {"col": "Engagement Partner Other Ids", "nonempty": 0.0313, "nonempty_pool": 0.0302, "distinct": 565}
+FIELD {"col": "Firm Issuing Country", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 63}
+FIELD {"col": "Firm Issuing City", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 932}
+FIELD {"col": "Firm Issuing State", "nonempty": 0.9022, "nonempty_pool": 0.8443, "distinct": 53}
+FIELD {"col": "Is Multiple Audit Period", "nonempty": 0.9981, "nonempty_pool": 0.997, "distinct": 2}
+FIELD {"col": "Audit Period Information", "nonempty": 0.0272, "nonempty_pool": 0.0235, "distinct": 2100, "min": "0001-07-31", "max": "2026-03-31"}
+FIELD {"col": "Dual Dated", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2}
+FIELD {"col": "Audit Dual Date", "nonempty": 0.0349, "nonempty_pool": 0.0447, "distinct": 2944, "min": "2017-01-13", "max": "2026-12-04"}
+FIELD {"col": "Secondary Engagement Partner Last Name", "nonempty": 0.0106, "nonempty_pool": 0.0113, "distinct": 493}
+FIELD {"col": "Secondary Engagement Partner First Name", "nonempty": 0.0106, "nonempty_pool": 0.0113, "distinct": 289}
+FIELD {"col": "Secondary Engagement Partner Middle Name", "nonempty": 0.0076, "nonempty_pool": 0.0083, "distinct": 216}
+FIELD {"col": "Secondary Engagement Partner Suffix", "nonempty": 0.0001, "nonempty_pool": 0.0002, "distinct": 4}
+FIELD {"col": "Secondary Engagement Partner ID", "nonempty": 0.0106, "nonempty_pool": 0.0113, "distinct": 529}
+FIELD {"col": "Secondary Engagement Partner Other Ids", "nonempty": 0.0008, "nonempty_pool": 0.0008, "distinct": 54}
+FIELD {"col": "Is Audit Not Divided", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2}
+FIELD {"col": "Is Audit Divided", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2}
+FIELD {"col": "Use Range", "nonempty": 0.999, "nonempty_pool": 0.9988, "distinct": 2}
+FIELD {"col": "Audit Not Divided Percent Information", "nonempty": 0.0896, "nonempty_pool": 0.1972, "distinct": 6274}
+FIELD {"col": "Number of Participants", "nonempty": 0.1451, "nonempty_pool": 0.2997, "distinct": 53}
+FIELD {"col": "Participant Percentage", "nonempty": 0.0199, "nonempty_pool": 0.0283, "distinct": 35}
+FIELD {"col": "Participant Range", "nonempty": 0.1252, "nonempty_pool": 0.2714, "distinct": 9}
+FIELD {"col": "Audit Divided Information", "nonempty": 0.0022, "nonempty_pool": 0.0043, "distinct": 282}
+FIELD {"col": "Signed Last Name", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 1832}
+FIELD {"col": "Signed First Name", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 1441}
+FIELD {"col": "Signed Date", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 3401, "min": "1970-08-07", "max": "2026-12-07"}
+FIELD {"col": "Signed Business Title", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 772}
+FIELD {"col": "Signed Capacity", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2}
+FIELD {"col": "Signed Phone Number", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 3038}
+FIELD {"col": "Signed Email Address", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 2400}
+FIELD {"col": "Original Firm Form ID", "nonempty": 0.0358, "nonempty_pool": 0.0553, "distinct": 5246}
+FIELD {"col": "Amends Firm Form ID", "nonempty": 0.0358, "nonempty_pool": 0.0553, "distinct": 5652}
+FIELD {"col": "Filing Date", "nonempty": 1.0, "nonempty_pool": 1.0, "distinct": 73682, "min": "2017-02-01", "max": "2026-12-07"}
