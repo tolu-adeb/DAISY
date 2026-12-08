@@ -6268,3 +6268,18 @@ Reading. The hungry reading holds across both legs: the not-hungry filers read 0
 1.88), and both ticker halves clear with room (B is weaker, 1.14, as for formd_hungry). Expectations check: every step
 as written; the remainder read 0.22, under the 0.6-0.9 written for the late-filer side. On the paper track from the
 next 22:40 ET cron (Toluwani's yes, 8:27 PM ET Dec 7; scripts/paper_track.py). Chart: research/sharpe-search/exam-union.png.
+
+### Batches 95 + 97 results (runner, Dec 7 2026 8:22 / 8:26 PM ET; ledger 458 / 460, rows by the runner)
+
+| book | Sharpe 2020-on | %/yr (SPY 13.6) | PF monthly (SPY 1.81) | worst drop | win rate | NQ pts net | alpha t | tier |
+|---|---|---|---|---|---|---|---|---|
+| fut_first60_busy | 0.78 +/- 0.46 | 17.1 | 2.23 | -13.3% | 50% | +8.2 | 2.12 | below (recent t) |
+| fut_first60_quiet | 0.49 +/- 0.42 | 9.2 | 1.75 | -21.3% | 46% | +3.6 | 1.29 | below |
+| fut_first_hour_spread | 0.80 +/- 0.46 | 19.7 | 2.26 | -21.9% | 43% | +5.5 | 2.25 | below (pf rule: drop) |
+
+- Batch 95 matches the written expectation: busy first hours carry the lean (0.78, +8.2 points, worst drop -13%, PF
+  rule met), and quiet ones are weaker (0.49). Neither reaches the bar; both are labelled variants.
+- Batch 97 (all five decision times at once) scores 0.80, inside the expected 0.8-1.0 but at its low end. It costs
+  five times the trades: before costs it is 1.11, at 2x costs about half. Its recent years are steadier than 10:30
+  alone (2025 +22% vs -2%, 2026 Q1 +6% vs -6%). The worst drop (-22%) did not shrink, because the covid 2020 window
+  hit every slice. Chart: research/futures/batch95-97.png.
