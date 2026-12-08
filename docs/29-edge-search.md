@@ -7463,3 +7463,13 @@ lifts +0.42 and +0.15 (Alpaca version just above the 0.1-0.4 range, on too few e
 lifts under one SE). Lesson: the small-auditor split holds in a fourth family (big-auditor halves 0.50/0.66); auditor size
 marks the weak issuer everywhere, but only the hungry union has enough events to pass on it. Auditor family mapped: the
 other Form AP fields (audit report lag) repeat batch 25's closed filing-lag test, so no batch 146 on this data.
+
+## Batch 146 registration (Dec 8 2026; stocks; 3 trials, ledger 517 -> 520; Form RW withdrawals and S-8 at hungry issuers)
+New data: EDGAR form.idx rows for Form RW and S-8 (never used before), pool CIKs only (fetch writes research/sec_index_rw).
+scripts/sec_withdraw_batch146.py (selftest passes; rules + expectations in its docstring): rw20_short (any withdrawn
+registration, 1 per company per 90 days), rw_hungry20_short (same, issuer a cash burner), s8_hungry20_short (S-8 at a cash
+burner, 1 per 180 days); short 20, 2%, cap 50%, SPY hedge; hungry_union20_short rebuilt as a parity check. Expectations:
+0.3-0.8 / 0.6-1.2 / 0.3-0.8; nothing expected to pass. Designed from the lessons list: the auditor family is mapped, so a new
+filing type on the "hungry issuer must raise" story.
+
+Batch 146 fingerprint: `0dce326c8aa1f57b`

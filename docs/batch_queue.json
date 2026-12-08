@@ -1295,5 +1295,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch146",
+  "script": "scripts/sec_withdraw_batch146.py",
+  "fingerprint": "0dce326c8aa1f57b",
+  "ledger_before": 517,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
