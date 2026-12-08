@@ -1,0 +1,43 @@
+# What the stock search has learned (running list)
+
+Toluwani, Dec 7 2026: "be thinking dynamically and learning from the previous batches ... not just throwing darts".
+Every new stock batch is designed from this list plus real-world evidence, and every result adds one line under
+"Latest" (what the batch taught, how the next adapts). Details and numbers live in docs/29-edge-search.md.
+
+## What works (clean, pre-registered)
+- **Fresh share supply by small, unpunished issuers gets sold.** Form D (private sale notices) is the core edge
+  (formd20_short 1.51, holdout 2025-26 held 1.53). 8-K 3.02 and NT late filings carry a weaker version.
+- **Hunger sharpens it.** Cash burners (net loss and negative operating cash flow in the latest 10-K/Q), fast burners
+  (burn >= 25% of assets a year), and repeat raisers within a year are the stronger shorts (fast burn 1.75, hungry 1.67,
+  union of hungry Form D + hungry late filers 1.79, all exams passed).
+- **20 sessions is the right hold** (10 too short, 40 adds drop).
+- **Size scales cleanly** (same trades, linear return and drop), but the short book's crash cushion grows with size:
+  down-market beta passes -0.3 at about 2-3x.
+- **The lean lives in falling MONTHS, not days.** Squeeze risk builds over weeks: a down-day beta hedge holds almost
+  nothing (b106); a down-month beta hedge fixes it, and measured over ALL history it never goes dormant (b108: 1.96 and
+  1.93 at 3x / 2x). Short windows (24-36 months) go dormant in rising markets (exam_dfit).
+
+## What does not work (closed families)
+- Other 8-K items (1.01-5.03 except 3.02), insider Form 4/144, 13D/13G, tender offers, S-1/S-4/424B/shelf takedowns on
+  their own, comment letters, FTD spikes, XBRL accounting ranks, reverse splits, dividends, calendar/index flows on single
+  stocks, short-volume bursts beyond the squeeze guard, news (no free history).
+- Prior price fall as a filter: fallen names are WEAKER shorts (they carry the squeeze); fresh supply on an unpunished
+  stock is the edge.
+- Leverage inside the engine (financing and gross caps) and average-beta hedges on low-beta books.
+- Burn state alone (without the raise notice): no signal; the notice carries the edge.
+
+## Open limits
+- 10% a month is out of reach on this edge family: best clean books make 3-3.5% a month; 10% would need ~7x with a
+  -80% drop.
+- Exams of the hedged size-ups fail narrowly on one hedge neighbour: the books sit near the -20% guard.
+- Free server data for new event families is close to exhausted; new alpha needs a new data source (see the data-source
+  plan) or deeper joins of what works.
+
+## Latest
+- b98: a mix with the union sleeve adds return, not Sharpe -> mixes stay hindsight; focus on clean books.
+- b100: average-beta hedge does nothing on near-zero-beta books -> measure the lean where it lives (down markets).
+- b102: down-month hedge fixes the lean and lifts Sharpe -> test whether it is robust (exam).
+- exam_dfit: 24/36-month windows go dormant -> try always-on versions (days, all history).
+- b106: down-day hedge too small -> the lean is monthly; use all-history months.
+- b108: all-history down-month hedge = best clean books (1.96 / 1.93); exam fails narrowly at one neighbour -> owner
+  veto put them on paper; next: same hedge on the widest book (b110), then let paper decide.
