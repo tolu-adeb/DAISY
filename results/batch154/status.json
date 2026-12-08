@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "cabbeb47de441ca8",
+ "started": "2026-12-08T09:42:02-05:00",
+ "ledger_before": 527,
+ "commit": "e580bfd",
+ "ledger_rows": [
+  "batch154,scripts/cross_mix_batch154.py,cabbeb47de441ca8,2,529,server,7db9652c002c575f,02f75707d8619e1a4686cf1b7fe43ada252fa9282d0c61be30e61e6b9b2f9be3,2026-12-08T14:42:05Z,docs/29 batch 154: small-auditor x2/x3 hfit shorts + 0.25 NQ morning + 0.25 NQ trend overlay (hindsight); sample to 2026-11"
+ ],
+ "ended": "2026-12-08T09:42:05-05:00"
+}
