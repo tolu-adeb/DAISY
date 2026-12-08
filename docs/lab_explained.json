@@ -1817,7 +1817,10 @@
     "batch87",
     "fut_first60_follow_es",
     "fut_first60_trend_mix",
-    "batch89"
+    "batch89",
+    "fut_first45_follow",
+    "fut_first75_follow",
+    "batch91"
    ],
    "by": "futures search",
    "updated": "2026-12-08",
@@ -1836,7 +1839,9 @@
     "fut_first30_breakeven": "intraday",
     "fut_first60_strong_be": "intraday",
     "fut_first60_follow_es": "intraday",
-    "fut_first60_trend_mix": "swing"
+    "fut_first60_trend_mix": "swing",
+    "fut_first45_follow": "intraday",
+    "fut_first75_follow": "intraday"
    },
    "what": "Most NQ sessions have a 100+ point one-way move. A map measured when it happens and what predicts its direction; batch 82 trades the only clue with a lean: the first half hour's direction, held to the close.",
    "why": "Toluwani's idea: time the day's big move and call its direction.",
@@ -1847,9 +1852,10 @@
     "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026.",
     "Batches 84-85 (variants): decide at 09:45 or 10:30; a fixed 1.2% stop; only strong first half hours (0.4%+); a 50/50 mix with NQ held long; second half hour must agree; a 0.6% profit target; a stop moved to entry after +0.4%.",
     "Batch 87 (hindsight, 1 trial): 10:30 decision + only strong first hours (0.4%+) + stop to entry after +0.4%.",
-    "Batch 89 (hindsight, 2 trials): the 10:30 rule on ES; and 50/50 of the 10:30 rule with the NQ 50-day trend filter."
+    "Batch 89 (hindsight, 2 trials): the 10:30 rule on ES; and 50/50 of the 10:30 rule with the NQ 50-day trend filter.",
+    "Batch 91: the same rule deciding at 10:15 and at 10:45 (is 10:30 a lucky time?)."
    ],
-   "result": "Map: a 100+ point move on 92% of sessions (median 208); gap, overnight and prior day call the rest of the day 48-52%, the first half hour 53.4%. Batch 82 (ledger 430, bar 3.854): every-day follow Sharpe 0.51, 13.2%/yr, +6.1 points gross a trade, worst drop -33%, no correlation with NQ; wide days 0.13. Batches 84-85 (ledger 440): deciding at 10:30 is best, Sharpe 0.89, 24%/yr, PF monthly 2.32, worst drop -26%, win rate 48%, +7.9 points gross, 'close to goal'; the 50/50 mix with NQ 0.83 with a -20.5% drop; breakeven 0.70 (drop -20%); targets and wide stops lift win rate to ~50% but lower Sharpe. Batch 87 (ledger 443): the combination scores 0.51, 10%/yr, win rate 37%, +6.7 points gross, worst drop -19%, about 0.8% a month: below 10:30 alone, because the strong-day filter skipped most of 2022's gain. Batch 89 (ledger 447): the 50/50 mix with the NQ trend filter scores 1.18, 20.5%/yr, PF monthly 3.6, worst drop -12% (tier kept, hindsight; alpha t 3.06 under the bar). The same 10:30 rule on ES scores -0.10, so the first-hour lean does not carry over to ES.",
+   "result": "Map: a 100+ point move on 92% of sessions (median 208); gap, overnight and prior day call the rest of the day 48-52%, the first half hour 53.4%. Batch 82 (ledger 430, bar 3.854): every-day follow Sharpe 0.51, 13.2%/yr, +6.1 points gross a trade, worst drop -33%, no correlation with NQ; wide days 0.13. Batches 84-85 (ledger 440): deciding at 10:30 is best, Sharpe 0.89, 24%/yr, PF monthly 2.32, worst drop -26%, win rate 48%, +7.9 points gross, 'close to goal'; the 50/50 mix with NQ 0.83 with a -20.5% drop; breakeven 0.70 (drop -20%); targets and wide stops lift win rate to ~50% but lower Sharpe. Batch 87 (ledger 443): the combination scores 0.51, 10%/yr, win rate 37%, +6.7 points gross, worst drop -19%, about 0.8% a month: below 10:30 alone, because the strong-day filter skipped most of 2022's gain. Batch 89 (ledger 447): the 50/50 mix with the NQ trend filter scores 1.18, 20.5%/yr, PF monthly 3.6, worst drop -12% (tier kept, hindsight; alpha t 3.06 under the bar). The same 10:30 rule on ES scores -0.10, so the first-hour lean does not carry over to ES. Batch 91 (ledger 451): 10:15 scores 0.73 and 10:45 scores 0.65, so the lean on NQ holds across decision times (the written test was both at least 0.6), though neither is near the bar.",
    "watch": [
     "Half the trades are stopped out; the profit comes from a few strong trend days.",
     "The rule was picked after the map, so it is hindsight; it is also sensitive to costs (half the Sharpe at 1.9x).",
@@ -1863,6 +1869,38 @@
     "None passed. The best, deciding at 10:30 on the first hour, reached Sharpe 0.89 and 'close to goal', uncorrelated with NQ, but its worst drop (-26%) and evidence are short of the rules and it faded in 2025-26.",
     "Higher win rates (targets, wider stops) came with smaller points and lower Sharpe; no version came near 30 points a trade.",
     "Take away: the first hour's direction carries a small, independent edge, best used beside holding NQ."
+   ],
+   "variants": {}
+  },
+  {
+   "key": "futures_calendar",
+   "title": "Futures: turn of the month on NQ",
+   "matches": [
+    "fut_tom_long",
+    "batch93"
+   ],
+   "by": "futures search",
+   "updated": "2026-12-08",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_tom_long": "swing"
+   },
+   "what": "Hold NQ long only around the turn of the month: the month's last session and the next month's first three.",
+   "why": "A calendar effect known in stocks; a new kind of input for the futures search.",
+   "rules": [
+    "Long NQ 1x from the 09:30 open of the month's last session to the 09:30 open of the 4th session of the next month; flat otherwise.",
+    "Cost 2 NQ points a round trip (tested at 2x and 3x). 2020 to March 2026."
+   ],
+   "result": "Batch 93 (ledger 454): Sharpe 0.36, 6%/yr, worst drop -14%, 60% winners, +21 points a trade; below SPY and NQ buy and hold. Closed.",
+   "watch": [
+    "Most of its gain came in 2020; it is NQ exposure for a fifth of the days."
+   ],
+   "lesson": "The turn-of-month lift does not add anything on NQ futures since 2020.",
+   "worked": false,
+   "summary": [
+    "Holding NQ around the turn of the month gave Sharpe 0.36 and 6% a year, below holding NQ.",
+    "Take away: the calendar lift adds nothing on NQ since 2020."
    ],
    "variants": {}
   }

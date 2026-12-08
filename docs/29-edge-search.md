@@ -6121,3 +6121,22 @@ Expectations, written first: Sharpe 1.60-1.70, 32-36%/yr, 2.3-2.6% a month, drop
 Not a route to 10% a month. Stretch line: nothing expected at 1.8.
 
 Batch 96 fingerprint: `b335b4bb85e8f4d3`
+
+### Batch 91 result (runner, Dec 7 2026 8:14 PM ET; ledger 451, row by the runner; bar 3.865)
+
+| book | Sharpe 2020-on | %/yr (SPY 13.6) | PF monthly (SPY 1.81) | worst drop | win rate | NQ pts net | alpha t | tier |
+|---|---|---|---|---|---|---|---|---|
+| fut_first45_follow (10:15) | 0.73 +/- 0.45 | 20.4 | 2.13 | -39.8% | 44% | +6.6 | 2.01 | below |
+| fut_first75_follow (10:45) | 0.65 +/- 0.44 | 17.6 | 2.02 | -21.2% | 48% | +4.3 | 1.72 | below |
+
+Reading (written first): both neighbours score 0.6 or more, so the first-hour lean on NQ is broad across decision times,
+not one lucky minute. The NQ curve is 09:45 0.67, 10:00 0.51, 10:15 0.73, 10:30 0.89, 10:45 0.65. The good and bad
+years move around with the time: 10:15 lost 21% in 2020 and made 39% in 2025, while 10:30 lost 2% in 2025. Neither
+neighbour is near the bar, and the lean still fails on ES (batch 89), so it looks like an NQ effect of modest size.
+Chart: research/futures/batch91-times.png.
+
+### Batch 93 result (runner, Dec 7 2026 8:18 PM ET; ledger 454, row by the runner; bar 3.867)
+
+fut_tom_long (turn of the month): Sharpe 0.36, 6.2%/yr, PF monthly 1.67 vs SPY's 1.81, worst drop -14%, 78 trades
+with 60% winners, +21 NQ points net a trade, alpha t 0.33, beta 0.21, correlation 0.44 with NQ. It made 28% in 2020 and
+roughly 0 in most other years. Below; CLOSED. It is mostly NQ exposure for a fifth of the days, not an extra edge.
