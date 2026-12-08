@@ -1,0 +1,27 @@
+{
+ "batch": "batch161",
+ "graded": "2026-12-08T12:40:03-05:00",
+ "rows": [
+  {
+   "id": "batch161:results/tb_runaway_stop",
+   "name": "tb runaway stop",
+   "test": "tb_runaway_stop",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.099,
+   "cagr": -0.0468,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.3011,
+   "pf_monthly": 0.594,
+   "pf_goal_met": false,
+   "evidence_t": -2.85,
+   "bar": 3.91,
+   "dsr": 4.9340497770726154e-06,
+   "hindsight": true,
+   "why": "Its Sharpe of -1.10 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch161: 1 results; tb runaway stop failed (-1.10)"
+}
