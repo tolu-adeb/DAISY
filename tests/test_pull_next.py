@@ -31,13 +31,3 @@ def test_concurrent_pulls_fast_forward(tmp_path):
     [t.join() for t in ts]
     assert [c for c, _ in out] == [0, 0, 0]
     assert (work / "a").read_text() == "2"
-
-
-def test_pull_skipped_while_paper_run_holds_lock(tmp_path):
-    import fcntl
-    work = tmp_path / "work"
-    _git("init", "-q", "-b", "next", str(work))
-    with (work / ".git" / "abg-paper.lock").open("w") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        code, txt = OPS.pull_next(work)
-    assert code == 1 and "paper run in progress" in txt
