@@ -6203,3 +6203,18 @@ neighbours near the book as they were for formd_hungry (1.66-1.71); the remainde
 read 0.12; the plain late filers' non-hungry part is likely 0.6-0.9, the open step).
 
 Exam union fingerprint: `3e1367a9f681ec51`
+
+## Batch 98: the best mix with the all-hungry short sleeve (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+One trial, ledger 460 -> 461, Bonferroni bar 3.871 at 461. Script scripts/mix_union_batch98.py (selftest passes; no
+fetch). Queued after futures batch 97 (the union exam between them is report only).
+
+blend_v98 (HINDSIGHT: the sleeve was chosen after its result; never a clean pass): SPY, tlt_month_end, rebal_flow_ls,
+unreg_sale20_short and hungry_union20_short (the union replaces both the late-filer and the Form D legs), batch 3's blend
+rule (10% risk target, gross cap 2). References (0 trials, hindsight: true): blend_v32 and blend_v88 rebuilt on the
+same sample. Parts rebuilt and checked against stored series (corr >= 0.95). Monthly lines reported.
+
+Expectations, written first: 1.95-2.15, 22-26%/yr, 1.7-2.0% a month, drop -12% to -16%. Not a route to 10% a month;
+may touch the 2.0 stretch mark (hindsight: record only).
+
+Batch 98 fingerprint: `c767d0df4cf4dfa8`
