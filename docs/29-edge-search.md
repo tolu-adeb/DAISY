@@ -7788,3 +7788,15 @@ Batch 168 (confirmation) is not run: the forward rule took zero patterns. Expect
 Lesson: plain close/volume event patterns on daily bars carry no edge strong enough to survive a pre-registered scan;
 the edge in this project has come from information outside prices (SEC filings, auditor data). Next novelty work goes
 to untested public data, after a narrower literature search of which datasets have no return study.
+
+## Batch 168 registration (Dec 8 2026; stocks; NOVELTY-FIRST: early audit-partner switches; 1 trial, ledger 560 -> 561)
+
+Batch 166 sent nothing forward, so batch 168 is a new non-price idea instead of a confirmation. PCAOB Form AP is the only
+public record of who signs an audit; partners rotate by rule after five years, so a partner who leaves a client after
+at most three annual cycles at the same firm is an unscheduled change. Book `early_partner_switch20_short`: short 20
+sessions from the Form AP filing that reveals such a switch (prior run fully observed, began at a switch we saw; issuer
+audits only; one event per name per 60 days). Reference (no trial): the other same-firm switches. Literature: no paper
+found that trades partner switches for returns (partner disclosure reaction is a published null, Doxey et al. 2021);
+label "no match found". Expectation: 200-500 events (no early switch is visible before 2019), Sharpe 0.2-0.8.
+
+Batch 168 fingerprint: `28d571fb7c0bc4bf`

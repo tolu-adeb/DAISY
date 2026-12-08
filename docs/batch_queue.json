@@ -1429,5 +1429,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch168",
+  "script": "scripts/partner_switch_batch168.py",
+  "fingerprint": "28d571fb7c0bc4bf",
+  "ledger_before": 560,
+  "steps": [
+   "run"
+  ]
  }
 ]
