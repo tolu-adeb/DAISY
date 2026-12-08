@@ -6140,3 +6140,19 @@ Chart: research/futures/batch91-times.png.
 fut_tom_long (turn of the month): Sharpe 0.36, 6.2%/yr, PF monthly 1.67 vs SPY's 1.81, worst drop -14%, 78 trades
 with 60% winners, +21 NQ points net a trade, alpha t 0.33, beta 0.21, correlation 0.44 with NQ. It made 28% in 2020 and
 roughly 0 in most other years. Below; CLOSED. It is mostly NQ exposure for a fifth of the days, not an extra edge.
+
+## Batch 97: the first-hour rule spread over five decision times (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday)
+
+Batch 91 found the first-hour lean on NQ broad across decision times, with good and bad years moving around with the
+time. This batch runs all five tested times at once instead of picking one. Queued after the stock thread's batch 96
+(458 -> 459). Script `scripts/fut_spread_batch97.py` imports batch 84's book_first30 with only the decision time
+changed. Its selftest checks that the book is exactly the average of the five slices and that the borrowed settings are
+removed; a fake-data dry run passed. 1 trial, 459 -> 460, Bonferroni bar 3.871.
+
+- `fut_first_hour_spread`: one fifth of the 2x notional each on the rule deciding at 09:45, 10:00, 10:15, 10:30 and
+  10:45 (follow the move since 09:30; stop at the other end of the range so far, clipped 0.3%-1.2%; exit 15:59). NQ
+  1 point a side on every slice (2x/3x), so it pays five times the trades for the same total size.
+- Expectation, written first: Sharpe 0.8-1.0 with a smaller worst drop than 10:30 alone (-26%), because the slices'
+  bad years differ. It is a labelled variant chosen after batches 84 and 91, and it does not reach the bar.
+
+Batch 97 fingerprint: `003293cdd2f33067`
