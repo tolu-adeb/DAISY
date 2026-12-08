@@ -184,7 +184,8 @@ def main(argv=None) -> None:
         vals = [v for v in yr.values() if v is not None]
         sc["pf_by_year_recent"], sc["pf_year_mean"], sc["pf_year_worst"] = yr, (round(sum(vals) / len(vals), 3) if vals else None), (min(vals) if vals else None)
         mo = (1 + rr).resample("ME").prod() - 1                                  # Toluwani Dec 7: mean and median month beside Sharpe; 1.2x a month = stretch line
-        sc["month_mean_recent"], sc["month_median_recent"], sc["monthly_1p2x"] = round(float(mo.mean()), 4), round(float(mo.median()), 4), bool(mo.mean() >= 0.20)
+        sc["month_mean_recent"], sc["month_median_recent"] = round(float(mo.mean()), 4), round(float(mo.median()), 4)
+        sc["monthly_10pct"], sc["monthly_1p2x"] = bool(mo.mean() >= 0.10), bool(mo.mean() >= 0.20)   # Dec 7: 10%/month = his realistic line, 1.2x = stretch
         ch = sc["checks"]
         sig = bool(sc["alpha_t"] is not None and sc["alpha_t"] >= bar and (sc["dsr"] or 0) >= SPEC["dsr_min"])
         base = ch["recent_t"] and ch["beats_spy_recent"] and ch["crash_safe"] and ch["full_sharpe"]
@@ -224,7 +225,7 @@ def main(argv=None) -> None:
     print("INFO " + json.dumps(info, default=str))
     print("BOOKCORR " + json.dumps(res["book_corr_recent"]))
     keys = ("from", "to", "recent_wf_sharpe", "recent_wf_se", "spy_recent_sharpe", "recent_cagr", "spy_recent_cagr", "pf_monthly_recent", "spy_pf_monthly_recent",
-            "pf_daily_recent", "pf_year_mean", "pf_year_worst", "pf_by_year_recent", "month_mean_recent", "month_median_recent", "monthly_1p2x", "recent_max_dd", "full_wf_sharpe", "full_max_dd", "crash_dd", "alpha_pa",
+            "pf_daily_recent", "pf_year_mean", "pf_year_worst", "pf_by_year_recent", "month_mean_recent", "month_median_recent", "monthly_10pct", "monthly_1p2x", "recent_max_dd", "full_wf_sharpe", "full_max_dd", "crash_dd", "alpha_pa",
             "beta", "alpha_t", "sharpe_diff_t", "dsr", "checks", "v32_significant", "tier_v33", "hindsight", "near_stretch", "stretch_2_0", "why", "cost_text",
             "parent_corr", "lift_over_parent", "exam_earned")
     for k, v in res["results"].items():
