@@ -7566,3 +7566,20 @@ per batch 132's lesson (a full-size second short pushed the drop past -20%). Exp
 58-62%/yr, drop -15% to -17%; v156b 2.40-2.55, 62-66%/yr, drop -16% to -19%. Hindsight: paper only by Toluwani's word.
 
 Batch 156 fingerprint: `a7a8a2b93db00004`
+
+## Batch 156 result (runner Dec 8 2026 ~11:00 AM ET; ledger 531; HINDSIGHT)
+| mix | 2020-on Sharpe (SE) | %/yr (SPY 14.3%) | mean month | PF monthly | worst drop | alpha t (bar 3.91) | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| mix_v156a (v154a + 0.5 namechg20_short) | 2.41 (0.75) | 60.5% | 4.2% | 10.5 | -16.1% | 5.78 | 0.999996 | robust | passes (hindsight) |
+| mix_v156b (v154a + 0.75 namechg20_short) | 2.47 (0.77) | 64.7% | 4.4% | 11.2 | -17.2% | 5.93 | 0.999998 | robust | passes (hindsight) |
+namechg vs anchor corr 0.18. Expectation check: every figure inside its range (v156a 2.35-2.50 / 58-62% / -15..-17%;
+v156b 2.40-2.55 / 62-66% / -16..-19%). Batch 132's sizing lesson holds: half to three-quarter size keeps the drop inside -20%.
+Highest Sharpe at a full-pass drop on the ledger (hindsight). Note: the SPEC's provenance key "batch156" holds batch 120's
+fingerprint (a rename slip in a label; it changes no rule or number).
+
+## Batch 158 registration (Dec 8 2026; stocks; 2 trials, ledger 531 -> 533; HINDSIGHT; mixes only)
+scripts/cross_mix_batch158.py (selftest passes): mix_v156a + 1.0 (mix_v158a) or 0.5 (mix_v158b) x tlt_month_end and
+rebal_flow_ls (the two ~0-correlation ETF books on the ingredients list). Expectations, written first: Sharpe 2.40-2.55,
+return +1 to +4 pts a year over 60.5%, drop within 1 point of -16.1%. Hindsight: paper only by Toluwani's word.
+
+Batch 158 fingerprint: `94f30010b9db993c`
