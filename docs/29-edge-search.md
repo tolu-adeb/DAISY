@@ -6992,3 +6992,13 @@ the same soft band on drop steps), never to real money until paper confirms, and
 half size while the book is more than 15% under its peak, full again once back above. Evidence bar, DSR, 3x costs,
 regimes and every other mark unchanged. Under it, exam_uefit (hungry_union20_short_x15_efit) and exam_efit's
 formd_hungry20_short_x2_efit read "passed (soft drop)"; both are already on paper. No other paper change.
+
+## Batch 114 registration (Dec 8 2026; stocks turn; 2 trials, ledger 486 -> 488; HINDSIGHT)
+scripts/cross_mix_batch114.py (selftest passes): batch 112's margin overlay resized by its lesson. Correlated ingredients
+count as one part (first60_follow dropped: corr 0.84 with morning_scale_in); each overlay part weighted so weight x its own
+worst drop is about 5 points: mix_v114a = hungry_union20_short_x15_efit + 0.25 x fut_morning_scale_in; mix_v114b = a +
+0.25 x fut_trend_50d. Same engine, references and marks as batch 112; hindsight, best tier "kept".
+Expectations, written first: a 2.05-2.25, 54-60%/yr, drop -18% to -23%; b 2.05-2.30, 57-64%/yr, drop -18% to -24%; about
+3.8-4.3% a month; regimes may still fail on down beta; neither reaches 10% a month.
+
+Batch 114 fingerprint: `1fd692bee75614b6`
