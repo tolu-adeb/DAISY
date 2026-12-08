@@ -7123,3 +7123,19 @@ Expectations, written first: within 0.05 of batch 108 (fastburn 1.93-2.00, drop 
 drop -18.5% to -19.5%), regimes robust; each earns an exam at the passes tier.
 
 Batch 122 fingerprint: `4aafb72e702da132`
+
+## Batch 122 result (runner Dec 7 2026 ~10:58 PM ET; ledger 495)
+| book | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | 3x costs (full) | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| formd_fastburn20_short_x3_hfit | 1.95 (0.65) | 47.6% | 3.5% | 5.47 | -15.5% | 4.61 | 0.9994 | 1.61 | robust (down beta -0.19) | passes (variant) |
+| formd_hungry20_short_x2_hfit | 1.92 (0.64) | 41.6% | 3.1% | 5.58 | -18.8% | 4.73 | 0.9995 | 1.60 | robust (down beta -0.15) | passes (variant) |
+Expectation check: inside every range (fastburn 1.93-2.00 -> 1.95, drop -15..-16.5 -> -15.5; hungry 1.90-1.96 -> 1.92,
+drop -18.5..-19.5 -> -18.8). Both earn an exam.
+
+## Exam fhfit (registered Dec 8 2026; report only, 0 trials)
+scripts/exam_fhfit.py (selftest passes): exam_efit's steps and marks on both batch 122 books with exam_uhfit's delayed-start
+neighbour (warm-up held), DSR at 495+, drop mark -20% for both. Expectations, written first: halves, costs, DSR pass;
+the risks are fastburn's d8 regime (failed in exam_efit; the warm-up should help) and hungry's d16 drop (-20.85% in
+exam_efit; the warm-up held -19.3% on the union). Pass -> auto-paper.
+
+Exam fhfit fingerprint: `7635db6a39f2c249`

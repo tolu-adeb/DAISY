@@ -45,6 +45,13 @@ Low corr + positive there: fut_morning_scale_in, fut_first60_follow / first60_qu
 fut_gap_go; NQ trend filters (trend_50d/100d) earn there but track equities; bond month-end and rebal_flow_ls are
 uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops (skip).
 
+## What paper taught us
+Rule (Toluwani yes, Dec 8 2026): once a few weeks of forward paper exist, read a weekly paper summary and add a dated line
+here. Learn (a) where live differs from the back-test (real costs, slippage, missed or late filings, data gaps) and fix the
+test harness for every future batch; (b) which families hold up live and which fade, to steer which families get trials.
+NEVER retune a book's rules or settings from its own paper results (that bends it to the recent past and spends the only
+untouched test). Paper started Dec 7-8 2026; first entry due after about three weeks (late Dec 2026).
+
 ## Milestones
 - Dec 8 2026: hungry_union20_short_x15_hfit = first pre-registered book at Sharpe 2.0 to pass its exam (b118 + exam_uhfit);
   on paper. Built step by step from lessons: event edge (Form D/late filers) -> hungry filter -> union -> size -> hedge where
@@ -78,3 +85,4 @@ uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops 
 - exam_uhfit: x15_hfit PASSED (d16 -19.3%) -> the data-driven warm-up closed the dormant-hedge gap; first exam-passed book
   at 2.0, on paper (auto). x2 misses the soft mark by 0.02 -> size, not signal, is the limit at 2x.
 - b120: mix rule on the exam-passed anchor = 2.25, same as v114b -> the mix gain is the futures overlay, not the anchor's hedge form.
+- b122: the never-dormant hedge on the Form D x3/x2 books = 1.95 / 1.92, robust -> same fix generalises; exam_fhfit queued.

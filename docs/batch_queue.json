@@ -1146,5 +1146,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "exam_fhfit",
+  "script": "scripts/exam_fhfit.py",
+  "fingerprint": "7635db6a39f2c249",
+  "ledger_before": 495,
+  "steps": [
+   "run"
+  ]
  }
 ]
