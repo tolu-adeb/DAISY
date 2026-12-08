@@ -1,0 +1,27 @@
+{
+ "batch": "batch93",
+ "graded": "2026-12-07T20:20:09-05:00",
+ "rows": [
+  {
+   "id": "batch93:results/fut_tom_long",
+   "name": "fut tom long",
+   "test": "fut_tom_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.356,
+   "cagr": 0.0622,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.1422,
+   "pf_monthly": 1.685,
+   "pf_goal_met": false,
+   "evidence_t": 0.33,
+   "bar": 3.87,
+   "dsr": 0.223204552809353,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.36 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch93: 1 results; fut tom long failed (0.36)"
+}

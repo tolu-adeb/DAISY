@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch93,scripts/fut_tom_batch93.py,109a56c2919bdb9f,1,454,server,33a84a5f8acd024d,78793a4ad2d705d7d4a47d7354894ba65f2073dae49f0fb5336ce6ed1babc458,2026-12-08T01:18:23Z,docs/29 batch 93: turn of the month long on NQ (asset futures)"
  ],
- "ended": "2026-12-07T20:18:24-05:00"
+ "ended": "2026-12-07T20:18:24-05:00",
+ "published": {
+  "batch": "batch93",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T01:20:06+00:00",
+  "graded": null
+ }
 }
