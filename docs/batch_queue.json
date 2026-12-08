@@ -1128,5 +1128,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch120",
+  "script": "scripts/cross_mix_batch120.py",
+  "fingerprint": "78d63df74ea7d961",
+  "ledger_before": 492,
+  "steps": [
+   "run"
+  ]
  }
 ]

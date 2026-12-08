@@ -7090,3 +7090,11 @@ hungry_union20_short_x2_hfit: NOT passed, on one step by 0.02 points: d16 neighb
 (all else passes; book drop -23.7%). Not on paper.
 Expectation check: I guessed x15's d16 would fail at about -20.3%; it held at -19.3% (the down-day warm-up does carry the
 squeeze months). x2 guess (-24%, pass) was wrong by a hair.
+
+## Batch 120 registration (Dec 8 2026; stocks; 1 trial, ledger 492 -> 493; HINDSIGHT)
+scripts/cross_mix_batch120.py (selftest passes): mix_v120b = hungry_union20_short_x15_hfit (exam passed) + 0.25 x
+fut_morning_scale_in + 0.25 x fut_trend_50d, batch 114's overlay rule with the anchor swapped from x15_efit to x15_hfit.
+Expectations, written first: within 0.05 of mix_v114b (2.21-2.30, 55-58%/yr, drop -18.5% to -19.5%), regimes robust,
+about 4% a month. Hindsight: candidate for paper only by Toluwani's word.
+
+Batch 120 fingerprint: `78d63df74ea7d961`
