@@ -354,6 +354,18 @@ def test_option_symbols_parse():
     rows = m.contracts({"ADI270115C00380000": {"latestQuote": {"bp": 12.1, "ap": 12.7}, "impliedVolatility": 0.31,
                                                "greeks": {"delta": 0.52}}})
     assert rows[0]["bid"] == 12.1 and rows[0]["iv"] == 0.31 and rows[0]["type"] == "call"
+    from datetime import date
+
+    class Fake:   # one page, records the query so the expiry window can be checked
+        def get(self, url, params, headers):
+            self.params = dict(params)
+            return type("R", (), {"status_code": 200, "json": lambda _: {"snapshots": {}}})()
+    m.PACE_S = 0
+    f = Fake()
+    assert m.fetch(f, "SPY", 700.0, {}, date(2026, 12, 7), 0) == ([], 1, None)
+    assert f.params["expiration_date_gte"] == "2026-12-07" and f.params["strike_price_lte"] == 875.0
+    m.fetch(f, "ADI", 100.0, {}, date(2026, 12, 7))
+    assert f.params["expiration_date_gte"] == "2026-12-21" and set(m.ARCHIVE) == {"SPY", "QQQ", "IWM"}
 
 
 def test_the_horizon_cone_matches_the_main_range_and_labels_untested_horizons():

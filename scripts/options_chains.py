@@ -3,7 +3,8 @@
 Writes <data>/stocks/options/SYM.json: {"symbol", "day", "at", "source", "contracts": [{"occ", "type", "expiry",
 "strike", "bid", "ask", "iv", "delta"}]}, only expiries 2 to 16 weeks out and strikes within 25% of the price.
 The station's options alternative reads these files (station.options_play). Options are untested: this only lets a
-thesis name a real contract and its quoted price. Keys come from .env and are never printed; errors print their type.
+thesis name a real contract and its quoted price. SPY, QQQ and IWM are always fetched too, every expiry from today, and
+every chain is also kept as <data>/stocks/options/history/DAY/SYM.json.gz: our own options history for future back-tests. Keys come from .env and are never printed; errors print their type.
 
   cd ~/abg-next && .venv/bin/python scripts/options_chains.py [--limit N]
 """
@@ -22,6 +23,7 @@ from zoneinfo import ZoneInfo
 NY = ZoneInfo("America/New_York")
 URL = "https://data.alpaca.markets/v1beta1/options/snapshots/{sym}"
 PACE_S = 0.4
+ARCHIVE = ("SPY", "QQQ", "IWM")   # index ETFs archived nightly for options back-tests, down to 0 days so held spreads can be marked
 
 
 def parse_occ(occ: str) -> dict | None:
@@ -46,9 +48,9 @@ def contracts(snaps: dict) -> list[dict]:
     return out
 
 
-def fetch(client, sym: str, price: float, h: dict, today: date) -> tuple[list[dict], int, str | None]:
+def fetch(client, sym: str, price: float, h: dict, today: date, min_days: int = 14) -> tuple[list[dict], int, str | None]:
     params = {"feed": "indicative", "limit": 1000,
-              "expiration_date_gte": str(today + timedelta(days=14)), "expiration_date_lte": str(today + timedelta(days=112)),
+              "expiration_date_gte": str(today + timedelta(days=min_days)), "expiration_date_lte": str(today + timedelta(days=112)),
               "strike_price_gte": round(price * 0.75, 2), "strike_price_lte": round(price * 1.25, 2)}
     rows, calls = [], 0
     while True:
@@ -90,6 +92,7 @@ async def main() -> None:
         todo = list(dict.fromkeys(b["symbol"] for b in briefs))
         if a.limit:
             todo = todo[:a.limit]
+        todo = list(dict.fromkeys(todo + list(ARCHIVE)))
         out_dir = d.dir / "options"
         out_dir.mkdir(parents=True, exist_ok=True)
         rep = {"names": len(todo), "with_chain": 0, "contracts": 0, "calls": 0, "errors": {}}
@@ -101,7 +104,7 @@ async def main() -> None:
                 except Exception:
                     rep["errors"][sym] = "no price"
                     continue
-                rows, n, err = fetch(client, sym, px, h, today)
+                rows, n, err = fetch(client, sym, px, h, today, 0 if sym in ARCHIVE else 14)
                 rep["calls"] += n
                 if err:
                     rep["errors"][sym] = err
