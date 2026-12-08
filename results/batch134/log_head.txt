@@ -1,0 +1,38 @@
+$ scripts/namechg_edgar_batch134.py fingerprint
+{"batch": "batch134", "fingerprint": "8a0ffb0746b2ae65", "registered": "8a0ffb0746b2ae65", "ledger_t_bar": 3.8939639075720582, "ledger_trials_now": 506}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/namechg_edgar_batch134.py fetch
+PROGRESS 200/4306
+PROGRESS 400/4306
+PROGRESS 600/4306
+PROGRESS 800/4306
+PROGRESS 1000/4306
+PROGRESS 1200/4306
+PROGRESS 1400/4306
+PROGRESS 1600/4306
+PROGRESS 1800/4306
+PROGRESS 2000/4306
+PROGRESS 2200/4306
+PROGRESS 2400/4306
+PROGRESS 2600/4306
+PROGRESS 2800/4306
+PROGRESS 3000/4306
+PROGRESS 3200/4306
+PROGRESS 3400/4306
+PROGRESS 3600/4306
+PROGRESS 3800/4306
+PROGRESS 4000/4306
+PROGRESS 4200/4306
+{"fetch": {"ciks": 4306, "fetched": 4306, "cached": 0, "failed": 0, "changes": 3713, "since_2016": 2156, "first": "1994-01-07"}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/namechg_edgar_batch134.py run
+{"trials_after": 507, "ledger_t_bar": 3.8939639075720582, "last_bar": "2026-11-30"}
+STATES {"events": 1900, "names": 1593, "before_2019_10": 550}
+PRE2019 {"name": "namechg_edgar20_short", "days": 817, "sharpe": 0.618}
+INFO {"namechg_edgar20_short": {"events_used": 1006, "events_skipped": 886, "names": 920, "avg_gross_stock": 0.13596062705067447, "share_of_days_with_positions": 0.9737513671162961, "parent": null, "corr_with": "namechg20_short", "corr_value": 0.595, "events_selected": 1900, "names_selected": 1593}}
+{"name": "namechg_edgar20_short", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 1.468, "recent_wf_se": 0.55, "spy_recent_sharpe": 0.626, "recent_cagr": 0.1402, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 4.681, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.447, "pf_year_mean": 1.534, "pf_year_worst": 1.164, "pf_by_year_recent": {"2020": 1.165, "2021": 1.164, "2022": 1.259, "2023": 1.669, "2024": 1.742, "2025": 2.165, "2026": 1.577}, "recent_max_dd": -0.1003, "full_wf_sharpe": 1.246, "full_max_dd": -0.1003, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0106, "year_2022": -0.0478}, "alpha_pa": 0.07642699822809146, "beta": -0.00793019874215321, "alpha_t": 3.5882962207563605, "sharpe_diff_t": 1.1791167046100175, "dsr": 0.960514368644236, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": false}, "v32_significant": false, "tier_v33": "kept", "hindsight": false, "near_stretch": false, "stretch_2_0": false, "why": null, "cost_text": "namechg_edgar20_short: 1x Sharpe 1.25, 2x Sharpe 1.18, 3x Sharpe 1.12; Sharpe halves at 10.8x costs, excess return hits zero at 20.6x", "parent_corr": 0.595, "lift_over_parent": null, "exam_earned": false}
+REFERENCE {"name": "namechg20_short", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 1.582, "recent_wf_se": 0.57, "spy_recent_sharpe": 0.626, "recent_cagr": 0.1456, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 4.418, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.511, "pf_year_mean": 1.64, "pf_year_worst": 1.118, "pf_by_year_recent": {"2020": 1.145, "2021": 1.234, "2022": 1.118, "2023": 2.079, "2024": 2.175, "2025": 2.374, "2026": 1.358}, "recent_max_dd": -0.1105, "full_wf_sharpe": 1.282, "full_max_dd": -0.1105, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0067, "year_2022": -0.0481}, "alpha_pa": 0.07382336827780715, "beta": -0.010842602963942613, "alpha_t": 3.5283788693391616, "sharpe_diff_t": 1.2524917866158272, "dsr": 0.9596998130838557, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": true}, "v32_significant": false, "tier_v33": "kept (reference, no trial)", "hindsight": true, "near_stretch": false, "stretch_2_0": false, "why": null, "cost_text": null, "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+REFERENCE {"name": "hungry_union20_short", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 1.792, "recent_wf_se": 0.61, "spy_recent_sharpe": 0.626, "recent_cagr": 0.2725, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 4.807, "spy_pf_monthly_recent": 1.887, "pf_daily_recent": 1.433, "pf_year_mean": 1.472, "pf_year_worst": 1.084, "pf_by_year_recent": {"2020": 1.084, "2021": 1.209, "2022": 1.971, "2023": 1.587, "2024": 1.694, "2025": 1.36, "2026": 1.402}, "recent_max_dd": -0.1414, "full_wf_sharpe": 1.541, "full_max_dd": -0.1414, "crash_dd": {"crisis_2008": null, "covid_2020": -0.0458, "year_2022": -0.0596}, "alpha_pa": 0.16809304679537043, "beta": -0.07734770963453838, "alpha_t": 5.046647225248034, "sharpe_diff_t": 1.749789604059332, "dsr": 0.9974602073867559, "checks": {"recent_t": true, "beats_spy_recent": true, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": true, "pf_rule": true}, "v32_significant": true, "tier_v33": "passes (reference, no trial)", "hindsight": true, "near_stretch": false, "stretch_2_0": false, "why": null, "cost_text": null, "parent_corr": null, "lift_over_parent": null, "exam_earned": null}
+REGIMES {"namechg_edgar20_short": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": 0.06, "worst_window": "selloff_2018", "worst_excess": 0.0039, "robust": true}, "namechg20_short": {"pos_share": 0.57, "stress_pos_share": 0.67, "down_beta": 0.02, "worst_window": "year_2019", "worst_excess": -0.0027, "robust": false}, "hungry_union20_short": {"pos_share": 1.0, "stress_pos_share": 1.0, "down_beta": -0.12, "worst_window": "covid_2020", "worst_excess": 0.0162, "robust": true}}
+STRETCH {}
+{"ledger_row": {"name": "batch134", "script": "scripts/namechg_edgar_batch134.py", "spec_fingerprint": "8a0ffb0746b2ae65", "trials_added": 1, "trials_after": 507, "where": "server", "provenance": "c20c053522714810", "result_sha256": "[hidden]", "ran_at": "2026-12-08T06:02:24Z", "note": "docs/29 batch 134: company name changes from EDGAR formerNames (2016 on), short 20; sample to 2026-11"}}

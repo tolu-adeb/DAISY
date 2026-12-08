@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "8a0ffb0746b2ae65",
+ "started": "2026-12-08T00:48:02-05:00",
+ "ledger_before": 506,
+ "commit": "b542f24",
+ "ledger_rows": [
+  "batch134,scripts/namechg_edgar_batch134.py,8a0ffb0746b2ae65,1,507,server,c20c053522714810,be22e2c171e7f442c13ccc6af531ec077e64af86d3ed4ba984f742e42e7f70d3,2026-12-08T06:02:24Z,\"docs/29 batch 134: company name changes from EDGAR formerNames (2016 on), short 20; sample to 2026-11\""
+ ],
+ "ended": "2026-12-08T01:02:24-05:00"
+}
