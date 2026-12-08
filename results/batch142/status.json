@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch142,scripts/auditor_split_batch142.py,361546ac5526b9f5,2,515,server,0151d33e367b1774,1c5ccd5ec5a447111d6b818d900987d8d4abaee549b19fc390d273ab029ce1a7,2026-12-08T07:05:32Z,docs/29 batch 142: small auditor (Form AP) on the 8-K 3.02 and late-filer shorts; sample to 2026-11"
  ],
- "ended": "2026-12-08T02:05:33-05:00"
+ "ended": "2026-12-08T02:05:33-05:00",
+ "published": {
+  "batch": "batch142",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T07:06:06+00:00",
+  "graded": null
+ }
 }
