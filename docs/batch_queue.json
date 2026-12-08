@@ -898,5 +898,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch102",
+  "script": "scripts/downside_fit_batch102.py",
+  "fingerprint": "e7f51dfffd06e0a9",
+  "ledger_before": 464,
+  "steps": [
+   "run"
+  ]
  }
 ]

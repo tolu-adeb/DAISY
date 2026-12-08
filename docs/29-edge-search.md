@@ -6324,3 +6324,62 @@ robust); union_x15_bfit 1.75-1.90, 39-43%/yr, drop -17% to -21% (a pass needs it
 month (about 3% a month each).
 
 Batch 100 fingerprint: `4308f54d524a65c2`
+
+### Batch 98 result (runner, Dec 7 2026 8:30 PM ET; ledger 461, row by the runner; bar 3.871)
+
+| book | 2020-on Sharpe (SE) | %/yr | mean / median month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| blend_v98 (hindsight) | 1.90 (0.64) | 23.6% | 1.8% / 1.8% | 5.80 | -14.9% | 5.63 | 1.000 | robust 7/7, down beta 0.10 | passes (hindsight) |
+| blend_v32 (reference) | 1.92 | 21.9% | 1.7% / 1.5% | 5.47 | -14.1% | 5.45 | 1.000 | robust | reference |
+| blend_v88 (reference) | 2.01 | 22.4% | 1.7% / 1.6% | 6.28 | -13.4% | 5.64 | 1.000 | robust | reference |
+
+Swapping the late-filer and Form D legs for the all-hungry sleeve adds return (+1.7 points a year over v32) but not
+Sharpe: 1.90 is under both v32 and v88. No gain; blend_v88 stays the best mix (hindsight). Longest time under water 20.6
+months. Expectations check: Sharpe 1.90 (written 1.95-2.15, missed low), 23.6%/yr (22-26%, met), 1.8% a month
+(1.7-2.0%, met), drop -14.9% (-12% to -16%, met). Not a route to 10% a month.
+
+### Batch 100 result (runner, Dec 7 2026 8:38 PM ET; ledger 464, row by the runner; bar 3.872)
+
+| book | 2020-on Sharpe (SE) | %/yr | mean / median month | PF monthly | worst drop | alpha t | DSR | 3x costs | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| formd_fastburn20_short_x3_bfit | 1.77 (0.61) | 40.7% | 3.0% / 2.5% | 4.90 | -18.3% | 4.59 | 0.997 | 1.47 | NOT robust: down beta -0.37 | passes (tier); regime rule fails |
+| hungry_union20_short_x15_bfit | 1.89 (0.64) | 42.9% | 3.2% / 2.8% | 4.96 | -20.1% | 4.95 | 0.999 | 1.50 | robust 7/7, down beta -0.08 | kept: drop 0.09 points past the guard |
+| formd_fastburn20_short_x3 (ref) | 1.75 | 40.0% | 3.0% / 2.6% | 4.89 | -17.9% | 4.70 | 0.997 | | NOT robust: down beta -0.40 | reference |
+| hungry_union20_short_x15 (ref) | 1.79 | 40.7% | 3.0% / 2.8% | 4.56 | -20.7% | 5.05 | 0.998 | | robust | reference |
+
+The rolling-beta overlay lifts Sharpe (+0.02 fast burn, +0.10 all-hungry, inside one SE) but holds little SPY (mean
++0.08 and +0.18 since 2020) because these books' average beta is already near zero; their lean is in falling months
+only. So it does not fix the fast burn's down beta (-0.40 -> -0.37, still past |0.3|), and the all-hungry book's drop
+improves only to -20.09%, 0.09 points past the guard. Neither is a pass; no exam. hungry_union20_short_x15_bfit is the
+first clean (no hindsight) book near the 1.8 stretch flag at 1.89, but kept, not passing. Expectations check: fastburn
+Sharpe 1.77 (1.70-1.85, met), 40.7%/yr (38-42%, met), drop -18.3% (met), down beta inside 0.3 (MISSED); union 1.89
+(1.75-1.90, met), 42.9%/yr (39-43%, met), drop -20.1% (-17% to -21%, met, but outside the guard). Lesson: an
+average-beta hedge cannot remove a lean that lives in down months; batch 102 tests a down-month-beta hedge.
+Neither reaches 10% a month (about 3% a month each). Chart: research/sharpe-search/batch98-100.png.
+
+## Batch 102: hedge the down-month lean, not the average beta (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Two trials, ledger 464 -> 466, Bonferroni bar 3.873 at 466. Script scripts/downside_fit_batch102.py (selftest passes: no
+overlay before 12 down months, the weight is fixed within a month, a toy book with beta -0.4 in down months only gets
++0.4 SPY, a shock this month never moves this month's weight; no fetch). Queued on an empty queue after batch 100
+(futures go next).
+
+Why: batch 100 showed an average-beta hedge holds almost nothing on these books because their lean lives in falling
+months. Rule, fixed before the run: at each month end, the book's beta to SPY on SPY-down months only (monthly sums of
+excess returns, the regime test's own method), over the last 36 completed months (at least 12 down months, else no
+overlay), clipped to [-1, 1]; hold minus that beta in SPY through the next month; 0.75 bps on each weight change.
+
+| book | base | parent |
+|---|---|---|
+| formd_fastburn20_short_x3_dfit | batch 94's x3 book (6% a position, cap 150%) + overlay | formd_fastburn20_short_x3 (down beta -0.40) |
+| formd_hungry20_short_x2_dfit | batch 96's x2 book (4% a position, cap 100%) + overlay | formd_hungry20_short_x2 (down beta -0.32, drop -20.9%) |
+
+Both bases are rebuilt and must match their stored series (corr >= 0.999) or nothing is scored. References (0 trials,
+hindsight: true): both parents, formd_fastburn20_short_x3_bfit, formd_fastburn20_short, formd_hungry20_short. Both earn
+an exam at the passes tier. Monthly lines reported.
+
+Expectations, written first: the overlay is long SPY most of the time (about +0.3), so it gives back some of the crash
+cushion: fastburn_x3_dfit 1.50-1.75, 40-46%/yr, drop -16% to -22%, down beta inside 0.3 (regimes robust);
+hungry_x2_dfit 1.45-1.70, 34-40%/yr, drop -17% to -23%. Neither reaches 10% a month (about 3% a month each).
+
+Batch 102 fingerprint: `e7f51dfffd06e0a9`
