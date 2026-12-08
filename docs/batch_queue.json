@@ -1202,5 +1202,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch130",
+  "script": "scripts/rights_batch130.py",
+  "fingerprint": "83b51226903f9ff5",
+  "ledger_before": 502,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

@@ -7258,3 +7258,12 @@ pool symbol new or old, one per company per 365 days. namechg20_short (all) and 
 "not in data". Correlation reference: hungry_union20_short.
 
 Batch 128 fingerprint: `2b048b03eaebd5d5`
+
+## Batch 130 registration (Dec 8 2026; stocks; 2 trials, ledger 502 -> 504, queued behind batch 128; NEW EVENT FAMILY)
+scripts/rights_batch130.py (selftest passes; rules and expectations in its docstring): Alpaca corporate-actions
+rights_distribution and stock_dividend rows -> research/alpaca_ca/rights_stockdiv.csv; event = ex-date, one per company
+per 365 days. rights20_short (rights offering = fresh supply sold to holders) and stockdiv20_short (paid in shares, not
+cash). Expectations, written first: "not in data" likely for both (rare in the pool); with enough events, rights 0.3-1.0,
+stock dividends -0.2 to 0.5. Designed before batch 128's result (it does not depend on it) so the runner stays busy.
+
+Batch 130 fingerprint: `83b51226903f9ff5`
