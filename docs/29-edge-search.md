@@ -7114,3 +7114,12 @@ mix_v120b (exam-passed hungry_union20_short_x15_hfit + 0.25 fut_morning_scale_in
 56.5%/yr, 4.0% a month, PF monthly 7.23, drop -18.9%, alpha t 5.39, DSR 0.99999, regimes robust (down beta -0.06) =
 passes (hindsight). Expectation check: inside every range (2.21-2.30, 55-58%, -18.5..-19.5%). Same as mix_v114b to 0.01;
 the anchor swap costs nothing. Candidate for paper only by Toluwani's word.
+
+## Batch 122 registration (Dec 8 2026; stocks; 2 trials, ledger 493 -> 495)
+scripts/hybrid_fit_batch122.py (selftest passes): batch 118's hedge (all-history down-month beta, down-day-beta warm-up;
+exam_uhfit passed), unchanged, on batch 108's Form D books: formd_fastburn20_short_x3_hfit (6%/position, cap 150%) and
+formd_hungry20_short_x2_hfit (4%, cap 100%); both "(variant)". References: b94/b96 unhedged, b102 dfit, b108 efit.
+Expectations, written first: within 0.05 of batch 108 (fastburn 1.93-2.00, drop -15% to -16.5%; hungry 1.90-1.96,
+drop -18.5% to -19.5%), regimes robust; each earns an exam at the passes tier.
+
+Batch 122 fingerprint: `4aafb72e702da132`

@@ -1137,5 +1137,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch122",
+  "script": "scripts/hybrid_fit_batch122.py",
+  "fingerprint": "4aafb72e702da132",
+  "ledger_before": 493,
+  "steps": [
+   "run"
+  ]
  }
 ]
