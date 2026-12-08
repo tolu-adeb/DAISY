@@ -192,3 +192,19 @@ def test_decision_log_reads_added_dropped_resized(tmp_path):
     assert [x["for_session"] for x in r] == ["2026-12-09", "2026-12-08"] and r[1]["first"]
     assert [a["symbol"] for a in r[0]["added"]] == ["CCC"] and r[0]["dropped"] == ["BBB"]
     assert r[0]["resized"] == [{"symbol": "SPY", "from": 0.06, "to": 0.09}] and r[0]["logged_at"].startswith("2026-12-08")
+
+
+def test_trades_from_target_weights_with_realised_pnl(tmp_path):
+    import json as _j
+    import sqlite3
+    from abg.research_bot import order_log as OL
+    paper = tmp_path / "research" / "paper"; paper.mkdir(parents=True)
+    for i, (day, w) in enumerate((("2026-12-02", {"ZZA": -0.05}), ("2026-12-03", {"ZZA": -0.05}), ("2026-12-04", {}))):
+        (paper / f"decided_zz_short_{day}.json").write_text(_j.dumps({"trade_close": day, "for_session": day, "weights": w}))
+    con = sqlite3.connect(tmp_path / "stocks.sqlite3")
+    con.execute("CREATE TABLE bars (symbol TEXT, day TEXT, close REAL)")
+    con.executemany("INSERT INTO bars VALUES (?,?,?)", [("ZZA", "2026-12-02", 10.0), ("ZZA", "2026-12-04", 8.0)])
+    con.commit(); con.close()
+    rows = [r for r in OL.view(tmp_path)["rows"] if r["book"] == "zz_short"]
+    assert [r["side"] for r in rows] == ["buy to cover", "sell short"]          # newest first
+    assert rows[1]["shares"] == 500.0 and rows[0]["pnl"] == 1000.0            # short 500 at 10, cover at 8

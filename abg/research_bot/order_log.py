@@ -51,6 +51,85 @@ def _alpaca(paper: Path) -> dict[tuple, dict]:
     return out
 
 
+ACCOUNT = 100_000.0          # every paper book starts at $100,000; trade size = change in weight x this
+
+
+def _closes(data: Path, syms: set, start: str) -> dict[tuple, float]:
+    """(symbol, day) -> close from the local bar store, read-only; {} when there is no store or the names are not in it."""
+    import sqlite3
+    db, out = data / "stocks.sqlite3", {}
+    if not syms or not db.exists():
+        return out
+    try:
+        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5.0)
+        try:
+            q = ",".join("?" * len(syms))
+            for sym, day, c in con.execute(f"SELECT symbol, day, close FROM bars WHERE symbol IN ({q}) AND day >= ? AND close IS NOT NULL", (*sorted(syms), start)):
+                out[(sym, str(day)[:10])] = float(c)
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return {}
+    return out
+
+
+def _from_decisions(data: Path, paper: Path, skip: set) -> dict[str, list[dict]]:
+    """Trades for the books whose nightly run writes target weights (decided_<book>_<session>.json) but no orders file: each
+    change in a name's weight between one decision and the next is a trade at that decision's trade close, sized on a
+    $100,000 account, priced at that close where the bar store has the name, with the realised P&L of any part closed
+    (average cost). A name the store lacks reads "not in data" for price, shares and P&L."""
+    import re
+    files: dict[str, list] = {}
+    for f in paper.glob("decided_*_*.json"):
+        m = re.fullmatch(r"decided_(.+)_(\d{4}-\d{2}-\d{2})\.json", f.name)
+        if m and m.group(1) not in skip:
+            d = _load(f)
+            if isinstance(d, dict) and isinstance(d.get("weights"), dict):
+                files.setdefault(m.group(1), []).append((m.group(2), d))
+    if not files:
+        return {}
+    syms = {k for fs in files.values() for _, d in fs for k in d["weights"]}
+    px = _closes(data, syms, min(d.get("trade_close") or day for fs in files.values() for day, d in fs))
+    out = {}
+    for bid, fs in files.items():
+        held: dict[str, float] = {}
+        cost: dict[str, tuple[float, float]] = {}          # symbol -> (shares, average price), signed shares
+        rows = []
+        for day, d in sorted(fs, key=lambda x: x[0]):
+            w = {k: float(v) for k, v in d["weights"].items()}
+            tday = d.get("trade_close") or day
+            for sym in sorted(set(w) | set(held)):
+                before, after = held.get(sym, 0.0), w.get(sym, 0.0)
+                dw = after - before
+                if abs(dw) < 0.0005:
+                    continue
+                price = px.get((sym, tday))
+                sh = None if price is None else dw * ACCOUNT / price
+                pnl = None
+                if sh is not None:
+                    n0, a0 = cost.get(sym, (0.0, 0.0))
+                    if n0 and (n0 > 0) != (sh > 0):                  # reduces or closes: realise on the part closed
+                        closed = min(abs(sh), abs(n0)) * (1 if n0 > 0 else -1)
+                        pnl = round(closed * (price - a0), 2)
+                        n1 = n0 + sh
+                        cost[sym] = (n1, a0 if (n1 > 0) == (n0 > 0) else price) if abs(n1) > 1e-9 else (0.0, 0.0)
+                    else:
+                        n1 = n0 + sh
+                        cost[sym] = (n1, (n0 * a0 + sh * price) / n1)
+                side = ("buy to cover" if before < 0 and after > before else "buy") if dw > 0 else ("sell" if before > 0 and after >= 0 else "sell short")
+                rows.append({"day": tday, "for_session": d.get("for_session") or day, "symbol": sym, "side": side,
+                             "shares": None if sh is None else round(abs(sh), 2), "weight": round(dw, 4), "price": price,
+                             "notional": round(abs(dw) * ACCOUNT, 2),
+                             "reason": f"{_reason(before, after)}: the rule's target ({before:+.1%} to {after:+.1%} of the account)",
+                             "fill": "at that day's close, as the back-test trades",
+                             "status": ("filled (paper)" if pnl is None else f"filled (paper), realised {pnl:+,.2f} USD") if price is not None
+                                       else "price not in data (name not in the local bar store)", "pnl": pnl})
+                held[sym] = after
+            held = {k: v for k, v in held.items() if abs(v) > 1e-9}
+        out[bid] = rows
+    return out
+
+
 def view(data_dir: Path) -> dict:
     data = Path(data_dir).expanduser()
     paper = data / "research" / "paper"
@@ -78,6 +157,10 @@ def view(data_dir: Path) -> dict:
                          "fill": x.get("fill"), "status": x.get("status") or "filled (paper)",
                          "alpaca": a["status"] if a else ("not in data: no Alpaca record for that day" if bid in ALPACA_BOOKS else None)})
             books[bid]["orders"] += 1
+    for bid, trs in (_from_decisions(data, paper, set(books)) if paper.exists() else {}).items():     # books with target weights only
+        name = PLAIN.get(bid, bid.replace("_", " "))
+        books[bid] = {"id": bid, "name": name, "desk": "swing", "on_alpaca": False, "orders": len(trs)}
+        rows += [{"book": bid, "name": name, "desk": "swing", "time": "close", "cost_est": None, "alpaca": None, **t} for t in trs]
     sig = data / "research" / "live_signals" / "signals.jsonl"
     for r in _jsonl(sig):
         if r.get("event") not in ("open", "closed") or not r.get("symbol"):

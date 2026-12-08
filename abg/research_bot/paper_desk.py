@@ -366,6 +366,11 @@ def _about_and_trades(data_dir: Path, paper: Path, books: list[dict]) -> None:
         b["about"] = {"what": kept.get(b["id"]) or e.get("what") or (rec.get("rule") if isinstance(rec, dict) else None),
                       "summary": e.get("summary"), "title": e.get("title")}
         b["trades"] = [r for r in rows if r.get("book") == b["id"]]
+        parts = rec.get("parts") if isinstance(rec, dict) else None
+        b["trades_note"] = None if b["trades"] else (
+            "A mix: it holds its parts on the same capital and trades no names of its own. Its trades are the parts' trades: "
+            + ", ".join(f"{PLAIN.get(k, k)} ({float(v):g}x)" for k, v in parts.items()) + "." if isinstance(parts, dict) and parts
+            else "Trade log: not in data yet. This book's nightly run keeps its daily return but has not logged daily holdings, so no single trades exist to show.")
 
 
 def decisions(paper: Path, n: int = 15) -> dict[str, list[dict]]:

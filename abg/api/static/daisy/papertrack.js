@@ -35,7 +35,7 @@ function bookBox(d, b) {
   const ords = tr.length ? table(`Paper trade log (${tr.length} order${tr.length === 1 ? "" : "s"}, newest first)`, ["Day", "Side", "Symbol", "Shares or weight", "Price", "Value", "Why", "Result"],
       [...tr].reverse().map((o) => [esc(o.day || "not in data"), esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
         o.price == null ? "not in data" : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5] })
-    : `<p class="muted small">Trade log: not in data. This account follows the book's tracked daily return, so no single trades are stored.</p>`;
+    : `<p class="muted small">${esc(b.trades_note || "Trade log: not in data.")}</p>`;
   const dl = b.decisions || [], pc = (x) => `${(x * 100).toFixed(1)}%`, names = (xs, f) => xs.length ? xs.slice(0, 8).map(f).join(", ") + (xs.length > 8 ? ` and ${xs.length - 8} more` : "") : "none";
   const decs = dl.length ? table(`Decision log (${dl.length} day${dl.length === 1 ? "" : "s"}, newest first)`, ["For session", "Decided on close", "Holds", "What changed", "Logged"],
       dl.map((r) => [esc(r.for_session), esc(r.decided_on_close || "not in data"), `${r.names} name${r.names === 1 ? "" : "s"}, ${pc(r.long)} long, ${pc(-r.short)} short`,
@@ -58,7 +58,7 @@ function bookBox(d, b) {
   return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.stopped ? "stopped" : b.where)}</span></h3>
     <p class="small muted">On paper since ${esc(b.track_from || "not in data")}, last close ${esc(b.as_of || "not in data")}, ${b.sessions} sessions. ${b.tier ? esc(b.tier) : ""}</p>${st}${btn}
     ${about}${chart(`book-${b.id}`, s, "$", `${b.name} paper account value against ${b.nq_curve ? "NQ buy and hold" : "SPY"}`)}${b.nq_curve && !b.nq_curve.length ? `<p class="muted small">NQ buy and hold over the same days: not in data yet.</p>` : ""}
-    ${pos}${decs}${ords}${alp}
+    ${ords}${pos}${decs}${alp}
     ${b.flags.length ? b.flags.map((f) => `<p class="warn small">${esc(f)}</p>`).join("") : ""}</div>`;
 }
 
