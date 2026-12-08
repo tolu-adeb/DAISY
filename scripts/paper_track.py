@@ -73,6 +73,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "hungry_union20_short_x15_bfit": 1.63,                     # batch 100, 2016-07 to 2026-11 (2020-on 1.89 +/- 0.64), kept, owner veto
                 "formd_fastburn20_short_x3_efit": 1.68, "formd_hungry20_short_x2_efit": 1.70,   # batch 108 full sample (2020-on 1.96 / 1.93), passes, exams not passed, owner veto
                 "hungry_union20_short_x15_efit": 1.72, "hungry_union20_short_x2_efit": 1.72,   # batch 110 full sample (2020-on 2.02 / 2.02)
+                "unreg_repeat20_short": 1.23,                              # batch 71, 2016-07 to 2026-11 (2020-on 1.59 +/- 0.57), kept (variant), Lab approve
                 "hungry_union20_short_x15_ddfit": 1.63,                    # batch 106, 2016-07 to 2026-11 (2020-on 1.89 +/- 0.64), passes, exam not passed, owner veto
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
 V23_NOTE = ("batch 23: back-test 2017-01 to 2025-06 Sharpe 1.39 (2020-on 1.40, 17.3% a year vs SPY 14.4%), alpha t 3.37 under the "
@@ -177,6 +178,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
     "blend_v32": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades and the late-filer, private-share-sale and Form D shorts, sized by recent risk; the strongest mix on paper (Sharpe 1.94), but its last leg was picked with hindsight. Paper trading is its exam."},
     "formd_burn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D short kept only for companies whose latest 10-K or 10-Q showed a net loss and negative operating cash flow; a pre-registered variant of the Form D short, passed every bar after 369 trials and every exam step (Dec 7 2026). On paper at Toluwani's ask; the parent stays the tracked book."},
+    "unreg_repeat20_short": {"tier": "kept (variant; drop -25% fails the guard); on paper by Lab approval", "words": "Bets against companies for 20 days after an 8-K share sale (item 3.02) when the same company sold shares that way in the previous year, hedged with SPY: batch 71, back-test 2020-on Sharpe 1.59, 31% a year, worst drop -25%; a variant of unreg_sale20_short. Toluwani approved it for paper in the Lab (Dec 7 2026)."},
     "unreg_burn20_short": {"tier": "kept (variant, exam not passed)", "words": "The 8-K share-sale short kept only for cash-burning companies (net loss and negative operating cash flow in the latest filing); a variant of unreg_sale20_short, kept, not a pass (drop -31%); its exam failed on deflated Sharpe, regimes and the drop (Dec 7 2026). On paper at Toluwani's ask."},
     "formd_fastburn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D cash-burn short kept only for fast burners, companies burning at least a quarter of their assets a year; a pre-registered variant, passed every bar after 388 trials and every exam step (Dec 7 2026). Smallest of the Form D books (about 7% gross); the parents stay the tracked books."},
     "formd_fastburn20_short_x2": {"tier": "passes back-test (size-up, exam passed)", "words": "The fast-burner Form D short at twice the size (4% a position, gross cap 100%): same trades and Sharpe as the 1x book, twice the return and drop (back-test 26.9% a year, worst drop -12%); pre-registered in batch 94, passed every bar after 456 trials; the 1x book's exam covers the rest (Dec 8 2026)."},
@@ -789,7 +791,7 @@ def main() -> None:
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
     bl6, bl6c, bl23, bl24, bl25, bl32, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, None, {}
-    fd_ev = fb_ev = ub_ev = ff_ev = hg_ev = hu_ev = hu15_w = hu15d_w = None
+    fd_ev = fb_ev = ub_ev = ur_ev = ff_ev = hg_ev = hu_ev = hu15_w = hu15d_w = None
     efit_w: dict = {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
@@ -898,6 +900,13 @@ def main() -> None:
                         bk = bk.join(ub.rename("unreg_burn20_short"))
                         names.append("unreg_burn20_short")
                         print(json.dumps({"unreg_burn20_short": ub_rep}), flush=True)
+                        import serial_raise_batch71 as B71                  # batch 71's repeat 3.02 short, rules frozen (Lab "Approve for paper", Dec 7 2026)
+                        u = legs24["unreg_sale20_short"][["symbol", "date"]].assign(date=lambda d: pd.to_datetime(d["date"])).drop_duplicates().sort_values("date").reset_index(drop=True)
+                        ur_ev = u[B71.repeat_flag(u, B71.SPEC["repeat_days"]).astype(bool)]
+                        ur, _ = B22.event_book(ur_ev, Cd, V.reindex_like(Cd), spy_d, rf, B71.SPEC["books"]["unreg_repeat20_short"]["rule"], B22.SPEC["bps"], B71.SPEC["borrow_pa"])
+                        bk = bk.join(ur.rename("unreg_repeat20_short"))
+                        names.append("unreg_repeat20_short")
+                        print(json.dumps({"unreg_repeat20_short": {"events": int(len(ur_ev)), "issuers": int(ur_ev["symbol"].nunique())}}), flush=True)
                     if hg_ev is not None and legs24 is not None:           # batch 92's union: hungry Form D + late filers by burners or recent raisers
                         lb_ev, _, _ = burn_events(s, data, lf_ev, sym_of, bk.index[-1])
                         lfs = lf_ev[["symbol", "date"]].drop_duplicates().assign(date=lambda d: pd.to_datetime(d["date"])).reset_index(drop=True)
@@ -933,7 +942,7 @@ def main() -> None:
                             names.append(en)
                         print(json.dumps({"hungry_union20_short": {"events": int(len(hu_ev)), "issuers": int(hu_ev["symbol"].nunique())}}), flush=True)
                 except Exception as e:
-                    fb_ev = ub_ev = ff_ev = hu_ev = None
+                    fb_ev = ub_ev = ur_ev = ff_ev = hu_ev = None
                     print(json.dumps({"burn_books": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
             except Exception as e:
                 print(json.dumps({"late_filer20_short": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
@@ -977,7 +986,7 @@ def main() -> None:
                     h1, h2 = holdings_single(fd_ev, B30.SPEC["books"]["formd20_short"]["rule"], "formd20_short", Cc, V, close, bk.index[-1])
                     logged += write_holdings(hf, h1, h2, close)
                 import burn_state_batch62 as B62
-                for bname, bev in (("formd_burn20_short", fb_ev), ("unreg_burn20_short", ub_ev), ("formd_fastburn20_short", ff_ev), ("formd_hungry20_short", hg_ev), ("hungry_union20_short", hu_ev),
+                for bname, bev in (("formd_burn20_short", fb_ev), ("unreg_burn20_short", ub_ev), ("unreg_repeat20_short", ur_ev), ("formd_fastburn20_short", ff_ev), ("formd_hungry20_short", hg_ev), ("hungry_union20_short", hu_ev),
                                    ("formd_fastburn20_short_x2", ff_ev), ("hungry_union20_short_x15_bfit", hu_ev), ("hungry_union20_short_x15_ddfit", hu_ev),
                                    ("formd_fastburn20_short_x3_efit", ff_ev), ("formd_hungry20_short_x2_efit", hg_ev),
                                    ("hungry_union20_short_x15_efit", hu_ev), ("hungry_union20_short_x2_efit", hu_ev)):
@@ -1040,6 +1049,9 @@ def main() -> None:
             rec["variant_of"] = "formd20_short" if name == "formd_burn20_short" else "unreg_sale20_short"
             rec["exam"] = ("passed every step (scripts/exam_burn.py, Dec 7 2026)" if name == "formd_burn20_short"
                            else "not passed: deflated Sharpe 0.94, regimes, drop -31% (scripts/exam_burn.py, Dec 7 2026)")
+        if name == "unreg_repeat20_short":
+            rec["variant_of"] = "unreg_sale20_short"
+            rec["exam"] = "none earned (kept variant, drop -25.1% fails the -20% guard); on paper by Lab approval (Dec 7 2026)"
         if name == "formd_fastburn20_short":
             rec["backtest_note"] = V65_NOTE
             rec["variant_of"] = "formd_burn20_short"
