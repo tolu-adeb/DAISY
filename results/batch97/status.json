@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "003293cdd2f33067",
+ "started": "2026-12-07T20:26:01-05:00",
+ "ledger_before": 459,
+ "commit": "f4b3034",
+ "ledger_rows": [
+  "batch97,scripts/fut_spread_batch97.py,003293cdd2f33067,1,460,server,44ab6e5fe7bab662,027db5216621513555c7e3a65e057243db14df764dbe9d7c2c6d3264d9eb2e7e,2026-12-08T01:26:27Z,docs/29 batch 97: first-hour rule spread over five decision times (labelled variant; asset futures)"
+ ],
+ "ended": "2026-12-07T20:26:28-05:00"
+}
