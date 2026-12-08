@@ -6632,3 +6632,25 @@ hedge holds about +0.3 SPY most of the time after 2018: fastburn 1.75-1.90, down
 hungry 1.70-1.85, drop -18% to -21%. About 3-3.5% a month; neither reaches 10% a month.
 
 Batch 108 fingerprint: `d7c1c017f0d99367`
+
+## NQ timing scan: patterns by time of day, weekday, events and after big moves (registered Dec 8 2026 before any number is read; report only, 0 trials)
+
+Why: Toluwani (Dec 8 2026): "when looking for timing strategies look for patterns in the Data". Instead of guessing
+windows, map them all at once and build rules only from what stands out and holds up. Script `scripts/nq_timing_scan.py`
+(selftest: a planted 10:00 drift and a planted Friday 14:00 drop stand out and confirm; on pure noise nothing stands out
+and the confirm count matches chance; a fake-data dry run of the run step passed).
+
+- Data: NQ and ES front month, 1-minute closes, globex days 2020-01-02 to 2026-03-31, cut into 46 half-hour buckets
+  (18:00 to 16:59 New York). Bucket return = bucket-end price over the previous bucket-end price.
+- Maps (483 cells with ES): A time of day (NQ, ES); B weekday x time of day (NQ); C follow-through, the move since 09:30
+  times the move from each decision time to 15:59 (NQ, ES); D next half hour after a top-10% half hour; E release days
+  minus other days; F next day's buckets after a session that moved 1.5% or more.
+- Split: discovery 2020-01-02 to 2023-12-29; confirmation 2024-01-02 to 2026-03-31. A cell stands out at the
+  Bonferroni bar for all cells scanned (two-sided 5%, about t 3.88); the top 10 by discovery |t| are always listed.
+  A cell confirms when the confirmation mean has the same sign with t >= 2. About 2.3% of cells confirm by chance
+  (~11), so only a stand-out or top-10 cell that also confirms is a candidate.
+- Honest labels: map C at 09:45-10:45 repeats what batches 82-101 already found (the morning follow), so it is not a
+  new finding. Rules built from candidates are new counted trials on the full window, labelled "found by scan
+  (2020-23), confirmed 2024-26Q1"; forward paper is the exam. No book, no ledger row here.
+
+NQ timing scan fingerprint: `f9c5a48de3705ef9`
