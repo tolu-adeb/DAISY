@@ -33,6 +33,13 @@ Every new stock batch is designed from this list plus real-world evidence, and e
 - Free server data for new event families is close to exhausted; new alpha needs a new data source (see the data-source
   plan) or deeper joins of what works.
 
+## Mix ingredients (both desks)
+Rule (Toluwani, Dec 7 9:38 PM ET): when designing a mix, first check this list for earlier books (stock or futures, kept
+or closed) that have low correlation with the mix or earn in its bad months. Reused parts are hindsight; every mix is a
+trial. Source: research/books/mix_ingredients.csv (scripts/mix_ingredients.py), refreshed when a new anchor arrives.
+Futures parts and notes: docs/lessons-futures.md "Ingredients for mixes" (fut_morning_scale_in, corr with SPY 0.02;
+fut_first60_follow; fut_trend_50d cuts drawdowns but tracks equities).
+
 ## Latest
 - b98: a mix with the union sleeve adds return, not Sharpe -> mixes stay hindsight; focus on clean books.
 - b100: average-beta hedge does nothing on near-zero-beta books -> measure the lean where it lives (down markets).
@@ -41,3 +48,4 @@ Every new stock batch is designed from this list plus real-world evidence, and e
 - b106: down-day hedge too small -> the lean is monthly; use all-history months.
 - b108: all-history down-month hedge = best clean books (1.96 / 1.93); exam fails narrowly at one neighbour -> owner
   veto put them on paper; next: same hedge on the widest book (b110), then let paper decide.
+- b110: all-history hedge on the widest book = first clean 2.02 (46.6%/yr, drop -17.8%) -> exam it; pull mix parts that earn in its bad months (ingredients report, both desks).

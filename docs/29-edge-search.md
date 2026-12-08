@@ -6829,3 +6829,38 @@ differ; targets fill at the limit; planted trend found; fake-data dry run of the
   If either beats 0.92 with a smaller drop, the exit side helps too.
 
 Batch 111 fingerprint: `431c65471ded10a0`
+
+### Batch 110 result (runner, Dec 7 2026 ~9:37 PM ET; ledger 481, row by the runner; bar 3.881)
+
+| book | SPY overlay (mean since 2020) | 2020-on Sharpe (SE) | %/yr | mean / median month | PF monthly | worst drop | alpha t | DSR | 3x costs | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| hungry_union20_short_x15_efit | +0.26 | **2.02** (0.66) | 46.6% | 3.4% / 3.0% | 5.77 | -17.8% | 5.17 | 1.000 | 1.59 | robust 7/7, down beta -0.06 | **passes** |
+| hungry_union20_short_x2_efit | +0.35 | 2.02 | 63.8% | 4.4% / 3.9% | 5.58 | -23.1% | 5.17 | 1.000 | 1.59 | robust 7/7, down beta -0.08 | kept: drop past the guard |
+
+FIRST clean (pre-registered, no hindsight) book at the 2.0 stretch line. The all-history hedge beats batch 104's 36-month
+version (1.94, -19.8%) and batch 106's down-day version (1.89, -19.3%) on Sharpe and drop. Exam earned (registered below);
+a pass puts it on paper under the auto-paper rule. Expectations check: x15 2.02 (written 1.85-2.00: just above), 46.6%/yr
+(43-48%, met), drop -17.8% (-18% to -21%: better); x2 2.02 (met), 63.8%/yr (58-64%, met), drop -23.1% (-24% to -28%:
+better, still past the guard). Taught: the all-history down-month hedge is the right form across all three Form D books;
+next: exam it, then use the mix-ingredients list (both desks) to find parts that earn in this book's bad months. About
+3.4% a month (4.4% at 2x); 10% a month still out of reach. Chart: research/sharpe-search/batch110-union-allhistory.png.
+
+## Exam of hungry_union20_short_x15_efit (registered Dec 8 2026 before any number is read; report only, 0 trials)
+
+scripts/exam_uefit.py (selftest passes). Marks are exam_efit's: halves (own overlay per half) Sharpe >= 0.35 and alpha t
+>= 1.0; 3x costs Sharpe >= 1.0; DSR >= 0.95 at 484+ trials; regime rule; overlay neighbours 8 and 16 down months and a
+12-month delayed start, each Sharpe >= 1.2 AND regime rule AND drop inside -20%; drop >= -20%; RSP when in data. Rebuilt
+first within 1e-5 of batch 110's stored series. A pass puts it on paper (auto-paper rule, Dec 7 8:57 PM ET).
+
+Exam uefit fingerprint: `1b228f148c766aec`
+
+## Mix ingredients report (registered Dec 8 2026; report only, 0 trials)
+
+scripts/mix_ingredients.py (selftest passes). Toluwani (Dec 7 9:38 PM ET): the search should know when to pull back an
+earlier book that could help a mix. Reads every stored daily book series in research/books (stocks and futures, kept or
+closed; exam halves and diagnostics left out) and reports since 2020: Sharpe, %/yr, drop, correlation with SPY and with
+the anchor (hungry_union20_short_x15_efit), and the mean month during the anchor's 12 worst months. Nothing is selected
+here; any mix built from it is a hindsight trial registered on its own. Output research/books/mix_ingredients.csv; the
+list is copied into docs/lessons-stocks.md.
+
+Mix ingredients fingerprint: `d38abb8714171088`

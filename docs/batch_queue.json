@@ -1035,5 +1035,23 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "exam_uefit",
+  "script": "scripts/exam_uefit.py",
+  "fingerprint": "1b228f148c766aec",
+  "ledger_before": 484,
+  "steps": [
+   "run"
+  ]
+ },
+ {
+  "name": "mix_ingredients",
+  "script": "scripts/mix_ingredients.py",
+  "fingerprint": "d38abb8714171088",
+  "ledger_before": 484,
+  "steps": [
+   "run"
+  ]
  }
 ]
