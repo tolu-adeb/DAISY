@@ -92,6 +92,43 @@ def apply(w: pd.Series, r: pd.Series, rf: pd.Series, bps: float) -> tuple[pd.Ser
     return net, gross, info
 
 
+def daily_overlay(data_dir: str | Path, end_date=None, refresh: bool = True) -> pd.DataFrame:
+    """mood_overlay's frozen rule for forward paper tracking (Toluwani's Lab approval, Dec 7 2026). Run after the close,
+    e.g. by the 22:40 ET cron from ~/abg-next. With ``refresh`` it first fetches the Cboe and CFTC files and rebuilds
+    <data>/research/mood/mood.csv with scripts/market_mood.py (same engine the batch scored, checked by hash); if the
+    fetch fails it rebuilds from the files already on disk and says so in ``.attrs["stale"]``.
+    Returns one row per session up to ``end_date``: score, low (the half-size condition), decided (weight chosen at that
+    close) and applied (weight in force for that session's return: decided two sessions earlier, as in the batch).
+    The rest of the money sits in T-bills; switches cost 12 bps per unit traded. Untested until its first forward run."""
+    import contextlib
+    import io as _io
+    import market_mood as MM
+    data = Path(data_dir).expanduser().resolve()
+    stale, warn = False, []
+    if engine_hash() != "82197ae3f229f4d0":
+        warn.append(f"engine changed since batch 31 ({engine_hash()}): the rule is not the one scored")
+    if refresh:
+        try:
+            with contextlib.redirect_stdout(_io.StringIO()):
+                MM.fetch(data / "research" / "mood" / "raw")
+        except Exception as e:                                          # noqa: BLE001
+            stale = True
+            warn.append(f"fetch failed ({type(e).__name__}); rebuilt from files on disk")
+        with contextlib.redirect_stdout(_io.StringIO()):
+            MM.build(data)
+    mood = pd.read_csv(data / "research" / "mood" / "mood.csv", index_col=0, parse_dates=True)
+    if end_date is not None:
+        mood = mood[mood.index <= pd.Timestamp(end_date)]
+    o = SPEC["arms"]["mood_overlay"]
+    w = positions(mood)["mood_overlay"]
+    sc = mood["score"]
+    out = pd.DataFrame({"score": sc, "low": (sc < o["low"]) & (sc < sc.shift(o["falling_vs"])), "decided": w,
+                        "applied": w.shift(SPEC["lag_sessions"]).fillna(1.0)})
+    out.attrs.update({"stale": stale, "warnings": warn, "last_mood_day": str(mood.index[-1].date()) if len(mood) else None,
+                      "bps_per_unit": o["bps_per_unit"], "engine": engine_hash()})
+    return out
+
+
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] not in ("fingerprint", "run"):
