@@ -1192,5 +1192,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch128",
+  "script": "scripts/namechg_batch128.py",
+  "fingerprint": "2b048b03eaebd5d5",
+  "ledger_before": 500,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

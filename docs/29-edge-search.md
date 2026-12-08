@@ -7234,3 +7234,27 @@ keeps Sharpe within 0.1 of 2.01 and should shrink the Nov 2020 - Feb 2021 loss; 
 short interest adds nothing to the union book.
 
 Batch 126 fingerprint: `01377b8e6f1d27cb`
+
+## Batch 126 result (runner Dec 8 2026 12:08 AM ET; ledger 500)
+Fetch: 214 FINRA files; pool rows from 2017-12-29 to 2026-08-31 (none before 2018 on the CDN; 2016-17 and Nov 2026
+missing); 4,974 pool names.
+| book | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| si_crowded20_short | -0.09 (0.38) | 1.6% | 0.2% | 1.17 | -25.4% | -0.36 | 0.00 | not robust | below |
+| si_cover20_long | -0.41 (0.40) | -0.6% | 0.0% | 0.96 | -19.3% | -1.14 | 0.00 | not robust | below |
+| hungry_union20_short_x15_hfit_lowsi | 2.00 (0.66) | 45.8% | 3.3% | 5.72 | -19.1% | 5.07 | 0.9996 | robust | passes (variant) |
+Expectation check: crowded shorts BELOW the 0.3-0.8 range written first (no edge after costs; lost most in the 2020-21
+recovery window); covering longs below 0 (expected 0-0.5); the low-crowding union variant dropped only 280 of 5,393
+events (2,512 had no file row), Sharpe 2.00 vs 2.01, worst drop -19.1% vs -18.2% (WORSE). By the rule written first,
+short interest adds nothing to the union book: no exam (the passes tier earns one by the general rule, but the variant
+is the same book with a worse drop; recorded, not examined). Short-interest family CLOSED; files kept under
+research/short_interest.
+
+## Batch 128 registration (Dec 8 2026; stocks; 2 trials, ledger 500 -> 502; NEW EVENT FAMILY: name changes)
+scripts/namechg_batch128.py (selftest passes; rules and expectations in its docstring): Alpaca corporate-actions
+name_change rows (the feed that worked in batches 76/78) -> research/alpaca_ca/name_changes.csv; event = process date,
+pool symbol new or old, one per company per 365 days. namechg20_short (all) and namechg_raise20_short (a Form D, 8-K
+3.02 or 424B5 raise in the prior 365 days). Expectations, written first: namechg20 0.2-0.7; namechg_raise 0.5-1.2 or
+"not in data". Correlation reference: hungry_union20_short.
+
+Batch 128 fingerprint: `2b048b03eaebd5d5`

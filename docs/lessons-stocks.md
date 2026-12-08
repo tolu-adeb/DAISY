@@ -97,3 +97,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   stop drop-guard trials on these books; paper decides; next trials need new information, not new guards.
 - si_probe: FINRA short-interest files (CDN) hold exchange-listed names back to 2019+ -> b126 tests short interest as a
   signal and as a crowding filter on the union book (squeeze fuel measured directly, not fitted to episodes).
+- b126: short interest = nothing (crowded short -0.09, covering long -0.41; dropping crowded names from the union made
+  its drop worse) -> the union's pain is not about crowded shorts; family closed. Next: name/ticker changes (b128).
