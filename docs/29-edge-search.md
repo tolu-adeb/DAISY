@@ -7060,3 +7060,22 @@ hedge, holding the book's own down-day beta (batch 106's overlay) during the war
 passes tier, where my guess is the d16 neighbour still drops about -20.3% (warm-up hedge too small).
 
 Batch 118 fingerprint: `e6c93fb894425e04`
+
+## Batch 118 result (runner Dec 7 2026 ~10:25 PM ET; ledger 492)
+| book | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| hungry_union20_short_x15_hfit | 2.01 (0.66) | 46.5% | 3.4% | 5.76 | -18.2% | 5.14 | 0.9997 | robust (down beta -0.05) | passes (variant) |
+| hungry_union20_short_x2_hfit | 2.01 (0.66) | 63.5% | 4.4% | 5.56 | -23.7% | 5.14 | 0.9997 | robust (down beta -0.06) | kept (variant) = passes (soft drop) |
+3x costs 1.59 (full sample). Overlay mean since 2020 +0.26 SPY (min -0.08, max 0.44). Expectation check: inside every
+written range (x15 1.98-2.03 -> 2.01, drop -17.5..-19 -> -18.2; x2 drop -22..-23.5 -> -23.7, a touch deeper; regimes
+robust as expected). Lesson: a data-driven warm-up keeps covid intact (unlike b116's fixed prior). Both earn an exam.
+
+## Exam uhfit (registered Dec 8 2026; report only, 0 trials)
+scripts/exam_uhfit.py (selftest passes): exam_uefit's marks on both batch 118 books, one look, rebuild within 1e-5, drop
+marks by tier: -20% for x15_hfit, -25% (soft band) for x2_hfit, on the book and every overlay neighbour. Neighbours d8, d16
+(min down months) and delay12 (monthly estimate starts 12 months late, warm-up hedge held meanwhile). DSR at 492+.
+Expectations, written first: halves, 3x costs, DSR, regimes pass as in exam_uefit; d16 is the risk: the warm-up hedge is
+small, so my guess is x15's d16 drop lands about -20.3% (fail) and x2's about -24% (pass in the soft band). Pass -> x15
+auto-paper; x2 paper with the soft-drop label and -15% brake.
+
+Exam uhfit fingerprint: `11142e85ec9cfe34`

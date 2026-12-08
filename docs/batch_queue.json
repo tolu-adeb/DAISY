@@ -1119,5 +1119,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "exam_uhfit",
+  "script": "scripts/exam_uhfit.py",
+  "fingerprint": "11142e85ec9cfe34",
+  "ledger_before": 492,
+  "steps": [
+   "run"
+  ]
  }
 ]

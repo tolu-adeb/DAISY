@@ -68,3 +68,5 @@ uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops 
 - b116: +0.25 SPY warm-up prior = 1.97 / 1.99 but regimes fail (lost in covid) -> the hedge's direction matters by
   regime: long SPY helps in squeezes, hurts in crashes; a fixed prior is not the fix. Next idea: a prior that is the
   book's own early down-day beta (data-driven, 0 when unknown), or accept the soft band and let paper decide.
+- b118: down-day-beta warm-up (data-driven) keeps every b110 number and robustness (x15 2.01 / -18.2%, x2 2.01 / -23.7%)
+  -> exam_uhfit tests whether the d16 neighbour now stays inside the drop mark.
