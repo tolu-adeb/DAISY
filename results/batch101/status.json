@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch101,scripts/fut_spread_busy_batch101.py,03bccdeae64c1507,1,467,server,469fdaacfbf9a7c2,134678de275d81621f17b903daa34b81d22ce046dfef008d2f5752875f753ae9,2026-12-08T01:46:26Z,docs/29 batch 101: five-time first-hour spread on busy mornings (labelled variant; asset futures)"
  ],
- "ended": "2026-12-07T20:46:26-05:00"
+ "ended": "2026-12-07T20:46:26-05:00",
+ "published": {
+  "batch": "batch101",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T01:48:06+00:00",
+  "graded": null
+ }
 }

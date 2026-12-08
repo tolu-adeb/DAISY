@@ -1,0 +1,27 @@
+{
+ "batch": "batch101",
+ "graded": "2026-12-07T20:50:03-05:00",
+ "rows": [
+  {
+   "id": "batch101:results/fut_spread_busy",
+   "name": "fut spread busy",
+   "test": "fut_spread_busy",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.529,
+   "cagr": 0.1031,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.206,
+   "pf_monthly": 1.888,
+   "pf_goal_met": false,
+   "evidence_t": 1.45,
+   "bar": 3.87,
+   "dsr": 0.3638988006266264,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.53 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch101: 1 results; fut spread busy failed (0.53)"
+}
