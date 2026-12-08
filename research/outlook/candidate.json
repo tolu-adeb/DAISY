@@ -1,3 +1,4 @@
 {"note": "Hand-kept best candidate (from docs/29) when the dashboard data is stale. Wins over the dashboard and the previous page while present.",
- "name": "hungry_union20_short_x15_efit", "S": 2.02, "SE": 0.66, "cagr": 0.466, "at": 5.17, "dsr": 1.0, "hind": false, "spyS": 0.61,
- "source": "docs/29 batch 110 result (Dec 7 2026 ~9:37 PM ET), exam pending"}
+ "name": "hungry_union20_short_x15_hfit", "S": 2.01, "SE": 0.66, "cagr": 0.465, "at": 5.14, "dsr": 0.9997, "hind": false, "spyS": 0.61,
+ "status": "It is also the first book at the 2.0 line to pass its full exam (Dec 7, 10:40 PM ET: both halves 1.76 / 1.36, 3x costs 1.59, every hedge variant inside -20%), and it is now on paper trading, which is the real test.",
+ "source": "docs/29 batch 118 result + Exam uhfit result (Dec 7 2026)"}

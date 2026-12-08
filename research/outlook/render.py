@@ -30,7 +30,7 @@ body = f"""
 <div class="stamp">Estimate calibrated on our own data, not a promise · updated {D['checked']}</div>
 <div class="top">
 <div><h1>{title}</h1>
-<p class="lede">Best candidate now: <b>{D['name']}</b>, back-tested 2020-on Sharpe {D['S']:.2f} (give or take {D['SE']:.2f}), {D['cagr']*100:.1f}% a year. It {verdict} at {D['trials']} trials. Back-tests shrink on unseen data, so this page estimates what it is likely to earn with real money, using our own out-of-sample record.</p>
+<p class="lede">Best candidate now: <b>{D['name']}</b>, back-tested 2020-on Sharpe {D['S']:.2f} (give or take {D['SE']:.2f}), {D['cagr']*100:.1f}% a year. It {verdict} at {D['trials']} trials. {D.get('status', '')} Back-tests shrink on unseen data, so this page estimates what it is likely to earn with real money, using our own out-of-sample record.</p>
 <p class="note">{upd} Latest batch in the ledger: {D['last_batch']} ({D['last_note']}). Refreshes every hour and after each batch. Candidate numbers from: {D['src']}.</p></div>
 <div class="kpis">
 <div class="kpi"><b>{med:.2f}</b><span>median estimated live Sharpe (SPY about 0.5)</span></div>

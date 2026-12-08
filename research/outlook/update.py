@@ -24,6 +24,7 @@ if os.path.exists(CAND):
     src = "docs/29 (candidate.json)"
     _c = json.load(open(CAND))
     name, S, SE, cagr, at, dsr, spy_in, hind = (_c[k] for k in ("name", "S", "SE", "cagr", "at", "dsr", "spyS", "hind"))
+    STATUS = _c.get("status", "")
 elif os.path.exists(DASH + "recent_wf.json"):
     src = "dashboard"
     wf = [r for r in json.load(open(DASH + "recent_wf.json"))["rows"] if r.get("recent_wf_sharpe") and r.get("recent_wf_se")]
@@ -141,7 +142,7 @@ if changed:
     hist.append(dict(fp=fp, at=now.isoformat(timespec="minutes"), trials=trials, batch=last["name"], best=name, S=S,
                      median=round(D["median"], 3), p12=round(D["p12"], 4), p08=round(D["p08"], 4)))
     json.dump(hist, open(hp, "w"), indent=1)
-D["src"] = src; D["history"] = hist; D["changed"] = changed; D["fp"] = fp
+D["src"] = src; D["status"] = globals().get("STATUS", ""); D["history"] = hist; D["changed"] = changed; D["fp"] = fp
 et = now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
 D["checked"] = et.strftime("%a %b %-d, %-I:%M %p ET"); D["since"] = hist[-1]["at"]
 json.dump(D, open(os.path.join(OUTDIR, "data.json"), "w"))
