@@ -198,9 +198,11 @@ function holdChips(d) {
 const SORTS = { default: "Suggested order", tier: "Pass tier and rating", sharpe: "Sharpe", ret: "Return a year", px: "Profit x a month", pf: "Profit factor", dd: "Smallest worst drop", recent: "Newest first" };
 const SHOWS = { all: "All", paper: "On paper", proven: "Proven", hindsight: "Hindsight", promising: "Promising", failed: "Failed", hidden: "Hidden" };
 const key = { tier: (t) => (t.rating ? (4 - "ABCDF".indexOf(t.rating.grade)) * 1000 + t.rating.score : null), px: (t) => (t.profit_x || {}).monthly, sharpe: (t) => t.headline, pf: (t) => (t.pf_goal || {}).monthly, ret: (t) => t.cagr, dd: (t) => t.max_dd, recent: (t) => Date.parse(t.ran || "") || null };
+const onPaper = (ts) => { const xs = ts.filter((t) => t.card.paper_status !== "none" && !t.card.hidden), books = new Set(xs.map((t) => t.card.paper_id)).size;
+  return `${xs.length} card${xs.length === 1 ? "" : "s"}, ${books} book${books === 1 ? "" : "s"}`; };   // one book can have a card in every batch that re-tested it
 function toolbar(d) {
   const fut = tab === "futures", F = flt(), all = d; d = cur(d);
-  const n = (k) => (k === "all" ? d.tests.length - d.groups.hidden.length : k === "paper" ? d.tests.filter((t) => t.card.paper_status !== "none" && !t.card.hidden).length : (d.groups[k] || []).length);
+  const n = (k) => (k === "all" ? d.tests.length - d.groups.hidden.length : k === "paper" ? onPaper(d.tests) : (d.groups[k] || []).length);
   return `<div class="lab-tools"><input type="search" id="lab-q" placeholder="Search by name, batch or idea" value="${esc(F.q)}" aria-label="Search the strategies">
     <label class="lab-sort">Sort <select id="lab-sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${F.sort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
     <div class="lab-chips" role="group" aria-label="Show">${Object.entries(SHOWS).filter(([k]) => k !== "hidden" || n("hidden")).map(([k, v]) => `<button type="button" class="lab-chip${F.show === k ? " on" : ""}" data-show-only="${k}" aria-pressed="${F.show === k}">${v} <span class="lab-count">${n(k)}</span></button>`).join("")}</div>${fut && d.tests.length ? holdChips(all) : ""}`;
