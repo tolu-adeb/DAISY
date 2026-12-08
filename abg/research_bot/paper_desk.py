@@ -33,13 +33,14 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "resid_mom_monthly_x": "Monthly momentum (stocks)", "resid_rev_weekly_x_clean": "Weekly reversal, real companies",
          "resid_mom_monthly_x_clean": "Monthly momentum, real companies",
          "tb_ict": "TB-ICT (on paper by Toluwani's choice; not tested)",
+         "tb_validated": "TB-ICT validated signals (forward paper exam)",
          "fut_first60_follow": "NQ first-hour follow, 10:30 (passes by owner veto, hindsight; not a pass by the rules)",
          "fut_first30_mix": "NQ 10:00 follow + half NQ held (not a pass)", "fut_rates_calm_long": "NQ long while rates calm (not a pass)",
          "fut_trend_50d": "NQ long above its 50-day average (not a pass)", "fut_trend_50d_es": "ES long above its 50-day average (not a pass)",
          "fut_first30_breakeven": "NQ 10:00 follow, stop to entry (not a pass)", "fut_trend_100d": "NQ long above its 100-day average (not a pass)",
          "fut_first15_follow": "NQ first-15-minute follow, 09:45 (not a pass)"}
 # books put on paper outside scripts/paper_track.py (an owner's choice; their own tracker writes the files)
-EXTRA_BOOKS = ("tb_ict", "fut_first60_follow", "fut_first30_mix", "fut_rates_calm_long", "fut_trend_50d", "fut_trend_50d_es",
+EXTRA_BOOKS = ("tb_ict", "tb_validated", "fut_first60_follow", "fut_first30_mix", "fut_rates_calm_long", "fut_trend_50d", "fut_trend_50d_es",
                "fut_first30_breakeven", "fut_trend_100d", "fut_first15_follow")          # tb_ict: owner veto Dec 7 2026; fut_*: his yes Dec 7 2026, futures rules that beat NQ buy and hold (scripts/paper_fut_first60.py)
 NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill at the close inside DAISY. The three Alpaca books also "
         "go to Alpaca's paper account (paper money, never real) once sending is switched on; until then Alpaca shows a dry-run plan. "
