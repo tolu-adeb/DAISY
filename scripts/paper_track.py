@@ -73,6 +73,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "hungry_union20_short_x15_bfit": 1.63,                     # batch 100, 2016-07 to 2026-11 (2020-on 1.89 +/- 0.64), kept, owner veto
                 "formd_fastburn20_short_x3_efit": 1.68, "formd_hungry20_short_x2_efit": 1.70,   # batch 108 full sample (2020-on 1.96 / 1.93), passes, exams not passed, owner veto
                 "hungry_union20_short_x15_efit": 1.72, "hungry_union20_short_x2_efit": 1.72,   # batch 110 full sample (2020-on 2.02 / 2.02)
+                "mood_overlay": 1.656,                                     # batch 31, 2020-on (v25a as-is 1.663; no gain by the rule), Lab approve
                 "unreg_repeat20_short": 1.23,                              # batch 71, 2016-07 to 2026-11 (2020-on 1.59 +/- 0.57), kept (variant), Lab approve
                 "hungry_union20_short_x15_ddfit": 1.63,                    # batch 106, 2016-07 to 2026-11 (2020-on 1.89 +/- 0.64), passes, exam not passed, owner veto
                 "resid_rev_weekly_x_clean": 0.45, "resid_mom_monthly_x_clean": 0.51, "blend_v6_clean": 1.34}
@@ -178,6 +179,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
     "blend_v32": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades and the late-filer, private-share-sale and Form D shorts, sized by recent risk; the strongest mix on paper (Sharpe 1.94), but its last leg was picked with hindsight. Paper trading is its exam."},
     "formd_burn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D short kept only for companies whose latest 10-K or 10-Q showed a net loss and negative operating cash flow; a pre-registered variant of the Form D short, passed every bar after 369 trials and every exam step (Dec 7 2026). On paper at Toluwani's ask; the parent stays the tracked book."},
+    "mood_overlay": {"tier": "kept (no gain over blend_v25a by the rule); on paper by Lab approval", "words": "blend_v25a held at half size (rest in T-bills) when the market mood score is low, full size otherwise: batch 31, back-test 2020-on Sharpe 1.66 against 1.66 for blend_v25a as it is. Toluwani approved it for paper in the Lab (Dec 7 2026). Holdings are blend_v25a's times the weight in force."},
     "unreg_repeat20_short": {"tier": "kept (variant; drop -25% fails the guard); on paper by Lab approval", "words": "Bets against companies for 20 days after an 8-K share sale (item 3.02) when the same company sold shares that way in the previous year, hedged with SPY: batch 71, back-test 2020-on Sharpe 1.59, 31% a year, worst drop -25%; a variant of unreg_sale20_short. Toluwani approved it for paper in the Lab (Dec 7 2026)."},
     "unreg_burn20_short": {"tier": "kept (variant, exam not passed)", "words": "The 8-K share-sale short kept only for cash-burning companies (net loss and negative operating cash flow in the latest filing); a variant of unreg_sale20_short, kept, not a pass (drop -31%); its exam failed on deflated Sharpe, regimes and the drop (Dec 7 2026). On paper at Toluwani's ask."},
     "formd_fastburn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D cash-burn short kept only for fast burners, companies burning at least a quarter of their assets a year; a pre-registered variant, passed every bar after 388 trials and every exam step (Dec 7 2026). Smallest of the Form D books (about 7% gross); the parents stay the tracked books."},
@@ -791,6 +793,7 @@ def main() -> None:
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
     bl6, bl6c, bl23, bl24, bl25, bl32, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, None, {}
+    mood_now = None
     fd_ev = fb_ev = ub_ev = ur_ev = ff_ev = hg_ev = hu_ev = hu15_w = hu15d_w = None
     efit_w: dict = {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
@@ -840,6 +843,18 @@ def main() -> None:
                     bl25 = blend(P25, rf.reindex(P25.index).fillna(0.0), B3["blend"])
                     bk = bk.join(bl25["ret"].rename("blend_v25a"))
                     names.append("blend_v25a")
+                    try:                                              # batch 31's mood_overlay on blend_v25a (Lab "Approve for paper", Dec 7 2026), rules frozen, untested
+                        import mood_batch31 as M31
+                        mo = M31.daily_overlay(data, bk.index[-1])
+                        a = mo["applied"].reindex(bk.index).ffill().fillna(1.0)
+                        mr = a * bk["blend_v25a"] + (1 - a) * rf.reindex(bk.index).fillna(0.0) - mo.attrs.get("bps_per_unit", 12.0) / 1e4 * a.diff().abs().fillna(0.0)
+                        bk = bk.join(mr.where(bk["blend_v25a"].notna()).rename("mood_overlay"))
+                        names.append("mood_overlay")
+                        mood_now = {"applied": float(a.iloc[-1]), "decided": float(mo["decided"].iloc[-1]), "stale": bool(mo.attrs.get("stale", False)),
+                                    "last_mood_day": str(mo.attrs.get("last_mood_day")), "warning": mo.attrs.get("warning")}
+                        print(json.dumps({"mood_overlay": mood_now}, default=str), flush=True)
+                    except Exception as e:                            # noqa: BLE001  never blocks the other books
+                        print(json.dumps({"mood_overlay": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
                     try:                                              # batch 29's day leg and blend_v29 (Lab "Approve for paper", Dec 5 2026), rules frozen, hindsight
                         bk = bk.join(noise_lev_long(s, data, bk.index, rf).rename("noise_lev_long"))
                         P29 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "noise_lev_long"]]
@@ -1049,6 +1064,10 @@ def main() -> None:
             rec["variant_of"] = "formd20_short" if name == "formd_burn20_short" else "unreg_sale20_short"
             rec["exam"] = ("passed every step (scripts/exam_burn.py, Dec 7 2026)" if name == "formd_burn20_short"
                            else "not passed: deflated Sharpe 0.94, regimes, drop -31% (scripts/exam_burn.py, Dec 7 2026)")
+        if name == "mood_overlay":
+            rec["variant_of"] = "blend_v25a"
+            rec["mood_now"] = mood_now
+            rec["holdings_note"] = "blend_v25a's holdings times mood_now.applied; the rest in T-bills"
         if name == "unreg_repeat20_short":
             rec["variant_of"] = "unreg_sale20_short"
             rec["exam"] = "none earned (kept variant, drop -25.1% fails the -20% guard); on paper by Lab approval (Dec 7 2026)"

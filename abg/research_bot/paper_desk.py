@@ -23,6 +23,7 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "bond_me_ief_lqd": "Bond month end (IEF, LQD)", "late_filer20_short": "Late filer short", "unreg_sale20_short": "Share-sale short",
          "dilution20_short": "Dilution short", "blend_v23": "Blend v23", "blend_v24": "Blend v24", "blend_v25a": "Blend v25a",
          "formd20_short": "Form D short", "blend_v32": "Blend v32", "formd_burn20_short": "Form D short, cash burners (variant, exam passed)", "formd_fastburn20_short": "Form D short, fast cash burners (variant, exam passed)",
+         "mood_overlay": "Mood-sized blend v25a (Lab approval)",
          "unreg_repeat20_short": "Repeat share-sale short (variant, Lab approval)",
          "unreg_burn20_short": "Share-sale short, cash burners (variant, exam not passed)",
          "formd_hungry20_short": "Form D short, hungry issuers: cash burners or repeat raisers (variant, exam passed)",
