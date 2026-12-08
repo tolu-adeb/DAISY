@@ -6408,3 +6408,11 @@ that every trade is on a busy session; a fake-data dry run passed. 1 trial, 466 
   a labelled variant; a filter stacked on a filter can overfit (batch 87 lost when pieces were joined).
 
 Batch 101 fingerprint: `03bccdeae64c1507`
+
+### Batch 101 result (runner, Dec 7 2026 8:46 PM ET; ledger 467, row by the runner; bar 3.876)
+
+fut_spread_busy: Sharpe 0.53 +/- 0.43, 10.3%/yr, PF monthly 1.89, worst drop -20.6%, 996 sessions traded, win rate 44%,
++5.5 NQ points net a trade, alpha t 1.45. Below. That is under the written 0.8-1.0 and under the plain spread (0.80):
+judging busy-ness on each slice's own short window (no look-ahead) throws away the information that made batch 95's
+busy split work. Joining a second filter onto the spread hurt, as joining did in batch 87. CLOSED. Futures this evening:
+the best results are hindsight mixes (batch 89, 1.18; batch 99, 1.12); every single rule is under 0.9.
