@@ -918,5 +918,23 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "exam_dfit",
+  "script": "scripts/exam_dfit.py",
+  "fingerprint": "aec4927cf2765c44",
+  "ledger_before": 467,
+  "steps": [
+   "run"
+  ]
+ },
+ {
+  "name": "batch104",
+  "script": "scripts/downside_union_batch104.py",
+  "fingerprint": "52009db2a6fb18d7",
+  "ledger_before": 467,
+  "steps": [
+   "run"
+  ]
  }
 ]

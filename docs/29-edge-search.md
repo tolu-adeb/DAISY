@@ -6416,3 +6416,49 @@ fut_spread_busy: Sharpe 0.53 +/- 0.43, 10.3%/yr, PF monthly 1.89, worst drop -20
 judging busy-ness on each slice's own short window (no look-ahead) throws away the information that made batch 95's
 busy split work. Joining a second filter onto the spread hurt, as joining did in batch 87. CLOSED. Futures this evening:
 the best results are hindsight mixes (batch 89, 1.18; batch 99, 1.12); every single rule is under 0.9.
+### Batch 102 result (runner, Dec 7 2026 8:44 PM ET; ledger 466, row by the runner; bar 3.873)
+
+| book | gross | 2020-on Sharpe (SE) | %/yr | mean / median month | PF monthly | worst drop | alpha t | DSR | 3x costs | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| formd_fastburn20_short_x3_dfit | 19% + SPY 0.29 | 1.83 (0.62) | 45.6% | 3.4% / 1.8% | 5.30 | -17.0% | 4.58 | 0.998 | 1.51 | robust 6/7, down beta -0.17 | **passes** |
+| formd_hungry20_short_x2_dfit | 25% + SPY 0.33 | 1.80 (0.62) | 41.2% | 3.0% / 2.2% | 5.29 | -19.5% | 4.67 | 0.999 | 1.50 | robust 7/7, down beta -0.13 | **passes** |
+| formd_fastburn20_short_x3 (ref) | 19% | 1.75 | 40.0% | 3.0% / 2.6% | 4.89 | -17.9% | 4.70 | 0.997 | | NOT robust, down beta -0.40 | reference |
+| formd_hungry20_short_x2 (ref) | 25% | 1.67 | 34.1% | 2.6% / 2.6% | 4.44 | -20.9% | | | | NOT robust, down beta -0.32 | reference |
+
+The down-month hedge holds about +0.3 SPY on average (range -0.6 to +1.0) and does what the average-beta hedge in batch
+100 could not: down beta -0.40 -> -0.17 and -0.32 -> -0.13, drop inside the guard for both, and Sharpe UP (+0.07, +0.13,
+inside one SE) because the long SPY leg earns the market's drift in up months. Both are pre-registered, no hindsight,
+and reach the passes tier; both earn an exam (registered below). Both are at the 1.8 flag line. Expectations check:
+fastburn_x3_dfit 1.83 (written 1.50-1.75: BEAT, wrong in direction on Sharpe), 45.6%/yr (40-46%, met), drop -17.0%
+(met), down beta inside 0.3 (met); hungry_x2_dfit 1.80 (1.45-1.70, BEAT), 41.2%/yr (34-40%, BEAT), drop -19.5% (met).
+About 3-3.4% a month; 10% a month still out of reach. Chart: research/sharpe-search/batch102-downside-hedge.png.
+
+## Exam of the down-month-hedged books (registered Dec 8 2026 before any number is read; report only, 0 trials)
+
+scripts/exam_dfit.py (selftest passes). Books: formd_fastburn20_short_x3_dfit and formd_hungry20_short_x2_dfit, rebuilt
+first (within 1e-5 of batch 102's stored series or nothing is scored). The parents' selection steps were passed in
+exam_fastburn and exam_hungry; this exam reads what size and the overlay change. Marks: halves by ticker parity (each
+half gets its own overlay) Sharpe >= 0.35 and alpha t >= 1.0; 3x costs Sharpe >= 1.0 with positive excess; DSR >= 0.95 at
+467+ trials; regime rule; overlay neighbours 24 and 48 months, 8 and 16 minimum down months, each 2020-on Sharpe >= 1.2
+AND regime rule; drop >= -20%; RSP when in data. Exam passed = every step with data passes. Paper needs Toluwani's yes.
+
+Exam dfit fingerprint: `aec4927cf2765c44`
+
+## Batch 104: the down-month hedge on the all-hungry union short (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Two trials, ledger 467 -> 469, Bonferroni bar 3.875 at 469. Script scripts/downside_union_batch104.py (selftest
+passes; overlay is batch 102's, unchanged; no fetch). Queued after futures batch 101 and the report-only exam above.
+
+| book | base | parent |
+|---|---|---|
+| hungry_union20_short_x15_dfit | union book at 3% a position, cap 75% + overlay | hungry_union20_short_x15 (drop -20.7%) |
+| hungry_union20_short_x2_dfit | union book at 4% a position, cap 100% + overlay | hungry_union20_short (rebuilt at 2x) |
+
+References (0 trials, hindsight: true): hungry_union20_short_x15, hungry_union20_short_x15_bfit (on paper, owner veto),
+hungry_union20_short. Both earn an exam at the passes tier. Monthly lines reported.
+
+Expectations, written first: the union's down beta is already small (-0.12 at 1x), so the overlay holds less SPY than in
+batch 102: x15_dfit 1.80-1.95, 41-45%/yr, drop -17% to -21%; x2_dfit 1.80-1.95, 54-60%/yr, drop -23% to -28% (expected
+past the guard: kept). About 3-4.5% a month; neither reaches 10% a month.
+
+Batch 104 fingerprint: `52009db2a6fb18d7`
