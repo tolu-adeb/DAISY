@@ -85,7 +85,7 @@ def signals(texts: list[str]) -> pd.DataFrame:
                 if s and ts:
                     rows.append({"ts": ts, **s})
     if not rows:
-        return pd.DataFrame(columns=["ts", "side", "stop", "t1"])
+        return pd.DataFrame({"ts": pd.Series(dtype="datetime64[ns]"), "side": [], "stop": [], "t1": []})   # typed, so .dt works on none
     x = pd.DataFrame(rows)
     x["ts"] = pd.to_datetime(x["ts"], utc=True, format="ISO8601").dt.tz_convert("America/New_York").dt.tz_localize(None)
     x = x.sort_values("ts").reset_index(drop=True)
