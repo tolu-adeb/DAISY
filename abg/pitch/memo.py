@@ -161,6 +161,16 @@ def embed(pack: dict, dashboard_note: str = "full memo on the dashboard (Pitch D
             "fields": fields, "footer": {"text": "DAISY pitch desk - paper scorecard vs SPY"}}
 
 
+class SyncHttp:
+    """A minimal client for one synchronous model call (the pitch desk runs these in a worker thread)."""
+    async def request(self, method, url, *, provider, timeout=None, headers=None, json=None):
+        import httpx
+        async with httpx.AsyncClient(timeout=timeout or 120) as c:
+            r = await c.request(method, url, headers=headers, json=json)
+            r.raise_for_status()
+            return r
+
+
 def ai_note(settings, pack: dict) -> str | None:
     """Optional analyst write-up from Claude (ABG_PITCH_AI_MEMO), using the fund's pitch prompt and the
     same validator as the stock desk: any field that quotes a number, ticker or date not in the pack is
@@ -169,17 +179,9 @@ def ai_note(settings, pack: dict) -> str | None:
         return None
     try:
         import asyncio
-        import httpx
 
         from abg.stocks import writeup as W
-
-        class _Http:                                    # a minimal client for this one synchronous call
-            async def request(self, method, url, *, provider, timeout=None, headers=None, json=None):
-                async with httpx.AsyncClient(timeout=timeout or 120) as c:
-                    r = await c.request(method, url, headers=headers, json=json)
-                    r.raise_for_status()
-                    return r
-        res = asyncio.run(W.generate(settings, _Http(), pack))
+        res = asyncio.run(W.generate(settings, SyncHttp(), pack))
         f = res.get("fields") or {}
         if not f:
             return None

@@ -5,6 +5,8 @@
     POST /api/pitch/make          {symbol, ai?} -> memo (dashboard only; Discord posts come from the weekly batch)
     GET  /api/pitch/memo/{id}     the memo markdown
     POST /api/pitch/score         mark every pitch against SPY now
+    GET  /api/pitch/challenge/{id}   the AI challenge for a pitch (pilot, untested), or 404
+    POST /api/pitch/challenge/{id}   challenge it now (needs the site's API key)
 
 Screens and memos work on demand even with ABG_PITCH_ENABLED=false; the switch controls the weekly batch and Discord.
 """
@@ -66,3 +68,19 @@ async def memo(request: Request, pid: str):
 @router.post("/score")
 async def score(request: Request):
     return jsonable(await _desk(request).score())
+
+
+@router.get("/challenge/{pid}")
+async def challenge_get(request: Request, pid: str):
+    c = _desk(request).challenge_get(pid)
+    if c is None:
+        raise HTTPException(404, "no challenge for this pitch")
+    return jsonable(c)
+
+
+@router.post("/challenge/{pid}")
+async def challenge_run(request: Request, pid: str):
+    try:
+        return jsonable(await _desk(request).challenge(pid))
+    except ValueError as e:
+        raise HTTPException(404 if "no such" in str(e) else 409, str(e))

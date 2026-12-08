@@ -5,6 +5,7 @@
     abg pitch list                  every pitch with its scorecard vs SPY
     abg pitch score                 mark every pitch against SPY now
     abg pitch deck SYMBOL|ID        the AIBG 5-slide deck for the stock desk's latest pitch on SYMBOL
+    abg pitch challenge [--last 5]  AI challenge on the newest saved pitches (pilot, untested; API key)
 """
 from __future__ import annotations
 
@@ -98,3 +99,20 @@ def score():
     a = sc["all"]
     beat = "-" if a["beat_spy"] is None else f"{a['beat_spy']:.0%}"
     console.print(f"{a['n']} pitches, {a['marked']} marked, avg vs SPY {_pct(a['avg_excess'])}, beat SPY {beat}")
+
+
+@pitch_app.command("challenge")
+def challenge(last: int = typer.Option(5, "--last", help="how many of the newest pitches"),
+              redo: bool = typer.Option(False, "--redo", help="also redo pitches that already have one")):
+    """AI devil's advocate on saved pitches (pilot, untested). Prints counts only, never the key."""
+    async def go(d):
+        ps = sorted(d.pitches(), key=lambda p: p.get("made_at", ""), reverse=True)[: max(0, last)]
+        done = []
+        for p in ps:
+            if d.challenge_get(p["id"]) and not redo:
+                continue
+            c = await d.challenge(p["id"])
+            done.append((p["id"], len(c["fields"]), len(c["rejected"]), c.get("error")))
+        return done
+    for pid, kept, rej, err in _run(go):
+        console.print(f"{pid}: {kept} fields kept, {rej} refused" + (f", error {err}" if err else ""))

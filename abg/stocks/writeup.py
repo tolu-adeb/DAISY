@@ -175,21 +175,22 @@ def check_text(text: str, al: dict) -> list[str]:
     return problems
 
 
-def validate(reply: dict, pack: dict) -> tuple[dict, list[dict]]:
+def validate(reply: dict, pack: dict, fields=FIELDS, list_fields=None) -> tuple[dict, list[dict]]:
     """(accepted fields, rejections). A field is kept only if every part of it passes."""
+    list_fields = LIST_FIELDS if list_fields is None else list_fields
     al = allowed(pack)
     ok, rejected = {}, []
-    for f in FIELDS:
+    for f in fields:
         v = reply.get(f)
         if v in (None, "", []):
             continue
-        if f in LIST_FIELDS:
+        if f in list_fields:
             if isinstance(v, str):
                 v = [x.strip("-• ").strip() for x in v.split("\n") if x.strip()]
             if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
                 rejected.append({"field": f, "why": "not a list of strings"})
                 continue
-            v = [x.strip()[:400] for x in v if x.strip()][:LIST_FIELDS[f]]
+            v = [x.strip()[:400] for x in v if x.strip()][:list_fields[f]]
             probs = [p for x in v for p in check_text(x, al)]
         else:
             if not isinstance(v, str):
@@ -215,9 +216,11 @@ def parse(text: str) -> dict:
 
 
 # --------------------------------------------------------------------------- calling the model
-async def generate(settings, http, pack: dict) -> dict:
+async def generate(settings, http, pack: dict, system: str = SYSTEM, payload: dict | None = None,
+                   fields=FIELDS, list_fields=None) -> dict:
     """Ask Claude for the write-up and keep only what validates. Never raises: on any failure the
-    pack keeps the template text and the reason is recorded."""
+    pack keeps the template text and the reason is recorded. The pitch challenge (abg/pitch/challenge.py)
+    reuses it with its own prompt, payload and fields; numbers are always checked against the whole pack."""
     out = {"fields": {}, "rejected": [], "model": None, "error": None}
     key = getattr(settings, "anthropic_api_key", None)
     if not key:
@@ -230,8 +233,9 @@ async def generate(settings, http, pack: dict) -> dict:
             "POST", (getattr(settings, "anthropic_base_url", None) or "https://api.anthropic.com").rstrip("/") + "/v1/messages",
             provider="anthropic", timeout=120,
             headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-            json={"model": model, "max_tokens": 2000, "system": SYSTEM,
-                  "messages": [{"role": "user", "content": json.dumps(slim(pack), default=str)[:30000]}]})
+            json={"model": model, "max_tokens": 2000, "system": system,
+                  "messages": [{"role": "user", "content": json.dumps(slim(pack) if payload is None else payload,
+                                                                      default=str)[:30000]}]})
         body = resp.json()
         text = "".join(b.get("text", "") for b in (body.get("content") or []) if b.get("type") == "text")
         reply = parse(text)
@@ -239,7 +243,7 @@ async def generate(settings, http, pack: dict) -> dict:
         out["error"] = f"{type(e).__name__}"
         log.warning("write-up for %s failed (%s); template text kept", pack.get("symbol"), type(e).__name__)
         return out
-    out["fields"], out["rejected"] = validate(reply, pack)
+    out["fields"], out["rejected"] = validate(reply, pack, fields, list_fields)
     for r in out["rejected"]:
         log.info("write-up %s.%s rejected: %s", pack.get("symbol"), r["field"], r["why"])
     return out

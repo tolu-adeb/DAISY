@@ -7,7 +7,7 @@
     scorecard   every pitch is marked against SPY from its pitch-day close (paper, no trades)
 
 State: <data_dir>/pitch/pitches.json (pitches + scorecard marks), <data_dir>/pitch/screen.json (last screen),
-<data_dir>/pitch/memos/<id>.md.
+<data_dir>/pitch/memos/<id>.md, <data_dir>/pitch/challenges/<id>.json (the AI challenge pilot, untested).
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from . import challenge as ch_mod
 from . import memo as memo_mod
 from .screen import raw_factors, rank, universe
 from .valuation import value
@@ -168,7 +169,39 @@ class PitchDesk:
             items = [p for p in self.pitches() if p["id"] != pid] + [rec]
             self._save("pitches.json", items)
             self._broadcast({"type": "pitch", "id": pid, "symbol": sym, "verdict": rec["verdict"]})
-            return {**rec, "memo": md}
+        out = {**rec, "memo": md}
+        if self.challenge_on():                      # a failed challenge never costs the memo
+            try:
+                out["challenge"] = await self.challenge(pid)
+            except Exception as e:
+                self.errors.append({"ts": time.time(), "where": f"challenge {sym}", "error": f"{type(e).__name__}: {e}"[:200]})
+        return out
+
+    # ------------------------------------------------------------------ challenge (pilot, untested)
+    def challenge_on(self) -> bool:
+        return bool(getattr(self.s, "pitch_challenge", False) and getattr(self.s, "anthropic_api_key", None))
+
+    def challenge_get(self, pid: str) -> dict | None:
+        return self._load(f"challenges/{Path(pid).name}.json", None)
+
+    async def challenge(self, pid: str) -> dict:
+        """Challenge one saved pitch (needs the API key; the switch only controls the automatic run)."""
+        rec = next((p for p in self.pitches() if p["id"] == Path(pid).name), None)
+        if rec is None or not rec.get("pack"):
+            raise ValueError(f"no such pitch: {pid}")
+        if not getattr(self.s, "anthropic_api_key", None):
+            raise ValueError("no API key on this site: the challenge needs ABG_ANTHROPIC_API_KEY")
+        out = await asyncio.to_thread(ch_mod.run, self.s, rec["pack"])
+        (self.dir / "challenges").mkdir(parents=True, exist_ok=True)
+        self._save(f"challenges/{rec['id']}.json", out)
+        if out.get("error"):
+            self.errors.append({"ts": time.time(), "where": f"challenge {rec['symbol']}", "error": out["error"]})
+        return out
+
+    def challenges(self) -> list[dict]:
+        d = self.dir / "challenges"
+        return [c for c in (self._load(f"challenges/{f.name}", None) for f in sorted(d.glob("*.json"))) if c] \
+            if d.exists() else []
 
     def memo(self, pid: str) -> str | None:
         p = self.dir / "memos" / f"{Path(pid).name}.md"
@@ -195,6 +228,9 @@ class PitchDesk:
                 p["marked_at"] = datetime.now(NY).isoformat(timespec="seconds")
             except Exception:
                 continue
+            ch = self.challenge_get(p["id"])
+            if ch and ch_mod.check(ch, p["made_at"], p.get("mark"), spy, datetime.now(NY)):
+                self._save(f"challenges/{p['id']}.json", ch)
         self._save("pitches.json", items)
         return self.scorecard()
 
@@ -293,6 +329,8 @@ class PitchDesk:
         st = self._load("state.json", {})
         return {"enabled": bool(getattr(self.s, "pitch_enabled", False)), "running": self.running,
                 "webhook": bool(self._webhook()), "ai_memo": bool(self.s.pitch_ai_memo),
+                "challenge": {"on": self.challenge_on(), "key": bool(getattr(self.s, "anthropic_api_key", None)),
+                              **ch_mod.summary(self.challenges())},
                 "schedule": f"{DAYS[int(self.s.pitch_weekday) % 7]} {self.s.pitch_time} ET", "max_names": self.s.pitch_max_names,
                 "universe": len(self.universe()), "last_screen": scr["at"] if scr else None,
                 "last_batch": st.get("last_batch"), "pitches": len(self.pitches()), "errors": list(self.errors)[-5:]}

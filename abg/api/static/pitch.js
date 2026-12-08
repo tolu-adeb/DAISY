@@ -50,6 +50,7 @@ function renderStatus(st, sc) {
     <span class="${st.enabled ? "pos" : "muted"}">weekly batch ${st.enabled ? "on" : "off (ABG_PITCH_ENABLED)"}: ${esc(st.schedule)}, ${st.max_names} names</span>
     <span class="${st.webhook ? "pos" : "muted"}">Discord ${st.webhook ? "connected" : "not set (ABG_PITCH_WEBHOOK_URL): memos stay here"}</span>
     <span>Claude write-up ${st.ai_memo ? "on" : "off"}</span>
+    <span class="${st.challenge && st.challenge.on ? "pos" : "muted"}" title="AI devil's advocate after each memo: pilot, untested">AI challenge ${st.challenge && st.challenge.on ? `on (${st.challenge.challenged} so far)` : "off"}</span>
     ${(st.errors || []).slice(-2).map((e) => `<span class="neg">${esc(e.where)}: ${esc(e.error)}</span>`).join("")}
     <span class="spacer"></span>
     <button class="btn small" id="pt-screen-run">Run screen</button>
@@ -106,20 +107,49 @@ async function make(sym) {
     const r = await post("/api/pitch/make", { symbol: sym, ai: $("#pt-ai") ? $("#pt-ai").checked : undefined });
     $("#pt-memo").innerHTML = md(r.memo);
     $("#pt-memo-note").textContent = `${r.id} · ${r.verdict} · saved`;
+    showChallenge(r.id, false);
     loadPitch();
   } catch (e) { $("#pt-memo").innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
   finally { busy(false); }
 }
 
+// the AI challenge (pilot): shown under the memo, never instead of the rules' verdict
+const CH_TITLES = { case_against: "The case against", premortem: "Pre-mortem: a year from now it lost money. Why?",
+  bear: "Bear case", base: "Base case", bull: "Bull case", early_signs: "Early signs to watch", questions: "Questions for the pitcher" };
+async function showChallenge(id, run) {
+  const box = document.createElement("div");
+  box.className = "card memo-challenge";
+  $("#pt-memo").appendChild(box);
+  let c = null;
+  try { c = run ? await post(`/api/pitch/challenge/${encodeURIComponent(id)}`) : await api(`/api/pitch/challenge/${encodeURIComponent(id)}`); }
+  catch (e) {
+    box.innerHTML = run ? `<p class="neg">${esc(e.message)}</p>`
+      : `<p class="muted">No AI challenge for this pitch yet.</p><button class="btn small" data-pchal="${esc(id)}">Challenge this pitch</button>`;
+    return;
+  }
+  const f = c.fields || {};
+  const body = Object.keys(CH_TITLES).filter((k) => f[k]).map((k) => `<h4>${CH_TITLES[k]}</h4>` +
+    (Array.isArray(f[k]) ? `<ul>${f[k].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>${esc(f[k])}</p>`)).join("");
+  const checks = Object.entries(c.checks || {}).map(([d, k]) => `day ${esc(d)}: ${p1(k.return)} (vs SPY ${p1(k.excess)})${k.at_or_below_bear ? ", at or below the bear value" : ""}`).join("; ");
+  box.innerHTML = `<h3>Challenge <span class="pill warn">${esc(c.label || "AI note, untested")}</span></h3>
+    <p class="muted small">Written ${esc((c.made_at || "").slice(0, 16).replace("T", " "))} from this pitch's data pack only. The verdict above comes from the rules and is unchanged.</p>
+    ${body || '<p class="muted">Nothing passed the number check.</p>'}
+    ${(c.rejected || []).length ? `<p class="muted small">${c.rejected.length} part(s) dropped for quoting numbers not in the data.</p>` : ""}
+    ${c.error ? `<p class="neg small">Error: ${esc(c.error)}</p>` : ""}
+    <p class="muted small">Follow-up checks: ${checks || "after 30 and 90 days"}</p>`;
+}
+
 async function readMemo(id) {
   window.showView("pitch", "memo");
-  try { const r = await api(`/api/pitch/memo/${encodeURIComponent(id)}`); $("#pt-memo").innerHTML = md(r.markdown); $("#pt-memo-note").textContent = id; }
+  try { const r = await api(`/api/pitch/memo/${encodeURIComponent(id)}`); $("#pt-memo").innerHTML = md(r.markdown); $("#pt-memo-note").textContent = id; showChallenge(id, false); }
   catch (e) { $("#pt-memo").innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
 }
 
 document.addEventListener("click", (e) => {
   const m = e.target.closest("[data-pmake]"); if (m) { make(m.dataset.pmake); return; }
-  const r = e.target.closest("[data-pmemo]"); if (r) readMemo(r.dataset.pmemo);
+  const r = e.target.closest("[data-pmemo]"); if (r) { readMemo(r.dataset.pmemo); return; }
+  const c = e.target.closest("[data-pchal]");
+  if (c) { c.disabled = true; c.textContent = "Challenging… (up to a minute)"; c.closest(".memo-challenge").remove(); showChallenge(c.dataset.pchal, true); }
 });
 window.addEventListener("DOMContentLoaded", () => {
   const f = $("#pt-form");
