@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch144,scripts/namechg_auditor_batch144.py,05c19d9fe7015ae8,2,517,server,5be8dd603b2369e7,77e9f3f1c306c8b8cf37ca79690b13f2f1bb9591b283c0e7e9415dbc2da41a19,2026-12-08T07:17:18Z,\"docs/29 batch 144: small auditor (Form AP) on the name-change shorts (Alpaca, EDGAR); sample to 2026-11\""
  ],
- "ended": "2026-12-08T02:17:18-05:00"
+ "ended": "2026-12-08T02:17:18-05:00",
+ "published": {
+  "batch": "batch144",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T07:18:06+00:00",
+  "graded": null
+ }
 }
