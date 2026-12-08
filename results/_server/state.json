@@ -1,19 +1,32 @@
 {
- "checked": "2026-12-07T20:15:08-05:00",
- "summary": "runner ran: batch91",
+ "checked": "2026-12-07T20:20:09-05:00",
+ "summary": "running batch94 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T20:14:02-05:00",
+  "at": "2026-12-07T20:18:00-05:00",
   "did": "ran",
-  "batch": "batch91",
+  "batch": "batch93",
   "status": "done",
-  "why": null
+  "why": null,
+  "published": [
+   {
+    "batch": "batch92",
+    "ledger": "pushed",
+    "results": "pushed"
+   }
+  ]
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch94",
+   "step": null,
+   "started": "2026-12-07T20:20:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T20:15:08-05:00",
+  "at": "2026-12-07T20:20:09-05:00",
   "step": "waiting",
-  "words": "test site has served 0e86471 for 0 of 10 minutes",
+  "words": "test site has served 4463490 for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
