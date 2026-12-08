@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch140,scripts/smallaud_size_batch140.py,111f9119e5bd36b0,2,513,server,242f620f3c18760d,2e239d75f332271866a6f43b4e177b191ab7fe3d3c6dd4be0bda3abd20d782f0,2026-12-08T06:48:49Z,docs/29 batch 140: batch 136 small-auditor union at 2x / 3x with batch 118's hedge (variants); sample to 2026-11"
  ],
- "ended": "2026-12-08T01:48:49-05:00"
+ "ended": "2026-12-08T01:48:49-05:00",
+ "published": {
+  "batch": "batch140",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T06:50:06+00:00",
+  "graded": null
+ }
 }
