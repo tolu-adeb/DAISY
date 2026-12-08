@@ -1,17 +1,32 @@
 {
- "checked": "2026-12-07T20:50:09-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T21:00:09-05:00",
+ "summary": "running batch103 (None)",
  "runner_last_tick": {
-  "at": "2026-12-07T20:50:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-07T20:58:00-05:00",
+  "did": "ran",
+  "batch": "batch104",
+  "status": "done",
+  "why": null,
+  "published": [
+   {
+    "batch": "exam_dfit",
+    "ledger": "no ledger row",
+    "results": "pushed"
+   }
+  ]
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch103",
+   "step": null,
+   "started": "2026-12-07T21:00:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T20:50:09-05:00",
+  "at": "2026-12-07T21:00:09-05:00",
   "step": "waiting",
-  "words": "test site has served 9268b13 for 0 of 10 minutes",
+  "words": "test site has served f763604 for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
