@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "42f18dfee8bc98e8",
+ "started": "2026-12-08T09:08:02-05:00",
+ "ledger_before": 522,
+ "commit": "d74bb14",
+ "ledger_rows": [
+  "batch150,scripts/union_flags_batch150.py,42f18dfee8bc98e8,2,524,server,6ccd135af74e41f9,bd9fcb7d693b41a1436150e5a014d79e05d4770762040051deab1126ed1c9e8c,2026-12-08T14:08:38Z,docs/29 batch 150: PRE 14A / RW flags on the hungry union; sample to 2026-11"
+ ],
+ "ended": "2026-12-08T09:08:38-05:00"
+}
