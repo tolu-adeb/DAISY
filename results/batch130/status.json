@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch130,scripts/rights_batch130.py,83b51226903f9ff5,2,504,server,e0d5068da605d827,2bd4e736b50831cbfd9137ae4341a5fad61cbb496899362849fd49e2a589cc48,2026-12-08T05:36:29Z,docs/29 batch 130: rights distributions and stock dividends from Alpaca corporate actions; sample to 2026-11"
  ],
- "ended": "2026-12-08T00:36:29-05:00"
+ "ended": "2026-12-08T00:36:29-05:00",
+ "published": {
+  "batch": "batch130",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T05:38:06+00:00",
+  "graded": null
+ }
 }
