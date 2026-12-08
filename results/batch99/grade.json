@@ -1,0 +1,27 @@
+{
+ "batch": "batch99",
+ "graded": "2026-12-07T20:40:09-05:00",
+ "rows": [
+  {
+   "id": "batch99:results/fut_spread_trend_mix",
+   "name": "fut spread trend mix",
+   "test": "fut_spread_trend_mix",
+   "verdict": "candidate, not a pass",
+   "group": "promising",
+   "words": "worth watching, short of a bar",
+   "sharpe": 1.115,
+   "cagr": 0.1817,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.143,
+   "pf_monthly": 3.381,
+   "pf_goal_met": true,
+   "evidence_t": 2.83,
+   "bar": 3.87,
+   "dsr": 0.8778294348829415,
+   "hindsight": false,
+   "why": "Evidence score 2.83 is under the bar of 3.87 that 464 trials set, so luck is not ruled out."
+  }
+ ],
+ "exam": null,
+ "line": "batch99: 1 results; fut spread trend mix promising (1.11)"
+}

@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch99,scripts/fut_spread_mix_batch99.py,e23a75b6592afd39,1,462,server,f3b36973c2512933,28747eed411fc3b84d88acba7986247b382e4d5f3c77dc498775e371a0c91d17,2026-12-08T01:36:24Z,docs/29 batch 99: five-time first-hour spread + NQ trend filter mix (hindsight; asset futures)"
  ],
- "ended": "2026-12-07T20:36:24-05:00"
+ "ended": "2026-12-07T20:36:24-05:00",
+ "published": {
+  "batch": "batch99",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T01:38:06+00:00",
+  "graded": null
+ }
 }
