@@ -1,0 +1,38 @@
+# Futures search: what we've learned (NQ/ES)
+
+A running list, updated after every futures batch. Each new batch is designed from this list plus published evidence,
+and each result in docs/29 ends with one line: what it taught us and how the next batch adapts.
+(Toluwani, Dec 8 2026: "be thinking dynamically and learning from the previous batches so that we're not just throwing
+darts".) Window 2020-01-02 to 2026-03-31; costs NQ 1 point / ES 0.5 point a side; forward paper is the only clean exam.
+
+## What holds
+1. The morning move carries on to the close on NQ. It holds at every decision time from 09:45 to 10:45 (best at 10:30,
+   Sharpe 0.89; batches 82-91), and out of sample in the walk-forward scan (check-year t 2.96 at 10:30, 2.4 at 11:30,
+   2.1 at 12:00). Fading it loses (lunch reversal -0.31, batch 105).
+2. A slow trend filter (long NQ above its 50-day average) mostly cuts drawdowns rather than adding return (0.79, dd -22%
+   vs -35%; batches 68-70). Mixing it with the morning rule gives the best results so far (1.12-1.18, hindsight;
+   batches 89, 99): the two make money in different years.
+3. Big holds fix the cost problem (scalps lost all their gross edge to a 2-point round trip; batches 52-64).
+
+## What doesn't
+4. The clock alone: 483 time-of-day / weekday / release-day / after-big-move cells, 0 survivors of rolling checks
+   (null 0.35). Europe open, Asia break, overnight, last half hour, 13:00, expiry week, turn of month, skip Monday:
+   all below.
+5. Stacking filters on the morning rule (strong days, busy days, confirmation, breakeven, wide ranges) made it worse
+   every time (batches 85, 87, 95, 101). Each filter halves the trades and keeps the noise.
+6. The NQ morning lean does not carry to ES (-0.10, batch 89). It looks NQ-specific (tech-heavy, more trend days).
+7. Learned models on price features (1-second logistic, batch 80) and fades at the day's extreme (batches 46, 49)
+   found nothing after costs.
+8. Rates and dollar "calm" filters behave like the trend filter (0.81 / 0.53), not a new edge (batch 75).
+
+## How the next batches adapt
+- Build on item 1 by changing how much is held and when (scale in, scale out), not by filtering days (item 5).
+- Test new inputs only through the walk-forward scan first (item 4's method), then make a rule of what survives.
+- Candidate inputs with published evidence: dealer options positioning (gamma) from the nightly options archive,
+  VIX term structure, intraday bond and dollar moves.
+- Mixes count as hindsight; anything kept goes to Toluwani for paper; forward paper is the exam.
+
+## Batch log (one line each)
+- 103: no clock outside the morning matters -> stop guessing windows; scan instead.
+- 105: lunch fade loses, Mondays were strong -> the morning move persists; skip calendar ideas.
+- timing scan (walk-forward): 0 survivors; only the morning follow-through holds -> build on it (109, 111).
