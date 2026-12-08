@@ -1,0 +1,27 @@
+$ scripts/pattern_scan_batch166.py fingerprint
+{"batch": "batch166", "fingerprint": "1432c4b2cd63c653", "registered": "1432c4b2cd63c653", "ledger_t_bar": 3.9180026787851876, "ledger_trials_now": 540}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/pattern_scan_batch166.py run
+{"trials_after": 560, "ledger_t_bar": 3.9180026787851876, "names_discovery": 2492, "window": ["2016-07-01", "2021-12-31"]}
+PATTERN {"name": "vol_spike_down", "events": 4623, "mean_bp": -173.8, "hit": 0.412, "t_month": -2.06, "months": 66, "published": "Gervais, Kaniel, Mingelgrin 2001"}
+PATTERN {"name": "snapback_50", "events": 1948, "mean_bp": -215.7, "hit": 0.369, "t_month": -1.55, "months": 66, "published": null}
+PATTERN {"name": "volume_erratic", "events": 17491, "mean_bp": -51.2, "hit": 0.451, "t_month": -1.51, "months": 62, "published": null}
+PATTERN {"name": "crash_high_volume", "events": 1133, "mean_bp": -158.6, "hit": 0.398, "t_month": -1.45, "months": 66, "published": "Conrad, Hameed, Niden 1994"}
+PATTERN {"name": "vol_spike_up", "events": 5257, "mean_bp": -102.2, "hit": 0.418, "t_month": -1.37, "months": 66, "published": "Gervais, Kaniel, Mingelgrin 2001 (high-volume return premium)"}
+PATTERN {"name": "up_streak_vol_rising", "events": 327, "mean_bp": -203.6, "hit": 0.434, "t_month": -1.36, "months": 65, "published": null}
+PATTERN {"name": "dv_rank_jump", "events": 314, "mean_bp": -625.8, "hit": 0.306, "t_month": -1.21, "months": 57, "published": null}
+PATTERN {"name": "crash_low_volume", "events": 1461, "mean_bp": -2.6, "hit": 0.445, "t_month": 0.84, "months": 65, "published": "Conrad, Hameed, Niden 1994 (reversal x volume)"}
+PATTERN {"name": "squeeze_quiet", "events": 3666, "mean_bp": -46.9, "hit": 0.46, "t_month": 0.81, "months": 60, "published": null}
+PATTERN {"name": "quiet_52w_high", "events": 2715, "mean_bp": -13.6, "hit": 0.46, "t_month": 0.78, "months": 60, "published": "George, Hwang 2004 (52-week high)"}
+PATTERN {"name": "dryup_after_spike", "events": 2035, "mean_bp": -146.7, "hit": 0.4, "t_month": -0.77, "months": 66, "published": null}
+PATTERN {"name": "vol_spike_flat", "events": 4368, "mean_bp": -71.7, "hit": 0.421, "t_month": -0.73, "months": 66, "published": null}
+PATTERN {"name": "round_cross_up", "events": 2943, "mean_bp": 17.4, "hit": 0.462, "t_month": -0.66, "months": 66, "published": null}
+PATTERN {"name": "drift_no_volume", "events": 3033, "mean_bp": 74.6, "hit": 0.484, "t_month": 0.49, "months": 62, "published": "Lee, Swaminathan 2000 (momentum x volume)"}
+PATTERN {"name": "down_streak_vol_rising", "events": 260, "mean_bp": -129.8, "hit": 0.469, "t_month": 0.28, "months": 58, "published": null}
+PATTERN {"name": "neglect", "events": 141, "mean_bp": -520.6, "hit": 0.305, "t_month": -0.25, "months": 43, "published": "Arbel, Strebel 1983 (neglected firms); low-turnover premium"}
+PATTERN {"name": "down_streak_vol_falling", "events": 179, "mean_bp": 92.1, "hit": 0.447, "t_month": 0.23, "months": 56, "published": null}
+PATTERN {"name": "loud_52w_low", "events": 2491, "mean_bp": -223.4, "hit": 0.448, "t_month": -0.16, "months": 63, "published": "George, Hwang 2004"}
+PATTERN {"name": "volume_leads_flat", "events": 4972, "mean_bp": -59.8, "hit": 0.427, "t_month": -0.14, "months": 66, "published": null}
+PATTERN {"name": "five_dollar_cross", "events": 294, "mean_bp": 313.0, "hit": 0.449, "t_month": 0.08, "months": 62, "published": "low-priced stock thresholds (institutional rules); treated as known"}
+FORWARD {"to_batch168": [], "signs": {}}
+{"ledger_row": {"name": "batch166", "script": "scripts/pattern_scan_batch166.py", "spec_fingerprint": "1432c4b2cd63c653", "trials_added": 20, "trials_after": 560, "where": "server", "provenance": "14e10a87addbced2", "result_sha256": "[hidden]", "ran_at": "2026-12-08T18:38:25Z", "note": "docs/29 batch 166: pattern discovery scan, 20 close/volume patterns, discovery half 2016-07..2021-12 (report only)"}}

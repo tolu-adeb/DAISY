@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "1432c4b2cd63c653",
+ "started": "2026-12-08T13:38:02-05:00",
+ "ledger_before": 540,
+ "commit": "8b5f31c",
+ "ledger_rows": [
+  "batch166,scripts/pattern_scan_batch166.py,1432c4b2cd63c653,20,560,server,14e10a87addbced2,0d71ff42f98f4d975c51e7e9f3125af57dfd7b3180520b2ba61c472f72f45dcc,2026-12-08T18:38:25Z,\"docs/29 batch 166: pattern discovery scan, 20 close/volume patterns, discovery half 2016-07..2021-12 (report only)\""
+ ],
+ "ended": "2026-12-08T13:38:25-05:00"
+}
