@@ -63,7 +63,7 @@ MARKS = {
 }
 BOOKS = {"hungry_union20_short_smallaud": {"stored": "batch136_hungry_union20_short_smallaud.csv"}}
 SPEC = {"exam": "exam_smallaud", "of": list(BOOKS), "batch136": "0a5c754e40d7b432", "marks": MARKS, "books": BOOKS, "report_only": True, "trials_added": 0,
-        "sample_end": S26.SAMPLE_END, "pool": S26.POOL, "split_window": "2025-07-01"}
+        "sample_end": S26.SAMPLE_END, "pool": S26.POOL, "split_window": "2025-07-01", "rerun": "first run stopped on a name clash (split), no number read"}
 
 
 def fingerprint() -> str:
@@ -79,7 +79,7 @@ def half(sym: str) -> str:
     return "A" if int(hashlib.sha256(str(sym).encode()).hexdigest(), 16) % 2 == 0 else "B"
 
 
-def split(st: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+def split_aud(st: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """auditor_state output -> (small-auditor events, covered big-auditor events)."""
     return st[st["small"]][["symbol", "date"]].sort_values("date"), st[st["covered"] & ~st["small"]][["symbol", "date"]].sort_values("date")
 
@@ -89,7 +89,7 @@ def selftest() -> None:
                        "report_type": ["Issuer"] * 3})
     e = pd.DataFrame({"symbol": ["A", "B", "C"], "date": pd.to_datetime(["2018-05-01"] * 3)})
     st = A136.auditor_state(e, fa, {"A": 10, "B": 20, "C": 99}, {**A136.SMALL, "max_issuers": 1})
-    sm, big = split(st)
+    sm, big = split_aud(st)
     assert list(sm["symbol"]) == ["B"] and list(big["symbol"]) == ["A"], (sm, big)           # C has no Form AP: in neither
     assert half("A") in ("A", "B")
     print("selftest ok")
@@ -191,7 +191,7 @@ def main(argv=None) -> None:
     for name, b in BOOKS.items():
         out = {"steps": {}}
         st0 = A136.auditor_state(union, fa, cik_of)
-        e, rem = split(st0)
+        e, rem = split_aud(st0)
         out["states"] = {"union": int(len(union)), "covered": int(st0["covered"].sum()), "small": int(len(e)), "big": int(len(rem))}
         full, info = book(e)
         full0, _ = book(e, zero=True)
@@ -226,7 +226,7 @@ def main(argv=None) -> None:
         # 5 auditor neighbours
         nb = {}
         for nk, nv in MARKS["auditor"]["neighbours"].items():
-            en, _ = split(A136.auditor_state(union, fa, cik_of, {**A136.SMALL, **nv}))
+            en, _ = split_aud(A136.auditor_state(union, fa, cik_of, {**A136.SMALL, **nv}))
             bn, _ = book(en)
             sn = scored(bn)
             nb[nk] = {"events": int(len(en)), **{k: sn.get(k) for k in keys}, "passes": bool((sn["recent_wf_sharpe"] or -9) >= MARKS["auditor"]["recent_min"])}

@@ -1243,19 +1243,28 @@
   ]
  },
  {
-  "name": "exam_smallaud",
-  "script": "scripts/exam_smallaud.py",
-  "fingerprint": "9f84d917056d40ba",
+  "name": "batch138",
+  "script": "scripts/auditor_more_batch138.py",
+  "fingerprint": "68ae9c69b3549f87",
   "ledger_before": 509,
   "steps": [
    "run"
   ]
  },
  {
-  "name": "batch138",
-  "script": "scripts/auditor_more_batch138.py",
-  "fingerprint": "68ae9c69b3549f87",
-  "ledger_before": 509,
+  "name": "exam_smallaud",
+  "script": "scripts/exam_smallaud.py",
+  "fingerprint": "46fca5787624bad5",
+  "ledger_before": 511,
+  "steps": [
+   "run"
+  ]
+ },
+ {
+  "name": "batch140",
+  "script": "scripts/smallaud_size_batch140.py",
+  "fingerprint": "111f9119e5bd36b0",
+  "ledger_before": 511,
   "steps": [
    "run"
   ]

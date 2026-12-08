@@ -7362,7 +7362,7 @@ within 1e-5; halves by ticker each >= 0.35 and alpha t >= 1.0; 3x costs >= 1.0 w
 -20%; big-auditor remainder < 0.8 (0.794 in batch 136, known before the exam); RSP if in data. Pass = every step with
 data passes -> auto-paper (pre-registered, no hindsight).
 
-Exam smallaud fingerprint: `9f84d917056d40ba`
+Exam smallaud fingerprint (retired: first run stopped on a name clash in the script, TypeError before any number was read): 9f84d917056d40ba
 
 ## Batch 138 registration (Dec 8 2026; stocks; 2 trials, ledger 509 -> 511; Form AP joins, data from batch 136)
 scripts/auditor_more_batch138.py (selftest passes; rules + expectations in its docstring): hungry_union20_short_audchg
@@ -7373,3 +7373,27 @@ no-change, remainder covered / big-auditor, batch 136's small-auditor union (sto
 hunger rather than standing alone. Queued after exam_smallaud (report only, same count).
 
 Batch 138 fingerprint: `68ae9c69b3549f87`
+
+## Batch 138 result (runner Dec 8 2026 ~1:40 AM ET; ledger 511; pre-registered)
+| book | 2020-on Sharpe (SE) | %/yr | PF monthly | worst drop | alpha t (bar 3.90) | DSR | regimes | events used | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| hungry_union20_short_audchg | 1.41 (0.54) | 9.3% | 7.88 | -4.6% | 3.95 | 0.93 | not robust | 190 | not in data (< 200) |
+| rest_smallaud20_short | 0.30 (0.39) | 3.7% | 3.43 | -3.4% | 1.67 | 0.21 | not robust | 249 | below |
+States: 636 of 4,216 covered union events had an auditor change in the prior 365 days; 639 of 1,455 covered not-hungry
+events had a small auditor. Expectation check: both as written (audchg under 200 used; rest_smallaud 0.3-0.8 band,
+low end). Lesson: a small auditor sharpens HUNGER; it is not a signal alone. Auditor turnover adds nothing measurable.
+Both CLOSED.
+
+## Exam of hungry_union20_short_smallaud, re-registered (Dec 8 2026; same marks; fix only)
+The first run stopped at the rebuild (a variable named split hid the helper of the same name); nothing was scored or
+read. Helper renamed split_aud; MARKS, BOOKS and steps unchanged; SPEC notes the rerun, so the fingerprint is new.
+
+Exam smallaud fingerprint: `46fca5787624bad5`
+
+## Batch 140 registration (Dec 8 2026; stocks; 2 trials, ledger 511 -> 513; variants of batch 136's pass)
+scripts/smallaud_size_batch140.py (selftest passes; rules + expectations in its docstring): the small-auditor union at
+2x (4%, cap 100%) and 3x (6%, cap 150%) with batch 118's hedge (all-history down-month beta, down-day warm-up). Parity
+with batch 136's stored 1x book (corr >= 0.999). Expectations: Sharpe within 0.15 of 1.84; x2 ~35-40%/yr, drop -14% to
+-18%; x3 ~50-60%/yr, drop -20% to -26%. Variants: a pass earns an exam.
+
+Batch 140 fingerprint: `111f9119e5bd36b0`

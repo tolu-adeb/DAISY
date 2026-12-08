@@ -111,3 +111,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - b136 (PCAOB Form AP, new data): the auditor splits the supply edge. Hungry-union events at small audit firms (<= 100
   issuer clients) read 1.84 (passes, drop -8.6%); the same events at bigger firms 0.79. Next: exam; then auditor
   turnover / tiny firms as joins.
+- b138: auditor change 1.41 on 190 events (not in data); small auditor on NOT-hungry filers 0.30. The small auditor sharpens
+  hunger, it is not a signal alone. Next: size the small-auditor union (b140) and its exam.
