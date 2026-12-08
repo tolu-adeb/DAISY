@@ -937,6 +937,11 @@ def main() -> None:
         paper_tb_validated.main()
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"tb_validated": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # NQ first-hour follow (batch 84): forward paper, his yes Dec 7 2026; never blocks the run
+        import paper_fut_first60
+        paper_fut_first60.main()
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"fut_first60_follow": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
 
 
 if __name__ == "__main__":

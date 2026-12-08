@@ -27,9 +27,10 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "blend_v6": "Blend v6", "blend_v6_clean": "Blend v6 (clean)", "resid_rev_weekly_x": "Weekly reversal (stocks)",
          "resid_mom_monthly_x": "Monthly momentum (stocks)", "resid_rev_weekly_x_clean": "Weekly reversal, real companies",
          "resid_mom_monthly_x_clean": "Monthly momentum, real companies",
-         "tb_ict": "TB-ICT (on paper by Toluwani's choice; not tested)"}
+         "tb_ict": "TB-ICT (on paper by Toluwani's choice; not tested)",
+         "fut_first60_follow": "NQ first-hour follow, 10:30 (close to goal, not a pass)"}
 # books put on paper outside scripts/paper_track.py (an owner's choice; their own tracker writes the files)
-EXTRA_BOOKS = ("tb_ict",)          # Toluwani Dec 7 2026: "still add it to papertrading", ahead of its test (intraday thread runs it)
+EXTRA_BOOKS = ("tb_ict", "fut_first60_follow")          # tb_ict: owner veto Dec 7 2026; fut_first60_follow: his yes Dec 7 2026 (scripts/paper_fut_first60.py)
 NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill at the close inside DAISY. The three Alpaca books also "
         "go to Alpaca's paper account (paper money, never real) once sending is switched on; until then Alpaca shows a dry-run plan. "
         "SPY is the same days held from the same start.")
