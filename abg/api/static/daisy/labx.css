@@ -26,3 +26,17 @@
 .pt-row { cursor: pointer; } .pt-row:hover td, .pt-row.on td { background: rgba(127, 127, 127, .08); }
 .pt-open > td { padding: 0 0 12px; } .pt-open .pt-book { margin-top: 6px; } .pt-about h4 { margin: 10px 0 4px; }
 .pt-open .pt-book { border: 0; border-left: 2px solid var(--accent); border-radius: 0; padding: 4px 0 4px 16px; }
+/* Lessons tabs: plain headlines, detail one tap away, ingredients as bars */
+.ls-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .ls-grid { grid-template-columns: 1fr; } }
+.ls-sec { border-left: 3px solid var(--ls); padding: 2px 0 2px 14px; margin: 0 0 22px; }
+.ls-sec h3 { margin: 0 0 4px; } .ls-ic { color: var(--ls); font-weight: 700; }
+.ls-points { list-style: none; padding: 0; margin: 8px 0 0; } .ls-points li { margin: 0 0 10px; }
+.ls-points details summary { cursor: pointer; } .ls-points details p { margin: 4px 0 0; }
+.ls-steps { padding-left: 18px; margin: 8px 0 0; } .ls-steps li { margin: 0 0 8px; display: flex; flex-direction: column; gap: 2px; }
+.ls-then { color: var(--accent); }
+.ls-bar { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr); gap: 2px 12px; margin: 0 0 10px; }
+.ls-bar > .small { grid-column: 2; } .ls-name { font-size: 13px; overflow-wrap: anywhere; }
+.ls-track { display: flex; align-items: center; gap: 8px; } .ls-track i { display: block; height: 10px; background: var(--accent); border-radius: 2px; }
+.ls-words { position: sticky; top: 12px; border: 1px solid var(--stroke); border-radius: 6px; padding: 10px 12px; }
+.ls-words dl { margin: 8px 0 0; } .ls-words dt { font-weight: 600; margin-top: 8px; } .ls-words dd { margin: 2px 0 0; }

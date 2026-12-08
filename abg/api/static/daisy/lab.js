@@ -8,6 +8,7 @@ import { orderSection, loadOrders } from "./orderlog.js";
 import { ichart, wireIcharts } from "./ichart.js";
 import { runningSection, loadRunning } from "./running.js";
 import { opsSection, loadOps, opsClick } from "./opsdeck.js";
+import { lessonsSection, loadLessons } from "./lessons.js";
 
 let after = null;
 // styles for the futures tab and the Explained panel load with the Lab, so the dashboard's first load stays small
@@ -611,7 +612,7 @@ async function loadNew(box, quiet = false) {
   host.innerHTML = newBox(NEW.o);
   host.querySelectorAll("details").forEach((d) => { if (open.includes(d.querySelector(".nw-title")?.textContent)) d.open = true; });
 }
-const TABS = [["new", "What's new"], ["running", "Running now"], ["", "Stock strategies"], ["futures", "Futures strategies"], ["paper", "Paper trading"], ["orders", "Order log"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["ops", "Ops deck"], ["status", "Status"]];
+const TABS = [["new", "What's new"], ["running", "Running now"], ["", "Stock strategies"], ["lessons", "Stock lessons"], ["futures", "Futures strategies"], ["futlessons", "Futures lessons"], ["paper", "Paper trading"], ["orders", "Order log"], ["pf", "Profit factor"], ["table", "Full table"], ["ideas", "Ask the Lab"], ["ops", "Ops deck"], ["status", "Status"]];
 // the hands-off status page: one light per job, the latest digest, batch grades, the policy and the ops queue's results
 const DOT = { success: "var(--up)", pending: "var(--muted)", running: "#4e9af1", error: "var(--warn)", failed: "var(--down)" };
 async function loadStatus(box) {
@@ -699,6 +700,7 @@ export async function lab([t0] = []) {
     if (tab === "new") loadNew(box);
     if (tab === "running") loadRunning(box);
     if (tab === "ops") loadOps(box);
+    if (tab === "lessons" || tab === "futlessons") loadLessons(box);
     everyMinute(box, () => { load(box, true); if (tab === "paper") loadPaper(box, true); if (tab === "orders") loadOrders(box, true); if (tab === "status" && !box.querySelector("#lab-status details[open]")) loadStatus(box); if (tab === "new") loadNew(box, true); if (tab === "ops") loadOps(box, true); });
     const later = () => { clearTimeout(timer); timer = setTimeout(() => load(box), 250); };
     bind(box, "input", (e) => {
@@ -752,6 +754,8 @@ export async function lab([t0] = []) {
     ideas: section("Ask the Lab", `<div id="lab-queue"></div>`, { wide: true }),
     futures: section("Futures strategies", `<div id="lab-tools"></div><details class="lab-goals-wrap"><summary><b>Your goals</b> <span class="muted small">Sharpe, worst drop and SPY: they re-rate and re-order the list</span></summary><div id="lab-goals-box">${goalsBox()}</div></details><div id="lab-cards"></div><div id="lab-fut"></div>`, { wide: true }),
     running: section("Running now", runningSection(), { wide: true }),
+    lessons: section("What the stock search has learned", lessonsSection("stocks"), { wide: true }),
+    futlessons: section("What the futures search has learned", lessonsSection("futures"), { wide: true }),
     new: section("What's new", `<div id="lab-new"><p class="muted small">Loading what changed lately.</p></div>`, { wide: true }),
     ops: section("Ops deck", opsSection(), { wide: true }),
     status: section("Status", `<div id="lab-status"><p class="muted small">Loading the status lights.</p></div>`, { wide: true }),

@@ -68,6 +68,13 @@ async def lab_new(request: Request, days: int = 14):
     return await asyncio.to_thread(WN.view, Path(request.app.state.settings.data_dir).expanduser(), days)
 
 
+@router.get("/lab/lessons")
+async def lab_lessons(kind: str = "stocks"):
+    """What a search has learned (docs/lessons-<kind>.md), split for the Lab's plain-English lessons tab. Read-only."""
+    from . import lessons as LS
+    return LS.view(kind)
+
+
 @router.get("/lab/running")
 async def lab_running(request: Request):
     """Running now: the batch runner's current batch, its progress, the queue and the last results. Read-only."""
