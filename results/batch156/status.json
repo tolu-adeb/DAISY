@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch156,scripts/cross_mix_batch156.py,a7a8a2b93db00004,2,531,server,b9c98c9215ffc261,6ed730620d38847e1f94b612f42853a7f992f62e6d91242638d67ab0ca290f52,2026-12-08T16:00:06Z,docs/29 batch 156: mix_v154a + 0.5 / 0.75 name-change short (hindsight); sample to 2026-11"
  ],
- "ended": "2026-12-08T11:00:06-05:00"
+ "ended": "2026-12-08T11:00:06-05:00",
+ "published": {
+  "batch": "batch156",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T16:02:06+00:00",
+  "graded": null
+ }
 }
