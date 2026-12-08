@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch126,scripts/si_batch126.py,01377b8e6f1d27cb,3,500,server,03e5cfce838fe7c8,fe13b1062afb727f262da8a227f8cb776185df4e1081e0cfd0bc0cb4165f8ce5,2026-12-08T05:08:47Z,\"docs/29 batch 126: FINRA short interest (new source): si_crowded20_short, si_cover20_long, union x15_hfit minus crowded names; sample to 2026-11\""
  ],
- "ended": "2026-12-08T00:08:47-05:00"
+ "ended": "2026-12-08T00:08:47-05:00",
+ "published": {
+  "batch": "batch126",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T05:08:52+00:00",
+  "graded": null
+ }
 }
