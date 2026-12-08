@@ -947,5 +947,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch106",
+  "script": "scripts/downday_fit_batch106.py",
+  "fingerprint": "e23d5ffbd6a843b4",
+  "ledger_before": 472,
+  "steps": [
+   "run"
+  ]
  }
 ]

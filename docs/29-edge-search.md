@@ -6486,3 +6486,65 @@ whole run step passed). 3 trials, 469 -> 472 (after the stock thread's batch 104
   opex week 0.2 to 0.6, mostly NQ's own drift (it holds about a quarter of the days). None is expected to pass the bar.
 
 Batch 103 fingerprint: `1db662bc4b9ba93a`
+
+### Exam of the down-month-hedged books: result (runner, Dec 7 2026 8:56 PM ET; report only; DSR at 467)
+
+| step | formd_fastburn20_short_x3_dfit | formd_hungry20_short_x2_dfit |
+|---|---|---|
+| rebuild | exact (0.0 diff) | exact (0.0 diff) |
+| halves A / B | 1.41 / 1.40 (alpha t 4.45 / 3.04): pass | 1.56 / 1.23 (alpha t 4.64 / 2.74): pass |
+| 3x costs | 1.51: pass | 1.50: pass |
+| DSR | 0.998: pass | 0.999: pass |
+| regimes | robust, down beta -0.17: pass | robust, down beta -0.13: pass |
+| overlay 48 months | 1.96, down beta -0.19: pass | 1.94, -0.16: pass |
+| overlay 8 down months | 1.89, -0.16: pass | 1.88, -0.12: pass |
+| overlay 24 months | 1.79, down beta -0.40, NOT robust: FAIL | 1.73, -0.32, dd -20.9%: FAIL |
+| overlay 16 down months | 1.75, down beta -0.40, NOT robust: FAIL | 1.67, -0.32: FAIL |
+| drop | -17.0%: pass | -19.5%: pass |
+| RSP | not in data | not in data |
+| **verdict** | **exam NOT passed (overlay)** | **exam NOT passed (overlay)** |
+
+Why: a 24-month window rarely holds 12 SPY-down months, and 16 of 36 is rarely reached, so at those settings the hedge
+is almost never switched on and the books read as their unhedged parents (down beta -0.40 / -0.32). The hedge works when
+it is on, but whether it is on depends on how many down months the recent market had: it goes dormant in long rising
+markets. Tiers stay "passes" (batch 102), exam not passed, so neither goes on paper under the auto-paper rule
+(Toluwani's yes, Dec 7 8:57 PM ET). Chart: research/sharpe-search/exam-dfit.png.
+
+### Batch 104 result (runner, Dec 7 2026 8:58 PM ET; ledger 469, row by the runner; bar 3.875)
+
+| book | 2020-on Sharpe (SE) | %/yr | mean / median month | PF monthly | worst drop | alpha t | DSR | 3x costs | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hungry_union20_short_x15_dfit | 1.94 (0.65) | 45.5% | 3.3% / 2.8% | 5.41 | -19.8% | 5.00 | 0.999 | 1.53 | robust 7/7, down beta -0.06 | passes |
+| hungry_union20_short_x2_dfit | 1.94 (0.65) | 62.0% | 4.3% / 3.5% | 5.24 | -25.9% | 5.00 | 0.999 | 1.53 | robust 7/7, down beta -0.08 | kept: drop past the guard |
+
+The union at 1.5x with the down-month hedge comes inside the guard (-19.8%) and is the highest clean Sharpe so far (1.94,
+flag line 1.8); at 2x it makes 62% a year (4.3% a month) but drops -25.9%. Expectations check: x15 1.94 (1.80-1.95, met),
+45.5%/yr (41-45%, just above), drop -19.8% (met); x2 1.94 (met), 62.0%/yr (54-60%, above), drop -25.9% (-23 to -28%,
+met, kept as expected). By the written rule x15_dfit earns an exam, but it uses the same overlay that just failed its
+neighbours structurally (dormant at 24 months / 16 down months), so its exam would read the same step: DEFERRED until
+batch 106 shows whether an always-measured hedge holds. Still under 10% a month (best 4.3% at 2x).
+
+## Batch 106: a down-day beta hedge that is always measured (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Three trials, ledger 472 -> 475, Bonferroni bar 3.878 at 475. Script scripts/downday_fit_batch106.py (selftest passes:
+no overlay before a full 252-session window, a toy book with beta -0.4 on down days only gets about +0.4 SPY, today's
+return never moves today's weight; no fetch). Queued after futures batch 103.
+
+Rule, fixed before the run: each day, the book's beta to SPY on SPY-down days only (excess returns) over the last 252
+sessions, measured to the day before (at least 60 down days, else no overlay), clipped to [-1, 1]; hold minus that beta
+in SPY; 0.75 bps on each weight change. Unlike batch 102's monthly version it is switched on in every market after one
+year.
+
+| book | base | parent |
+|---|---|---|
+| formd_fastburn20_short_x3_ddfit | 6% a position, cap 150% + overlay | formd_fastburn20_short_x3 |
+| formd_hungry20_short_x2_ddfit | 4% a position, cap 100% + overlay | formd_hungry20_short_x2 |
+| hungry_union20_short_x15_ddfit | 3% a position, cap 75% + overlay | hungry_union20_short_x15 |
+
+References (0 trials, hindsight: true): the three parents and the three monthly-hedged books (batches 102/104). Each
+earns an exam at the passes tier; that exam will test this overlay's neighbours (126 and 504 sessions; 40 and 90 down
+days). Expectations, written first: daily down-day betas are noisier and smaller than monthly ones, so the hedge holds
+less SPY (about +0.1 to +0.2): fastburn 1.75-1.90, down beta -0.20 to -0.35 (regimes may still fail), drop -16% to -19%;
+hungry 1.70-1.85, drop -18% to -21%; union 1.85-1.95, drop -18% to -21%. About 3-3.5% a month; none reaches 10% a month.
+
+Batch 106 fingerprint: `e23d5ffbd6a843b4`
