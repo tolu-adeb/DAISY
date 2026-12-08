@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch170,scripts/dual_dated_batch170.py,4cbf555780b0c5fc,1,562,server,af573be200ee1b83,d55c342236ede12b2d59de47316de15a1cfe58ca516d12be97750bf4dcd26412,2026-12-08T19:12:27Z,docs/29 batch 170: dual-dated audit reports (Form AP flag; novelty-first); sample to 2026-11"
  ],
- "ended": "2026-12-08T14:12:27-05:00"
+ "ended": "2026-12-08T14:12:27-05:00",
+ "published": {
+  "batch": "batch170",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T19:14:06+00:00",
+  "graded": null
+ }
 }

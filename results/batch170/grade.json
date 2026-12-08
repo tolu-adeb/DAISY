@@ -1,0 +1,46 @@
+{
+ "batch": "batch170",
+ "graded": "2026-12-08T14:15:03-05:00",
+ "rows": [
+  {
+   "id": "batch170:references/hungry_union20_short",
+   "name": "hungry union20 short",
+   "test": "hungry_union20_short",
+   "verdict": "passes",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
+   "sharpe": 1.792,
+   "cagr": 0.2725,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.1414,
+   "pf_monthly": 4.962,
+   "pf_goal_met": true,
+   "evidence_t": 5.05,
+   "bar": 3.92,
+   "dsr": null,
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
+  },
+  {
+   "id": "batch170:results/dual_dated20_short",
+   "name": "dual dated20 short",
+   "test": "dual_dated20_short",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.745,
+   "cagr": 0.069,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.1029,
+   "pf_monthly": 3.025,
+   "pf_goal_met": false,
+   "evidence_t": 1.82,
+   "bar": 3.92,
+   "dsr": 0.2559841181768331,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.74 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch170: 2 results; hungry union20 short hindsight (1.79), dual dated20 short failed (0.74)"
+}
