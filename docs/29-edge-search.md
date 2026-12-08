@@ -6689,3 +6689,38 @@ NQ timing scan fingerprint: `2edf18e31b221e02`
 - Skip Monday: stepping aside for Monday's day session cut NQ's 17.6%/yr to 1.8%. So Mondays have been strong
   for NQ since 2020 (no "Monday effect"). That is an observation, not a rule; the timing scan's weekday map tests it
   properly.
+
+### Exam of hungry_union20_short_x15_ddfit: result (runner, Dec 7 2026 ~9:15 PM ET; report only; DSR at 477)
+
+Rebuild exact. Halves A 1.78 / B 1.19 pass; 3x costs 1.50 pass; DSR 0.999 pass; regimes robust (down beta -0.21) pass;
+drop -19.3% pass; overlay neighbours: 504 sessions 1.85 / dd -19.1% pass, 40 down days 1.89 pass, 90 down days 1.89 pass,
+126 sessions 1.82, down beta -0.27, drop -20.7% FAIL (drop past the guard); RSP not in data. **Exam NOT passed
+(overlay: 126-session neighbour drops -20.7%)**. The book sits right at the guard, so a slightly weaker hedge tips it
+over; it does not go on paper under the auto-paper rule. (The 1.5x union book with the average-beta hedge stays on paper
+by owner veto.)
+
+### Batch 108 result (runner, Dec 7 2026 ~9:17 PM ET; ledger 479, row by the runner; bar 3.880)
+
+| book | SPY overlay (mean since 2020) | 2020-on Sharpe | %/yr | mean / median month | PF monthly | worst drop | alpha t | DSR | 3x costs | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| formd_fastburn20_short_x3_efit | +0.40 | 1.96 | 47.8% | 3.5% / 2.4% | 5.49 | -15.5% | 4.61 | 0.999 | 1.61 | robust 6/7, down beta -0.19 | **passes** |
+| formd_hungry20_short_x2_efit | +0.37 | 1.93 | 41.7% | 3.1% / 2.6% | 5.60 | -18.8% | 4.74 | 0.999 | 1.60 | robust 7/7, down beta -0.16 | **passes** |
+
+Measured over all history, the down-month beta is steady (overlay +0.37 to +0.40 SPY since 2020, never negative), so the
+hedge never goes dormant. Both books pass, pre-registered, no hindsight; they are the two highest clean Sharpes so far
+(stretch line 2.0 nearly reached). Both earn an exam (registered below); a pass puts them on paper under the auto-paper
+rule. Expectations check: fastburn 1.96 (written 1.75-1.90: BEAT), drop -15.5% (-16% to -19%: better), down beta -0.19
+(met); hungry 1.93 (1.70-1.85: BEAT), drop -18.8% (met), down beta -0.16 (met). About 3.1-3.5% a month; 10% a month still
+out of reach. Chart: research/sharpe-search/batch108-allhistory.png.
+
+## Exam of the all-history-hedged books (registered Dec 8 2026 before any number is read; report only, 0 trials)
+
+scripts/exam_efit.py (selftest passes: with no delay the overlay equals batch 108's; the 12-month delay changes only the
+first year of hedging). Books formd_fastburn20_short_x3_efit and formd_hungry20_short_x2_efit, rebuilt first (within 1e-5
+of batch 108's stored series). Marks: halves by ticker parity (own overlay per half) Sharpe >= 0.35 and alpha t >= 1.0;
+3x costs Sharpe >= 1.0 with positive excess; DSR >= 0.95 at 479+ trials; regime rule; overlay neighbours (written in
+batch 108's registration) min 8 and 16 down months and a 12-month delayed start, each 2020-on Sharpe >= 1.2 AND regime
+rule AND drop inside -20%; drop >= -20%; RSP when in data. Exam passed = every step with data passes; a pass puts the
+book on paper under the auto-paper rule.
+
+Exam efit fingerprint: `2d2b5ced9368e192`
