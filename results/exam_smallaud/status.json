@@ -1,10 +1,9 @@
 {
- "status": "failed",
- "fingerprint": "9f84d917056d40ba",
- "started": "2026-12-08T01:34:02-05:00",
- "ledger_before": 509,
- "commit": "ecaef70",
- "why": "step run ended with code 1; see the log",
+ "status": "done",
+ "fingerprint": "46fca5787624bad5",
+ "started": "2026-12-08T01:46:02-05:00",
+ "ledger_before": 511,
+ "commit": "f97a2fa",
  "ledger_rows": [],
- "ended": "2026-12-08T01:34:25-05:00"
+ "ended": "2026-12-08T01:48:04-05:00"
 }

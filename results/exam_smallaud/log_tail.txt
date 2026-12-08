@@ -1,12 +1,17 @@
 $ scripts/exam_smallaud.py fingerprint
-{"exam": "exam_smallaud", "fingerprint": "9f84d917056d40ba", "registered": "9f84d917056d40ba", "ledger_trials_now": 509}
+{"exam": "exam_smallaud", "fingerprint": "46fca5787624bad5", "registered": "46fca5787624bad5", "ledger_trials_now": 511}
 
 $ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/exam_smallaud.py run
-Traceback (most recent call last):
-  File "/home/ubuntu/abg-next/scripts/exam_smallaud.py", line 277, in <module>
-    main()
-    ~~~~^^
-  File "/home/ubuntu/abg-next/scripts/exam_smallaud.py", line 194, in main
-    e, rem = split(st0)
-             ~~~~~^^^^^
-TypeError: 'Timestamp' object is not callable
+{"exam": "exam_smallaud", "fingerprint": "46fca5787624bad5", "dsr_trials": 511, "bar": 3.895868775423401, "rsp": "not in data", "result_sha256": "[hidden]", "provenance": "a9f613fd81676ebc"}
+BOOK hungry_union20_short_smallaud {"rebuild_check": {"max_abs_diff": 0.0, "days": 2743}, "states": {"union": 5393, "covered": 4216, "small": 2311, "big": 1905}, "events": 2311, "recent_wf_sharpe": 1.842, "recent_wf_se": 0.63, "spy_recent_sharpe": 0.626, "recent_cagr": 0.1965, "pf_monthly_recent": 6.113, "recent_max_dd": -0.0857, "full_wf_sharpe": 1.514, "alpha_t": 4.683800686221925, "beta": -0.02086661163533754, "dsr": 0.9960279176691987}
+HALF hungry_union20_short_smallaud A {"events": 1044, "passes": true, "recent_wf_sharpe": 1.933, "recent_wf_se": 0.65, "spy_recent_sharpe": 0.626, "recent_cagr": 0.1263, "pf_monthly_recent": 9.596, "recent_max_dd": -0.0349, "full_wf_sharpe": 1.583, "alpha_t": 4.9362905346555985, "beta": -0.01032260443543713, "dsr": 0.9981426988304447}
+HALF hungry_union20_short_smallaud B {"events": 1267, "passes": true, "recent_wf_sharpe": 1.062, "recent_wf_se": 0.48, "spy_recent_sharpe": 0.626, "recent_cagr": 0.0941, "pf_monthly_recent": 3.35, "recent_max_dd": -0.1228, "full_wf_sharpe": 0.868, "alpha_t": 2.8422868409625033, "beta": -0.01054384001896368, "dsr": 0.73393621164761}
+COSTS hungry_union20_short_smallaud {"text": "hungry_union20_short_smallaud: 1x Sharpe 1.51, 2x Sharpe 1.48, 3x Sharpe 1.45; Sharpe halves at 23.0x costs, excess return hits zero at 45.3x", "passes": true}
+DSR hungry_union20_short_smallaud {"dsr": 0.9960279176691987, "trials": 511, "passes": true}
+REGIMES hungry_union20_short_smallaud {"windows": {"selloff_2018": {"kind": "stress", "excess": 0.0121}, "covid_2020": {"kind": "stress", "excess": 0.0149}, "rates_2022": {"kind": "stress", "excess": 0.1443}, "calm_2016_17": {"kind": "calm", "excess": 0.0039}, "year_2019": {"kind": "calm", "excess": 0.0108}, "recovery_2020_21": {"kind": "calm", "excess": 0.0969}, "year_2023": {"kind": "calm", "excess": 0.178}}, "pos_share": 1.0, "stress_pos_share": 1.0, "worst_window": "calm_2016_17", "worst_excess": 0.0039, "down_beta": -0.03, "n_windows": 7, "robust": true, "passes": true}
+AUDITOR hungry_union20_short_smallaud {"neighbours": {"max50": {"events": 1767, "recent_wf_sharpe": 1.558, "recent_wf_se": 0.57, "spy_recent_sharpe": 0.626, "recent_cagr": 0.1455, "pf_monthly_recent": 5.641, "recent_max_dd": -0.0748, "full_wf_sharpe": 1.258, "alpha_t": 3.9467330098940687, "beta": -0.01903308213590639, "dsr": 0.9659510990773458, "passes": true}, "max200": {"events": 2692, "recent_wf_sharpe": 1.877, "recent_wf_se": 0.63, "spy_recent_sharpe": 0.626, "recent_cagr": 0.2192, "pf_monthly_recent": 5.567, "recent_max_dd": -0.0944, "full_wf_sharpe": 1.604, "alpha_t": 4.854929782665297, "beta": -0.02465199546447513, "dsr": 0.9984338053913067, "passes": true}, "win180": {"events": 2841, "recent_wf_sharpe": 1.762, "recent_wf_se": 0.61, "spy_recent_sharpe": 0.626, "recent_cagr": 0.2127, "pf_monthly_recent": 5.118, "recent_max_dd": -0.0975, "full_wf_sharpe": 1.446, "alpha_t": 4.508006538890742, "beta": -0.027855811857848262, "dsr": 0.9933814003517651, "passes": true}, "win730": {"events": 2111, "recent_wf_sharpe": 1.671, "recent_wf_se": 0.59, "spy_recent_sharpe": 0.626, "recent_cagr": 0.1695, "pf_monthly_recent": 5.872, "recent_max_dd": -0.0803, "full_wf_sharpe": 1.377, "alpha_t": 4.258940979149342, "beta": -0.021438481582076355, "dsr": 0.9867738469024564, "passes": true}}, "passes": true}
+DROP hungry_union20_short_smallaud {"recent_max_dd": -0.0857, "passes": true}
+REMAINDER hungry_union20_short_smallaud {"events": 1905, "names": 671, "recent_wf_sharpe": 0.794, "recent_wf_se": 0.44, "spy_recent_sharpe": 0.626, "recent_cagr": 0.0936, "pf_monthly_recent": 2.734, "recent_max_dd": -0.0906, "full_wf_sharpe": 0.761, "alpha_t": 2.959717182726632, "beta": -0.058073035731153466, "dsr": 0.6138643937198152, "passes": true}
+EQUAL hungry_union20_short_smallaud {"rsp_recent_sharpe": null, "recent_sharpe": 1.842, "source": "not in data", "passes": null}
+WINDOWS hungry_union20_short_smallaud {"before_2025_07": {"recent_wf_sharpe": 2.051, "recent_cagr": 0.1897, "recent_max_dd": -0.0857}, "from_2025_07_seen_for_parent": null}
+VERDICT hungry_union20_short_smallaud {"exam_passed": true, "failed_steps": []}
