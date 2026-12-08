@@ -226,14 +226,14 @@ async def generate(settings, http, pack: dict, system: str = SYSTEM, payload: di
     if not key:
         out["error"] = "no ABG_ANTHROPIC_API_KEY"
         return out
-    model = getattr(settings, "anthropic_model", None) or "claude-sonnet-4-5"
+    model = getattr(settings, "anthropic_model", None) or "claude-opus-5-5"
     out["model"] = model
     try:
         resp = await http.request(
             "POST", (getattr(settings, "anthropic_base_url", None) or "https://api.anthropic.com").rstrip("/") + "/v1/messages",
             provider="anthropic", timeout=120,
             headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-            json={"model": model, "max_tokens": 2000, "system": system,
+            json={"model": model, "max_tokens": 16000, "system": system,
                   "messages": [{"role": "user", "content": json.dumps(slim(pack) if payload is None else payload,
                                                                       default=str)[:30000]}]})
         body = resp.json()
