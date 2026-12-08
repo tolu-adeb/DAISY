@@ -5,5 +5,12 @@
  "ledger_before": 495,
  "commit": "120d5cc",
  "ledger_rows": [],
- "ended": "2026-12-07T23:05:05-05:00"
+ "ended": "2026-12-07T23:05:05-05:00",
+ "published": {
+  "batch": "exam_fhfit",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-08T04:06:04+00:00",
+  "graded": null
+ }
 }
