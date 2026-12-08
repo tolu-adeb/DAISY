@@ -829,5 +829,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch95",
+  "script": "scripts/fut_volume_batch95.py",
+  "fingerprint": "901ca9ba5ecd17d9",
+  "ledger_before": 456,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

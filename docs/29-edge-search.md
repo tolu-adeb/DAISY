@@ -6089,3 +6089,19 @@ guard, PF and the bar hold); x3 1.6-1.75, 38-44%/yr, 2.7-3.1% a month, drop -18%
 Neither reaches 10% a month. Stretch line: nothing expected at 1.8.
 
 Batch 94 fingerprint: `a498fd5cfe874909`
+
+## Batch 95: the 10:30 rule on busy and quiet mornings (registered Dec 7 2026 before any number is read; protocol v3.3; asset futures, intraday)
+
+The 10:30 first-hour follow (batch 84, 0.89) failed on ES in batch 89. This batch splits it by how busy the first hour
+was, to see where its NQ result sits. Queued after the stock thread's batch 94 (454 -> 456). Script
+`scripts/fut_volume_batch95.py` imports batch 84's book_first30 unchanged. Its selftest checks that the median uses no
+look-ahead and that the split is exact; a fake-data dry run passed. 2 trials, 456 -> 458, Bonferroni bar 3.870.
+
+- `fut_first60_busy`: trade only when 09:30-10:29 NQ volume is at or above the median of the previous 60 sessions'
+  first hours. `fut_first60_quiet`: trade only when it is below. Prior sessions only; the first 60 sessions are
+  skipped. The rule is otherwise the 10:30 rule (stop at the other end of the first-hour range clipped 0.3%-1.2%; exit
+  15:59; 2x; NQ 1 point a side, 2x/3x).
+- Expectation, written first: busy 0.6-1.1 and quiet 0.2-0.6 (busy mornings carry more information). If the two are
+  about equal, volume adds nothing. Both are labelled variants; a better half is not a pass by itself.
+
+Batch 95 fingerprint: `901ca9ba5ecd17d9`
