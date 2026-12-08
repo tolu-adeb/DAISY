@@ -7838,3 +7838,10 @@ that trades the Form AP flag. Flat costs as the protocol stands (the borrow repo
 Expectation: 500-1,500 events, Sharpe 0.3-0.9, correlated with the hungry union.
 
 Batch 170 fingerprint: `4cbf555780b0c5fc`
+
+## Batch 170 result (runner Dec 8 2026 2:12 PM ET; ledger 562; novelty-first)
+
+dual_dated20_short: 2,201 dual-dated pool rows, 2,009 events (1,450 names), 993 used after the liquidity filters; recent
+WF 0.75 +/- 0.43, 6.9%/yr vs SPY 14.3%, monthly PF 3.03, worst drop -10%, alpha t 1.82 vs bar 3.92, DSR 0.26, corr with
+the hungry union 0.30; below (recent t fails). Expectation 0.3-0.9: met. Lesson: reopened audits carry a mild short
+signal, weaker than the cash-need events; with flat costs it already misses, so with real spreads it is closed.
