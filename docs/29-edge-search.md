@@ -7734,3 +7734,14 @@ ends from 2023-12-31 on is negative ("sign holds"); about 11 quarters, so no t b
 odds; book Sharpe near SPY's (it is mostly long SPY), so below.
 
 Batch 164 fingerprint: `80bcd4a75423b7e0`
+
+## Batch 164 result (runner Dec 8 2026 1:30 PM ET; ledger 540; SIDE batch, published signal)
+
+Sign check PASSES, the book does not. SPY minute history from 2000-01-04 (105 quarter ends). The smoothed overnight return
+predicts next-quarter SPY excess return with a negative slope before the confirm window (95 quarters, -2.5% per sd,
+t -3.08: the paper's effect reproduces on our data) and on the 9 quarters from 2023-12-31 on (t -3.19; the slope size is
+not meaningful on 9 points). lps_z_timing (our reading of the weight rule) held 1.1-1.3x SPY nearly throughout:
+recent WF 0.69 vs SPY 0.63, 19.1%/yr vs 14.3%, but beta 1.32, worst drop -40.6% (covid), alpha t 2.33 vs bar 3.91,
+DSR 0.63, regimes fail; below. Expectation check: sign at even odds (held), book below (as expected).
+Lesson: the predictor is real but a levered-SPY weight rule turns it into market beta; a use would be a sizing input for
+an existing book (hindsight trial), not a book of its own.
