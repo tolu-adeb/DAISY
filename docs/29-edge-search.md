@@ -7845,3 +7845,14 @@ dual_dated20_short: 2,201 dual-dated pool rows, 2,009 events (1,450 names), 993 
 WF 0.75 +/- 0.43, 6.9%/yr vs SPY 14.3%, monthly PF 3.03, worst drop -10%, alpha t 1.82 vs bar 3.92, DSR 0.26, corr with
 the hungry union 0.30; below (recent t fails). Expectation 0.3-0.9: met. Lesson: reopened audits carry a mild short
 signal, weaker than the cash-need events; with flat costs it already misses, so with real spreads it is closed.
+
+## Protocol change (stocks): per-stock spread pricing for short books (Toluwani's card, Dec 8 2026 5:28 PM ET)
+
+Before/after evidence: the borrow cost report above (same events, flat 10 bps vs estimated spread; Sharpe falls about a
+third). From now on every NEW stock short batch and every exam of a short book is graded with each event's own estimated
+cost a side: Abdi-Ranaldo close-high-low spread over the 21 sessions to the event, halved, floored at 0.04%, via
+`borrow_cost_report.cost_book` (which reproduces batch 22's event_book exactly at 10 bps, selftested). Borrow stays 5%/yr
+until the fee archive has history. Old results keep their grades; where a spread-priced figure exists
+(research/books/borrow_cost_report.json) it is shown beside them. Long books and ETF books keep the flat costs. Stock
+batches are paused until fresh data builds up (his card, same evening), so the first batch under this rule is the
+restart batch.
