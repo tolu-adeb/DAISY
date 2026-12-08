@@ -7583,3 +7583,14 @@ rebal_flow_ls (the two ~0-correlation ETF books on the ingredients list). Expect
 return +1 to +4 pts a year over 60.5%, drop within 1 point of -16.1%. Hindsight: paper only by Toluwani's word.
 
 Batch 158 fingerprint: `94f30010b9db993c`
+
+## Batch 158 result (runner Dec 8 2026 ~11:08 AM ET; ledger 533; HINDSIGHT)
+| mix | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t (bar 3.91) | regimes | tier |
+|---|---|---|---|---|---|---|---|---|
+| mix_v158a (v156a + 1.0 TLT month-end + 1.0 rebal flow) | 2.44 (0.76) | 75.8% | 5.0% | 9.57 | -20.1% | 5.93 | robust | kept (hindsight; soft band) |
+| mix_v158b (v156a + 0.5 + 0.5) | 2.56 (0.79) | 68.4% | 4.6% | 11.27 | -16.3% | 6.15 | robust | passes (hindsight) |
+Caveat: the two ETF series end 2025-06-30 (old sample), so the overlay is flat for the last 17 months; their parts alone
+0.51 / 0.73. Expectation check: v158b inside (Sharpe 2.40-2.55 by 0.006 over; +8 pts a year, above the +1..+4 range; drop
+-16.3% inside); v158a's full weight pushed the drop to -20.1% (outside). Lesson: even near-zero-correlation parts add drop at
+full weight; half weight is the ceiling. Highest Sharpe at a full-pass drop on the ledger (hindsight). The mix family is
+now mapped: every listed low-correlation ingredient is in; more weight-tuning would be curve fitting.

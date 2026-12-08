@@ -134,3 +134,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   are exhausted; next stock alpha needs a new data source (asked Toluwani).
 - b156: a second short sized at 0.5-0.75 lifts the mix without breaking the guard (v156a 2.41, 60%/yr, -16.1%; v156b 2.47,
   65%/yr, -17.2%), as b132's lesson said. Next (b158): the ~0-correlation ETF books as a last overlay.
+- b158: the ETF books at 0.5 lift the mix to 2.56 (68%/yr, -16.3%); at 1.0 the drop reaches -20.1%. Mix family mapped:
+  every low-correlation ingredient is in, and further weight changes would be fitting. New lifts need new data (open with
+  Toluwani) or paper evidence.
