@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "78d63df74ea7d961",
+ "started": "2026-12-07T22:44:00-05:00",
+ "ledger_before": 492,
+ "commit": "ce0f29b",
+ "ledger_rows": [
+  "batch120,scripts/cross_mix_batch120.py,78d63df74ea7d961,1,493,server,526f2626b2c0a3b7,038e92843e9c96ccfa83d1a9f0377a369f4107df32235345db17bbc30cb3cb8c,2026-12-08T03:44:03Z,docs/29 batch 120: exam-passed union 1.5x hfit short + 0.25 NQ morning + 0.25 NQ trend margin overlay (hindsight); sample to 2026-11"
+ ],
+ "ended": "2026-12-07T22:44:03-05:00"
+}
