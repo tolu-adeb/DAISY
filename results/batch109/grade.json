@@ -1,0 +1,27 @@
+{
+ "batch": "batch109",
+ "graded": "2026-12-07T21:40:03-05:00",
+ "rows": [
+  {
+   "id": "batch109:results/fut_morning_scale_in",
+   "name": "fut morning scale in",
+   "test": "fut_morning_scale_in",
+   "verdict": "candidate, not a pass",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.923,
+   "cagr": 0.2131,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.168,
+   "pf_monthly": 2.54,
+   "pf_goal_met": true,
+   "evidence_t": 2.56,
+   "bar": 3.88,
+   "dsr": 0.7487935286472739,
+   "hindsight": false,
+   "why": "Evidence score 2.56 is under the bar of 3.88 that 482 trials set, so luck is not ruled out."
+  }
+ ],
+ "exam": null,
+ "line": "batch109: 1 results; fut morning scale in failed (0.92)"
+}

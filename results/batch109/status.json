@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch109,scripts/fut_scale_in_batch109.py,6e93de218f45d2ca,1,482,server,08daed5d029371a6,cd195762573177b6b7e04aa9932a3e07d3880e02ee27bb86d6883b7dd9937877,2026-12-08T02:36:26Z,docs/29 batch 109: scale into the morning move at 10:30/11:30/12:00 (found by scan; asset futures)"
  ],
- "ended": "2026-12-07T21:36:27-05:00"
+ "ended": "2026-12-07T21:36:27-05:00",
+ "published": {
+  "batch": "batch109",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T02:38:06+00:00",
+  "graded": null
+ }
 }
