@@ -5,5 +5,12 @@
  "ledger_before": 513,
  "commit": "e9427a2",
  "ledger_rows": [],
- "ended": "2026-12-08T01:57:22-05:00"
+ "ended": "2026-12-08T01:57:22-05:00",
+ "published": {
+  "batch": "exam_shfit",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-08T06:58:04+00:00",
+  "graded": null
+ }
 }
