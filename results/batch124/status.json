@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "51cb9e6fadb62fd2",
+ "started": "2026-12-07T23:14:02-05:00",
+ "ledger_before": 495,
+ "commit": "a033cb7",
+ "ledger_rows": [
+  "batch124,scripts/guard_union_batch124.py,51cb9e6fadb62fd2,2,497,server,7f3ec2602c3a6ac1,b110e99db47a25d659733da8d01cd1df4b83ccf266dc1636fdb4c702023db1c1,2026-12-08T04:14:40Z,\"docs/29 batch 124: batch 57 squeeze stand-aside (ew63x, new events only) on batch 118's union x15/x2 hfit books; hindsight; sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T23:14:40-05:00"
+}
