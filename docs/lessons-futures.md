@@ -53,6 +53,13 @@ labelled hindsight and counts as a new trial.
 | fut_dip_buy_3d | batch67_fut_dip_buy_3d.csv | 0.32 | 0.40 / - | +35.6 pts a trade |
 | fut_trend_50d_es | batch70_fut_trend_50d_es.csv | 0.71 | high | ES version |
 
+## What paper taught us
+Rule (Toluwani's yes, Dec 8 2026): once a few weeks of forward paper exist, read a weekly summary of the 11 futures
+paper books and add a dated line here. Learn (a) where live differs from the back-test (real costs, slippage, fills,
+data gaps) and fix the harness, and (b) which families hold up live and which fade, to steer which families get
+trials. Never retune a book's rules from its own paper results.
+- (none yet: futures paper started scoring Dec 7-8 2026)
+
 ## Batch log (one line each)
 - 103: no clock outside the morning matters -> stop guessing windows; scan instead.
 - 105: lunch fade loses, Mondays were strong -> the morning move persists; skip calendar ideas.
