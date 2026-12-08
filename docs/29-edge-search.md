@@ -7479,6 +7479,16 @@ trial counted, rules unchanged. Fetch counts: pool RW about 10-26 a quarter (rw 
 
 Batch 146 fingerprint: `f5961bfff774a4f7`
 
+## Batch 146 result (runner Dec 8 2026 ~8:50 AM ET; ledger 520; pre-registered)
+| book | 2020-on Sharpe (SE) | %/yr (SPY 14.3%) | PF monthly | worst drop | alpha t (bar 3.90) | DSR | events used | tier |
+|---|---|---|---|---|---|---|---|---|
+| rw20_short | 0.61 (0.41) | 5.3% | 3.35 | -10.1% | 1.88 | 0.40 | 258 | below |
+| rw_hungry20_short | 0.55 (0.41) | 4.8% | 3.84 | -10.4% | 1.56 | 0.35 | 105 | not in data |
+| s8_hungry20_short | 0.21 (0.38) | 4.9% | 1.41 | -31.4% | 0.40 | 0.01 | 3,082 | below |
+Reference s8_20_short (all S-8s) 0.24. Expectation check: rw and s8 inside their ranges; rw_hungry under its range and
+under 200 events. Hunger does NOT sharpen a withdrawal or an S-8. Lesson: a filing that records an intent or a routine
+registration is not the raise; the edge needs a filing that records money raised or needed now. Closed.
+
 ## Batch 148 registration (Dec 8 2026; stocks; 2 trials, ledger 520 -> 522; PRE 14A preliminary proxies)
 New data: EDGAR form.idx rows for PRE 14A (never used before), pool CIKs only (fetch writes research/sec_index_proxy).
 scripts/sec_proxy_batch148.py (selftest passes; rules + expectations in its docstring): pre14a20_short (every PRE 14A, 1 per
@@ -7488,3 +7498,19 @@ mostly a vote for more authorized shares or a reverse split before a raise, the 
 0.2-0.6 / 0.6-1.3, corr with the hungry union under 0.5. Queued behind batch 146 (needs ledger 520).
 
 Batch 148 fingerprint: `36622c2013656835`
+
+## Batch 148 result (runner Dec 8 2026 ~8:52 AM ET; ledger 522; pre-registered)
+| book | 2020-on Sharpe (SE) | %/yr | PF monthly | worst drop | alpha t | DSR | events used | corr union | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| pre14a20_short | 0.10 (0.38) | 3.5% | 1.42 | -20.1% | 0.42 | 0.02 | 3,474 | 0.31 | below |
+| pre14a_hungry20_short | 0.30 (0.39) | 5.4% | 1.63 | -19.1% | 0.90 | 0.07 | 939 | 0.33 | below |
+Expectation check: pre14a at the bottom of its range; the hungry version under its 0.6-1.3 range. Lesson: same as 146, the
+proxy vote is an intent, not the raise. Closed. Next (b150): use these filings only as flags on the passing union.
+
+## Batch 150 registration (Dec 8 2026; stocks; 2 trials, ledger 522 -> 524; new filings as flags on the hungry union)
+scripts/union_flags_batch150.py (selftest passes; rules + expectations in its docstring): union_proxy20_short (union events
+with a PRE 14A in the 180 days before) and union_rw20_short (Form RW in the 365 days before); complements as references;
+hungry_union20_short parity check. Reads the stores batches 146/148 fetched; step run only. Expectations: 1.6-2.0 (lift 0 to
++0.3) / likely "not in data".
+
+Batch 150 fingerprint: `42f18dfee8bc98e8`

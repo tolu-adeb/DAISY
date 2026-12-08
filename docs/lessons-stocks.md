@@ -122,3 +122,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - b144: small auditor on name changes: Alpaca 2.06 on 160 events (not in data), EDGAR 1.58 (kept, 9.6%/yr < SPY);
   big-auditor halves 0.50/0.66. Fourth family where the split holds; auditor family mapped (audit lag = batch 25's closed
   filing lag). Next: a new data source, not another auditor cut.
+- b146/b148: new EDGAR forms RW (withdrawn registration), S-8 and PRE 14A: all below (0.10-0.61), and hunger does NOT
+  sharpen them. An intent or admin filing is not the raise; only filings that record money raised or needed now carry the
+  edge. Next (b150): use them only as flags on the passing union, not as events.

@@ -1315,5 +1315,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch150",
+  "script": "scripts/union_flags_batch150.py",
+  "fingerprint": "42f18dfee8bc98e8",
+  "ledger_before": 522,
+  "steps": [
+   "run"
+  ]
  }
 ]
