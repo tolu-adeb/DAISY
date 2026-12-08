@@ -7301,3 +7301,14 @@ Alpaca's rename feed starts) and its correlation with namechg20_short. Expectati
 2016-19 part positive; if 2016-19 is flat or negative, batch 128's result is a 2020s effect and stays "kept" only.
 
 Batch 134 fingerprint: `8a0ffb0746b2ae65`
+
+## Batch 132 result (runner Dec 8 2026 ~12:50 AM ET; ledger 506; HINDSIGHT)
+| mix | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| mix_v132a (x15_hfit + 1.0 namechg20_short) | 2.31 (0.73) | 62.6% | 4.3% | 8.0 | -22.4% | 5.74 | 0.99999 | robust | kept (hindsight; soft-drop band) |
+| mix_v132b (v120b parts + 1.0 namechg20_short) | 2.52 (0.78) | 73.8% | 4.9% | 9.9 | -23.2% | 6.13 | 0.999999 | robust | kept (hindsight; soft-drop band) |
+Part correlations since 2020: namechg vs union 0.19, vs futures parts ~0. Expectation check: Sharpe at or above the
+ranges (2.31 vs 2.1-2.3; 2.52 vs 2.3-2.5), but the drop MISSED (-22.4% vs "no worse than -18.5%"): adding a full-size
+second short book adds its losses on the same bad days even at 0.19 correlation (the two shorts share the small-cap
+rally risk). Highest Sharpe on the ledger, hindsight; needs Toluwani's word for paper and would sit in the soft band.
+Lesson: size the new part to keep the drop inside -20% (e.g. 0.5), not by correlation alone.

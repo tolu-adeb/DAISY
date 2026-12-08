@@ -103,3 +103,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   3.53 < bar, feed only from Oct 2019); the raise join does NOT sharpen it (1.30) -> renames carry their own information.
   b130: rights/stock dividends too rare in the pool (not in data). Next: namechg as a mix part (b132, hindsight); an exam
   needs a longer event history (another source for pre-2019 renames, e.g. EDGAR former-name records).
+- b132: union x15_hfit + 1.0 namechg = 2.31 (2.52 with the futures parts), 4.3-4.9%/month, but drop -22-23%: two shorts
+  share the rally risk even at corr 0.19 -> size added short parts by the drop (about 0.5), not by correlation.
