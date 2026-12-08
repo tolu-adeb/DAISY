@@ -7669,3 +7669,26 @@ Costs 3x: 0.31 / -0.19. 2,943 of 3,648 late filings linked to a partner; 796 tar
 check: both inside their ranges (0.2-0.8 / 0.4-1.0 missed low for the small-firm book). Enough events this time, so this is a
 real "no": a late filing says little about the same partner's other clients, and nothing about the same small firm's. The
 partner book's 0.41 correlation with the union says what little it earns is the shared weak-issuer pool. Closed.
+
+## Batch 162 registration (Dec 8 2026; stocks; SIDE batch of PUBLISHED signals; 3 trials, ledger 536 -> 539)
+
+Toluwani's "yes all 3" (Dec 8, 1:14 PM ET): test the three published signals from the laptop report on the years their
+authors never saw, copying the published rules. These are known anomalies and are labelled "published" everywhere; a
+pass here is a replication, not a new-to-the-world strategy. The main search stays on unpublished patterns.
+
+- `opex_overnight`: buy SPY at the close before the monthly options-expiry session (third Friday, or the session before
+  it on a holiday), sell at that session's open. Baltussen, Terstegge, Whelan, "The Derivative Payoff Bias", 2003-2021.
+- `opex_overnight_fade`: the same plus short SPY from that open to that close.
+- `rebal_threshold_xme`: Harvey, Mazzoleni, Melone (NBER w33554) threshold rebalancing signal on a 60/40 portfolio,
+  weight -signal / 1.5% times the paper's quarter-month coefficients, in SPY minus IEF, zero on the month's last five
+  sessions (DAISY's month-end book already trades those). The per-band signal definition is OUR READING of the paper
+  (the appendix was not available): untested against the authors' series.
+
+Confirmation rules written first: opex = mean per event > 0 with t >= 2.0 on 2022-01 onward (about 59 events);
+rebalancing = positive with daily-mean t >= 2.0 on 2023-03-20 onward. Protocol v3.3 scoring applies as for any book.
+Expectation: the opex books trade 12 nights a year, so even if the effect holds their Sharpe will be small (below 0.5)
+and they will not pass alone; the rebalancing book overlaps the month-end family in spirit, expected 0.3 to 0.8.
+The third signal (overnight-return quarterly timing, Lou, Polk, Skouras) needs first-half-hour VWAP from the minute
+store and has about 9 holdout quarters: it gets its own batch as a sign check.
+
+Batch 162 fingerprint: `cd4166ab9b7abfc3`

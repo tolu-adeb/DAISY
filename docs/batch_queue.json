@@ -1391,5 +1391,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch162",
+  "script": "scripts/side_published_batch162.py",
+  "fingerprint": "cd4166ab9b7abfc3",
+  "ledger_before": 536,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
