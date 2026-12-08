@@ -1979,6 +1979,77 @@
     "Take away: the morning move is the only clock that matters on NQ so far."
    ],
    "variants": {}
+  },
+  {
+   "key": "union_hedged_short",
+   "title": "The all-hungry union short, sized up and hedged in falling months (first exam pass at Sharpe 2.0)",
+   "matches": [
+    "batch98",
+    "batch100",
+    "batch102",
+    "batch104",
+    "batch106",
+    "batch108",
+    "batch110",
+    "batch112",
+    "batch114",
+    "batch116",
+    "batch118",
+    "batch120",
+    "exam_dfit",
+    "exam_ddfit",
+    "exam_efit",
+    "exam_uefit",
+    "exam_uhfit",
+    "drop_tier_report",
+    "mix_ingredients",
+    "hungry_union20_short_x15_bfit",
+    "hungry_union20_short_x15_dfit",
+    "hungry_union20_short_x2_dfit",
+    "hungry_union20_short_x15_ddfit",
+    "hungry_union20_short_x15_efit",
+    "hungry_union20_short_x2_efit",
+    "hungry_union20_short_x15_pfit",
+    "hungry_union20_short_x2_pfit",
+    "hungry_union20_short_x15_hfit",
+    "hungry_union20_short_x2_hfit",
+    "formd_fastburn20_short_x3_bfit",
+    "formd_fastburn20_short_x3_dfit",
+    "formd_hungry20_short_x2_dfit",
+    "formd_fastburn20_short_x3_ddfit",
+    "formd_hungry20_short_x2_ddfit",
+    "formd_fastburn20_short_x3_efit",
+    "formd_hungry20_short_x2_efit",
+    "blend_v98",
+    "mix_v112a",
+    "mix_v112b",
+    "mix_v114a",
+    "mix_v114b",
+    "mix_v120b"
+   ],
+   "by": "strategy search",
+   "updated": "2026-12-08",
+   "untested": false,
+   "what": "The hungry union short (Form D or late-filer shorts on cash-burning or recently-raising companies, batch 92) run at 1.5x or 2x size, with a SPY overlay sized to the book's own beta in falling months. Batch 118's version measures that beta over all completed months and, until 12 down months exist, uses the book's down-day beta so the hedge is never off.",
+   "why": "The short book leans against the market only in falling months (it gains in sell-offs), so a constant hedge does nothing and a rolling one goes dormant. Measuring the lean where it lives and keeping the hedge on from the start removes the swing that pushed the bigger books past the -20% drop guard.",
+   "rules": [
+    "Events, entry, 20-session hold, costs and borrow as batch 92; 3% a position and 75% gross cap (1.5x) or 4% and 100% (2x).",
+    "SPY overlay = minus the book's down-month beta over all completed months, held through the next month, 0.75 bps on changes; during warm-up the 252-session down-day beta (60+ down days).",
+    "Exam: ticker halves, 3x costs, deflated Sharpe at the ledger count, regime rule, overlay neighbours (8 and 16 down months, 12-month delayed start) each above 1.2, robust and inside the drop mark."
+   ],
+   "result": "Batch 118 (ledger 492): hungry_union20_short_x15_hfit 2.01 (give or take 0.66) since 2020, 46.5% a year, 3.4% a month, worst drop -18.2%, alpha t 5.14, deflated Sharpe 0.9997, regime robust. Exam uhfit (Dec 8 2026) PASSED every step: halves 1.76 / 1.36, 3x costs 1.59, neighbours 2.00 / 1.99 / 2.01 with drops -17.4% / -19.3% / -18.2%. First pre-registered book at the 2.0 stretch line to pass its exam; on paper by the auto-paper rule. The 2x version (63.5% a year, drop -23.7%, soft band) missed its exam by 0.02 points. Earlier steps: rolling beta (b100) 1.89 kept; 36-month down beta (b102/104) and down-day beta (b106) exams failed on dormant or too-small hedges; all-history (b108/110) 1.93-2.02 but exams failed by under a point of drop; fixed +0.25 warm-up (b116) lost in covid. Mixes with a quarter-size NQ morning rule and NQ trend (b114) reach 2.26 (hindsight).",
+   "watch": [
+    "Still a variant: the warm-up rule was written after batch 116; forward paper is the real exam.",
+    "One sleeve of small-cap shorts: a market-wide squeeze is the risk the hedge only partly covers.",
+    "Size multiplies the drop: 2x sits in the soft band and fails its exam by a hair."
+   ],
+   "lesson": "Hedge the lean where it lives (falling months), measure it on all the history you have, and never leave the hedge off while you wait for data.",
+   "worked": true,
+   "summary": [
+    "Milestone (Dec 8 2026): the 1.5x union short with an always-on falling-month hedge is the first book at Sharpe 2.0 that was registered before it ran and then passed every exam step.",
+    "Back-test since 2020: 2.01 Sharpe, 46.5% a year (3.4% a month), worst drop -18.2%, positive in every market type tested; it now runs on paper, which is its final exam.",
+    "It does not reach the 10%-a-month line; that needs about 3x more size than the drop guard allows."
+   ]
   }
  ]
 }

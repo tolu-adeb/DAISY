@@ -45,6 +45,11 @@ Low corr + positive there: fut_morning_scale_in, fut_first60_follow / first60_qu
 fut_gap_go; NQ trend filters (trend_50d/100d) earn there but track equities; bond month-end and rebal_flow_ls are
 uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops (skip).
 
+## Milestones
+- Dec 8 2026: hungry_union20_short_x15_hfit = first pre-registered book at Sharpe 2.0 to pass its exam (b118 + exam_uhfit);
+  on paper. Built step by step from lessons: event edge (Form D/late filers) -> hungry filter -> union -> size -> hedge where
+  the lean lives -> never-dormant hedge.
+
 ## Latest
 - b98: a mix with the union sleeve adds return, not Sharpe -> mixes stay hindsight; focus on clean books.
 - b100: average-beta hedge does nothing on near-zero-beta books -> measure the lean where it lives (down markets).

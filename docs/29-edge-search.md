@@ -7098,3 +7098,13 @@ Expectations, written first: within 0.05 of mix_v114b (2.21-2.30, 55-58%/yr, dro
 about 4% a month. Hindsight: candidate for paper only by Toluwani's word.
 
 Batch 120 fingerprint: `78d63df74ea7d961`
+
+## MILESTONE (Dec 8 2026): first exam pass at the Sharpe 2.0 stretch line
+hungry_union20_short_x15_hfit (batch 118; exam uhfit passed every step) is the first book that (1) was registered before
+it ran, (2) cleared every back-test bar of protocol v3.3 at 2020-on Sharpe >= 2.0 (2.01 +/- 0.66, 46.5%/yr, 3.4%/month,
+drop -18.2%, alpha t 5.14 vs bar 3.887, DSR 0.9997 at 492 trials, regime robust, 3x costs 1.59), and (3) then passed its
+exam (halves 1.76/1.36, neighbours 2.00/1.99/2.01 inside -20%). Path: hungry union (b92, 1.79, exam passed) -> sized 1.5x
+(drop -20.7%) -> SPY hedge measured in falling months over all history (b110, 2.02, exam missed by 0.7 pts) -> warm-up
+hedge from the book's own down-day beta (b118). Caveats: labelled variant (warm-up rule written after b116); SE 0.66 means
+the true Sharpe could be ~0.7-3.3; one sleeve of small-cap shorts; 3.4%/month is a third of the 10%/month line. Forward
+paper (from Dec 8 2026, auto-paper rule) is the final exam; no real money until paper confirms.
