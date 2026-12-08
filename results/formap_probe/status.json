@@ -5,5 +5,12 @@
  "ledger_before": 534,
  "commit": "eb94788",
  "ledger_rows": [],
- "ended": "2026-12-08T13:00:16-05:00"
+ "ended": "2026-12-08T13:00:16-05:00",
+ "published": {
+  "batch": "formap_probe",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-08T18:02:04+00:00",
+  "graded": null
+ }
 }
