@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "96abd3c5adf475e2",
+ "started": "2026-12-07T19:04:02-05:00",
+ "ledger_before": 442,
+ "commit": "bbba020",
+ "ledger_rows": [
+  "batch87,scripts/fut_first60_batch87.py,96abd3c5adf475e2,1,443,server,bf695434332ddfde,2809212a6726bf51c9bba11c0a1f0c715a5b2abc56c50ac3e504820592c6ddab,2026-12-08T00:04:22Z,docs/29 batch 87: first-hour follow + strong days + breakeven combined (hindsight; asset futures)"
+ ],
+ "ended": "2026-12-07T19:04:23-05:00"
+}

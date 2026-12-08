@@ -1,0 +1,27 @@
+{
+ "batch": "batch87",
+ "graded": "2026-12-07T19:05:03-05:00",
+ "rows": [
+  {
+   "id": "batch87:results/fut_first60_strong_be",
+   "name": "fut first60 strong be",
+   "test": "fut_first60_strong_be",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.513,
+   "cagr": 0.1006,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.1917,
+   "pf_monthly": 1.777,
+   "pf_goal_met": false,
+   "evidence_t": 1.42,
+   "bar": 3.86,
+   "dsr": 0.3541446999398316,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.51 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch87: 1 results; fut first60 strong be failed (0.51)"
+}
