@@ -32,6 +32,23 @@ darts".) Window 2020-01-02 to 2026-03-31; costs NQ 1 point / ES 0.5 point a side
   VIX term structure, intraday bond and dollar moves.
 - Mixes count as hindsight; anything kept goes to Toluwani for paper; forward paper is the exam.
 
+## Ingredients for mixes (daily return series on the server, research/books/<file>)
+Weak-alone but low-correlated books are kept here so mixes can pull them back in. Any mix that reuses them is
+labelled hindsight and counts as a new trial.
+
+| book | file | Sharpe 2020-on | corr NQ / SPY | note |
+|---|---|---|---|---|
+| fut_morning_scale_in | batch109_fut_morning_scale_in.csv | 0.92 | 0.01 / 0.02 | best single futures rule; worst drop -17% |
+| fut_first60_follow (10:30) | batch84_fut_first60_follow.csv | 0.89 | ~0 / ~0 | owner veto, on paper |
+| fut_first_hour_spread | batch97_fut_first_hour_spread.csv | 0.80 | ~0 / ~0 | five decision times |
+| fut_trend_50d | batch68_fut_trend_50d.csv | 0.79 | high / high | cuts drawdowns; best partner so far |
+| fut_rates_calm_long | batch75_fut_rates_calm_long.csv | 0.81 | high / high | like the trend filter |
+| fut_vwap_trend | batch50_fut_vwap_trend.csv | 0.59 | low | 1.20 before costs |
+| fut_gap_go | batch66_fut_gap_go.csv | 0.52 | low | big points per trade |
+| fut_afternoon_follow | batch103_fut_afternoon_follow.csv | 0.38 | 0.01 / 0.02 | same years as the morning rule |
+| fut_dip_buy_3d | batch67_fut_dip_buy_3d.csv | 0.32 | 0.40 / - | +35.6 pts a trade |
+| fut_trend_50d_es | batch70_fut_trend_50d_es.csv | 0.71 | high | ES version |
+
 ## Batch log (one line each)
 - 103: no clock outside the morning matters -> stop guessing windows; scan instead.
 - 105: lunch fade loses, Mondays were strong -> the morning move persists; skip calendar ideas.
