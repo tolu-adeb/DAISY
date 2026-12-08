@@ -1,23 +1,17 @@
 {
- "checked": "2026-12-08T13:55:01-05:00",
- "summary": "running borrow_cost_report (None)",
+ "checked": "2026-12-08T14:00:10-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-08T13:46:02-05:00",
+  "at": "2026-12-08T14:00:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "borrow_cost_report",
-   "step": null,
-   "started": "2026-12-08T13:48:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T13:55:01-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 18772e7",
+  "at": "2026-12-08T14:00:10-05:00",
+  "step": "synced",
+  "words": "Live updated to 75d159a (Ledger: batch168 row, trials 561 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-08-1400; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
