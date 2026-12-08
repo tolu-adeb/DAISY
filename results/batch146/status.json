@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch146,scripts/sec_withdraw_batch146.py,f5961bfff774a4f7,3,520,server,30885759079ffdc6,c8fbbd44c39ba94b2771ee89028c50f2ef19c0a330ed79634b544cbb225e908e,2026-12-08T13:48:44Z,docs/29 batch 146: Form RW withdrawals and S-8 at hungry issuers (new EDGAR forms); sample to 2026-11"
  ],
- "ended": "2026-12-08T08:48:44-05:00"
+ "ended": "2026-12-08T08:48:44-05:00",
+ "published": {
+  "batch": "batch146",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T13:50:05+00:00",
+  "graded": null
+ }
 }
