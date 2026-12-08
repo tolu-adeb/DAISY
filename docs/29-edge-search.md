@@ -6218,3 +6218,53 @@ Expectations, written first: 1.95-2.15, 22-26%/yr, 1.7-2.0% a month, drop -12% t
 may touch the 2.0 stretch mark (hindsight: record only).
 
 Batch 98 fingerprint: `c767d0df4cf4dfa8`
+
+### Batch 94 result (runner, Dec 7 2026 8:20 PM ET; ledger 456, row by the runner; bar 3.8682)
+
+| book | gross | 2020-on Sharpe (SE) | %/yr | mean / median month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| formd_fastburn20_short_x2 | 13% | 1.75 (0.61) | 26.9% | 2.1% / 1.8% | 5.20 | -12.2% | 4.70 | 0.997 | robust 6/7, down beta -0.26 | passes |
+| formd_fastburn20_short_x3 | 19% | 1.75 (0.61) | 40.0% | 3.0% / 2.6% | 4.89 | -17.9% | 4.70 | 0.997 | NOT robust: down beta -0.40 | passes (tier); regime rule fails |
+
+Reference: formd_fastburn20_short 1.75, 14.5%/yr, 1.15% a month, drop -6.3%.
+
+### Batch 96 result (runner, Dec 7 2026 8:22 PM ET; ledger 459; bar 3.8697)
+
+| book | gross | 2020-on Sharpe | %/yr | mean / median month | PF monthly | worst drop | regimes | tier |
+|---|---|---|---|---|---|---|---|---|
+| formd_hungry20_short_x2 | 25% | 1.67 (0.59) | 34.1% | 2.6% / 2.6% | 4.44 | -20.9% | NOT robust: down beta -0.32 | kept: drop 0.9 points past the guard |
+
+Reading (94 and 96). Size scales cleanly in the event engine: the gross caps never bind, so the Sharpe is the parent's
+and return and drop grow in step. The guard sets the size: fast burn fits inside -20% at 3x (40%/yr, 3.0% a month,
+-17.9%), hungry Form D does not at 2x (-20.9%). Two lessons the arithmetic grid missed: (1) the SPY hedge is sized to
+the stock weight, so the book's down beta grows with size and at 3x (fast burn) and 2x (hungry) it passes the |0.3|
+regime limit: a bigger book needs its hedge re-fitted, not just scaled; (2) borrow costs scale but do not dent the
+Sharpe at these sizes. Exam: the x2 and x3 books are their parent scaled; the scale-free steps (halves, costs, DSR,
+neighbours, remainder) are the parent's passed exam (exam_fastburn), and the size-dependent steps read here: x2
+passes drop and regimes, x3 fails regimes. So formd_fastburn20_short_x2 is the first size-up that passes every step; it
+is a paper candidate (needs Toluwani's yes). Expectations check: x2 1.75 (written 1.65-1.75, met), 26.9%/yr (26-30%,
+met), 2.1%/month (1.9-2.2%, met), drop -12.2% (met); x3 1.75 (met), 40.0%/yr (38-44%, met), 3.0%/month (2.7-3.1%,
+met), drop -17.9% (met); hungry x2 1.67 (1.60-1.70, met), 34.1%/yr (32-36%, met), 2.6%/month (met), drop -20.9%
+(written -19% to -23%, met: past the guard). Chart: research/sharpe-search/batch94-96-size.png.
+
+### Exam of hungry_union20_short: result (runner, Dec 7 2026 8:24 PM ET; one look; DSR at 460; RSP not in data)
+
+Rebuild check: max abs diff 0.0 over 2,743 days. 5,393 hungry events, 2,618 not hungry.
+
+| step | reading | mark | passes |
+|---|---|---|---|
+| 1 halves | A 1.68 (2,508 events, alpha t 4.62), B 1.14 (2,885 events, alpha t 3.32, drop -18.7%) | >= 0.35, alpha t >= 1.0 | yes |
+| 2 costs | 1x 1.54, 2x 1.48, 3x 1.41 (full sample) | 3x >= 1.0 | yes |
+| 3 DSR | 0.998 at 460 | >= 0.95 | yes |
+| 4 regimes | 7/7, stress 3/3, down beta -0.12 | rule | yes |
+| 5 neighbours | filing 300 d 1.79, 500 d 1.81; repeat/raise 180 d 1.88, 730 d 1.79 | each >= 1.0 | yes |
+| 6 drop | -14.1% | >= -20% | yes |
+| 7 parent | corr 0.79 with formd_hungry20_short; not-hungry remainder (2,618 events, 1,367 names) 0.22, 3.9%/yr, alpha t 1.11 | < 0.8 | yes |
+| 8 equal weight | RSP not in data | | not in data |
+| windows (info) | before 2025-07: 1.85, 27.0%/yr | | |
+| **verdict** | **exam passed, every step with data** | | |
+
+Reading. The hungry reading holds across both legs: the not-hungry filers read 0.22, the windows do not matter (1.79 to
+1.88), and both ticker halves clear with room (B is weaker, 1.14, as for formd_hungry). Expectations check: every step
+as written; the remainder read 0.22, under the 0.6-0.9 written for the late-filer side. On the paper track from the
+next 22:40 ET cron (Toluwani's yes, 8:27 PM ET Dec 7; scripts/paper_track.py). Chart: research/sharpe-search/exam-union.png.
