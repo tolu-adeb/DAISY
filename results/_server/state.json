@@ -1,18 +1,25 @@
 {
- "checked": "2026-12-08T08:40:03-05:00",
- "summary": "runner nothing: git pull failed: paper run in progress, pull skipped until it ends",
+ "checked": "2026-12-08T08:45:03-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-08T08:40:02-05:00",
+  "at": "2026-12-08T08:44:02-05:00",
   "did": "nothing",
-  "why": "git pull failed: paper run in progress, pull skipped until it ends"
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "batch146",
+    "ledger": "failed run: no row",
+    "results": "pushed"
+   }
+  ]
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T08:40:03-05:00",
-  "step": "synced",
-  "words": "Live updated to 71a4f96 (Batch 146 registered + queued: Form RW withdrawals and S-8 at hungry issuers (517 -> 520)); no restart needed; rollback tag pre-sync-2026-12-08-0840; GitHub main pushed.",
-  "light": "success"
+  "at": "2026-12-08T08:45:03-05:00",
+  "step": "waiting",
+  "words": "test site has served 9df7324 for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
@@ -45,7 +52,8 @@
   "switch": {
    "automerge": false,
    "since": null,
-   "paused": null
+   "paused": null,
+   "pending": null
   },
   "rescue": null
  },
