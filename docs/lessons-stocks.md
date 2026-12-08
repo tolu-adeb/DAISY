@@ -57,3 +57,8 @@ uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops 
 - exam_uefit: union x15 efit misses on one neighbour (d16 drop -20.73%) like efit -> the drop guard, not the edge, is
   the binding limit; paper decides; ingredients report says the anchor loses in squeeze months.
 - b112 (queued): add futures morning rules (corr ~0, earn in squeeze months) as a margin overlay on the 2.0 book.
+- b112: futures morning overlay on the 2.0 book = 2.00-2.13 Sharpe, 5%/month, but drop -30% and regimes fail ->
+  the two morning rules are one bet (corr 0.84); count correlated ingredients as one part and size the overlay by its own
+  drop (<= ~0.3) next time.
+- drop tier: soft -25% band adopted (paper only, brake at -15%); 8 books move; the exams' failing neighbours were dormant
+  hedges, i.e. the unhedged book's drop -> an always-on hedge is what makes these books robust.

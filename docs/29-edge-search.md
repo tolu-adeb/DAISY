@@ -6954,3 +6954,41 @@ exam_uefit (d16 -20.73%) and exam_ddfit (w126 -20.7%) show in the soft band; the
 costs 0-0.1 Sharpe. Adoption needs this result shown to him first.
 
 Drop tier fingerprint: `2c26ae97044544ae`
+
+## Batch 112 result (runner Dec 7 2026 9:54 PM ET; ledger 486; HINDSIGHT)
+| mix | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| mix_v112a (anchor + 0.5 morning_scale_in + 0.5 first60_follow) | 2.00 (0.66) | 72.0% | 4.9% | 5.54 | -31.8% | 5.02 | 0.9999 | down beta -0.53, not robust | kept (hindsight) |
+| mix_v112b (+ 0.5 trend_50d) | 2.13 (0.69) | 81.1% | 5.4% | 6.74 | -30.2% | 5.30 | 0.99996 | down beta -0.43, not robust | kept (hindsight) |
+| anchor hungry_union20_short_x15_efit (ref) | 2.02 (0.66) | 46.6% | 3.4% | 5.77 | -17.8% | 5.01 | 0.9998 | robust | passes (ref) |
+Futures refs (2020-01..2026-03): morning_scale_in 0.92, first60_follow 0.88, trend_50d 0.79. Part correlations with the
+anchor ~0 (0.03 / -0.01 / 0.01) as the ingredients report said, BUT the two morning rules correlate 0.84 with each other.
+Expectation check: return and Sharpe in range (b slightly above), DROP WRONG (expected -15..-20%, got -30..-32%) and
+regimes fail: weight 1.0 on what is really one futures bet (two 0.84-correlated rules, each -17%/-26% drops, both worst in
+covid) stacks its drawdown on top of the anchor's. Neither 10%/month. Lesson: count correlated ingredients as one part;
+size the futures overlay by its own drop (<= ~0.3 total) before adding it. No paper, no exam (hindsight).
+
+## Drop tier report result (runner Dec 7 2026 9:58 PM ET; report only, 0 trials)
+356 stored results re-graded. Passes (any tag) 73 -> 90 under the soft -25% guard; clean passes 22, plus 7 clean
+"passes (soft drop)". Distinct tested books that move (references that repeat a parent left out):
+| book | 2020-on Sharpe | worst drop | with -15% brake: Sharpe / %yr / drop |
+|---|---|---|---|
+| hungry_union20_short_x15_bfit (b100) | 1.89 | -20.1% | 2.02 / 39.7% / -19.1% (raw 2.05 / 42.9%) |
+| hungry_union20_short_x2_efit (b110) | 2.02 | -23.1% | 2.12 / 59.7% / -19.6% (raw 2.14 / 63.8%) |
+| formd_hungry20_short_x2 (b96) | 1.67 | -20.9% | 1.84 / 32.4% / -18.2% (raw 1.84 / 34.1%) |
+| hungry_union20_short_x15 (b92) | 1.79 | -20.7% | 1.96 / 37.6% / -20.4% (raw 1.95 / 40.7%) |
+| formd_hungry40_short (b86, variant) | 1.43 | -23.2% | 1.64 / 21.1% / -20.4% (raw 1.65 / 22.7%) |
+| blend_v28 / v30 / v33 (mixes, hindsight) | 1.46 / 1.53 / 1.92 | -23.2 / -22.5 / -20.8% | drops -20.2 / -20.4 / -18.3% |
+(Brake columns use the full stored series, so raw Sharpe differs from the walk-forward figure.) Exam steps failing only on
+a drop inside [-25%, -20%): exam_uefit d16 (-20.7%), exam_efit hungry d16 (-20.9%), exam_ddfit w126 (-20.7%), exam_dfit
+m24/d16 (-20.9%; dfit also failed regimes, so it stays failed). In every case the neighbour's drop equals the unhedged
+book's own: the hedge is dormant there. Expectation check: 8 moved (5-15 expected); brake trims 0.3-3.6 points (2-5
+expected) at -0.08..+0.09 Sharpe and 1.5-4 points of return a year. Tier table: research/books/drop_tier_report.csv/.json.
+
+## Soft drop tier ADOPTED (Toluwani yes Dec 8 2026 via the coordinator, after this before/after)
+Full "passes" keeps the -20% guard. A result whose only miss is a worst drop (2020-on or crash window) between -20% and
+-25% reads "passes (soft drop)". It may go to paper by the auto-paper rule (pre-registered, no hindsight, exam passed with
+the same soft band on drop steps), never to real money until paper confirms, and any live sizing of it carries the brake:
+half size while the book is more than 15% under its peak, full again once back above. Evidence bar, DSR, 3x costs,
+regimes and every other mark unchanged. Under it, exam_uefit (hungry_union20_short_x15_efit) and exam_efit's
+formd_hungry20_short_x2_efit read "passed (soft drop)"; both are already on paper. No other paper change.

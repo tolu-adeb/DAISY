@@ -239,3 +239,10 @@ plainly in each result that it matters to). There is no sealed holdout any more 
 (scripts/paper_track.py) is the exam for every candidate, and a book's holdout months may never be quoted as unseen
 evidence for it again. The fold-in itself is a data step (scripts/fold_in_2026.py, 0 trials, fingerprint in docs/29)
 and changes no stored result or tier. Futures keep their own sealed holdout (their protocol change of Dec 7).
+
+## Soft drop tier (Dec 8 2026, Toluwani's yes after the before/after in docs/29 "Drop tier report result")
+Protocol v3.3 tiers gain "passes (soft drop)": every pass mark met except a worst drop (2020-on, or a crash window)
+between -20% and -25%. Such a book may be paper-traded (auto-paper rule applies, exam drop steps use the same band) but
+never traded with real money until its paper record confirms, and live sizing halves while it is more than 15% under its
+peak. A full pass keeps the -20% guard. Scorer: scripts/drop_tier_report.py re-grades stored results; new batches report
+the soft label beside tier_v33.
