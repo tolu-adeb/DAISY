@@ -7692,3 +7692,19 @@ The third signal (overnight-return quarterly timing, Lou, Polk, Skouras) needs f
 store and has about 9 holdout quarters: it gets its own batch as a sign check.
 
 Batch 162 fingerprint: `cd4166ab9b7abfc3`
+
+## Literature check of the kept stock signals (Dec 8 2026; report only, 0 trials)
+
+A multi-source check with adversarial verification (24 claims confirmed, 1 rejected; most papers read as abstracts, so
+figures are unverified against the originals). Labels to use from now on:
+
+- Form D / 8-K 3.02 shorts: "known effect, new design". Long-run underperformance after private placements is published
+  (Hertzel et al. 2002; Brophy, Ouimet, Sialm 2004; Lim, Schwert, Weisbach 2017) at 1 to 3 year horizons from deal
+  databases; no verified paper uses the SEC filing date, a 20-day hold, or cash-burn / repeat-raiser filters.
+- Late-filer shorts: "published" (Bartov and Konchitchki 2017, drift for about nine months after the NT filing).
+- Small-auditor split (Form AP, <= 100 issuer clients): "no published match found" (not "new" until a second search
+  agrees). Nearest: Abbott et al. 2023 on SEO discounts for clients of deficient small auditors.
+- Other Form AP fields: disclosure reaction is a published null (Doxey et al. 2021); no return-prediction paper found.
+- Name / ticker changes: "published" in episodes (Cooper, Dimitrov, Rau 2001 and later).
+- Which free public datasets have no return study: not answered; needs its own search before a batch is built on it.
+Unverified possible overlaps: Floros and Sapp 2012 (repeat PIPEs), Chaplinsky and Haushalter 2010.
