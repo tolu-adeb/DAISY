@@ -1221,5 +1221,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch134",
+  "script": "scripts/namechg_edgar_batch134.py",
+  "fingerprint": "8a0ffb0746b2ae65",
+  "ledger_before": 506,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

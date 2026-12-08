@@ -7292,3 +7292,12 @@ scripts/cross_mix_batch132.py (selftest passes): batch 120's overlay rule; mix_v
 drop no worse than -18.5%; v132b 2.3-2.5. Hindsight: paper only by Toluwani's word.
 
 Batch 132 fingerprint: `79d7d9997c4ab4fe`
+
+## Batch 134 registration (Dec 8 2026; stocks; 1 trial, ledger 506 -> 507; independent test of batch 128)
+scripts/namechg_edgar_batch134.py (selftest passes; rules and expectations in its docstring): EDGAR submissions
+formerNames for every pool CIK (cached research/sec_names), event = the date the old name ended, 2016 on, one per company
+per 365 days, short 20 (batch 128's rule). namechg_edgar20_short; prints its 2016-07..2019-09 part alone (before
+Alpaca's rename feed starts) and its correlation with namechg20_short. Expectations, written first: 0.8-1.4 since 2020,
+2016-19 part positive; if 2016-19 is flat or negative, batch 128's result is a 2020s effect and stays "kept" only.
+
+Batch 134 fingerprint: `8a0ffb0746b2ae65`
