@@ -58,7 +58,7 @@ Rule (Toluwani's yes, Dec 8 2026): once a few weeks of forward paper exist, read
 paper books and add a dated line here. Learn (a) where live differs from the back-test (real costs, slippage, fills,
 data gaps) and fix the harness, and (b) which families hold up live and which fade, to steer which families get
 trials. Never retune a book's rules from its own paper results.
-- (none yet: futures paper started scoring Dec 7-8 2026)
+- **Nothing yet.** Futures paper started scoring Dec 7-8 2026; the first line comes after a few weeks of results.
 
 ## Batch log (one line each)
 - 103: no clock outside the morning matters -> stop guessing windows; scan instead.
