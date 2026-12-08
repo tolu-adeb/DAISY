@@ -7051,3 +7051,12 @@ Expectation WRONG: I expected 2020-on to match batch 110 within 0.02; instead th
 mean since 2020 0.27. Lesson: a long-SPY prior protects against squeezes but costs in crashes; the dormant start of the
 all-history hedge was helping in covid and hurting in squeezes. No exam earned (regimes). Both books ON PAPER by owner
 veto (Toluwani, Dec 8 2026: every batch 116 book, to watch its paper returns), honest label "kept, regimes fail".
+
+## Batch 118 registration (Dec 8 2026; stocks; 2 trials, ledger 490 -> 492)
+scripts/hybrid_union_batch118.py (selftest passes): batch 110's union books (x1.5 / x2) with the all-history down-month
+hedge, holding the book's own down-day beta (batch 106's overlay) during the warm-up instead of nothing (b110) or a fixed
++0.25 (b116, failed regimes in covid). Both "(variant)". Expectations, written first: 2020-on within 0.05 of batch 110
+(x15 1.98-2.03, drop -17.5% to -19%; x2 ~2.0, drop -22% to -23.5%, soft band); regimes stay robust; exam earned at the
+passes tier, where my guess is the d16 neighbour still drops about -20.3% (warm-up hedge too small).
+
+Batch 118 fingerprint: `e6c93fb894425e04`
