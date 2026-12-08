@@ -1277,5 +1277,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch142",
+  "script": "scripts/auditor_split_batch142.py",
+  "fingerprint": "361546ac5526b9f5",
+  "ledger_before": 513,
+  "steps": [
+   "run"
+  ]
  }
 ]

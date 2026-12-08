@@ -7426,3 +7426,12 @@ Rebuilds exact. hungry_union20_short_smallaud_x2_hfit PASSED every step (halves 
 data) -> AUTO-PAPER. _x3_hfit failed ONLY the d16 neighbour's drop (-22.9% vs -20%; Sharpe 1.95, robust) -> "passed (soft
 drop)" per the soft tier written in this exam's registration -> paper only, size halves at -15% from peak, no real money
 until paper confirms. Both added to paper_track (first run Dec 8 22:40 ET).
+
+## Batch 142 registration (Dec 8 2026; stocks; 2 trials, ledger 513 -> 515; Form AP split of the other kept shorts)
+scripts/auditor_split_batch142.py (selftest passes; rules + expectations in its docstring): unreg_smallaud20_short (every
+8-K 3.02 event at a small auditor) and late_smallaud20_short (every NT 10-K/10-Q at a small auditor), batch 136's rule.
+Parents rebuilt here with the same base rule (short 20, 2%, cap 50%; batch 24's own 3.02 book had its own sizing), their
+Form AP-covered and big-auditor halves as references. Expectations: lifts of 0.1-0.4 over the covered parents; the 3.02
+book's drop smaller than -25%; a pass earns an exam.
+
+Batch 142 fingerprint: `361546ac5526b9f5`
