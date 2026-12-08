@@ -65,6 +65,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "formd20_short": 1.39,                                     # batch 30, 2016-07 to 2025-06 (2020-on 1.51 +/- 0.63)
                 "blend_v32": 1.96, "noise_lev_long": 1.26, "blend_v29": 1.98,   # batch 29 (2020-on), day leg cost-fragile; blend hindsight
                                                         # batch 32, 2017-01 to 2025-06 (2020-on 1.94 +/- 0.73), hindsight
+                "crowd_guard63_short": 1.49, "blend_v58": 2.03,           # batch 57 / 58 (2020-on), variant / hindsight, Lab approve
                 "formd_burn20_short": 1.45, "unreg_burn20_short": 1.15,    # batch 62, 2016-07 to 2026-11 (2020-on 1.60 +/- 0.57 / 1.23 +/- 0.50), variants
                 "formd_fastburn20_short": 1.52,                            # batch 65, 2016-07 to 2026-11 (2020-on 1.75 +/- 0.61), variant, exam passed
                 "formd_hungry20_short": 1.50,                              # batch 81, 2016-07 to 2026-11 (2020-on 1.67 +/- 0.59), variant, exam passed
@@ -180,6 +181,8 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v24": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the dilution short, sized by recent risk; not a pass."},
     "blend_v25a": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades, the late-filer short and the share-sale short, sized by recent risk; passed every back-test bar after 227 trials, but its last leg was picked with hindsight and its cost and half checks are pending. Paper trading is its exam."},
     "blend_v6_clean": {"tier": "kept (watch)", "words": "SPY, the two bond-flow trades and the two stock trades on real companies; kept by choice, not a pass."},
+    "crowd_guard63_short": {"tier": "kept (variant; exam not passed)", "words": "Batch 57's crowding short: names with fresh supply filings and FINRA short-selling bursts over six months, weighted by that count, long SPY, standing aside for a month when the small-cap pool has beaten SPY by 15% over three months; back-test 2020-on 1.49. Tracked as the new leg of blend_v58."},
+    "blend_v58": {"tier": "passes back-test (hindsight)", "words": "blend_v32's parts plus the crowding short: back-test 2020-on Sharpe 2.03, 23.8% a year, worst drop -15.5%, but every part was picked after its own result. On paper from a Lab Approve for paper press (Dec 7 2026)."},
     "blend_v32": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades and the late-filer, private-share-sale and Form D shorts, sized by recent risk; the strongest mix on paper (Sharpe 1.94), but its last leg was picked with hindsight. Paper trading is its exam."},
     "formd_burn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D short kept only for companies whose latest 10-K or 10-Q showed a net loss and negative operating cash flow; a pre-registered variant of the Form D short, passed every bar after 369 trials and every exam step (Dec 7 2026). On paper at Toluwani's ask; the parent stays the tracked book."},
     "hungry_union20_short_x15_hfit": {"tier": "passes (variant), exam passed; auto-paper", "words": "The all-hungry Form D and late-filer short at 1.5x with a SPY hedge sized to its beta in falling months over all history, using its own down-day beta until that can be measured: batch 118, back-test 2020-on Sharpe 2.01, 46.5% a year, worst drop -18.2%; passed every exam step (Dec 8 2026), the first book at the 2.0 line to pass its exam. On paper by the auto-paper rule."},
@@ -962,6 +965,27 @@ def main() -> None:
                         bl32 = blend(P32, rf.reindex(P32.index).fillna(0.0), B3["blend"])
                         bk = bk.join(bl32["ret"].rename("blend_v32"))
                         names.append("blend_v32")
+                        try:                                          # batch 58's mix = v32 parts + batch 57's crowding book (Lab "Approve for paper", Dec 7 2026), rules frozen, hindsight, untested
+                            import crowd_paper as CP
+                            Cw, Vw = Cc.iloc[-CP.SESSIONS:], V.reindex(columns=Cc.columns).iloc[-CP.SESSIONS:]
+                            cp_rep = CP.fetch_recent(s, data, set(Cc.columns), Cw.index[-1])
+                            Sv, Tv = CP.load_recent(data, Cw)
+                            sup = pd.concat([fd_ev[["symbol", "date"]], lf_ev[["symbol", "date"]]]
+                                            + ([legs24["unreg_sale20_short"][["symbol", "date"]]] if legs24 is not None and "unreg_sale20_short" in legs24 else []), ignore_index=True)
+                            cg, cg_inf = CP.book(Cw, Vw, px["SPY"], rf, sup, Sv, Tv)
+                            st = data / "research" / "books" / "batch57_crowd_guard63_short.csv"
+                            if st.exists():                           # rebuild check against the stored back-test where both exist (after warm-up)
+                                a_, b_ = cg.iloc[300:].align(pd.read_csv(st, index_col=0, parse_dates=True)["ret"], join="inner")
+                                ok_ = a_.notna() & b_.notna()
+                                cg_inf["corr_with_stored"] = round(float(a_[ok_].corr(b_[ok_])), 3) if ok_.sum() > 60 else None
+                            print(json.dumps({"crowd_guard63_short": {**cg_inf, "finra": cp_rep}}, default=str), flush=True)
+                            bk = bk.join(cg.rename("crowd_guard63_short"))
+                            P58 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "formd20_short", "crowd_guard63_short"]]
+                            P58 = P58[P58.notna().all(axis=1).cumsum() > 0]
+                            bk = bk.join(blend(P58, rf.reindex(P58.index).fillna(0.0), B3["blend"])["ret"].rename("blend_v58"))
+                            names += ["crowd_guard63_short", "blend_v58"]
+                        except Exception as e:                        # noqa: BLE001  never blocks the other books
+                            print(json.dumps({"blend_v58": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
                 except Exception as e:
                     print(json.dumps({"blend_v24": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
                 try:                                               # batch 62's cash-burn variants (Toluwani Dec 7 2026: on paper while the exam runs)
