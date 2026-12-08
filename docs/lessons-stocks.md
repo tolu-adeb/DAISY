@@ -40,6 +40,11 @@ trial. Source: research/books/mix_ingredients.csv (scripts/mix_ingredients.py), 
 Futures parts and notes: docs/lessons-futures.md "Ingredients for mixes" (fut_morning_scale_in, corr with SPY 0.02;
 fut_first60_follow; fut_trend_50d cuts drawdowns but tracks equities).
 
+Top ingredients for the 2.0 anchor (mix_ingredients, Dec 8): anchor's bad months = sharp rising/squeeze months.
+Low corr + positive there: fut_morning_scale_in, fut_first60_follow / first60_quiet / first60_strong_be, fut_first30_*,
+fut_gap_go; NQ trend filters (trend_50d/100d) earn there but track equities; bond month-end and rebal_flow_ls are
+uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops (skip).
+
 ## Latest
 - b98: a mix with the union sleeve adds return, not Sharpe -> mixes stay hindsight; focus on clean books.
 - b100: average-beta hedge does nothing on near-zero-beta books -> measure the lean where it lives (down markets).
@@ -49,3 +54,6 @@ fut_first60_follow; fut_trend_50d cuts drawdowns but tracks equities).
 - b108: all-history down-month hedge = best clean books (1.96 / 1.93); exam fails narrowly at one neighbour -> owner
   veto put them on paper; next: same hedge on the widest book (b110), then let paper decide.
 - b110: all-history hedge on the widest book = first clean 2.02 (46.6%/yr, drop -17.8%) -> exam it; pull mix parts that earn in its bad months (ingredients report, both desks).
+- exam_uefit: union x15 efit misses on one neighbour (d16 drop -20.73%) like efit -> the drop guard, not the edge, is
+  the binding limit; paper decides; ingredients report says the anchor loses in squeeze months.
+- b112 (queued): add futures morning rules (corr ~0, earn in squeeze months) as a margin overlay on the 2.0 book.

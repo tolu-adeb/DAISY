@@ -1063,5 +1063,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch112",
+  "script": "scripts/cross_mix_batch112.py",
+  "fingerprint": "fb23912690f1abc0",
+  "ledger_before": 484,
+  "steps": [
+   "run"
+  ]
  }
 ]

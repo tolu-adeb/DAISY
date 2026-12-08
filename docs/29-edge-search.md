@@ -6887,3 +6887,35 @@ alpha against SPY; switching that would be a rule change.
 - Taught us: on this effect the entry side (adding only while the move continues) matters more than the exit side;
   early profit-taking trades return for a smaller drop, as batch 85's target did. Next adapts: no more exit variants;
   the scale-in rule goes to Toluwani for paper (hindsight), and to the stock thread's cross-desk mix list.
+
+## Exam uefit result (runner Dec 8 2026; report only, 0 trials)
+hungry_union20_short_x15_efit: NOT passed, on one step. Rebuild exact (max diff 0.0, 2,742 days); halves A 1.76 / B 1.37
+(both pass; half B worst drop -22.5%, not a halves mark); costs 1x 1.72 / 2x 1.66 / 3x 1.59 full sample (Sharpe halves at
+14x costs); DSR 0.9997 at 484; regimes robust (pos 1.0, stress 1.0, down beta -0.06); drop -17.8% passes; RSP not in data.
+Overlay neighbours: d8 2.00 passes, delay12 passes, d16 (16 down months before the hedge starts) 1.95 but worst drop
+-20.73% vs the -20% guard -> fails. Same pattern as exam_efit: the book sits ~2 points inside the guard, so one
+neighbour tips over. Expectation check: expected a narrow pass or a narrow fail on the drop; got the narrow fail.
+Tier: "passes back-test, exam not passed (one neighbour drop -20.7%)". Already on paper at Toluwani's word (Dec 7 9:43 PM
+ET); paper decides. No rule change (the -25% soft-limit idea stays a question for him, report only if he asks).
+
+## Mix ingredients result (runner Dec 8 2026; report only, 0 trials)
+374 stored daily series scored against the anchor hungry_union20_short_x15_efit. Its 12 worst months are sharp rising
+months (2020-06, 2020-11, 2021-01, 2021-05/06/08/09, 2023-01, 2023-12, 2024-11, 2025-10, 2026-11: squeezes). Low
+correlation and positive in those months: futures morning rules (first30/first60/morning families, corr with anchor and
+SPY near 0), NQ trend filters (earn in them but track equities, corr SPY ~0.5), bond month-end books and rebal_flow_ls
+(tiny returns). Long-equity books earn most in the bad months but are SPY in disguise (corr 0.75-0.9) with deep drops.
+Output research/books/mix_ingredients.csv/.json. Used for batch 112.
+
+## Batch 112 registration (Dec 8 2026; stocks turn; 2 trials, ledger 484 -> 486; HINDSIGHT)
+scripts/cross_mix_batch112.py (selftest passes). The 2.0 short book plus the futures morning rules as a margin overlay:
+mix return = anchor + w x each futures book's excess return over T-bills (futures need margin, not cash; a missing futures
+day counts as flat). Stored series only, nothing re-weighted, no extra cost beyond each part's own.
+- mix_v112a = hungry_union20_short_x15_efit + 0.5 x fut_morning_scale_in (b109) + 0.5 x fut_first60_follow (b84)
+- mix_v112b = mix_v112a + 0.5 x fut_trend_50d (b68)
+Both HINDSIGHT (parts picked from results and from the ingredients report): best tier is "kept / candidate", never a clean
+pass. References (0 trials): the anchor and each part alone. Scored 2020-01-02 on; protocol v3.3 marks, monthly lines
+10% (realistic) and 20% (stretch).
+Expectations, written first: a 2.10-2.40, 52-60%/yr, drop -15% to -20%; b 2.00-2.35, 55-65%/yr, drop -16% to -22%;
+about 3.8-4.5% a month, neither reaches 10% a month.
+
+Batch 112 fingerprint: `fb23912690f1abc0`
