@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "cd4166ab9b7abfc3",
+ "started": "2026-12-08T13:20:02-05:00",
+ "ledger_before": 536,
+ "commit": "f2f07ac",
+ "ledger_rows": [
+  "batch162,scripts/side_published_batch162.py,cd4166ab9b7abfc3,3,539,server,8515c349bbfab9d3,ba1a21916c4e5b4ff527c733f52a1b1f253a9b7d413df964e8f45d51d0e427e6,2026-12-08T18:20:08Z,docs/29 batch 162: published side signals (third-Friday opex spike x2; rebalancing threshold outside month-end); 2016 to 2026-11"
+ ],
+ "ended": "2026-12-08T13:20:08-05:00"
+}
