@@ -265,11 +265,13 @@ def _gh(path: str, timeout: int = 20):
 
 
 def _checks(sha: str, gh=_gh) -> str:
-    """success, failure or pending for a commit, from its check runs (GitHub Actions)."""
-    runs = (gh(f"commits/{sha}/check-runs?per_page=50") or {}).get("check_runs") or []
+    """success, failure or pending for a commit, from its check runs (GitHub Actions). A cancelled run proves nothing:
+    a newer push cancels it (Dec 8 2026: fix #3 was reverted because its run on next was cancelled by a ledger push),
+    so it is left out and the commit reads pending until a run finishes."""
+    runs = [r for r in (gh(f"commits/{sha}/check-runs?per_page=50") or {}).get("check_runs") or [] if r.get("conclusion") != "cancelled"]
     if not runs:
         return "pending"
-    if any(r.get("conclusion") in ("failure", "timed_out", "cancelled", "action_required") for r in runs):
+    if any(r.get("conclusion") in ("failure", "timed_out", "action_required") for r in runs):
         return "failure"
     return "success" if all(r.get("status") == "completed" for r in runs) else "pending"
 

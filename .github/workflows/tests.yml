@@ -15,7 +15,9 @@ permissions:
   contents: read
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  # every commit on next gets a finished run (the ops tick checks a merged fix's own commit); a fix PR's older run is
+  # cancelled when the bot pushes a newer commit to it
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   pytest:
     runs-on: ubuntu-latest

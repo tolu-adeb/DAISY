@@ -214,3 +214,17 @@ def test_deck_buttons_and_writes_are_admin_only(monkeypatch, tmp_path):
         assert c.post("/api/research-bot/ops/fix-decision", json=body, headers=v).status_code == 403
         assert c.post("/api/research-bot/ops/maint-switch", json={"on": True}, headers=v).status_code == 403
         assert c.post("/api/research-bot/ops/fix-decision", json=body, headers=a).json()["ok"] is True
+
+
+def test_cancelled_run_is_not_a_failure(data):
+    """Fix #3 was reverted because a newer push cancelled the tests run on its merge commit (Dec 8 2026)."""
+    def gh(runs):
+        return lambda path: [] if path.startswith("pulls?") else {"check_runs": runs}
+    assert MT._checks("m1", gh([{"status": "completed", "conclusion": "cancelled"}])) == "pending"
+    assert MT._checks("m1", gh([{"status": "completed", "conclusion": "cancelled"}, {"status": "completed", "conclusion": "success"}])) == "success"
+    assert MT._checks("m1", gh([{"status": "completed", "conclusion": "failure"}])) == "failure"
+    (MT.mdir(data) / "merges.jsonl").write_text(json.dumps({"at": NOW.isoformat(), "kind": "merge", "pr": 3, "sha": "m1"}) + "\n")
+    reverts = []
+    MT.tick(data, NOW, gh=gh([{"status": "completed", "conclusion": "cancelled"}]), revert_fn=lambda s, n: (reverts.append(n) or True, "r", "x"),
+            do_watch=False, rescue_fn=None)
+    assert reverts == [] and not MT.bad_patches(data, NOW)
