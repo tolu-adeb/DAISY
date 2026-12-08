@@ -7472,4 +7472,19 @@ burner, 1 per 180 days); short 20, 2%, cap 50%, SPY hedge; hungry_union20_short 
 0.3-0.8 / 0.6-1.2 / 0.3-0.8; nothing expected to pass. Designed from the lessons list: the auditor family is mapped, so a new
 filing type on the "hungry issuer must raise" story.
 
-Batch 146 fingerprint: `0dce326c8aa1f57b`
+First run (fp 0dce326c8aa1f57b, retired) crashed before scoring at 8:43 AM ET Dec 8: the new index folder was passed to the
+input hasher as a file. Fix: the folder is checked for existence only (its files are hashed one by one, as before). No
+trial counted, rules unchanged. Fetch counts: pool RW about 10-26 a quarter (rw books may read "not in data"), S-8 about
+200-700 a quarter.
+
+Batch 146 fingerprint: `f5961bfff774a4f7`
+
+## Batch 148 registration (Dec 8 2026; stocks; 2 trials, ledger 520 -> 522; PRE 14A preliminary proxies)
+New data: EDGAR form.idx rows for PRE 14A (never used before), pool CIKs only (fetch writes research/sec_index_proxy).
+scripts/sec_proxy_batch148.py (selftest passes; rules + expectations in its docstring): pre14a20_short (every PRE 14A, 1 per
+company per 180 days) and pre14a_hungry20_short (same, issuer a cash burner); short 20, 2%, cap 50%, SPY hedge;
+hungry_union20_short parity check. Why: a PRE 14A is required when a proxy holds a non-routine item; at small burners that is
+mostly a vote for more authorized shares or a reverse split before a raise, the earliest notice of supply. Expectations:
+0.2-0.6 / 0.6-1.3, corr with the hungry union under 0.5. Queued behind batch 146 (needs ledger 520).
+
+Batch 148 fingerprint: `36622c2013656835`

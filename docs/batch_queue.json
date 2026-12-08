@@ -1299,8 +1299,18 @@
  {
   "name": "batch146",
   "script": "scripts/sec_withdraw_batch146.py",
-  "fingerprint": "0dce326c8aa1f57b",
+  "fingerprint": "f5961bfff774a4f7",
   "ledger_before": 517,
+  "steps": [
+   "fetch",
+   "run"
+  ]
+ },
+ {
+  "name": "batch148",
+  "script": "scripts/sec_proxy_batch148.py",
+  "fingerprint": "36622c2013656835",
+  "ledger_before": 520,
   "steps": [
    "fetch",
    "run"

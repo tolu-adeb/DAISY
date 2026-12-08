@@ -60,6 +60,7 @@ SPEC = {
     "borrow_pa": 0.05, "min_events": MIN_EVENTS, "hindsight": [], "variants": [],
     "monthly_lines": {"realistic": 0.10, "stretch": 0.20},
     "exam_rule": "passes tier",
+    "rerun": "first run 0dce326c8aa1f57b crashed before scoring (index folder hashed as a file); no trial counted",
     "pf_rule": {"unit": "monthly", "min": 2.0, "beat_spy_pf": True, "beat_spy_return": True, "recent_max_dd_min": -0.20},
     "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219, "score_from": "2016-07-01",
     "ledger": {"before": 517, "this_batch": 3, "alpha": 0.05},
@@ -184,8 +185,8 @@ def main(argv=None) -> None:
     xbrl = data / "research" / "sec_xbrl" / "filings_batch43.csv"
     store = data / SPEC["source"]["store"]
     par = {k: folder / v for k, v in SPEC["parity"].items()}
-    need = [clean / "close.pkl", clean / "volume.pkl", clean / "sic.json", clean / "_pool.json", etf_file, data / "research" / "dtb3.csv", xbrl, store] + list(par.values())
-    missing = [str(p) for p in need if not p.exists()]
+    need = [clean / "close.pkl", clean / "volume.pkl", clean / "sic.json", clean / "_pool.json", etf_file, data / "research" / "dtb3.csv", xbrl] + list(par.values())
+    missing = [str(p) for p in need + [store] if not p.exists()]
     if missing:
         sys.exit("missing: " + ", ".join(missing))
     idx_files = sorted((data / "research" / "sec_index").glob("form_*.csv")) + sorted((data / "research" / "sec_index_supply").glob("form_*.csv")) + sorted(store.glob("form_*.csv"))
