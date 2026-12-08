@@ -62,3 +62,6 @@ uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops 
   drop (<= ~0.3) next time.
 - drop tier: soft -25% band adopted (paper only, brake at -15%); 8 books move; the exams' failing neighbours were dormant
   hedges, i.e. the unhedged book's drop -> an always-on hedge is what makes these books robust.
+- b114: futures overlay at 0.25, one morning rule only (+ 0.25 NQ trend) = 2.16 / 2.26, drop -18.9%, robust -> sizing by
+  each part's own drop works; best mix so far (hindsight). Next: fix the hedge's warm-up gap so exams stop failing on
+  dormant neighbours (b116, +0.25 SPY prior).

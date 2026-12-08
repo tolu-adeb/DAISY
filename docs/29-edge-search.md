@@ -7016,3 +7016,27 @@ Batch 114 fingerprint: `1fd692bee75614b6`
   (lesson 5). Next adapts: no VIX rule; futures rule search on NQ prices plus daily macro inputs has run dry at this
   sample; next futures work = forward paper of the 11 books, cross-desk mixes with small futures weights, and new
   inputs only when new data exists (options positioning archive).
+
+## Batch 114 result (runner Dec 7 2026 10:04 PM ET; ledger 488; HINDSIGHT)
+| mix | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| mix_v114a (anchor + 0.25 morning_scale_in) | 2.16 (0.70) | 52.6% | 3.7% | 6.63 | -18.9% | 5.26 | 0.99996 | robust, down beta -0.13 | passes (hindsight) |
+| mix_v114b (+ 0.25 trend_50d) | 2.26 (0.72) | 56.7% | 4.0% | 7.30 | -18.9% | 5.44 | 0.99999 | robust, down beta -0.08 | passes (hindsight) |
+| anchor (ref) | 2.02 (0.66) | 46.6% | 3.4% | 5.77 | -17.8% | 5.01 | 0.9998 | robust | passes (ref) |
+Expectation check: all inside the written ranges (a 2.05-2.25 / 54-60% -> 2.16 / 52.6%, slightly under on return; b
+2.05-2.30 / 57-64% -> 2.26 / 56.7%; drops -18.9% inside -18..-24%); regimes passed (I expected they might fail).
+mix_v114b is the best mix to date (blend_v88 2.01 before) and passes every mark, but HINDSIGHT (anchor, parts and size
+picked from results) and the futures legs end 2026-03 (flat after), so it is a candidate for paper, never a clean pass.
+The runner's ledger note for batch114 says "batch 112" (copied text; ledger append-only, noted here). Paper needs
+Toluwani's word (hindsight).
+
+## Batch 116 registration (Dec 8 2026; stocks; 2 trials, ledger 488 -> 490)
+scripts/prior_union_batch116.py (selftest passes): batch 110's union books with the all-history down-month hedge, except
+that until it has 12 down months the hedge holds a +0.25 SPY prior instead of nothing (never dormant).
+hungry_union20_short_x15_pfit (3%/position, cap 75%) and hungry_union20_short_x2_pfit (4%, cap 100%); both "(variant)"
+(prior set after batch 108 showed the 0.37-0.40 settled weight). References: batch 92 parents, batch 104/106/110 hedged
+versions. Expectations, written first: 2020-on numbers match batch 110 within 0.02 (x15 ~2.02 / -17.8%; x2 ~2.02 /
+-23.1% = soft drop); the difference should show only in an exam (d16 and delay12 neighbours hold the prior). Exam earned at
+the passes tier (soft drop counts for x2 per the Dec 8 tier).
+
+Batch 116 fingerprint: `c78f1dcd0e0b99bf`
