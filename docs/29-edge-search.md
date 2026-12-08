@@ -7624,3 +7624,14 @@ past 30 minutes, exits never beyond +1R, batch 79 settings restored).
   runners, so Sharpe -0.8 to +0.3, fewer trades than batch 83; it does not pass the bar.
 
 Batch 161 fingerprint: `76bd681837725474`
+
+## Form AP field probe (registered Dec 8 2026; report only, 0 trials; novelty-first search)
+Toluwani (Dec 8 2026): find a strategy new to the world, not a remix. First literature check: the private-placement / PIPE
+short (Form D, 8-K 3.02) and name-change drift are published families; the small-auditor split (<= 100 issuer clients
+from Form AP) as a sharpener of raise shorts has no published match found (not proof of novelty). Form AP's other fields
+(engagement partner id, other firms doing part of the audit and their hours share, divided responsibility, report dates)
+are rarely joined to returns, so they are the first novelty candidates. scripts/formap_probe.py reads the stored zip and
+prints only column names, counts, non-empty shares (all and pool issuers), distinct counts and date ranges; no names or
+rows. A batch on any field is registered only after this shows the field exists and covers the pool.
+
+Form AP probe fingerprint: `e9330c053007fc7e`

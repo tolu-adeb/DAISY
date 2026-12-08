@@ -1373,5 +1373,14 @@
   ],
   "asset": "futures",
   "lab": "c4ddb74b2d"
+ },
+ {
+  "name": "formap_probe",
+  "script": "scripts/formap_probe.py",
+  "fingerprint": "e9330c053007fc7e",
+  "ledger_before": 534,
+  "steps": [
+   "run"
+  ]
  }
 ]
