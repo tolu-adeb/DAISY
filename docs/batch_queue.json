@@ -1268,5 +1268,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "exam_shfit",
+  "script": "scripts/exam_shfit.py",
+  "fingerprint": "a2ec7ce61729c708",
+  "ledger_before": 513,
+  "steps": [
+   "run"
+  ]
  }
 ]

@@ -113,3 +113,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   turnover / tiny firms as joins.
 - b138: auditor change 1.41 on 190 events (not in data); small auditor on NOT-hungry filers 0.30. The small auditor sharpens
   hunger, it is not a signal alone. Next: size the small-auditor union (b140) and its exam.
+- exam_smallaud PASSED (auto-paper); b140: the small-auditor union sizes cleanly with b118's hedge: x2 2.00, 42%/yr, drop
+  -13.5%; x3 2.00, 66%/yr (4.5%/mo), drop -19.8%. A cleaner base book leaves room to size. Next: their exam (exam_shfit).

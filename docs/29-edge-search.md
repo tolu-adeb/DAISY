@@ -7397,3 +7397,25 @@ with batch 136's stored 1x book (corr >= 0.999). Expectations: Sharpe within 0.1
 -18%; x3 ~50-60%/yr, drop -20% to -26%. Variants: a pass earns an exam.
 
 Batch 140 fingerprint: `111f9119e5bd36b0`
+
+## Exam of hungry_union20_short_smallaud: RESULT (runner Dec 8 2026 ~1:50 AM ET) = PASSED every step
+Rebuild exact (max diff 0.0). Halves A 1.93 / B 1.06 (alpha t 4.94 / 2.84); 3x costs 1.45; DSR 0.996 at 511; regimes 7/7
+(stress 3/3); auditor neighbours <= 50 clients 1.56, <= 200 1.88, 180- and 730-day windows each >= 1.2; drop -8.6%;
+big-auditor remainder 0.79 (< 0.8); RSP not in data. -> AUTO-PAPER (paper_track smallaud_events: union events filtered
+by batch 136's rule on the PCAOB file, refreshed weekly). Half B is the weaker half (1.06): the edge is uneven by name.
+
+## Batch 140 result (runner Dec 8 2026 ~1:50 AM ET; ledger 513; variants of batch 136's pass)
+| book | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| hungry_union20_short_smallaud_x2_hfit | 2.00 (0.66) | 42.4% | 3.1% | 6.54 | -13.5% | 4.76 | 0.998 | robust | passes (variant), exam earned |
+| hungry_union20_short_smallaud_x3_hfit | 2.00 (0.66) | 65.8% | 4.5% | 6.28 | -19.8% | 4.76 | 0.998 | robust | passes (variant), exam earned |
+Hedge holds +0.18 / +0.28 SPY on average since 2020. Expectation check: Sharpe +0.16 (outside "within 0.15", upward: the
+hedge earns in this book's bad months); x2 return 42% (above 35-40%) with a smaller drop than expected (-13.5% vs -14 to
+-18%); x3 66% with -19.8% (inside the -20% guard, expected -20 to -26%). Best clean %/yr at a full-pass drop so far.
+
+## Exam of the small-auditor sized books (registered Dec 8 2026 before any number is read; report only, 0 trials)
+scripts/exam_shfit.py = exam_uhfit's steps and marks on batch 140's two books (rebuild within 1e-5; halves; 3x costs;
+DSR at >= 513; regimes; overlay neighbours d8, d16, delay12 each >= 1.2 + robust + drop >= -20%; drop >= -20%; RSP).
+Pass -> auto-paper; failing only on a drop inside -25% -> "passed (soft drop)", paper with the brake.
+
+Exam shfit fingerprint: `a2ec7ce61729c708`

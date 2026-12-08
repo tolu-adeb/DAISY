@@ -70,6 +70,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "formd_fastburn20_short": 1.52,                            # batch 65, 2016-07 to 2026-11 (2020-on 1.75 +/- 0.61), variant, exam passed
                 "formd_hungry20_short": 1.50,                              # batch 81, 2016-07 to 2026-11 (2020-on 1.67 +/- 0.59), variant, exam passed
                 "hungry_union20_short": 1.54,
+                "hungry_union20_short_smallaud": 1.514,                    # batch 136 full sample (2020-on 1.84 +/- 0.63), passes, exam passed
                 "formd_fastburn20_short_x2": 1.52,                         # batch 94, 2016-07 to 2026-11 (2020-on 1.75 +/- 0.61), 2x size of batch 65
                 "hungry_union20_short_x15_bfit": 1.63,                     # batch 100, 2016-07 to 2026-11 (2020-on 1.89 +/- 0.64), kept, owner veto
                 "formd_fastburn20_short_x3_efit": 1.68, "formd_hungry20_short_x2_efit": 1.70,   # batch 108 full sample (2020-on 1.96 / 1.93), passes, exams not passed, owner veto
@@ -209,6 +210,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "formd_hungry20_short_x2_efit": {"tier": "passes back-test (exam not passed, owner veto)", "words": "The hungry-issuer Form D short at 2x size with a SPY hedge sized to its beta in falling months, measured over all history: back-test 2020-on Sharpe 1.93, 41.7% a year, worst drop -18.8%; pre-registered in batch 108, passed every bar; its exam failed on one of three hedge settings (drop -20.85%); on paper by Toluwani's owner veto (Dec 7 2026)."},
     "hungry_union20_short_x15_efit": {"tier": "passes back-test (exam not passed: one neighbour drop -20.7%); on paper by owner veto", "words": "The all-hungry Form D and late-filer short at 1.5x size with a SPY hedge sized to its beta in falling months over all history: back-test 2020-on Sharpe 2.02, 46.6% a year, worst drop -17.8%; pre-registered in batch 110, the first clean book at the 2.0 stretch line; on paper at Toluwani's word; its exam missed on one step (16-month start neighbour drop -20.7% vs -20%) (Dec 8 2026)."},
     "hungry_union20_short_x2_efit": {"tier": "kept (owner veto)", "words": "The same all-hungry short at 2x size with the all-history falling-month hedge: back-test 2020-on Sharpe 2.02, 63.8% a year, worst drop -23.1% (past the -20% guard, so kept, not a pass); on paper by Toluwani's owner veto (Dec 7 2026)."},
+    "hungry_union20_short_smallaud": {"tier": "passes back-test (exam passed); auto-paper", "words": "The hungry-issuer short (Form D or late filing by a cash burner or recent raiser) only where the company's auditor is a small firm (100 or fewer listed clients, PCAOB Form AP), hedged with SPY: batch 136, back-test 2020-on Sharpe 1.84, 19.7% a year, worst drop -8.6%; passed every exam step (Dec 8 2026). The same events at bigger audit firms read 0.79."},
     "hungry_union20_short": {"tier": "passes back-test (exam passed)", "words": "Bets against hungry small companies, cash burners or companies raising again within a year, for 20 days after they file a Form D (private share sale) or say their report will be late, hedged with SPY; pre-registered, passed every bar after 453 trials and every exam step (Dec 8 2026). The widest of the Form D books (about 21% gross)."},
     "formd_hungry20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D short kept for hungry issuers: cash burners or companies raising for the second time within a year; a pre-registered variant, passed every bar after 428 trials and every exam step (Dec 7 2026). The widest of the Form D cuts (about 12% gross); the parents stay the tracked books."},
     "formd20_short": {"tier": "passes back-test (unverified)", "words": "Bets against companies for 20 days after they file a Form D, the SEC notice of a private share sale, hedged with SPY; passed every bar set before it ran, after 245 trials. Paper trading is its exam."},
@@ -778,6 +780,24 @@ def noise_lev_long(s, data: Path, idx: pd.DatetimeIndex, rf: pd.Series) -> pd.Se
     return rf.reindex(idx).fillna(0.0) + g.reindex(idx).fillna(0.0) - c.reindex(idx).fillna(0.0)
 
 
+def smallaud_events(s, data: Path, ev: pd.DataFrame, sym_of: dict, max_age_days: int = 7) -> pd.DataFrame:
+    """Batch 136's rule on paper: keep events whose issuer's latest Form AP filed before the event names an audit firm with
+    <= 100 issuer clients over the 365 days before. PCAOB file refreshed when older than max_age_days."""
+    import time as _t
+    import auditor_batch136 as A136
+    store = data / A136.SPEC["source"]["store"]
+    if not store.exists() or _t.time() - store.stat().st_mtime > max_age_days * 86400:
+        try:
+            A136.fetch(s, data)
+        except SystemExit as x:                                 # keep the cached file when the download fails
+            if not store.exists():
+                raise RuntimeError(f"no Form AP file: {x}")
+    fa = pd.read_csv(store, parse_dates=["filing_date"])
+    cik_of = {sym: cik for cik, sym in sym_of.items()}
+    st = A136.auditor_state(ev[["symbol", "date"]].assign(date=lambda d: pd.to_datetime(d["date"])).reset_index(drop=True), fa, cik_of)
+    return st[st["small"]][["symbol", "date"]].sort_values("date")
+
+
 def namechg_paper(s, data: Path, kept: set, end: pd.Timestamp) -> pd.DataFrame:
     """Batch 128's name-change events up to today: Alpaca name_change rows for the last 400 days merged into the batch's
     cache (research/alpaca_ca/name_changes.csv), then batch 128's own event rule (one per company per 365 days)."""
@@ -918,7 +938,7 @@ def main() -> None:
         names.append("bond_me_ief_lqd")
     bl6, bl6c, bl23, bl24, bl25, bl32, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, None, {}
     mood_now = None
-    fd_ev = fb_ev = ub_ev = ur_ev = ff_ev = hg_ev = hu_ev = hu15_w = hu15d_w = None
+    fd_ev = fb_ev = ub_ev = ur_ev = ff_ev = hg_ev = hu_ev = sa_ev = hu15_w = hu15d_w = None
     efit_w: dict = {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
@@ -1118,6 +1138,15 @@ def main() -> None:
                             bk = bk.join(be.rename(en))
                             names.append(en)
                         print(json.dumps({"hungry_union20_short": {"events": int(len(hu_ev)), "issuers": int(hu_ev["symbol"].nunique())}}), flush=True)
+                        try:                                           # batch 136's small-auditor union: exam passed Dec 8 2026 -> auto-paper
+                            sa_ev = smallaud_events(s, data, hu_ev, sym_of)
+                            sa, _ = B22.event_book(sa_ev, Cd, V.reindex_like(Cd), spy_d, rf, B62.SPEC["rule"], B22.SPEC["bps"], B62.SPEC["borrow_pa"])
+                            bk = bk.join(sa.rename("hungry_union20_short_smallaud"))
+                            names.append("hungry_union20_short_smallaud")
+                            print(json.dumps({"hungry_union20_short_smallaud": {"events": int(len(sa_ev)), "of_union": int(len(hu_ev))}}), flush=True)
+                        except Exception as e:                        # noqa: BLE001  never blocks the other books
+                            sa_ev = None
+                            print(json.dumps({"hungry_union20_short_smallaud": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
                 except Exception as e:
                     fb_ev = ub_ev = ur_ev = ff_ev = hu_ev = None
                     print(json.dumps({"burn_books": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
@@ -1183,7 +1212,8 @@ def main() -> None:
                                    ("formd_fastburn20_short_x3_efit", ff_ev), ("formd_hungry20_short_x2_efit", hg_ev),
                                    ("formd_fastburn20_short_x3_hfit", ff_ev), ("formd_hungry20_short_x2_hfit", hg_ev),
                                    ("hungry_union20_short_x15_efit", hu_ev), ("hungry_union20_short_x2_efit", hu_ev),
-                                   ("hungry_union20_short_x15_hfit", hu_ev), ("hungry_union20_short_x15_pfit", hu_ev), ("hungry_union20_short_x2_pfit", hu_ev)):
+                                   ("hungry_union20_short_x15_hfit", hu_ev), ("hungry_union20_short_x15_pfit", hu_ev), ("hungry_union20_short_x2_pfit", hu_ev),
+                                   ("hungry_union20_short_smallaud", sa_ev)):
                     if bev is not None:
                         rule_b = ({**B62.SPEC["rule"], "per_event": 0.06, "cap": 1.5} if "_x3_" in bname
                                   else {**B62.SPEC["rule"], "per_event": 0.04, "cap": 1.0} if bname.endswith("_x2") or "_x2_" in bname
