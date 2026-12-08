@@ -1,0 +1,46 @@
+{
+ "batch": "batch105",
+ "graded": "2026-12-07T21:15:03-05:00",
+ "rows": [
+  {
+   "id": "batch105:results/fut_skip_monday_long",
+   "name": "fut skip monday long",
+   "test": "fut_skip_monday_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.067,
+   "cagr": 0.0181,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.4404,
+   "pf_monthly": 1.152,
+   "pf_goal_met": false,
+   "evidence_t": -1.83,
+   "bar": 3.88,
+   "dsr": 0.06799742101390056,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.07 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch105:results/fut_lunch_reversal",
+   "name": "fut lunch reversal",
+   "test": "fut_lunch_reversal",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.309,
+   "cagr": -0.0299,
+   "spy_cagr": 0.1359,
+   "max_dd": -0.4008,
+   "pf_monthly": 0.958,
+   "pf_goal_met": false,
+   "evidence_t": -0.53,
+   "bar": 3.88,
+   "dsr": 0.006169398703864669,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.31 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch105: 2 results; fut skip monday long failed (0.07), fut lunch reversal failed (-0.31)"
+}
