@@ -7419,3 +7419,10 @@ DSR at >= 513; regimes; overlay neighbours d8, d16, delay12 each >= 1.2 + robust
 Pass -> auto-paper; failing only on a drop inside -25% -> "passed (soft drop)", paper with the brake.
 
 Exam shfit fingerprint: `a2ec7ce61729c708`
+
+## Exam shfit RESULT (runner Dec 8 2026 ~2:00 AM ET)
+Rebuilds exact. hungry_union20_short_smallaud_x2_hfit PASSED every step (halves A 1.89 / B passes, 3x costs 1.57, DSR
+0.999 at 513, regimes 7/7, overlay neighbours d8 1.98 / d16 1.95 drop -15.8% / delay12 2.00, drop -13.5%; RSP not in
+data) -> AUTO-PAPER. _x3_hfit failed ONLY the d16 neighbour's drop (-22.9% vs -20%; Sharpe 1.95, robust) -> "passed (soft
+drop)" per the soft tier written in this exam's registration -> paper only, size halves at -15% from peak, no real money
+until paper confirms. Both added to paper_track (first run Dec 8 22:40 ET).

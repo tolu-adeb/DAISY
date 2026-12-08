@@ -115,3 +115,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   hunger, it is not a signal alone. Next: size the small-auditor union (b140) and its exam.
 - exam_smallaud PASSED (auto-paper); b140: the small-auditor union sizes cleanly with b118's hedge: x2 2.00, 42%/yr, drop
   -13.5%; x3 2.00, 66%/yr (4.5%/mo), drop -19.8%. A cleaner base book leaves room to size. Next: their exam (exam_shfit).
+- exam_shfit: small-auditor union x2 hedged passed every step (auto-paper, 42%/yr, drop -13.5%); x3 passed (soft drop:
+  d16 neighbour -22.9%). The drop limit, not the Sharpe, still sets the size ceiling at about 2.5-3x.
