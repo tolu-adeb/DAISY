@@ -24,6 +24,8 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "dilution20_short": "Dilution short", "blend_v23": "Blend v23", "blend_v24": "Blend v24", "blend_v25a": "Blend v25a",
          "formd20_short": "Form D short", "blend_v32": "Blend v32", "formd_burn20_short": "Form D short, cash burners (variant, exam passed)", "formd_fastburn20_short": "Form D short, fast cash burners (variant, exam passed)",
          "hungry_union20_short_x15_hfit": "Union short 1.5x, all-history hedge (exam passed)",
+         "formd_fastburn20_short_x3_hfit": "Fast-burner Form D short 3x, all-history hedge (exam passed)",
+         "formd_hungry20_short_x2_hfit": "Hungry Form D short 2x, all-history hedge (exam passed)",
          "hungry_union20_short_x15_pfit": "Union short 1.5x, hedge with warm-up prior (owner veto)", "hungry_union20_short_x2_pfit": "Union short 2x, hedge with warm-up prior (owner veto)",
          "mood_overlay": "Mood-sized blend v25a (Lab approval)",
          "unreg_repeat20_short": "Repeat share-sale short (variant, Lab approval)",

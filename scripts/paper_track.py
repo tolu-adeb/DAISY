@@ -73,6 +73,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "hungry_union20_short_x15_bfit": 1.63,                     # batch 100, 2016-07 to 2026-11 (2020-on 1.89 +/- 0.64), kept, owner veto
                 "formd_fastburn20_short_x3_efit": 1.68, "formd_hungry20_short_x2_efit": 1.70,   # batch 108 full sample (2020-on 1.96 / 1.93), passes, exams not passed, owner veto
                 "hungry_union20_short_x15_efit": 1.72, "hungry_union20_short_x2_efit": 1.72,   # batch 110 full sample (2020-on 2.02 / 2.02)
+                "formd_fastburn20_short_x3_hfit": 1.677, "formd_hungry20_short_x2_hfit": 1.695,   # batch 122 full sample (2020-on 1.95 / 1.92), passes (variant), exam passed
                 "hungry_union20_short_x15_hfit": 1.724,                    # batch 118 full sample (2020-on 2.01 +/- 0.66), passes (variant), exam passed
                 "hungry_union20_short_x15_pfit": 1.746, "hungry_union20_short_x2_pfit": 1.746,   # batch 116 full sample (2020-on 1.97 / 1.99), regimes fail, owner veto
                 "mood_overlay": 1.656,                                     # batch 31, 2020-on (v25a as-is 1.663; no gain by the rule), Lab approve
@@ -182,6 +183,8 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "blend_v32": {"tier": "passes back-test (hindsight, unverified)", "words": "SPY, the two month-end bond-flow trades and the late-filer, private-share-sale and Form D shorts, sized by recent risk; the strongest mix on paper (Sharpe 1.94), but its last leg was picked with hindsight. Paper trading is its exam."},
     "formd_burn20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D short kept only for companies whose latest 10-K or 10-Q showed a net loss and negative operating cash flow; a pre-registered variant of the Form D short, passed every bar after 369 trials and every exam step (Dec 7 2026). On paper at Toluwani's ask; the parent stays the tracked book."},
     "hungry_union20_short_x15_hfit": {"tier": "passes (variant), exam passed; auto-paper", "words": "The all-hungry Form D and late-filer short at 1.5x with a SPY hedge sized to its beta in falling months over all history, using its own down-day beta until that can be measured: batch 118, back-test 2020-on Sharpe 2.01, 46.5% a year, worst drop -18.2%; passed every exam step (Dec 8 2026), the first book at the 2.0 line to pass its exam. On paper by the auto-paper rule."},
+    "formd_fastburn20_short_x3_hfit": {"tier": "passes (variant), exam passed; auto-paper", "words": "The fast-burner Form D short at 3x size with a SPY hedge sized to its beta in falling months over all history, using its own down-day beta until that can be measured: batch 122, back-test 2020-on Sharpe 1.95, 47.6% a year, worst drop -15.5%; passed every exam step (Dec 8 2026). On paper by the auto-paper rule."},
+    "formd_hungry20_short_x2_hfit": {"tier": "passes (variant), exam passed; auto-paper", "words": "The hungry-issuer Form D short at 2x size with the same all-history falling-month SPY hedge and down-day-beta warm-up: batch 122, back-test 2020-on Sharpe 1.92, 41.6% a year, worst drop -18.8%; passed every exam step (Dec 8 2026). On paper by the auto-paper rule."},
     "hungry_union20_short_x15_pfit": {"tier": "kept (variant; regimes fail); on paper by owner veto", "words": "The all-hungry short at 1.5x with the all-history down-month SPY hedge, holding +0.25 SPY until the hedge can be measured: batch 116, back-test 2020-on Sharpe 1.97, 45.6% a year, worst drop -17.7%, but it lost in the covid crash window (regime rule failed). Toluwani put every batch 116 book on paper to watch its returns (Dec 8 2026)."},
     "hungry_union20_short_x2_pfit": {"tier": "kept (variant; soft drop -22.9%, regimes fail); on paper by owner veto", "words": "The same book at 2x size: batch 116, back-test 2020-on Sharpe 1.99, 62.6% a year, worst drop -22.9%, regime rule failed. On paper by owner veto (Dec 8 2026)."},
     "mood_overlay": {"tier": "kept (no gain over blend_v25a by the rule); on paper by Lab approval", "words": "blend_v25a held at half size (rest in T-bills) when the market mood score is low, full size otherwise: batch 31, back-test 2020-on Sharpe 1.66 against 1.66 for blend_v25a as it is. Toluwani approved it for paper in the Lab (Dec 7 2026). Holdings are blend_v25a's times the weight in force."},
@@ -999,6 +1002,12 @@ def main() -> None:
                             be, efit_w[en] = B108.overlay(be, spy_d.pct_change(fill_method=None), rf)
                             bk = bk.join(be.rename(en))
                             names.append(en)
+                        import hybrid_union_batch118 as B118                # batch 122: same books, down-day-beta warm-up; exam_fhfit PASSED -> auto-paper (Dec 8 2026)
+                        for en, ev_e, pe, cp in (("formd_fastburn20_short_x3_hfit", ff_ev, 0.06, 1.5), ("formd_hungry20_short_x2_hfit", hg_ev, 0.04, 1.0)):
+                            be, _ = B22.event_book(ev_e, Cd, V.reindex_like(Cd), spy_d, rf, {**B62.SPEC["rule"], "per_event": pe, "cap": cp}, B22.SPEC["bps"], B62.SPEC["borrow_pa"])
+                            be, efit_w[en] = B118.overlay(be, spy_d.pct_change(fill_method=None), rf)
+                            bk = bk.join(be.rename(en))
+                            names.append(en)
                     if legs24 is not None and "unreg_sale20_short" in legs24:
                         ub_ev, ub_rep, _ = burn_events(s, data, legs24["unreg_sale20_short"], sym_of, bk.index[-1])
                         ub, _ = B22.event_book(ub_ev, Cd, V.reindex_like(Cd), spy_d, rf, B62.SPEC["rule"], B22.SPEC["bps"], B62.SPEC["borrow_pa"])
@@ -1105,6 +1114,7 @@ def main() -> None:
                 for bname, bev in (("formd_burn20_short", fb_ev), ("unreg_burn20_short", ub_ev), ("unreg_repeat20_short", ur_ev), ("formd_fastburn20_short", ff_ev), ("formd_hungry20_short", hg_ev), ("hungry_union20_short", hu_ev),
                                    ("formd_fastburn20_short_x2", ff_ev), ("hungry_union20_short_x15_bfit", hu_ev), ("hungry_union20_short_x15_ddfit", hu_ev),
                                    ("formd_fastburn20_short_x3_efit", ff_ev), ("formd_hungry20_short_x2_efit", hg_ev),
+                                   ("formd_fastburn20_short_x3_hfit", ff_ev), ("formd_hungry20_short_x2_hfit", hg_ev),
                                    ("hungry_union20_short_x15_efit", hu_ev), ("hungry_union20_short_x2_efit", hu_ev),
                                    ("hungry_union20_short_x15_hfit", hu_ev), ("hungry_union20_short_x15_pfit", hu_ev), ("hungry_union20_short_x2_pfit", hu_ev)):
                     if bev is not None:
@@ -1170,6 +1180,17 @@ def main() -> None:
             rec["backtest_note"] = V92_NOTE + "; batch 118: 1.5x size plus batch 110's all-history down-month hedge, holding the book's down-day beta during the warm-up"
             rec["variant_of"] = "hungry_union20_short_x15_efit"
             rec["exam"] = "passed every step (scripts/exam_uhfit.py, Dec 8 2026): halves 1.76/1.36, 3x costs 1.59, DSR 0.9997, regimes, neighbours d8/d16/delay12, drop -18.2%"
+            w_ = efit_w.get(name)
+            rec["spy_overlay_weight_now"] = round(float(w_.dropna().iloc[-1]), 3) if w_ is not None and w_.notna().any() else None
+            rec["holdings_note"] = "logged holdings are the stock shorts and their SPY hedge; the beta overlay (spy_overlay_weight_now) is not in the decision log"
+        if name in ("formd_fastburn20_short_x3_hfit", "formd_hungry20_short_x2_hfit"):
+            fast = name.startswith("formd_fastburn")
+            rec["backtest_note"] = (V65_NOTE if fast else V81_NOTE) + ("; run here at " + ("3x size (6% a position, gross cap 150%)" if fast else "2x size (4% a position, gross cap 100%)")
+                                   + " plus batch 108's all-history down-month SPY overlay, holding the book's down-day beta during the warm-up (batch 122: 2020-on "
+                                   + ("1.95, 47.6% a year, drop -15.5%)" if fast else "1.92, 41.6% a year, drop -18.8%)"))
+            rec["variant_of"] = "formd_fastburn20_short_x3_efit" if fast else "formd_hungry20_short_x2_efit"
+            rec["exam"] = ("passed every step (scripts/exam_fhfit.py, Dec 8 2026): " + ("halves 1.49/1.54, 3x costs 1.61, d16 drop -17.2%" if fast else "halves 1.55/1.43, 3x costs 1.60, d16 drop -19.9%")
+                           + ", DSR 0.999 at 495, regimes robust")
             w_ = efit_w.get(name)
             rec["spy_overlay_weight_now"] = round(float(w_.dropna().iloc[-1]), 3) if w_ is not None and w_.notna().any() else None
             rec["holdings_note"] = "logged holdings are the stock shorts and their SPY hedge; the beta overlay (spy_overlay_weight_now) is not in the decision log"

@@ -7139,3 +7139,24 @@ the risks are fastburn's d8 regime (failed in exam_efit; the warm-up should help
 exam_efit; the warm-up held -19.3% on the union). Pass -> auto-paper.
 
 Exam fhfit fingerprint: `7635db6a39f2c249`
+
+## Exam fhfit result (runner Dec 7 2026 ~11:05 PM ET; report only)
+Both batch 122 books PASSED every step (rebuild diff 0.0 on 2,742 days; DSR at 495 trials; RSP "not in data"):
+| book | halves A / B | 3x costs (full) | DSR | regimes | d8 / d16 / delay12 drop | verdict |
+|---|---|---|---|---|---|---|
+| formd_fastburn20_short_x3_hfit | 1.49 / 1.54 | 1.61 | 0.9994 | robust (pos 1.0, stress 1.0, down beta -0.19) | -15.5% / -17.2% / -15.5% (all robust) | exam passed |
+| formd_hungry20_short_x2_hfit | 1.55 / 1.43 | 1.60 | 0.9995 | robust (pos 1.0, stress 1.0, down beta -0.15) | -18.75% / -19.9% / -18.75% (all robust) | exam passed |
+Expectation check: halves, costs, DSR passed as expected; both named risks cleared (fastburn's d8 regime now robust;
+hungry's d16 drop -19.9% vs -20.85% under exam_efit). The never-dormant warm-up fixes the efit exam failures on all
+three books it has been tried on. Auto-paper rule: both go on paper (paper_track, Dec 8 22:40 ET run on).
+
+## Batch 124 registration (Dec 8 2026; stocks; 2 trials, ledger 495 -> 497; HINDSIGHT)
+scripts/guard_union_batch124.py (selftest passes): batch 118's union x15 / x2 hfit books, unchanged, except no new short
+is opened on an event dated on a day batch 57's ew63x marker is on (pool equal-weight 63-session return more than 15
+points above SPY's; same eligibility filters; open positions run their 20 sessions). Hindsight: the marker was written
+in batch 57 with the 2020-21 squeeze in view, so neither book can auto-paper. References: batch 118 hfit series, b92
+parents. Expectations, written first: the marker fires on few days, Sharpe moves under 0.1 either way; if the union's
+worst drop is the 2020-21 squeeze, x2's drop moves from -23.7% toward -20% and x15's from -18.2% toward -16%; if the
+drop sits elsewhere nothing changes and the guard is closed for this book.
+
+Batch 124 fingerprint: `51cb9e6fadb62fd2`

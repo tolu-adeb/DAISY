@@ -86,3 +86,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
   at 2.0, on paper (auto). x2 misses the soft mark by 0.02 -> size, not signal, is the limit at 2x.
 - b120: mix rule on the exam-passed anchor = 2.25, same as v114b -> the mix gain is the futures overlay, not the anchor's hedge form.
 - b122: the never-dormant hedge on the Form D x3/x2 books = 1.95 / 1.92, robust -> same fix generalises; exam_fhfit queued.
+- exam_fhfit: both Form D hfit books PASSED (d16 drops -17.2% / -19.9%) -> the warm-up fix holds on every book tried;
+  both on auto-paper. Size is now the open limit (x2 union -23.7%): b124 tests whether batch 57's squeeze stand-aside
+  (hindsight marker) takes the 2x union inside -20%.
