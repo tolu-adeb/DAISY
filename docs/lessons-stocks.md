@@ -89,3 +89,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - exam_fhfit: both Form D hfit books PASSED (d16 drops -17.2% / -19.9%) -> the warm-up fix holds on every book tried;
   both on auto-paper. Size is now the open limit (x2 union -23.7%): b124 tests whether batch 57's squeeze stand-aside
   (hindsight marker) takes the 2x union inside -20%.
+- b124: squeeze stand-aside lifts Sharpe 2.01 -> 2.10 but the drops do not move (x2 -23.65%) -> the worst drop is not the
+  2020-21 squeeze; guard closed for this book. Next: drop_anatomy report (when and in what tape the drops happen) before
+  any new drop rule.

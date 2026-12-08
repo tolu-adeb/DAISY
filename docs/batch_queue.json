@@ -1164,5 +1164,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "drop_anatomy",
+  "script": "scripts/drop_anatomy.py",
+  "fingerprint": "dcde573c8fb016f3",
+  "ledger_before": 497,
+  "steps": [
+   "run"
+  ]
  }
 ]

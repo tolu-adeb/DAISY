@@ -7160,3 +7160,24 @@ worst drop is the 2020-21 squeeze, x2's drop moves from -23.7% toward -20% and x
 drop sits elsewhere nothing changes and the guard is closed for this book.
 
 Batch 124 fingerprint: `51cb9e6fadb62fd2`
+
+## Batch 124 result (runner Dec 7 2026 ~11:15 PM ET; ledger 497; HINDSIGHT)
+Marker on 52 of 2,743 sessions (spells from 2020-06-15, 2020-12-10..2021-03-11); 84 of 5,393 union events dropped.
+| book | 2020-on Sharpe (SE) | %/yr | mean month | PF monthly | worst drop | alpha t | DSR | 3x costs (full) | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hungry_union20_short_x15_hfit_g63 | 2.10 (0.68) | 46.7% | 3.4% | 6.04 | -18.2% | 5.44 | 0.9998 | 1.66 | robust (down beta -0.05) | passes (hindsight) |
+| hungry_union20_short_x2_hfit_g63 | 2.10 (0.68) | 63.9% | 4.4% | 5.83 | -23.65% | 5.44 | 0.9998 | 1.66 | robust (down beta -0.07) | kept (hindsight; soft-drop band) |
+References (batch 118): x15_hfit 2.01, 46.5%/yr, -18.2%; x2_hfit 2.01, 63.5%/yr, -23.7%. Every per-year PF above x1.1.
+Expectation check: Sharpe moved +0.09 (inside "under 0.1"); drops did NOT move (x15 -18.2%, x2 -23.65% vs -23.7%), the
+second case written first: the union's worst drop is not the 2020-21 squeeze, so the guard is CLOSED for this book. The
+Sharpe lift is the squeeze months' losses removed (hindsight marker), not a drop fix; nothing goes to paper.
+
+## Drop anatomy (registered Dec 8 2026; report only, 0 trials)
+scripts/drop_anatomy.py (selftest passes): for the union hfit books (x15, x2, x2_g63), the Form D hfit books and the
+unhedged union, the three deepest drawdowns since 2020 with peak/trough/recovery dates, SPY and pool-minus-SPY over each
+peak-to-trough window, and the book's months. Report only; the next drop rule is designed from it, not chosen here.
+Expectation, written first: the worst drops sit in a rising, broad small-cap tape (pool beating SPY) outside Dec 2020 -
+Mar 2021, most likely late 2023 / 2024 rallies; if instead they sit in falling markets, the hedge (not the squeeze) is the
+gap.
+
+Drop anatomy fingerprint: `dcde573c8fb016f3`
