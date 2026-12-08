@@ -406,6 +406,9 @@ def post_summary(s, res: dict, as_of: str) -> str:
 
 
 def main() -> None:
+    import fcntl
+    _lock = (ROOT / ".git" / "abg-paper.lock").open("w")   # no pull of this checkout mid-run (see paper_track.hold_paper_lock)
+    fcntl.flock(_lock, fcntl.LOCK_EX)
     sys.path.insert(0, str(ROOT))
     import httpx
     from overlay_test import tbill

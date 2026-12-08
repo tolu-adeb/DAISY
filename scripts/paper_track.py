@@ -674,6 +674,53 @@ def holdings_v23(P: pd.DataFrame, ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataF
     return holdings_events(P, {"late_filer20_short": ev}, "blend_v23", C, V, close, W, rf_daily)
 
 
+def holdings(keep: dict, close: pd.DataFrame, W: pd.DataFrame, rf_daily: pd.Series, suffix: str) -> tuple[dict, dict]:
+    """Instrument weights (fraction of the account) held in the next session (for live marks) and, fixed on the last
+    close, those for the session after it (for the decision log). Stock legs are the books' targets as traded (drift
+    since the last rebalance ignored); the mix's book weights carry their drift (paper_orders.mix_weights)."""
+    import paper_orders as PO
+    import stock_ls_batch6 as S6
+    P = keep["parts"]
+    P = P.loc[:P.dropna(how="any").index[-1]]           # the last session every part has a finished bar for
+    d = P.index[-1]
+    nxt = close.index[close.index > d]
+    if len(nxt) < 2:
+        return {}, {}
+    s1, s2 = nxt[0], nxt[1]
+    _, e_pos = month_pos(close.index)
+    tlt_on = pd.Series((e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float), index=close.index)
+    legs1, legs2 = {}, {}
+    for k, tg in keep["targets"].items():
+        t = tg.reindex(P.index)
+        legs1[k] = t.shift(keep["lags"][k]).ffill().loc[d].fillna(0.0)        # traded by the close of d, held in s1
+        legs2[k] = t.ffill().loc[d].fillna(0.0) if keep["lags"][k] == 1 else legs1[k]
+        legs1[k], legs2[k] = legs1[k][legs1[k] != 0], legs2[k][legs2[k] != 0]
+    _, _, carry, _ = PO.mix_weights(P, rf_daily.reindex(P.index).fillna(0.0), S6.SPEC["blend"])
+    book2 = carry
+    if e_pos[close.index.get_loc(d)] == 0:                                     # a month end: new book targets trade at s1
+        ex = P.sub(rf_daily.reindex(P.index).fillna(0.0), axis=0)
+        row = PO.mix_target(ex, len(P) - 1, S6.SPEC["blend"], list(P.columns))
+        if row is not None:
+            book2 = pd.Series(row, index=P.columns)
+
+    def mix(bw: pd.Series, s: pd.Timestamp, legs: dict) -> dict:
+        w = {"SPY": float(bw["SPY"] + bw["rebal_flow_ls"] * W.at[s, "SPY"]),
+             "TLT": float(bw["tlt_month_end"] * tlt_on[s] + bw["rebal_flow_ls"] * W.at[s, "TLT"])}
+        for k, lg in legs.items():
+            for sym, x in lg.items():
+                w[sym] = w.get(sym, 0.0) + float(bw[k] * x)
+        return {k: round(v, 6) for k, v in w.items() if abs(v) > 1e-9}
+
+    out1, out2 = {}, {}
+    for k in keep["targets"]:
+        out1[k + suffix] = {s_: round(float(x), 6) for s_, x in legs1[k].items()}
+        out2[k + suffix] = {s_: round(float(x), 6) for s_, x in legs2[k].items()}
+    out1["blend_v6" + suffix], out2["blend_v6" + suffix] = mix(carry, s1, legs1), mix(book2, s2, legs2)
+    meta = {"as_of": str(d.date()), "for_session": str(s1.date()), "next_for_session": str(s2.date())}
+    return {k: {**meta, "weights": v} for k, v in out1.items()}, {"decided_on_close": str(d.date()), "trade_close": str(s1.date()),
+                                                                     "for_session": str(s2.date()), "weights": out2}
+
+
 def write_holdings(folder: Path, held: dict, dec: dict, close: pd.DataFrame) -> int:
     """holdings_<book>.json for live marks, and one hash-chained decision-log line per book (paper_orders.append_log)."""
     import datetime as dt_
@@ -761,12 +808,12 @@ def score(r: pd.Series, rf: pd.Series, name: str) -> dict:
     flags = []
     if name in ("blend_flow_long", "blend_v6", "blend_v6_clean") and float((eq / eq.cummax() - 1).min()) < KILL["blend_max_dd"]:
         flags.append("blend fell more than 15% from its peak")
-    if months >= KILL["after_months"] and sh is not None and sh < BACKTEST_10Y[name] - 2 * KILL["se_1y"]:
+    if months >= KILL["after_months"] and sh is not None and BACKTEST_10Y.get(name) is not None and sh < BACKTEST_10Y[name] - 2 * KILL["se_1y"]:
         flags.append("12-month Sharpe under the kill band")
     return {"sessions": int(len(r)), "from": str(r.index[0].date()), "to": str(r.index[-1].date()),
             "total_return": round(float(eq.iloc[-1] - 1), 5), "sharpe_so_far": None if sh is None else round(sh, 2),
             "sharpe_std_error": round(math.sqrt((1 + (sh or 0) ** 2 / 2) / yrs), 2),
-            "max_drawdown": round(float((eq / eq.cummax() - 1).min()), 4), "backtest_10y_sharpe": BACKTEST_10Y[name],
+            "max_drawdown": round(float((eq / eq.cummax() - 1).min()), 4), "backtest_10y_sharpe": BACKTEST_10Y.get(name),   # not in data for books added after Dec 4
             "flags": flags, "status": "kill band hit" if flags else "ok",
             "note": "a Sharpe over a few months says almost nothing; the kill band is the check that matters"}
 
@@ -795,7 +842,17 @@ def windows(close: pd.DataFrame, W: pd.DataFrame, today: pd.Timestamp) -> dict:
     return out
 
 
+def hold_paper_lock(root: Path = ROOT):
+    """Hold .git/abg-paper.lock for the whole run, so the ops tick and the batch runner skip their pull of this checkout
+    until the run ends (Dec 7 2026: a pull mid-run swapped the modules the run imports later). Freed on exit, even a crash."""
+    import fcntl
+    fh = (root / ".git" / "abg-paper.lock").open("w")
+    fcntl.flock(fh, fcntl.LOCK_EX)                         # waits only while a pull is in progress
+    return fh
+
+
 def main() -> None:
+    _lock = hold_paper_lock()                              # noqa: F841  kept open until the process ends
     sys.path.insert(0, str(ROOT))
     import httpx
     from overlay_test import tbill
