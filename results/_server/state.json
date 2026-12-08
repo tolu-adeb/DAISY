@@ -1,26 +1,17 @@
 {
- "checked": "2026-12-07T21:45:11-05:00",
- "summary": "runner ran: mix_ingredients",
+ "checked": "2026-12-07T21:50:09-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T21:44:02-05:00",
-  "did": "ran",
-  "batch": "mix_ingredients",
-  "status": "done",
-  "why": null,
-  "published": [
-   {
-    "batch": "exam_uefit",
-    "ledger": "no ledger row",
-    "results": "pushed"
-   }
-  ]
+  "at": "2026-12-07T21:50:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T21:45:11-05:00",
+  "at": "2026-12-07T21:50:09-05:00",
   "step": "waiting",
-  "words": "test site has served 5576029 for 0 of 10 minutes",
+  "words": "test site has served c692ca1 for 0 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
