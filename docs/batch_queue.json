@@ -956,5 +956,16 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch105",
+  "script": "scripts/fut_lunch_dow_batch105.py",
+  "fingerprint": "2670e833fb55b995",
+  "ledger_before": 475,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

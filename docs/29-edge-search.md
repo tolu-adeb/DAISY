@@ -6567,3 +6567,23 @@ Batch 106 fingerprint: `e23d5ffbd6a843b4`
   a quarter of the time with a worse Sharpe than holding NQ.
 - Lesson: on NQ the only time-of-day lean found so far is "follow the morning move", strongest at 10:30. Other clocks
   and the calendar windows tested (turn of month, release days, expiry week) add nothing.
+
+## Batch 105: the lunch-hour turn and the Monday effect on NQ (registered Dec 8 2026 before any number is read; protocol v3.3; asset futures, intraday and swing)
+
+Why: second timing round on Toluwani's ask for other timing rules (Dec 8 2026). Batch 103 found no lean outside the
+morning follow. Two new rules, same protocol and cost (NQ 1 point a side; 2x/3x), window 2020-01-02 to 2026-03-31.
+Script `scripts/fut_lunch_dow_batch105.py` (selftest plants each effect and finds it; the skip-Monday control plants
+the same drop on Tuesdays; a fake-data dry run of the whole run step passed). 2 trials, 475 -> 477 (after the stock
+thread's batch 106), Bonferroni bar 3.879.
+
+- `fut_lunch_reversal` (intraday): at 12:00 ET, if NQ moved at least 0.5% from the 09:30 open to the 11:59 close, bet
+  against that move from the 12:00 open to the 13:59 close; no stop; 2x notional.
+- `fut_skip_monday_long` (swing): long NQ 1x except from Monday's 09:30 open to Tuesday's 09:30 open (the weekend gap
+  is still held); batch 75's book_filter fills, which change position only at 09:30 opens. Every held day counts toward
+  the 200-day minimum.
+- Report lines as batch 103.
+- Expectations written first: lunch_reversal -0.4 to 0.2 (batches 84-103 found the morning move tends to carry on, so a
+  fade should lose); skip_monday 0.5 to 0.8, close to NQ buy and hold (0.66), since it holds about 80% of the time.
+  Neither is expected to pass the bar.
+
+Batch 105 fingerprint: `2670e833fb55b995`
