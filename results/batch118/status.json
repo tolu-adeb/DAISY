@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "e6c93fb894425e04",
+ "started": "2026-12-07T22:24:02-05:00",
+ "ledger_before": 490,
+ "commit": "c862dcd",
+ "ledger_rows": [
+  "batch118,scripts/hybrid_union_batch118.py,e6c93fb894425e04,2,492,server,9184845ebe4c6070,a3b13248527e2fa578f55993555210423cad33944954964d4cb6e6b3b0cc5dfe,2026-12-08T03:24:26Z,\"docs/29 batch 116: all-history down-month-beta SPY overlay with a down-day-beta warm-up until estimable, union short 1.5x and 2x; sample to 2026-11\""
+ ],
+ "ended": "2026-12-07T22:24:27-05:00"
+}
