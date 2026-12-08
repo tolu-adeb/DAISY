@@ -546,7 +546,11 @@ function confirmStop(el) {
   return false;
 }
 // "What's new": a debrief of everything lately (batches, builds, exams, paper, reports, data), newest first, key numbers picked out
-const NEW = { kind: "all", days: 14, o: null };
+const NEW = { kind: "all", days: 14, o: null, unseen: false };
+// seen = older than "Mark all as seen", or opened once on this browser (a convenience in this browser only)
+const nwKey = (i) => `${i.kind}|${i.at}|${i.title}`;
+const opened = () => { try { return new Set(JSON.parse(localStorage.getItem("lab-new-opened") || "[]")); } catch (e) { return new Set(); } };
+const unseen = (i, seenAt, op) => (!seenAt || i.at > seenAt) && !op.has(nwKey(i));
 const TONE = { pass: ["var(--up)", "Pass"], watch: ["var(--warn)", "Worth watching"], fail: ["var(--down)", "Failed"], info: ["var(--muted)", "Update"] };
 const sw = (k) => `<i class="nw-sw" style="background:${TONE[k][0]}"></i>`;
 const KIND = { batch: "Batch", build: "Lab build", exam: "Exam", paper: "Paper", report: "Report", data: "Data" };
@@ -581,8 +585,8 @@ function paperBars(books) {
     return `<text x="${L - 6}" y="${y + 13}" text-anchor="end" class="nw-svg-lbl">${esc(b.name.slice(0, 28))}</text><rect x="${Math.min(x(0), x(b.ret))}" y="${y}" width="${Math.abs(x(b.ret) - x(0)).toFixed(1)}" height="15" rx="3" fill="${c}" opacity=".85"><title>${esc(b.name)}: ${pct(b.ret, 2)}, SPY ${nd(b.spy, (v) => pct(v, 2))}</title></rect>${b.spy != null ? `<line x1="${x(b.spy)}" x2="${x(b.spy)}" y1="${y - 1}" y2="${y + 16}" stroke="var(--text)" stroke-width="2" opacity=".6"/>` : ""}<text x="${x(Math.max(b.ret, 0)) + 4}" y="${y + 12}" class="nw-svg-val">${pct(b.ret, 2)}</text>`; }).join("")}
     <line x1="${x(0)}" x2="${x(0)}" y1="0" y2="${H}" stroke="var(--stroke)"/></svg><figcaption class="small muted">Return since each account started. In the pass colour: ahead of SPY over the same days; in the fail colour: behind. The small tick is SPY.</figcaption></figure>`;
 }
-function newItem(i, seenAt) {
-  const [col, word] = TONE[i.tone] || TONE.info, fresh = seenAt && i.at > seenAt;
+function newItem(i, seenAt, op) {
+  const [col, word] = TONE[i.tone] || TONE.info, fresh = unseen(i, seenAt, op);
   const when = new Date(i.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
   let body = `<p class="small muted">${esc(i.about || "")}</p>`;
   if (i.rows) body += (i.trials ? `<p class="small">Added ${i.trials.added} trial${i.trials.added === 1 ? "" : "s"}; the ledger then read ${i.trials.after}.</p>` : "") + sharpeBars(i.rows)
@@ -590,24 +594,24 @@ function newItem(i, seenAt) {
   if (i.books) body += paperBars(i.books);
   if (i.checks) body += `<ul class="small">${Object.entries(i.checks).map(([k, v]) => `<li>${v ? "✓" : "✗"} ${esc(k.replace(/_/g, " "))}</li>`).join("")}</ul>`;
   if (i.commit) body += `<p class="small"><a class="link-caps" href="https://github.com/tolu-adeb/DAISY/commit/${esc(i.commit)}" target="_blank" rel="noopener">Read it on GitHub →</a></p>`;
-  return `<details class="nw-item" data-kind="${esc(i.kind)}" style="border-left-color:${col}"><summary><span class="nw-dot" style="background:${col}"></span><span class="nw-kind">${esc(KIND[i.kind] || i.kind)}</span>${i.asset === "futures" ? '<span class="pill lab-fut">futures</span>' : ""}${fresh ? '<span class="nw-fresh">new</span>' : ""}<b class="nw-title">${esc(i.title)}</b><span class="small muted nw-when">${esc(when)} ET</span>
+  return `<details class="nw-item" data-kind="${esc(i.kind)}" data-nw-key="${esc(nwKey(i))}" style="border-left-color:${col}"><summary><span class="nw-dot" style="background:${col}"></span><span class="nw-kind">${esc(KIND[i.kind] || i.kind)}</span>${i.asset === "futures" ? '<span class="pill lab-fut">futures</span>' : ""}${fresh ? '<span class="nw-fresh">new</span>' : ""}<b class="nw-title">${esc(i.title)}</b><span class="small muted nw-when">${esc(when)} ET</span>
     ${i.headline ? `<span class="nw-head">${esc(i.headline)}</span>` : ""}${i.best ? `<span class="nw-chips">${keyChips(i.best)}</span>` : ""}<span class="small" style="color:${col}">${word}</span></summary>${body}</details>`;
 }
 function newBox(o) {
-  const seenAt = lastSeen(), items = o.items.filter((i) => NEW.kind === "all" || i.kind === NEW.kind), g = o.now.groups || {};
-  const fresh = seenAt ? o.items.filter((i) => i.at > seenAt).length : 0;
+  const seenAt = lastSeen(), op = opened(), items = o.items.filter((i) => (NEW.kind === "all" || i.kind === NEW.kind) && (!NEW.unseen || unseen(i, seenAt, op))), g = o.now.groups || {};
+  const fresh = o.items.filter((i) => unseen(i, seenAt, op)).length;
   const tiles = [["Trials in the ledger", nd(o.now.trials, String), `evidence bar ${nd(o.now.bar, (v) => num(v, 2))}`], ["Proven on the back-test", g.proven ?? 0, "cleared every bar, no warning"],
     ["Passed with hindsight", g.hindsight ?? 0, "not counted as a pass"], ["Worth watching", g.promising ?? 0, "short of a bar"], ["Failed", g.failed ?? 0, "closed"]];
   let day = "", list = "";
   for (const i of items) {
     const d = new Date(i.at).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/New_York" });
     if (d !== day) { list += `<h4 class="nw-day">${esc(d)}</h4>`; day = d; }
-    list += newItem(i, seenAt);
+    list += newItem(i, seenAt, op);
   }
   return `<div class="nw-tiles">${tiles.map(([a, b, c], k) => `<div class="nw-tile"${k ? ` style="border-top-color:${[null, TONE.pass[0], TONE.watch[0], TONE.watch[0], TONE.fail[0]][k]}"` : ""}><small>${a}</small><b>${b}</b><span class="small muted">${c}</span></div>`).join("")}</div>
     <p class="small">${esc(o.now.line || "")}</p>
-    <div class="nw-tools"><span class="small">${!seenAt ? "Press Mark all as seen, and next time new items get a NEW tag." : fresh ? `<b>${fresh} new</b> since you last looked.` : "Nothing new since you last looked."}</span>
-      <span class="nw-filter">${["all", "batch", "build", "exam", "paper", "report", "data"].map((k) => `<button type="button" class="lab-chip${NEW.kind === k ? " on" : ""}" data-nw-kind="${k}">${k === "all" ? "All" : KIND[k]} ${k === "all" ? o.items.length : o.kinds[k] || 0}</button>`).join("")}</span>
+    <div class="nw-tools"><span class="small">${fresh ? `<b>${fresh} unseen</b>: not opened yet and newer than your last Mark all as seen.` : "You have seen everything here."}</span>
+      <span class="nw-filter">${["all", "batch", "build", "exam", "paper", "report", "data"].map((k) => `<button type="button" class="lab-chip${NEW.kind === k ? " on" : ""}" data-nw-kind="${k}">${k === "all" ? "All" : KIND[k]} ${k === "all" ? o.items.length : o.kinds[k] || 0}</button>`).join("")}<button type="button" class="lab-chip${NEW.unseen ? " on" : ""}" id="nw-unseen" aria-pressed="${NEW.unseen}">Unseen ${fresh}</button></span>
       <label class="small">Last <select id="nw-days">${[7, 14, 30].map((d) => `<option${d === NEW.days ? " selected" : ""}>${d}</option>`).join("")}</select> days</label>
       <button type="button" class="btn small quiet" id="nw-seen">Mark all as seen</button></div>
     <p class="small muted">How to read it: each line is one thing that happened; click it for the detail. ${sw("pass")} passed, ${sw("watch")} worth watching, ${sw("fail")} failed, ${sw("info")} an update. A number in the pass colour beats the goal or SPY; one in the fail colour misses it.</p>
@@ -616,6 +620,12 @@ function newBox(o) {
 async function loadNew(box, quiet = false) {
   const host = $("#lab-new", box);
   if (!host) return;
+  if (!host._nwSeen) {                       // opening an item marks it seen (the newest 500 kept in this browser)
+    host._nwSeen = true;
+    host.addEventListener("toggle", (e) => { const k = e.target.open && e.target.dataset && e.target.dataset.nwKey; if (!k) return;
+      const op = opened(); if (op.has(k)) return; op.add(k); try { localStorage.setItem("lab-new-opened", JSON.stringify([...op].slice(-500))); } catch (x) { /* a convenience only */ }
+      e.target.querySelector(".nw-fresh")?.remove(); }, true);
+  }
   try { NEW.o = await api(`/api/research-bot/lab/new?days=${NEW.days}`); } catch (e) { if (!quiet) host.innerHTML = empty(`not in data: ${e.message}`); return; }
   const open = [...host.querySelectorAll("details[open]")].map((d) => d.querySelector(".nw-title")?.textContent);
   host.innerHTML = newBox(NEW.o);
@@ -739,6 +749,7 @@ export async function lab([t0] = []) {
       if (fh) { FH.show = fh.dataset.futHold; $("#lab-tools", box).innerHTML = toolbar(data); $("#lab-cards", box).innerHTML = labCards(data); return; }
       const nk = e.target.closest("[data-nw-kind]");
       if (nk) { NEW.kind = nk.dataset.nwKind; $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
+      if (e.target.closest("#nw-unseen")) { NEW.unseen = !NEW.unseen; $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
       if (e.target.id === "nw-seen") { try { localStorage.setItem("lab-new-seen", new Date().toISOString()); } catch (x) { /* a convenience only */ } $("#lab-new", box).innerHTML = newBox(NEW.o); return; }
       if (e.target.id === "li-unparent") { ASK.parent = null; ASK.parentName = ""; $("#lab-queue", box).innerHTML = queueBox(data); return; }
       const dec = e.target.closest("[data-decide]"), chip = e.target.closest("[data-show-only]");
