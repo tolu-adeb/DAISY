@@ -1,24 +1,19 @@
 {
- "checked": "2026-12-07T22:00:11-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-07T22:05:10-05:00",
+ "summary": "runner ran: batch114",
  "runner_last_tick": {
-  "at": "2026-12-07T22:00:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "drop_tier_report",
-    "ledger": "no ledger row",
-    "results": "pushed"
-   }
-  ]
+  "at": "2026-12-07T22:04:02-05:00",
+  "did": "ran",
+  "batch": "batch114",
+  "status": "done",
+  "why": null
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T22:00:11-05:00",
+  "at": "2026-12-07T22:05:10-05:00",
   "step": "waiting",
-  "words": "test site has served cd90953 for 0 of 10 minutes",
+  "words": "test site has served cc94eff for 0 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
