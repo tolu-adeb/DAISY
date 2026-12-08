@@ -719,6 +719,29 @@ def noise_lev_long(s, data: Path, idx: pd.DatetimeIndex, rf: pd.Series) -> pd.Se
     return rf.reindex(idx).fillna(0.0) + g.reindex(idx).fillna(0.0) - c.reindex(idx).fillna(0.0)
 
 
+def cross_mixes(data: Path) -> dict:
+    """Batch 112's two mixes on paper (Lab "Approve for paper", Dec 8 2026): the 2.0 short book's paper return plus 0.5 x
+    each futures paper book's return (those are already over cash: 0 on a flat day). Reads the files written earlier in
+    this run; a missing part raises, so the mix is skipped, never half-built."""
+    import cross_mix_batch112 as B112
+    folder = data / "research" / "paper"
+    rd = lambda b: pd.read_csv(folder / f"{b}.csv", index_col=0, parse_dates=True).iloc[:, 0].astype(float)  # noqa: E731
+    anchor, out = rd(B112.ANCHOR).dropna(), {}
+    for name, w in B112.SPEC["mixes"].items():
+        r = anchor.copy()
+        for k, wk in w.items():
+            r = r + wk * rd(k).reindex(anchor.index).fillna(0.0)
+        rec = {"book": name, "paper_only": True, "sent_to_broker": False, "track_from": str(r.index[0].date()) if len(r) else TRACK_FROM,
+               "as_of": str(r.index[-1].date()) if len(r) else None, "sessions": len(r),
+               "total_return": round(float((1 + r).prod() - 1), 6) if len(r) else None, "parts": {B112.ANCHOR: 1.0, **w},
+               "tier": "hindsight mix, owner's pick (not a pass)",
+               "words": f"{B112.ANCHOR} plus " + ", ".join(f"{v} x {k}" for k, v in w.items()) + " as a margin overlay on the same capital (batch 112, parts picked from results)."}
+        (folder / f"{name}.json").write_text(json.dumps(rec, indent=1, default=str))
+        r.rename("ret").rename_axis("day").to_csv(folder / f"{name}.csv", header=True)
+        out[name] = rec["total_return"]
+    return out
+
+
 def score(r: pd.Series, rf: pd.Series, name: str) -> dict:
     r = r.dropna()
     if r.empty:
@@ -1153,6 +1176,10 @@ def main() -> None:
         paper_fut_first60.main()
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"fut_first60_follow": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # batch 112's stock + futures mixes, after both sides wrote their files; never blocks the run
+        print(json.dumps({"cross_mixes": cross_mixes(data)}))
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"cross_mixes": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
 
 
 if __name__ == "__main__":
