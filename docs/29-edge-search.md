@@ -7722,3 +7722,15 @@ Neither published signal survives on the years after its paper. Confirmation rul
 Expectation check: I expected opex below 0.5 and rebalancing 0.3 to 0.8; both landed there, and the post-paper
 confirmation failed, which I gave even odds. Lesson: published calendar and flow signals from 2021-23 papers did not
 carry into the following years on ETF prices; the third report signal (overnight timing) gets at most a sign check.
+
+## Batch 164 registration (Dec 8 2026; stocks; SIDE batch, published signal; 1 trial, ledger 539 -> 540)
+
+Third of the "yes all 3" signals: overnight-return quarterly timing (Lou, Polk, Skouras 2026 draft). SPY open = 9:30-10:00
+VWAP from the minute store; monthly log overnight returns smoothed with lambda 1/121; the quarter-end value predicts the
+next quarter's SPY excess return with a negative sign in the paper (1997Q1-2023Q4). Book `lps_z_timing`: SPY weight
+clip(1 + sign x z, 0, 1.5) for the next quarter, z against the expanding history, sign from the expanding regression,
+4-year burn-in; the weight rule is OUR READING (Table VII not available). Confirmation written first: slope over quarter
+ends from 2023-12-31 on is negative ("sign holds"); about 11 quarters, so no t bar. Expectation: sign holds at about even
+odds; book Sharpe near SPY's (it is mostly long SPY), so below.
+
+Batch 164 fingerprint: `80bcd4a75423b7e0`
