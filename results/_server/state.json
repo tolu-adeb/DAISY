@@ -1,17 +1,24 @@
 {
- "checked": "2026-12-08T09:40:03-05:00",
- "summary": "runner nothing: git pull failed: paper run in progress, pull skipped until it ends",
+ "checked": "2026-12-08T09:45:10-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-08T09:40:02-05:00",
+  "at": "2026-12-08T09:44:02-05:00",
   "did": "nothing",
-  "why": "git pull failed: paper run in progress, pull skipped until it ends"
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "batch154",
+    "ledger": "pushed",
+    "results": "pushed"
+   }
+  ]
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-08T09:40:03-05:00",
+  "at": "2026-12-08T09:45:10-05:00",
   "step": "synced",
-  "words": "Live updated to e580bfd (Batch 152 result (D/A, Reg A not in data); batch 154 registered + queued (NQ overlay on sm); no restart needed; rollback tag pre-sync-2026-12-08-0940; GitHub main pushed.",
+  "words": "Live updated to 128d2a9 (Ledger: batch154 row, trials 529 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-08-0945; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
