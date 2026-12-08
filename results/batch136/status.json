@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "0a5c754e40d7b432",
+ "started": "2026-12-08T01:08:02-05:00",
+ "ledger_before": 507,
+ "commit": "5162ff0",
+ "ledger_rows": [
+  "batch136,scripts/auditor_batch136.py,0a5c754e40d7b432,2,509,server,3e58e5dc46cfb80f,1c20ea6e84376071b081fcacb80a5c865f99b5b2671ad317751de13dc4bead15,2026-12-08T06:09:29Z,docs/29 batch 136: PCAOB Form AP auditor size (<=100 issuers) on the hungry union and Form D shorts; new data; sample to 2026-11"
+ ],
+ "ended": "2026-12-08T01:09:29-05:00"
+}
