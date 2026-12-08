@@ -7708,3 +7708,17 @@ figures are unverified against the originals). Labels to use from now on:
 - Name / ticker changes: "published" in episodes (Cooper, Dimitrov, Rau 2001 and later).
 - Which free public datasets have no return study: not answered; needs its own search before a batch is built on it.
 Unverified possible overlaps: Floros and Sapp 2012 (repeat PIPEs), Chaplinsky and Haushalter 2010.
+
+## Batch 162 result (runner Dec 8 2026 1:20 PM ET; ledger 539; SIDE batch, published signals)
+
+Neither published signal survives on the years after its paper. Confirmation rules (written first) fail for all three.
+- Third-Friday spike: 131 expiry sessions 2016-2026. On 2016-2021 (inside the paper's own years) the night before expiry
+  was +5.4 bp (t 0.76) and the Friday session -16.9 bp (t -1.67): the direction matches, the size is a fraction of the
+  paper's. On the 59 events from 2022 on: night -0.6 bp (t -0.09), Friday -11.2 bp (t -0.93). Ordinary nights earn +3.2 bp.
+  opex_overnight 0.19, 3.3%/yr; opex_overnight_fade 0.64, 5.8%/yr vs SPY 14.3%; alpha t 0.07 / 1.54; below.
+- Rebalancing threshold (our reading of the signal): 2016 to 2023-03 Sharpe 0.67 (t 1.79), after the paper 2023-03 on
+  -0.24 (t -0.46). rebal_threshold_xme recent WF 0.73 (mostly 2020-2022), 13.9%/yr, dd -9.1%, alpha t 0.98, DSR 0.22,
+  regimes fail; below. With month-end days kept (reference) the same story: 0.78 before, -0.13 after.
+Expectation check: I expected opex below 0.5 and rebalancing 0.3 to 0.8; both landed there, and the post-paper
+confirmation failed, which I gave even odds. Lesson: published calendar and flow signals from 2021-23 papers did not
+carry into the following years on ETF prices; the third report signal (overnight timing) gets at most a sign check.

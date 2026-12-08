@@ -140,3 +140,4 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - b160 (novelty-first): audit-partner contagion from late filings 0.50, small-firm contagion 0.23, both on plenty of
   events: trouble at one client does not spread to the partner's or firm's other clients in prices. The Form AP edge is the
   issuer's own auditor size, not links between clients. Next: ideas from the literature check's "no published match" list.
+- Batch 162 (published side signals: third-Friday spike, rebalancing threshold): both fail their post-paper confirmation (2022+ opex t -0.3; rebalancing after 2023-03 Sharpe -0.24). Published flow/calendar signals decayed once printed; keep the main search on unpublished data.
