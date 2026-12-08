@@ -6383,3 +6383,12 @@ cushion: fastburn_x3_dfit 1.50-1.75, 40-46%/yr, drop -16% to -22%, down beta ins
 hungry_x2_dfit 1.45-1.70, 34-40%/yr, drop -17% to -23%. Neither reaches 10% a month (about 3% a month each).
 
 Batch 102 fingerprint: `e7f51dfffd06e0a9`
+
+### Batch 99 result (runner, Dec 7 2026 8:36 PM ET; ledger 462, row by the runner; bar 3.873; HINDSIGHT)
+
+fut_spread_trend_mix: Sharpe 1.12 +/- 0.51, 18.2%/yr (SPY 13.6), PF monthly 3.39 (SPY 1.81), worst drop -14.3%,
+alpha t 2.83, DSR 0.88, beta 0.20, correlation 0.36 with NQ; costs 2x 0.85, 3x 0.59; before costs 1.38. Tier kept
+(hindsight); it misses a pass on the alpha-t bar and the regime rule (stress windows 1 of 2; worst window covid 2020).
+By year: 2020 +11%, 2021 +1%, 2022 +24%, 2023 +38%, 2024 +23%, 2025 +19%, 2026 Q1 -0.4%. It is inside the written
+1.0-1.2 and a little under batch 89's 1.18, but it needs no 10:30 pick and made money in every full year. About 1.4% a
+month: far from the 10% goal. Chart: research/futures/batch99-mix.png.
