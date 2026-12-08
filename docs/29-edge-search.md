@@ -7759,3 +7759,20 @@ literature check of each. Expectation: most patterns |t| < 2; 0-2 unpublished on
 vol_spike_flat and snapback_50 are my guesses); a published one (crash reversal or 52-week high) is likely the strongest.
 
 Batch 166 fingerprint: `1432c4b2cd63c653`
+
+## Borrow cost report registration (Dec 8 2026; REPORT ONLY, 0 trials; Toluwani's yes in the cost thread)
+
+Do the exam-passed short anchors survive real spreads and borrow fees? Schultz (JFQA 2023) finds post-offering short
+alpha only where borrow fees are >= 10%/yr; small-stock spreads run near 3% (Ardia, Guidotti, Kroencke 2024); our engine
+assumes 10 bps a side and 5%/yr borrow on every name. scripts/borrow_cost_report.py rebuilds hungry_union20_short, its
+small-auditor cut, formd20_short and its small-auditor cut (events as batch 136; parity checked), estimates each event's
+spread from daily high/low/close (Abdi-Ranaldo 2017, EDGE's published predecessor), tiers events by the SEC fails-to-
+deliver hard-to-borrow proxy (batch 41's measure; files extended to 2026) and by Alpaca's easy-to-borrow flag today (not
+point in time), and re-scores six cost variants (as registered; estimated spread; tiered borrow 25%/1%; ex-HTB; HTB only;
+ETB-now only). No rule, tier or book changes; the answer to "does the edge live only in the hard-to-borrow tier" is
+reported in plain words. The fee assumptions (25%/1%) are placeholders until the nightly fee archive
+(scripts/borrow_archive.py, IBKR public file + Alpaca flags, from Dec 8 2026) has history.
+Expectation: estimated spreads put the median event near 0.5-1% a side; Sharpe falls by a third to a half; the ex-HTB
+version stays positive (batch 41 found HTB names carry about a fifth of the Sharpe).
+
+Borrow cost report fingerprint: `75505d266a1ab064`

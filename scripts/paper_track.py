@@ -1409,6 +1409,11 @@ def main() -> None:
         print(json.dumps({"cross_mixes": cross_mixes(data)}))
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"cross_mixes": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # free borrow-fee + shortable archive (his yes, Dec 8 2026); report only; never blocks the run
+        import borrow_archive
+        print(json.dumps({"borrow_archive": borrow_archive.archive(s, data)}, default=str))
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"borrow_archive": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
 
 
 if __name__ == "__main__":

@@ -1419,5 +1419,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "borrow_cost_report",
+  "script": "scripts/borrow_cost_report.py",
+  "fingerprint": "75505d266a1ab064",
+  "ledger_before": 560,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
