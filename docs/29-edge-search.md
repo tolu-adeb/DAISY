@@ -7827,3 +7827,14 @@ early_partner_switch20_short: 1,402 events (981 names; 6,869 same-firm partner s
 audit cycles), recent WF 0.24, 3.7%/yr, alpha t 0.92 vs bar 3.92, DSR 0.06, Sharpe halves at 1.7x costs; below, CLOSED.
 Reference other switches -0.34. Expectation (0.2-0.8) met at the low end. Lesson: a partner change at the same firm
 carries no price signal; the auditor channel that works is the issuer's own small auditor plus a cash need.
+
+## Batch 170 registration (Dec 8 2026; stocks; NOVELTY-FIRST: dual-dated audit reports; 1 trial, ledger 561 -> 562)
+
+Form AP flags audit reports the auditor had to dual-date (part of the statements reopened after the report date:
+restatement, reissue for a registration, retroactive reverse split, going-concern update). Book `dual_dated20_short`:
+short 20 sessions from the Form AP filing that shows the flag (issuer audits only; one event per name per 60 days).
+Literature: restatement returns are published, so the label is "partly published (restatement channel)"; no paper found
+that trades the Form AP flag. Flat costs as the protocol stands (the borrow report's spread pricing awaits his card).
+Expectation: 500-1,500 events, Sharpe 0.3-0.9, correlated with the hungry union.
+
+Batch 170 fingerprint: `4cbf555780b0c5fc`

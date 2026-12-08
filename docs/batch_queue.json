@@ -1438,5 +1438,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch170",
+  "script": "scripts/dual_dated_batch170.py",
+  "fingerprint": "4cbf555780b0c5fc",
+  "ledger_before": 561,
+  "steps": [
+   "run"
+  ]
  }
 ]
