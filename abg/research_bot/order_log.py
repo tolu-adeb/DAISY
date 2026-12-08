@@ -90,6 +90,10 @@ def _from_decisions(data: Path, paper: Path, skip: set) -> dict[str, list[dict]]
         return {}
     syms = {k for fs in files.values() for _, d in fs for k in d["weights"]}
     px = _closes(data, syms, min(d.get("trade_close") or day for fs in files.values() for day, d in fs))
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now = datetime.now(ZoneInfo("America/New_York"))
+    done_by = now.date().isoformat() if now.hour >= 16 else None          # a close counts as traded once it has happened (ET)
     out = {}
     for bid, fs in files.items():
         held: dict[str, float] = {}
@@ -103,7 +107,8 @@ def _from_decisions(data: Path, paper: Path, skip: set) -> dict[str, list[dict]]
                 dw = after - before
                 if abs(dw) < 0.0005:
                     continue
-                price = px.get((sym, tday))
+                planned = tday > now.date().isoformat() or (tday == now.date().isoformat() and done_by is None)
+                price = None if planned else px.get((sym, tday))
                 sh = None if price is None else dw * ACCOUNT / price
                 pnl = None
                 if sh is not None:
@@ -122,8 +127,9 @@ def _from_decisions(data: Path, paper: Path, skip: set) -> dict[str, list[dict]]
                              "notional": round(abs(dw) * ACCOUNT, 2),
                              "reason": f"{_reason(before, after)}: the rule's target ({before:+.1%} to {after:+.1%} of the account)",
                              "fill": "at that day's close, as the back-test trades",
-                             "status": ("filled (paper)" if pnl is None else f"filled (paper), realised {pnl:+,.2f} USD") if price is not None
-                                       else "price not in data (name not in the local bar store)", "pnl": pnl})
+                             "status": f"planned: trades at the {tday} close" if planned else
+                                       ("filled (paper)" if pnl is None else f"filled (paper), realised {pnl:+,.2f} USD") if price is not None
+                                       else "price not in data (name not in the local bar store)", "pnl": pnl, "planned": planned})
                 held[sym] = after
             held = {k: v for k, v in held.items() if abs(v) > 1e-9}
         out[bid] = rows

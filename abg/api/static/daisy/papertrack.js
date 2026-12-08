@@ -9,6 +9,7 @@ const COLORS = ["#4e9af1", "#e8a33d", "#3fb68b", "#d0679d", "#8f7cf0", "#5cc4d8"
 const money = (x) => (x == null ? "not in data" : `${x < 0 ? "−" : ""}$${Math.abs(x).toLocaleString("en-US", { maximumFractionDigits: 0 })}`);
 const pc = (x, d = 2) => (x == null ? `<span class="muted">not in data</span>` : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%</span>`);
 const pcT = (x, d = 2) => (x == null ? "not in data" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`);
+const et = (ts) => { const d = new Date(ts); return isNaN(d) ? String(ts) : d.toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET"; };
 let D = null, pick = null, L = null, seen = "";
 const isAdmin = () => state.role === "admin";
 
@@ -33,8 +34,8 @@ function bookBox(d, b) {
     : `<p class="muted small">All cash at the last close.</p>`;
   const tr = b.trades || [], para = (x) => (Array.isArray(x) ? x.join(" ") : x);
   const ords = tr.length ? table(`Paper trade log (${tr.length} order${tr.length === 1 ? "" : "s"}, newest first)`, ["Day", "Side", "Symbol", "Shares or weight", "Price", "Value", "Account after", "Day's change", "Why", "Result"],
-      tr.map((o) => [esc(o.day || "not in data"), esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
-        o.price == null ? "not in data" : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), money(o.balance), o.balance_change == null ? "not in data" : `${o.balance_change < 0 ? "−" : "+"}$${Math.abs(o.balance_change).toLocaleString("en-US", { maximumFractionDigits: 0 })} (${pcT(o.balance_change_pct)})`, esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5, 6, 7] })
+      tr.map((o) => [`${esc(o.day || "not in data")}${o.planned ? " (planned)" : ""}`, esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
+        o.price == null ? (o.planned ? "at that close" : "not in data") : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), o.planned ? "after that close" : money(o.balance), o.planned ? "" : o.balance_change == null ? "not in data" : `${o.balance_change < 0 ? "−" : "+"}$${Math.abs(o.balance_change).toLocaleString("en-US", { maximumFractionDigits: 0 })} (${pcT(o.balance_change_pct)})`, esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5, 6, 7] })
     : `<p class="muted small">${esc(b.trades_note || "Trade log: not in data.")}</p>`;
   const dl = b.decisions || [], pc = (x) => `${(x * 100).toFixed(1)}%`, names = (xs, f) => xs.length ? xs.slice(0, 8).map(f).join(", ") + (xs.length > 8 ? ` and ${xs.length - 8} more` : "") : "none";
   const decs = dl.length ? table(`Decision log (${dl.length} day${dl.length === 1 ? "" : "s"}, newest first)`, ["For session", "Decided on close", "Holds", "What changed", "Logged"],
@@ -42,7 +43,7 @@ function bookBox(d, b) {
         r.first ? `First decision on file: ${esc(names(r.added, (a) => `${a.symbol} ${pc(a.weight)}`))}` : !r.added.length && !r.dropped.length && !r.resized.length ? "No change: kept the same holdings"
           : [r.added.length ? `Added ${esc(names(r.added, (a) => `${a.symbol} ${pc(a.weight)}`))}` : "", r.dropped.length ? `Dropped ${esc(names(r.dropped, (x) => x))}` : "",
              r.resized.length ? `Resized ${esc(names(r.resized, (x) => `${x.symbol} ${pc(x.from)} to ${pc(x.to)}`))}` : ""].filter(Boolean).join(". "),
-        r.logged_at ? `${esc(String(r.logged_at).slice(0, 16).replace("T", " "))} UTC${r.late ? " (late)" : ""}` : "not in data"]))
+        r.logged_at ? `${esc(et(r.logged_at))}${r.late ? " (late)" : ""}` : "not in data"]))
       + `<p class="muted small">Each night the book writes down what it will hold for the session after next, before that trade. Why a single name came in (its filing or signal) is not stored: not in data. What it does, above, gives the rule.</p>`
     : `<p class="muted small">Decision log: not in data. This book has no daily holdings file; its account follows the tracked daily return.</p>`;
   const ab = b.about || {}, what = para(ab.what), sum = para(ab.summary);
@@ -53,7 +54,7 @@ function bookBox(d, b) {
     const pl = b.alpaca_plan ? table("Its part of the plan for the next close", ["Symbol", "Target shares", "Held now", "Order"], b.alpaca_plan.rows.map((r) => [esc(r.symbol), num(r.target_shares, 0), num(r.slice_shares, 0), r.order_shares ? `${r.order_shares > 0 ? "buy" : "sell"} ${num(Math.abs(r.order_shares), 0)}` : r.left_as_drift ? "drift, left alone" : "none"]), { numeric: [1, 2] }) : "";
     alp = `<h4>On Alpaca paper</h4><p class="small">Shares this book holds in the Alpaca paper account (${esc(d.alpaca.slices_are || "none yet")}): <b>${sl}</b>.</p>${pl}`;
   }
-  const st = b.stopped ? `<p class="warn small">Paper trading stopped ${esc(String(b.stopped.at).slice(0, 16).replace("T", " "))} UTC by ${esc(b.stopped.by || "admin")}: its value is frozen after the ${esc(b.stopped.last_session_in)} close. The history is kept.</p>` : "";
+  const st = b.stopped ? `<p class="warn small">Paper trading stopped ${esc(et(b.stopped.at))} by ${esc(b.stopped.by || "admin")}: its value is frozen after the ${esc(b.stopped.last_session_in)} close. The history is kept.</p>` : "";
   const btn = isAdmin() ? `<div class="lab-actions">${b.stopped ? `<button class="btn small" type="button" data-pt-resume="${esc(b.id)}">Resume paper trading</button>` : `<button class="btn small" type="button" data-pt-stop="${esc(b.id)}">Stop paper trading</button>`}</div>` : "";
   return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.stopped ? "stopped" : b.where)}</span> <a class="link-caps small" href="#/paperbook/${encodeURIComponent(b.id)}">Open its full page →</a></h3>
     <p class="small muted">On paper since ${esc(b.track_from || "not in data")}, last close ${esc(b.as_of || "not in data")}, ${b.sessions} sessions. ${b.tier ? esc(b.tier) : ""}</p>${st}${btn}
@@ -73,10 +74,10 @@ function guardBox(a) {
   const v = a.v25a;
   const v25 = v ? `<p class="small"><b>blend_v25a's own account:</b> ${esc(v.mode)} for the close of ${esc(v.trade_close)}, ${num((v.orders || []).length, 0)} orders, ${num(v.names, 0)} names${v.weight_left_out ? `, ${(v.weight_left_out * 100).toFixed(1)}% of its weight left out (shorts Alpaca cannot borrow)` : ""}.</p>` : "";
   return `<div class="pt-guard${k.on ? " pt-guard-on" : ""}"><h3>Guardrails <span class="pill">${k.on ? "kill switch ON" : "armed"}</span></h3>
-    <p class="small">${k.on ? `<b class="down">Every Alpaca paper sender is stopped</b> (${esc(k.why || "")}${k.by ? `, by ${esc(k.by)}` : ""}${k.at ? `, ${esc(String(k.at).slice(0, 16).replace("T", " "))} UTC` : ""}). The paper accounts inside DAISY keep tracking.`
+    <p class="small">${k.on ? `<b class="down">Every Alpaca paper sender is stopped</b> (${esc(k.why || "")}${k.by ? `, by ${esc(k.by)}` : ""}${k.at ? `, ${esc(et(k.at))}` : ""}). The paper accounts inside DAISY keep tracking.`
       : "Every order to an Alpaca paper account passes one check outside the strategies first, and only one sender can send at a time."}</p>${btn}
     <p class="small muted">ETF books: ${esc(L(lim.etf))}. blend_v25a: ${esc(L(lim.blend_v25a))}.</p>
-    <p class="small"><b>Nightly reconciliation</b> ${n ? `(${esc(String(n.at || "").slice(0, 16).replace("T", " "))} UTC)` : ""}: ${acc ? `<ul class="small">${acc}</ul>` : "not run yet. It runs each night at 11:15 PM ET on the test server."}</p>${v25}</div>`;
+    <p class="small"><b>Nightly reconciliation</b> ${n ? `(${esc(et(n.at))})` : ""}: ${acc ? `<ul class="small">${acc}</ul>` : "not run yet. It runs each night at 11:15 PM ET on the test server."}</p>${v25}</div>`;
 }
 function alpacaBox(a, books) {
   const nm = (id) => (books.find((b) => b.id === id) || { name: id }).name;
@@ -163,7 +164,7 @@ export async function paperbook([id] = [], box) {
   catch (e) { return hero("Paper trading", "Book not found.", `not in data: ${e.message}`, { short: true, extra: `<a class="link-caps" href="#/lab/paper">Back to paper trading</a>` }); }
   const b = o.book, sp = o.sparkle, r = o.records, ap = o.approval;
   const spark = `<div class="pt-sparkle"><p><span class="pill">${esc(sp.chip)}</span> <b>✨ Summary</b></p><p>${esc(sp.text)}</p><p class="muted small">Made by ${esc(sp.made_by)}.</p></div>`;
-  const appr = ap ? `<p class="small">Put on paper from the Lab by <b>${esc(ap.by || "not given")}</b> on ${esc(String(ap.at).slice(0, 16).replace("T", " "))} UTC${ap.label ? ` (${esc(ap.label)})` : ""}${ap.from_live ? ", on the live site" : ""}.</p>`
+  const appr = ap ? `<p class="small">Put on paper from the Lab by <b>${esc(ap.by || "not given")}</b> on ${esc(et(ap.at))}${ap.label ? ` (${esc(ap.label)})` : ""}${ap.from_live ? ", on the live site" : ""}.</p>`
     : `<p class="small muted">No Lab approval line: it is on paper through the nightly tracker's own list (a kept book, or by owner veto).</p>`;
   const st = o.stored || {};
   const facts = [["Tier", st.tier], ["Sharpe so far", st.sharpe_so_far == null ? null : `${num(st.sharpe_so_far, 2)} (± ${num(st.sharpe_std_error, 2)})`], ["Worst drop so far", st.max_drawdown == null ? null : `${(st.max_drawdown * 100).toFixed(1)}%`],
