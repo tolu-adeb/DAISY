@@ -1,33 +1,18 @@
 {
- "checked": "2026-12-07T20:00:10-05:00",
- "summary": "running batch90 (None)",
+ "checked": "2026-12-07T20:05:09-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-07T19:58:02-05:00",
-  "did": "ran",
-  "batch": "batch89",
-  "status": "done",
-  "why": null,
-  "published": [
-   {
-    "batch": "batch88",
-    "ledger": "pushed",
-    "results": "pushed"
-   }
-  ]
+  "at": "2026-12-07T20:04:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch90",
-   "step": null,
-   "started": "2026-12-07T20:00:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T20:00:10-05:00",
-  "step": "waiting",
-  "words": "test site has served 1c5e2ff for 5 of 10 minutes",
-  "light": "running"
+  "at": "2026-12-07T20:05:09-05:00",
+  "step": "synced",
+  "words": "Live updated to ec2ab40 (Ledger: batch90 row, trials 449 (recorded by the batch runner on the test site)); restarted, health 200; rollback tag pre-sync-2026-12-07-2005; GitHub main pushed.",
+  "light": "success"
  },
  "ops_latest": [
   {
