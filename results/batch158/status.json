@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch158,scripts/cross_mix_batch158.py,94f30010b9db993c,2,533,server,a708184e3435ae6a,489d30d814c9fda77cb7f0050d7e728bf72ac62419f1b657bc34425a2df4dc35,2026-12-08T16:08:06Z,docs/29 batch 158: mix_v156a + TLT month-end + rebalancing flow overlays (hindsight); sample to 2026-11"
  ],
- "ended": "2026-12-08T11:08:06-05:00"
+ "ended": "2026-12-08T11:08:06-05:00",
+ "published": {
+  "batch": "batch158",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T16:10:06+00:00",
+  "graded": null
+ }
 }
