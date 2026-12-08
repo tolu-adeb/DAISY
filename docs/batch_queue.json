@@ -800,5 +800,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch92",
+  "script": "scripts/hungry_union_batch92.py",
+  "fingerprint": "3e9f74633f3a3553",
+  "ledger_before": 451,
+  "steps": [
+   "run"
+  ]
  }
 ]

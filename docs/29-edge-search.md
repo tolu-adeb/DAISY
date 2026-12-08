@@ -6006,3 +6006,44 @@ alternates), Bonferroni bar 3.865.
   times. Expectation: 0.4-0.8 each. Both are labelled variants.
 
 Batch 91 fingerprint: `ad69c07ce8f26e4d`
+
+### Batch 90 result (runner, Dec 7 2026 8:00 PM ET; ledger 449, row by the runner; sample to 2026-11-30; bar 3.8644)
+
+States: 3,648 NT 10-K/10-Q events in the pool, 1,927 by cash burners, 2,059 by issuers that raised (Form D, 3.02 or
+424B5) in the prior 365 days, burn OR raised 2,594, burn AND raised 1,392.
+
+| book | events used (names) | gross | 2020-on Sharpe (SE) | %/yr vs SPY 14.3% | PF monthly (SPY 1.89) | PF year worst | worst drop | alpha t (3.86) | DSR | regimes | 3x costs | corr w/ parent | lift | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| late_filer_burn20_short | 504 (298) | 7% | 0.84 (0.44) | 9.0% | 3.24 | 0.76 | -11.8% | 2.50 | 0.59 | not robust (5/7) | 0.66 | 0.84 | -0.15 | close to goal (variant) |
+| late_filer_hungry20_short | 742 (417) | 10% | 1.07 (0.48) | 12.4% | 3.34 | 0.83 | -13.0% | 2.91 | 0.73 | robust 6/7, stress 3/3 | 0.77 | 0.91 | +0.08 | kept (variant): return under SPY, alpha t under the bar |
+
+References (hindsight: true): late_filer20_short 0.99 (11.6%/yr, drop -14.1%), formd_hungry20_short 1.67.
+
+Reading. The hungry reading is mostly a Form D marker. On late filers the burn state alone lowers the book (0.84 vs
+0.99) and the union with recent raisers lifts it by 0.08, inside the noise, with the return still under SPY.
+Expectations check: late_filer_burn 0.84 (written 1.1-1.4, NOT met), 504 events (400-700, met), drop -11.8% (met);
+late_filer_hungry 1.07 (1.1-1.4, just under), 742 events (600-900, met), drop -13.0% (met). The late filer's own news
+(accounting trouble) carries its weaker edge; cash hunger adds little to it. Kept as a sleeve candidate for the union
+test below, not on its own.
+
+## Batch 92: one short sleeve for every hungry issuer, plain size and 1.5x (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Two trials, ledger 451 -> 453, Bonferroni bar 3.867 at 453. Script scripts/hungry_union_batch92.py (selftest passes; no
+fetch; selection reuses batch 81's and batch 90's code). Queued after futures batch 91.
+
+| book | events | sizing | parent |
+|---|---|---|---|
+| hungry_union20_short | Form D by a burner or repeat raiser (batch 81) OR NT 10-K/10-Q by a burner or recent raiser (batch 90); one event a name a day | 2% a position, gross cap 50% | formd_hungry20_short |
+| hungry_union20_short_x15 | the same events | 3% a position, gross cap 75% (1.5x) | formd_hungry20_short |
+
+Rules unchanged otherwise (entry at the close after the filing, SPY hedge, hold 20, 10 bps a side, 5%/yr borrow; under
+200 events used reads "not in data"). References (0 trials, hindsight: true): formd_hungry20_short,
+late_filer_hungry20_short, late_filer20_short. Both trials earn an exam at the passes tier or above the parent by more
+than one SE. Monthly lines reported (mean and median month, 10%-a-month and 1.2x flags).
+
+Why: Toluwani's monthly lines ask for return; the plain route from a working edge is more events, then more size,
+each measured with its drop. Expectations, written first: hungry_union 1.5-1.7, 1,400-1,600 events used, gross 18-22%,
+20-24%/yr, 1.6-1.9% a month, drop -11% to -15%; hungry_union_x15 within 0.05 of that Sharpe, 30-36%/yr, 2.3-2.7% a
+month, drop -16% to -22% (the guard may bind). Neither reaches 10% a month. Stretch line: nothing expected at 1.8.
+
+Batch 92 fingerprint: `3e9f74633f3a3553`
