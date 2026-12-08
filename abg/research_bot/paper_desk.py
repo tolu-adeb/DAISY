@@ -358,12 +358,52 @@ def _about_and_trades(data_dir: Path, paper: Path, books: list[dict]) -> None:
         rows = OL.view(data_dir)["rows"]
     except Exception:                      # noqa: BLE001  the log is display only; the accounts still show
         rows = []
+    dec = decisions(paper)
     for b in books:
+        b["decisions"] = dec.get(b["id"], [])
         e = _explain_for({"name": b["id"]}, fams) or _explain_for({"name": b["id"].removesuffix("_clean")}, fams) or {}
         rec = _load(paper / f"{b['id']}.json")
         b["about"] = {"what": kept.get(b["id"]) or e.get("what") or (rec.get("rule") if isinstance(rec, dict) else None),
                       "summary": e.get("summary"), "title": e.get("title")}
         b["trades"] = [r for r in rows if r.get("book") == b["id"]]
+
+
+def decisions(paper: Path, n: int = 15) -> dict[str, list[dict]]:
+    """Each book's daily decisions, newest first: what it chose to hold for the session after next (decided_<book>_<day>.json,
+    written by the nightly run before the trade) and how that differs from the decision before it (names added, dropped,
+    resized by 0.5% of the account or more). The hash-chained decisions.jsonl line adds when it was logged and whether late.
+    Why a single name was picked (its filing or signal) is not stored: "not in data"."""
+    logged = {}
+    for line in (paper / "decisions.jsonl").read_text().splitlines() if (paper / "decisions.jsonl").exists() else []:
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if not r.get("void"):
+            logged.setdefault((r.get("book"), r.get("for_session")), r)
+    files: dict[str, list[tuple[str, Path]]] = {}
+    for f in paper.glob("decided_*_*.json"):
+        m = re.fullmatch(r"decided_(.+)_(\d{4}-\d{2}-\d{2})\.json", f.name)
+        if m:
+            files.setdefault(m.group(1), []).append((m.group(2), f))
+    out = {}
+    for book, fs in files.items():
+        rows, prev = [], {}
+        for day, f in sorted(fs)[-(n + 1):]:
+            w = {k: float(v) for k, v in ((_load(f) or {}).get("weights") or {}).items()}
+            add = sorted((k for k in w if k not in prev), key=lambda k: -abs(w[k]))
+            drop = sorted(k for k in prev if k not in w)
+            size = sorted((k for k in w if k in prev and abs(w[k] - prev[k]) >= 0.005), key=lambda k: -abs(w[k] - prev[k]))
+            lg = logged.get((book, day)) or {}
+            rows.append({"for_session": day, "decided_on_close": (_load(f) or {}).get("decided_on_close"), "names": len(w),
+                         "gross": round(sum(abs(x) for x in w.values()), 4), "long": round(sum(x for x in w.values() if x > 0), 4),
+                         "short": round(sum(x for x in w.values() if x < 0), 4), "first": not prev,
+                         "added": [{"symbol": k, "weight": round(w[k], 4)} for k in add], "dropped": drop,
+                         "resized": [{"symbol": k, "from": round(prev[k], 4), "to": round(w[k], 4)} for k in size],
+                         "logged_at": lg.get("ts"), "late": lg.get("late"), "hash": (lg.get("hash") or "")[:12] or None})
+            prev = w
+        out[book] = rows[-n:][::-1]
+    return out
 
 
 def _day_before(day: str) -> str:

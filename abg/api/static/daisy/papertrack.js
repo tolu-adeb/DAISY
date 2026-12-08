@@ -36,6 +36,15 @@ function bookBox(d, b) {
       [...tr].reverse().map((o) => [esc(o.day || "not in data"), esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
         o.price == null ? "not in data" : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5] })
     : `<p class="muted small">Trade log: not in data. This account follows the book's tracked daily return, so no single trades are stored.</p>`;
+  const dl = b.decisions || [], pc = (x) => `${(x * 100).toFixed(1)}%`, names = (xs, f) => xs.length ? xs.slice(0, 8).map(f).join(", ") + (xs.length > 8 ? ` and ${xs.length - 8} more` : "") : "none";
+  const decs = dl.length ? table(`Decision log (${dl.length} day${dl.length === 1 ? "" : "s"}, newest first)`, ["For session", "Decided on close", "Holds", "What changed", "Logged"],
+      dl.map((r) => [esc(r.for_session), esc(r.decided_on_close || "not in data"), `${r.names} name${r.names === 1 ? "" : "s"}, ${pc(r.long)} long, ${pc(-r.short)} short`,
+        r.first ? `First decision on file: ${esc(names(r.added, (a) => `${a.symbol} ${pc(a.weight)}`))}` : !r.added.length && !r.dropped.length && !r.resized.length ? "No change: kept the same holdings"
+          : [r.added.length ? `Added ${esc(names(r.added, (a) => `${a.symbol} ${pc(a.weight)}`))}` : "", r.dropped.length ? `Dropped ${esc(names(r.dropped, (x) => x))}` : "",
+             r.resized.length ? `Resized ${esc(names(r.resized, (x) => `${x.symbol} ${pc(x.from)} to ${pc(x.to)}`))}` : ""].filter(Boolean).join(". "),
+        r.logged_at ? `${esc(String(r.logged_at).slice(0, 16).replace("T", " "))} UTC${r.late ? " (late)" : ""}` : "not in data"]))
+      + `<p class="muted small">Each night the book writes down what it will hold for the session after next, before that trade. Why a single name came in (its filing or signal) is not stored: not in data. What it does, above, gives the rule.</p>`
+    : `<p class="muted small">Decision log: not in data. This book has no daily holdings file; its account follows the tracked daily return.</p>`;
   const ab = b.about || {}, what = para(ab.what), sum = para(ab.summary);
   const about = `<div class="pt-about"><h4>What it does</h4><p class="small">${what ? esc(what) : "not in data"}</p>${sum ? `<p class="small muted">${esc(sum)}</p>` : ""}</div>`;
   let alp = "";
@@ -49,7 +58,7 @@ function bookBox(d, b) {
   return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.stopped ? "stopped" : b.where)}</span></h3>
     <p class="small muted">On paper since ${esc(b.track_from || "not in data")}, last close ${esc(b.as_of || "not in data")}, ${b.sessions} sessions. ${b.tier ? esc(b.tier) : ""}</p>${st}${btn}
     ${about}${chart(`book-${b.id}`, s, "$", `${b.name} paper account value against ${b.nq_curve ? "NQ buy and hold" : "SPY"}`)}${b.nq_curve && !b.nq_curve.length ? `<p class="muted small">NQ buy and hold over the same days: not in data yet.</p>` : ""}
-    ${pos}${ords}${alp}
+    ${pos}${decs}${ords}${alp}
     ${b.flags.length ? b.flags.map((f) => `<p class="warn small">${esc(f)}</p>`).join("") : ""}</div>`;
 }
 

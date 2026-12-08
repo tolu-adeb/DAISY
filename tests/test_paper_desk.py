@@ -179,3 +179,16 @@ def test_loop_appended_and_day_leg_books_are_listed():
     t = PD.tracked_books()
     assert {"formd_fastburn20_short_x3_efit", "hungry_union20_short_x2_efit", "noise_lev_long", "blend_v29"} <= set(t)
     assert all(b in PD.PLAIN for b in t)
+
+
+def test_decision_log_reads_added_dropped_resized(tmp_path):
+    import json as _j
+    from abg.research_bot import paper_desk as PD
+    w = {"2026-12-08": {"AAA": -0.03, "BBB": -0.03, "SPY": 0.06}, "2026-12-09": {"AAA": -0.03, "CCC": -0.03, "SPY": 0.09}}
+    for day, x in w.items():
+        (tmp_path / f"decided_zz_book_{day}.json").write_text(_j.dumps({"decided_on_close": "2026-12-04", "weights": x}))
+    (tmp_path / "decisions.jsonl").write_text(_j.dumps({"book": "zz_book", "for_session": "2026-12-09", "ts": "2026-12-08T03:41:00+00:00", "late": False, "hash": "ab" * 8}) + "\n")
+    r = PD.decisions(tmp_path)["zz_book"]
+    assert [x["for_session"] for x in r] == ["2026-12-09", "2026-12-08"] and r[1]["first"]
+    assert [a["symbol"] for a in r[0]["added"]] == ["CCC"] and r[0]["dropped"] == ["BBB"]
+    assert r[0]["resized"] == [{"symbol": "SPY", "from": 0.06, "to": 0.09}] and r[0]["logged_at"].startswith("2026-12-08")
