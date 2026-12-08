@@ -7213,3 +7213,24 @@ si_crowded20_short (fresh rise to the top 2% of days-to-cover in the pool), form
 (big drop in short interest). Expectations will be written with the registration.
 
 Short-interest probe fingerprint: `063fa400bbee3ec6`
+
+## Short-interest probe result (runner Dec 7 2026 ~11:54 PM ET; report only)
+API: POST with a symbol filter and a sort refused (400: sorting needs settlementDate as an EQUAL filter); plain GET
+works (fields include currentShortPositionQuantity, previousShortPositionQuantity, daysToCoverQuantity, settlementDate;
+first rows 2020-04-15). CDN files work: shrt20240112.csv and shrt20190115.csv both 200, pipe-separated, with NYSE names
+(Agilent first), so exchange-listed history reaches 2019 at least. The probe's history_ok flag read false only because
+its sorted API asks failed; the CDN answers the question. Batch 126's fetch records how far back the files go; a book
+with under 252 sessions or 200 events reads "not in data".
+
+## Batch 126 registration (Dec 8 2026; stocks; 3 trials, ledger 497 -> 500; NEW SOURCE: FINRA short interest)
+scripts/si_batch126.py (selftest passes; rules and expectations in its docstring, copied here in short): fetch = FINRA
+CDN twice-monthly files 2016-01..2026-11 (pool rows only, research/short_interest); a row is known 8 business days
+after settlement. si_crowded20_short (days-to-cover enters the pool's top 2%, short 20, SPY hedge, 1 per name per 60 d);
+si_cover20_long (short interest down >= 30% from the previous file with previous days-to-cover >= 5, long 20);
+hungry_union20_short_x15_hfit_lowsi (variant: union events minus names at or above the file's 90th percentile of
+days-to-cover; batch 118's book and overlay). Rebuild check: unfiltered union x15 must match batch 92 (corr >= 0.999).
+Expectations, written first: crowded shorts 0.3-0.8 with drops past -20%; covering longs 0-0.5; the low-crowding union
+keeps Sharpe within 0.1 of 2.01 and should shrink the Nov 2020 - Feb 2021 loss; if its worst drop does not improve,
+short interest adds nothing to the union book.
+
+Batch 126 fingerprint: `01377b8e6f1d27cb`

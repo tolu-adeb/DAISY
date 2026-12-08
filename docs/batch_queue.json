@@ -1182,5 +1182,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch126",
+  "script": "scripts/si_batch126.py",
+  "fingerprint": "01377b8e6f1d27cb",
+  "ledger_before": 497,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

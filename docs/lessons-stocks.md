@@ -95,3 +95,5 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - drop_anatomy: union's worst drops = sharp small-cap rallies (2020 crash rebound -18%, 2020-21 squeeze -16%, spring
   2021 -14% at 1.5x); Form D books' drops scattered. Three episodes are too few to fit a guard without hindsight ->
   stop drop-guard trials on these books; paper decides; next trials need new information, not new guards.
+- si_probe: FINRA short-interest files (CDN) hold exchange-listed names back to 2019+ -> b126 tests short interest as a
+  signal and as a crowding filter on the union book (squeeze fuel measured directly, not fitted to episodes).
