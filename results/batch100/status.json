@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch100,scripts/hedge_fit_batch100.py,4308f54d524a65c2,2,464,server,913c5b66ccf26ae8,d65850d33ff213868f3958b35e3957a3713c9e583dd9df8fa283e350672a7dbe,2026-12-08T01:38:28Z,docs/29 batch 100: rolling-beta SPY overlay on the sized-up fast-burn (3x) and hungry-union (1.5x) shorts; sample to 2026-11"
  ],
- "ended": "2026-12-07T20:38:28-05:00"
+ "ended": "2026-12-07T20:38:28-05:00",
+ "published": {
+  "batch": "batch100",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T01:40:06+00:00",
+  "graded": null
+ }
 }
