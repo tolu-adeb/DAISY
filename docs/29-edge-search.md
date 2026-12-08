@@ -7079,3 +7079,14 @@ small, so my guess is x15's d16 drop lands about -20.3% (fail) and x2's about -2
 auto-paper; x2 paper with the soft-drop label and -15% brake.
 
 Exam uhfit fingerprint: `11142e85ec9cfe34`
+
+## Exam uhfit result (runner Dec 7 2026 ~10:40 PM ET; report only)
+hungry_union20_short_x15_hfit: PASSED every step. Rebuild exact (0.0, 2,742 days); halves A 1.76 / B 1.36; 3x costs 1.59;
+DSR 0.9997 at 492; regimes robust (down beta -0.05); neighbours d8 2.00 (-17.4%), d16 1.99 (-19.3%), delay12 2.01
+(-18.2%), all robust and inside -20%; drop -18.2%; RSP not in data. -> AUTO-PAPER (rule of Dec 7 8:57 PM ET): added to
+scripts/paper_track.py. First book at the 2.0 stretch line that was pre-registered and passed its exam (variant of the
+union family: the warm-up rule was written after batch 116).
+hungry_union20_short_x2_hfit: NOT passed, on one step by 0.02 points: d16 neighbour drop -25.02% vs the -25% soft mark
+(all else passes; book drop -23.7%). Not on paper.
+Expectation check: I guessed x15's d16 would fail at about -20.3%; it held at -19.3% (the down-day warm-up does carry the
+squeeze months). x2 guess (-24%, pass) was wrong by a hair.

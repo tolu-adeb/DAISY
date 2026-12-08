@@ -70,3 +70,5 @@ uncorrelated but tiny. Long-equity books earn there but are SPY with -40% drops 
   book's own early down-day beta (data-driven, 0 when unknown), or accept the soft band and let paper decide.
 - b118: down-day-beta warm-up (data-driven) keeps every b110 number and robustness (x15 2.01 / -18.2%, x2 2.01 / -23.7%)
   -> exam_uhfit tests whether the d16 neighbour now stays inside the drop mark.
+- exam_uhfit: x15_hfit PASSED (d16 -19.3%) -> the data-driven warm-up closed the dormant-hedge gap; first exam-passed book
+  at 2.0, on paper (auto). x2 misses the soft mark by 0.02 -> size, not signal, is the limit at 2x.
