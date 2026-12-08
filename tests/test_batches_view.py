@@ -67,3 +67,5 @@ def test_a_batch_being_designed_shows_until_it_is_queued(tmp_path):
     v = BT.view(tmp_path, now, Q, [f])
     assert v["running"] is None and v["waiting"] == [] and v["headline"].startswith("Designing next: zz9 (a made-up topic")
     assert BT.view(tmp_path, now, Q, [tmp_path / "none.json"])["designing"] == []
+    assert BT.view(tmp_path, now, Q, [tmp_path / "none.json"])["headline"] == (
+        "Idle 2 min: everything queued has run; waiting for a search thread to queue the next batch")

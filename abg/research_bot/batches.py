@@ -135,6 +135,15 @@ def designing(now: dt.datetime, queued: set, files: list[Path] | None = None) ->
     return out[:6]
 
 
+def _idle(now: dt.datetime, finished: list) -> str:
+    """Batches run in about a minute; the search threads queue the next one only after reading a result, so an empty
+    queue means the runner is waiting on them, not stuck. Say so, with how long it has waited."""
+    ended = _when(finished[0]["ended"]) if finished else None
+    mins = round((now - ended).total_seconds() / 60) if ended else None
+    return ("Idle" + (f" {mins} min" if mins is not None else "") +
+            ": everything queued has run; waiting for a search thread to queue the next batch")
+
+
 def view(data: Path, now: dt.datetime | None = None, queue: list | None = None, design: list[Path] | None = None) -> dict:
     now = now or dt.datetime.now(NY)
     rd = OPS.research_home(Path(data)) / "runner"
@@ -258,7 +267,7 @@ def view(data: Path, now: dt.datetime | None = None, queue: list | None = None, 
             "The runner has not checked in for a while" if stale else
             f"Waiting: {OPS.scrub(str(last.get('why')))[:200]}" if last.get("why") and waiting else
             f"Designing next: {plans[0]['name']}" + (f" ({plans[0]['topic']})" if plans[0]["topic"] else "") if plans and not waiting else
-            "Idle: everything queued has run" if not waiting else "Waiting for the next check")
+            _idle(now, finished) if not waiting else "Waiting for the next check")
     return {"at": now.isoformat(timespec="seconds"), "read_only": True, "places_orders": False, "headline": head,
             "running": running, "designing": plans, "waiting": waiting[:12], "waiting_count": len(waiting), "finished": finished[:8],
             "counts": {"done": sum(r["status"] == "done" for r in clean), "failed": sum(r["status"] == "failed" for r in clean),
