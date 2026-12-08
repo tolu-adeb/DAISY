@@ -1,18 +1,20 @@
 {
- "checked": "2026-12-07T23:50:03-05:00",
- "summary": "runner nothing: git pull failed: paper run in progress, pull skipped until it ends",
+ "checked": "2026-12-07T23:55:09-05:00",
+ "summary": "runner ran: si_probe",
  "runner_last_tick": {
-  "at": "2026-12-07T23:50:02-05:00",
-  "did": "nothing",
-  "why": "git pull failed: paper run in progress, pull skipped until it ends"
+  "at": "2026-12-07T23:54:02-05:00",
+  "did": "ran",
+  "batch": "si_probe",
+  "status": "done",
+  "why": null
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-07T23:50:03-05:00",
-  "step": "waiting",
-  "words": "test site has served e679f49 for 5 of 10 minutes",
-  "light": "running"
+  "at": "2026-12-07T23:55:09-05:00",
+  "step": "synced",
+  "words": "Live updated to 9ce7e97 (Register + queue si_probe (FINRA short interest, new source; report only)); restarted, health 200; rollback tag pre-sync-2026-12-07-2355; GitHub main pushed.",
+  "light": "success"
  },
  "ops_latest": [
   {
