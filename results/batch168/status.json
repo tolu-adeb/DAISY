@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch168,scripts/partner_switch_batch168.py,28d571fb7c0bc4bf,1,561,server,f852102a98658b0a,bc2487f19db379795f0e456200647dde15cc4f35585c3a6fb1a042c8207b5eac,2026-12-08T18:56:25Z,docs/29 batch 168: early audit-partner switches at the same firm (Form AP partner id; novelty-first); sample to 2026-11"
  ],
- "ended": "2026-12-08T13:56:25-05:00"
+ "ended": "2026-12-08T13:56:25-05:00",
+ "published": {
+  "batch": "batch168",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-08T18:56:30+00:00",
+  "graded": null
+ }
 }
