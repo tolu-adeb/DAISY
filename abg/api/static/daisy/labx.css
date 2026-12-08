@@ -22,3 +22,7 @@
 .lb-drop.on { border-color: var(--accent); background: rgba(127, 127, 127, .08); } .lb-drop label { display: block; margin-bottom: 8px; }
 .lb-picked { list-style: none; padding: 0; margin: 8px 0 4px; } .lb-picked li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; border-top: var(--hair) solid var(--stroke); }
 .pt-wait { color: var(--warn, #c8b43a); font-weight: 600; }
+/* Paper trading: a tapped book opens under its own row */
+.pt-row { cursor: pointer; } .pt-row:hover td, .pt-row.on td { background: rgba(127, 127, 127, .08); }
+.pt-open > td { padding: 0 0 12px; } .pt-open .pt-book { margin-top: 6px; } .pt-about h4 { margin: 10px 0 4px; }
+.pt-open .pt-book { border: 0; border-left: 2px solid var(--accent); border-radius: 0; padding: 4px 0 4px 16px; }

@@ -24,14 +24,19 @@ function allChart(d) {
 
 function bookBox(d, b) {
   if (!b) return "";
-  if (b.waiting) return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.waiting_pill)}</span></h3><p class="small">${esc(b.waiting)}</p>${b.tier ? `<p class="small muted">${esc(b.tier)}</p>` : ""}<p class="small muted">Its account, chart and holdings show here after its first tracked session.</p></div>`;
+  if (b.waiting) return `<div class="pt-book">${b.about && b.about.what ? `<p class="small">${esc([].concat(b.about.what).join(" "))}</p>` : ""}<h3>${esc(b.name)} <span class="pill">${esc(b.waiting_pill)}</span></h3><p class="small">${esc(b.waiting)}</p>${b.tier ? `<p class="small muted">${esc(b.tier)}</p>` : ""}<p class="small muted">Its account, chart and holdings show here after its first tracked session.</p></div>`;
   const s = [{ name: b.name, color: COLORS[d.books.indexOf(b) % COLORS.length], pts: b.curve }];
   if (b.spy_curve.length) s.push({ name: "SPY, same days", color: "var(--muted)", dash: true, pts: b.spy_curve });
   const pos = b.positions == null ? `<p class="muted small">This account follows the book's tracked daily return, so its holdings are not listed share by share.</p>`
     : b.positions.length ? table("Holding at the last close", ["Symbol", "Shares", "Price", "Value", "Share of account"], b.positions.map((p) => [esc(p.symbol), num(p.shares, 1), `$${num(p.price, 2)}`, money(p.value), `${(p.weight * 100).toFixed(0)}%`]), { numeric: [1, 2, 3, 4] })
     : `<p class="muted small">All cash at the last close.</p>`;
-  const ords = b.orders.length ? table("Latest paper orders inside DAISY", ["Day", "Side", "Shares", "Price", "Value", "Status"], b.orders.map((o) => [esc(o.day), esc(o.side), `${num(o.shares, 1)} ${esc(o.symbol)}`, `$${num(o.price, 2)}`, money(o.notional), esc(o.status)]), { numeric: [2, 3, 4] })
-    : `<p class="muted small">No single orders are listed for this account.</p>`;
+  const tr = b.trades || [], para = (x) => (Array.isArray(x) ? x.join(" ") : x);
+  const ords = tr.length ? table(`Paper trade log (${tr.length} order${tr.length === 1 ? "" : "s"}, newest first)`, ["Day", "Side", "Symbol", "Shares or weight", "Price", "Value", "Why", "Result"],
+      [...tr].reverse().map((o) => [esc(o.day || "not in data"), esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
+        o.price == null ? "not in data" : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5] })
+    : `<p class="muted small">Trade log: not in data. This account follows the book's tracked daily return, so no single trades are stored.</p>`;
+  const ab = b.about || {}, what = para(ab.what), sum = para(ab.summary);
+  const about = `<div class="pt-about"><h4>What it does</h4><p class="small">${what ? esc(what) : "not in data"}</p>${sum ? `<p class="small muted">${esc(sum)}</p>` : ""}</div>`;
   let alp = "";
   if (b.on_alpaca) {
     const sl = b.alpaca_slice ? Object.entries(b.alpaca_slice).map(([k, v]) => `${num(v, 0)} ${esc(k)}`).join(", ") || "none" : "none yet";
@@ -42,8 +47,8 @@ function bookBox(d, b) {
   const btn = isAdmin() ? `<div class="lab-actions">${b.stopped ? `<button class="btn small" type="button" data-pt-resume="${esc(b.id)}">Resume paper trading</button>` : `<button class="btn small" type="button" data-pt-stop="${esc(b.id)}">Stop paper trading</button>`}</div>` : "";
   return `<div class="pt-book"><h3>${esc(b.name)} <span class="pill">${esc(b.stopped ? "stopped" : b.where)}</span></h3>
     <p class="small muted">On paper since ${esc(b.track_from || "not in data")}, last close ${esc(b.as_of || "not in data")}, ${b.sessions} sessions. ${b.tier ? esc(b.tier) : ""}</p>${st}${btn}
-    ${chart(`book-${b.id}`, s, "$", `${b.name} paper account value against SPY`)}
-    <div class="two">${`<div>${pos}</div><div>${ords}</div>`}</div>${alp}
+    ${about}${chart(`book-${b.id}`, s, "$", `${b.name} paper account value against SPY`)}
+    ${pos}${ords}${alp}
     ${b.flags.length ? b.flags.map((f) => `<p class="warn small">${esc(f)}</p>`).join("") : ""}</div>`;
 }
 
@@ -77,8 +82,7 @@ function alpacaBox(a, books) {
 
 function render(d) {
   if (!d.available) return empty(d.why || "not in data yet");
-  const b = d.books.find((x) => x.id === pick) || d.books[0];
-  pick = b ? b.id : null;
+  const b = d.books.find((x) => x.id === pick) || null;       // nothing open until a row is tapped
   const nA = d.books.filter((x) => x.on_alpaca).length, nW = d.books.filter((x) => x.waiting).length;
   const tiles = `<div class="pt-tiles"><div><span class="small muted">Alpaca paper</span><b>${esc(d.alpaca.mode)}</b></div>
     <div><span class="small muted">Books on paper</span><b>${d.books.length}</b><span class="small muted">${nA} also on Alpaca${nW ? `, ${nW} not started yet` : ""}</span></div>
@@ -89,11 +93,14 @@ function render(d) {
   const rows = d.books.map((x) => [`<button type="button" class="lab-pick${x.id === pick ? " on" : ""}" data-pt="${esc(x.id)}">${esc(x.name)}</button>`,
     x.waiting ? `<span class="pt-where pt-wait">${esc(x.waiting_pill)}</span>` : x.stopped ? `<span class="pt-where">Stopped</span>` : x.on_alpaca ? `<span class="pt-where pt-al">${esc(x.where)}</span>` : `<span class="pt-where">${esc(x.where)}</span>`,
     money(x.equity), lv(x), pc(x.total_return), x.profit_x == null ? `<span class="muted small">not in data</span>` : `${num(x.profit_x, 3)}x`, pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
+  const heads = ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "Profit x a month", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"];
+  const body = rows.map((r, i) => `<tr class="pt-row${d.books[i].id === pick ? " on" : ""}" data-pt="${esc(d.books[i].id)}">${r.map((c, j) => `<td${j >= 2 ? ' class="n"' : ""}>${c}</td>`).join("")}</tr>`
+    + (d.books[i].id === pick ? `<tr class="pt-open"><td colspan="${heads.length}">${bookBox(d, b)}</td></tr>` : "")).join("");
   return `<p class="small">${esc(d.note)}</p>${tiles}
     <h3>Every paper account against SPY</h3>${allChart(d)}
-    ${table("Paper accounts", ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "Profit x a month", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"], rows, { numeric: [2, 3, 4, 5, 6, 7, 8, 9] })}
-    <p class="small muted">Click a book's name for its own chart, holdings and orders. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close.</p>
-    ${bookBox(d, b)}${guardBox(d.alpaca)}${alpacaBox(d.alpaca, d.books)}<p class="small muted">${esc(d.label)}</p>`;
+    <div class="table-wrap"><table><caption>Paper accounts</caption><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
+    <p class="small muted">Tap a book's row to open what it does, its chart, holdings and trade log; tap again to close. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close.</p>
+    ${guardBox(d.alpaca)}${alpacaBox(d.alpaca, d.books)}<p class="small muted">${esc(d.label)}</p>`;
 }
 
 export function paperSection() { return `<div id="pt-box"><p class="muted small">Loading the paper accounts.</p></div>`; }
@@ -111,7 +118,7 @@ export async function loadPaper(box, quiet = false) {
   wireIcharts(host);
   host.addEventListener("click", async (e) => {
     const p = e.target.closest("[data-pt]"), s = e.target.closest("[data-pt-stop], [data-pt-resume]");
-    if (p) { pick = p.dataset.pt; host.innerHTML = render(D); }
+    if (p && !e.target.closest(".pt-open")) { pick = pick === p.dataset.pt ? null : p.dataset.pt; host.innerHTML = render(D); return; }
     const kb = e.target.closest("[data-pt-kill]");
     if (kb) {
       const on = kb.dataset.ptKill === "on";

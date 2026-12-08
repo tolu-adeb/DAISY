@@ -150,3 +150,10 @@ def test_every_tracked_book_is_listed_before_its_first_run(tmp_path):
     got = {b["id"]: b for b in v["books"]}
     assert set(names) <= set(got) and v["available"]
     assert got["formd_burn20_short"]["waiting"] and got["late_filer20_short"]["waiting_pill"] == "waiting for data"
+
+
+def test_each_book_carries_what_it_does_and_its_trade_log(tmp_path):
+    v = {b["id"]: b for b in PD.view(make(tmp_path))["books"]}
+    t = v["tlt_month_end"]
+    assert "Treasuries" in str(t["about"]["what"]) and [r["symbol"] for r in t["trades"]] == ["ZZB"]
+    assert v["zz_mix"]["trades"] == [] and "about" in v["zz_mix"]

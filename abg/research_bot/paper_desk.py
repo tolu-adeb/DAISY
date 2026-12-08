@@ -288,9 +288,29 @@ def view(data_dir: Path) -> dict:
     books.sort(key=lambda b: (not b["on_alpaca"], -(b["total_return"] if b["total_return"] is not None else -9)))
     running, have = bool(books), {b["id"] for b in books}
     books += [_waiting(paper, bid) for bid in tracked_books() if bid not in have]      # on paper, no account yet: listed, marked
+    _about_and_trades(data_dir, paper, books)
     return {"label": "Research, not a signal. Research, not advice.", "note": NOTE, "available": bool(books),
             "why": None if running else "not in data yet: the paper accounts fill in after the next nightly paper run (10:40 PM ET on weekdays)",
             "books": books, "alpaca": al, "spy_in_data": bool(spy)}
+
+
+def _about_and_trades(data_dir: Path, paper: Path, books: list[dict]) -> None:
+    """Each book's plain explanation (its Lab family write-up, else the kept-book words, else the tracker's label) and its
+    paper trade log (the Order log tab's rows for that book). Missing reads "not in data" on the page."""
+    from . import order_log as OL
+    from .desks import KEPT
+    from .lab import _explain_for, explained
+    fams, kept = explained()["families"], {k[0]: k[2] for k in KEPT}
+    try:
+        rows = OL.view(data_dir)["rows"]
+    except Exception:                      # noqa: BLE001  the log is display only; the accounts still show
+        rows = []
+    for b in books:
+        e = _explain_for({"name": b["id"]}, fams) or _explain_for({"name": b["id"].removesuffix("_clean")}, fams) or {}
+        rec = _load(paper / f"{b['id']}.json")
+        b["about"] = {"what": kept.get(b["id"]) or e.get("what") or (rec.get("rule") if isinstance(rec, dict) else None),
+                      "summary": e.get("summary"), "title": e.get("title")}
+        b["trades"] = [r for r in rows if r.get("book") == b["id"]]
 
 
 def _day_before(day: str) -> str:
