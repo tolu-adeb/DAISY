@@ -30,6 +30,8 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "hungry_union20_short_x15_ddfit": "Hungry-issuer short at 1.5x with falling-day hedge (owner veto)",
          "formd_fastburn20_short_x3_efit": "Fast-burner Form D short at 3x with falling-month hedge (owner veto)",
          "formd_hungry20_short_x2_efit": "Hungry Form D short at 2x with falling-month hedge (owner veto)",
+         "hungry_union20_short_x15_efit": "Hungry-issuer short at 1.5x with all-history hedge (2.02)",
+         "hungry_union20_short_x2_efit": "Hungry-issuer short at 2x with all-history hedge (owner veto)",
          "formd_fastburn20_short_x2": "Form D short, fast cash burners, 2x size",
          "blend_v6": "Blend v6", "blend_v6_clean": "Blend v6 (clean)", "resid_rev_weekly_x": "Weekly reversal (stocks)",
          "resid_mom_monthly_x": "Monthly momentum (stocks)", "resid_rev_weekly_x_clean": "Weekly reversal, real companies",
