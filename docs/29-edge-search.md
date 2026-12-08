@@ -7181,3 +7181,21 @@ Mar 2021, most likely late 2023 / 2024 rallies; if instead they sit in falling m
 gap.
 
 Drop anatomy fingerprint: `dcde573c8fb016f3`
+
+## Drop anatomy result (runner Dec 7 2026 ~11:42 PM ET; report only)
+Three deepest drawdowns since 2020 (peak -> trough, depth, SPY and pool-minus-SPY over the window):
+| book | 1st | 2nd | 3rd |
+|---|---|---|---|
+| union x15_hfit | 2020-03-13 -> 06-26, -18.2% (SPY +12.2%, pool +8.0) | 2020-11-10 -> 2021-02-17, -16.3% (SPY +11.3%, pool +21.7) | 2021-04-20 -> 06-25, -14.4% (SPY +3.8%, pool +4.3) |
+| union x2_hfit | same window, -23.65% | same, -21.2% | same, -18.9% |
+| union x2_hfit_g63 | 2020-03-13 -> 06-26, -23.65% | 2021-04-20 -> 06-25, -19.2% | 2024-09-13 -> 11-29, -14.3% (SPY +7.5%, pool +3.2) |
+| fastburn x3_hfit | 2025-11-10 -> 12-09, -15.5% (SPY +0.2%) | 2020-11-16 -> 2021-02-17, -15.4% | 2024-03-04 -> 04-15, -14.9% (SPY -1.2%) |
+| hungry x2_hfit | 2020-11-09 -> 2021-02-17, -18.75% | 2021-03-05 -> 03-17, -16.7% (8 sessions) | 2025-09-30 -> 10-21, -11.5% |
+| union (1x, no overlay) | 2020-03-16 -> 2021-02-17, -14.1% (233 sessions) | 2021-04-20 -> 06-25, -10.3% | 2024-09-13 -> 11-29, -8.1% |
+Expectation check: half right. The union's drops are rising tapes with the pool beating SPY, as written, but the worst
+is the 2020 crash-rebound (late March and June 2020: -8% and -11% months at 1.5x), not 2023/24; the squeeze is second
+(which is why batch 124's guard moved Sharpe but not the worst drop). The Form D books' worst drops are short and
+scattered (Nov 2025, Mar-Apr 2024, Mar 2021), with no common tape. Reading: the union's limit is short pain in sharp
+small-cap rallies (crash rebound, squeeze, spring 2021); each guard against one of them would be written with that
+episode in view (hindsight, never auto-paper) and there are only three episodes to fit. No more drop-guard trials on
+these books: x15 stays the exam-passed book, x2 stays in the soft band, and paper decides.

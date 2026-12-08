@@ -92,3 +92,6 @@ untouched test). Paper started Dec 7-8 2026; first entry due after about three w
 - b124: squeeze stand-aside lifts Sharpe 2.01 -> 2.10 but the drops do not move (x2 -23.65%) -> the worst drop is not the
   2020-21 squeeze; guard closed for this book. Next: drop_anatomy report (when and in what tape the drops happen) before
   any new drop rule.
+- drop_anatomy: union's worst drops = sharp small-cap rallies (2020 crash rebound -18%, 2020-21 squeeze -16%, spring
+  2021 -14% at 1.5x); Form D books' drops scattered. Three episodes are too few to fit a guard without hindsight ->
+  stop drop-guard trials on these books; paper decides; next trials need new information, not new guards.
