@@ -6297,3 +6297,30 @@ the exact half-and-half sum; a fake-data dry run passed. 1 trial, 461 -> 462, Bo
   with steadier recent years. Labelled hindsight: both parts were chosen after their results.
 
 Batch 99 fingerprint: `e23a75b6592afd39`
+
+## Batch 100: re-fit the SPY hedge when a short book is sized up (registered Dec 8 2026 before it runs; protocol v3.3 rules, v3.4 sample; auto queue; stocks turn)
+
+Two trials, ledger 462 -> 464, Bonferroni bar 3.874 at 464. Script scripts/hedge_fit_batch100.py (selftest passes: no
+overlay before 252 sessions, a beta-0.5 toy book is brought to beta ~0, today's return never moves today's weight; no
+fetch). Queued after futures batch 99.
+
+Why: batches 94 and 96 showed size scales cleanly but the SPY hedge is sized to the stock weight, so a bigger book's
+down beta grows (fast burn at 3x: down beta -0.40, regime rule fails; hungry union at 1.5x: drop -20.7%, 0.7 points past
+the guard). Rule, fixed before the run: each day add a SPY position equal to minus the book's own 252-session beta to SPY
+(excess returns), measured to the day before, clipped to [-1, 1], 0.75 bps on each change in the SPY weight; no overlay
+until 252 sessions of history.
+
+| book | base | parent |
+|---|---|---|
+| formd_fastburn20_short_x3_bfit | batch 94's x3 book (6% a position, cap 150%) + overlay | formd_fastburn20_short_x3 |
+| hungry_union20_short_x15_bfit | batch 92's x1.5 book (3% a position, cap 75%) + overlay | hungry_union20_short_x15 |
+
+Both bases are rebuilt and must match their stored series (corr >= 0.999) or nothing is scored. References (0 trials,
+hindsight: true): the two parents, formd_fastburn20_short, hungry_union20_short. Both earn an exam at the passes tier.
+Monthly lines reported.
+
+Expectations, written first: fastburn_x3_bfit 1.70-1.85, 38-42%/yr, drop -15% to -19%, down beta inside 0.3 (regimes
+robust); union_x15_bfit 1.75-1.90, 39-43%/yr, drop -17% to -21% (a pass needs it inside -20%). Neither reaches 10% a
+month (about 3% a month each).
+
+Batch 100 fingerprint: `4308f54d524a65c2`

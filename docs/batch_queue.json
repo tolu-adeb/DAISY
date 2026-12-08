@@ -889,5 +889,14 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch100",
+  "script": "scripts/hedge_fit_batch100.py",
+  "fingerprint": "4308f54d524a65c2",
+  "ledger_before": 462,
+  "steps": [
+   "run"
+  ]
  }
 ]
