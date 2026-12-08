@@ -367,7 +367,15 @@ def _about_and_trades(data_dir: Path, paper: Path, books: list[dict]) -> None:
         rec = _load(paper / f"{b['id']}.json")
         b["about"] = {"what": kept.get(b["id"]) or e.get("what") or (rec.get("rule") if isinstance(rec, dict) else None),
                       "summary": e.get("summary"), "title": e.get("title")}
-        b["trades"] = [r for r in rows if r.get("book") == b["id"]]
+        eq = {str(d)[:10]: v for d, v in (b.get("curve") or [])}            # account value at each close
+        days = sorted(eq)
+        def bal(day, eq=eq, days=days):
+            prior = [d for d in days if d <= str(day or "")[:10]]
+            if not prior:
+                return {"balance": None, "balance_change": None, "balance_change_pct": None}
+            v, v0 = eq[prior[-1]], eq[prior[-2]] if len(prior) > 1 else 100_000.0     # that close against the close before
+            return {"balance": round(v, 2), "balance_change": round(v - v0, 2), "balance_change_pct": round(v / v0 - 1, 5) if v0 else None}
+        b["trades"] = [{**r, **bal(r.get("day"))} for r in rows if r.get("book") == b["id"]]
         parts = rec.get("parts") if isinstance(rec, dict) else None
         b["trades_note"] = None if b["trades"] else (
             "A mix: it holds its parts on the same capital and trades no names of its own. Its trades are the parts' trades: "

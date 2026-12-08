@@ -32,9 +32,9 @@ function bookBox(d, b) {
     : b.positions.length ? table("Holding at the last close", ["Symbol", "Shares", "Price", "Value", "Share of account"], b.positions.map((p) => [esc(p.symbol), num(p.shares, 1), `$${num(p.price, 2)}`, money(p.value), `${(p.weight * 100).toFixed(0)}%`]), { numeric: [1, 2, 3, 4] })
     : `<p class="muted small">All cash at the last close.</p>`;
   const tr = b.trades || [], para = (x) => (Array.isArray(x) ? x.join(" ") : x);
-  const ords = tr.length ? table(`Paper trade log (${tr.length} order${tr.length === 1 ? "" : "s"}, newest first)`, ["Day", "Side", "Symbol", "Shares or weight", "Price", "Value", "Why", "Result"],
-      [...tr].reverse().map((o) => [esc(o.day || "not in data"), esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
-        o.price == null ? "not in data" : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5] })
+  const ords = tr.length ? table(`Paper trade log (${tr.length} order${tr.length === 1 ? "" : "s"}, newest first)`, ["Day", "Side", "Symbol", "Shares or weight", "Price", "Value", "Account after", "Day's change", "Why", "Result"],
+      tr.map((o) => [esc(o.day || "not in data"), esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
+        o.price == null ? "not in data" : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), money(o.balance), o.balance_change == null ? "not in data" : `${o.balance_change < 0 ? "−" : "+"}$${Math.abs(o.balance_change).toLocaleString("en-US", { maximumFractionDigits: 0 })} (${pcT(o.balance_change_pct)})`, esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5, 6, 7] })
     : `<p class="muted small">${esc(b.trades_note || "Trade log: not in data.")}</p>`;
   const dl = b.decisions || [], pc = (x) => `${(x * 100).toFixed(1)}%`, names = (xs, f) => xs.length ? xs.slice(0, 8).map(f).join(", ") + (xs.length > 8 ? ` and ${xs.length - 8} more` : "") : "none";
   const decs = dl.length ? table(`Decision log (${dl.length} day${dl.length === 1 ? "" : "s"}, newest first)`, ["For session", "Decided on close", "Holds", "What changed", "Logged"],
