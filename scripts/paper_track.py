@@ -969,6 +969,7 @@ def main() -> None:
     mood_now = pool_C = None
     fd_ev = fb_ev = ub_ev = ur_ev = ff_ev = hg_ev = hu_ev = sa_ev = hu15_w = hu15d_w = None
     efit_w: dict = {}
+    mix_parts: dict = {}                                  # blend -> last month-end part weights (live marks)
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
     if "--light" not in sys.argv:
         cache = data / "research" / "paper"
@@ -1033,7 +1034,9 @@ def main() -> None:
                         bk = bk.join(noise_lev_long(s, data, bk.index, rf).rename("noise_lev_long"))
                         P29 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "noise_lev_long"]]
                         P29 = P29[P29.notna().all(axis=1).cumsum() > 0]
-                        bk = bk.join(blend(P29, rf.reindex(P29.index).fillna(0.0), B3["blend"])["ret"].rename("blend_v29"))
+                        bl29 = blend(P29, rf.reindex(P29.index).fillna(0.0), B3["blend"])
+                        bk = bk.join(bl29["ret"].rename("blend_v29"))
+                        mix_parts["blend_v29"] = bl29.attrs.get("last_target")
                         names += ["noise_lev_long", "blend_v29"]
                     except Exception as e:                            # noqa: BLE001  never blocks the other books
                         print(json.dumps({"blend_v29": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
@@ -1060,7 +1063,9 @@ def main() -> None:
                             bk = bk.join(cg.rename("crowd_guard63_short"))
                             P58 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "formd20_short", "crowd_guard63_short"]]
                             P58 = P58[P58.notna().all(axis=1).cumsum() > 0]
-                            bk = bk.join(blend(P58, rf.reindex(P58.index).fillna(0.0), B3["blend"])["ret"].rename("blend_v58"))
+                            bl58 = blend(P58, rf.reindex(P58.index).fillna(0.0), B3["blend"])
+                            bk = bk.join(bl58["ret"].rename("blend_v58"))
+                            mix_parts["blend_v58"] = bl58.attrs.get("last_target")
                             names += ["crowd_guard63_short", "blend_v58"]
                         except Exception as e:                        # noqa: BLE001  never blocks the other books
                             print(json.dumps({"blend_v58": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
@@ -1096,7 +1101,11 @@ def main() -> None:
                         import downside_fit_batch102 as B102                # Lab "Approve for paper" presses on the test site, Dec 8 2026 (rules frozen)
                         ff3, _ = B22.event_book(ff_ev, Cd, V.reindex_like(Cd), spy_d, rf, B102.SHORT20_X3, B22.SPEC["bps"], B62.SPEC["borrow_pa"])
                         for en, ov in (("formd_fastburn20_short_x3", None), ("formd_fastburn20_short_x3_bfit", B100.overlay), ("formd_fastburn20_short_x3_dfit", B102.overlay)):
-                            bk = bk.join((ff3 if ov is None else ov(ff3, spy_d.pct_change(fill_method=None), rf)[0]).rename(en))
+                            if ov is None:
+                                bk = bk.join(ff3.rename(en))
+                            else:
+                                ro, efit_w[en] = ov(ff3, spy_d.pct_change(fill_method=None), rf)
+                                bk = bk.join(ro.rename(en))
                             names.append(en)
                         import expanding_fit_batch108 as B108               # batch 108's all-history down-month hedge (owner veto, Dec 7 9:33 PM ET)
                         for en, ev_e, pe, cp in (("formd_fastburn20_short_x3_efit", ff_ev, 0.06, 1.5), ("formd_hungry20_short_x2_efit", hg_ev, 0.04, 1.0)):
@@ -1148,7 +1157,8 @@ def main() -> None:
                         import downside_union_batch104 as B104              # batch 104's down-month hedge on the union (Lab "Approve for paper", Dec 8 2026)
                         for en, rule in (("hungry_union20_short_x15_dfit", B104.SHORT20_X15), ("hungry_union20_short_x2_dfit", B104.SHORT20_X2)):
                             be, _ = B22.event_book(hu_ev, Cd, V.reindex_like(Cd), spy_d, rf, rule, B22.SPEC["bps"], B62.SPEC["borrow_pa"])
-                            bk = bk.join(B104.overlay(be, spy_d.pct_change(fill_method=None), rf)[0].rename(en))
+                            ro, efit_w[en] = B104.overlay(be, spy_d.pct_change(fill_method=None), rf)
+                            bk = bk.join(ro.rename(en))
                             names.append(en)
                         import expanding_fit_batch108 as B108               # batch 110: union + all-history down-month hedge (Toluwani "pass both", Dec 7 9:43 PM ET)
                         for en, pe, cp in (("hungry_union20_short_x15_efit", 0.03, 0.75), ("hungry_union20_short_x2_efit", 0.04, 1.0)):
@@ -1245,13 +1255,15 @@ def main() -> None:
                 import burn_state_batch62 as B62
                 for bname, bev in (("formd_burn20_short", fb_ev), ("unreg_burn20_short", ub_ev), ("unreg_repeat20_short", ur_ev), ("formd_fastburn20_short", ff_ev), ("formd_hungry20_short", hg_ev), ("hungry_union20_short", hu_ev),
                                    ("formd_fastburn20_short_x2", ff_ev), ("hungry_union20_short_x15_bfit", hu_ev), ("hungry_union20_short_x15_ddfit", hu_ev),
+                                   ("formd_fastburn20_short_x3", ff_ev), ("formd_fastburn20_short_x3_bfit", ff_ev), ("formd_fastburn20_short_x3_dfit", ff_ev),   # live marks (Dec 9)
+                                   ("hungry_union20_short_x15_dfit", hu_ev), ("hungry_union20_short_x2_dfit", hu_ev),
                                    ("formd_fastburn20_short_x3_efit", ff_ev), ("formd_hungry20_short_x2_efit", hg_ev),
                                    ("formd_fastburn20_short_x3_hfit", ff_ev), ("formd_hungry20_short_x2_hfit", hg_ev),
                                    ("hungry_union20_short_x15_efit", hu_ev), ("hungry_union20_short_x2_efit", hu_ev),
                                    ("hungry_union20_short_x15_hfit", hu_ev), ("hungry_union20_short_x15_pfit", hu_ev), ("hungry_union20_short_x2_pfit", hu_ev),
                                    ("hungry_union20_short_smallaud", sa_ev), ("hungry_union20_short_smallaud_x2_hfit", sa_ev), ("hungry_union20_short_smallaud_x3_hfit", sa_ev)):
                     if bev is not None:
-                        rule_b = ({**B62.SPEC["rule"], "per_event": 0.06, "cap": 1.5} if "_x3_" in bname
+                        rule_b = ({**B62.SPEC["rule"], "per_event": 0.06, "cap": 1.5} if "_x3_" in bname or bname.endswith("_x3")
                                   else {**B62.SPEC["rule"], "per_event": 0.04, "cap": 1.0} if bname.endswith("_x2") or "_x2_" in bname
                                   else {**B62.SPEC["rule"], "per_event": 0.03, "cap": 0.75} if "_x15_" in bname else B62.SPEC["rule"])
                         h1, h2 = holdings_single(bev, rule_b, bname, Cc, V, close, bk.index[-1])
@@ -1338,6 +1350,12 @@ def main() -> None:
             w_ = efit_w.get(name)
             rec["spy_overlay_weight_now"] = round(float(w_.dropna().iloc[-1]), 3) if w_ is not None and w_.notna().any() else None
             rec["holdings_note"] = "logged holdings are the stock shorts and their SPY hedge; the beta overlay (spy_overlay_weight_now) is not in the decision log"
+        if name in efit_w and "spy_overlay_weight_now" not in rec:          # every overlay book, for its live mark
+            w_ = efit_w[name]
+            rec["spy_overlay_weight_now"] = round(float(w_.dropna().iloc[-1]), 3) if w_ is not None and w_.notna().any() else None
+        if mix_parts.get(name):
+            rec["parts"] = {k: round(float(v), 4) for k, v in mix_parts[name].items() if abs(float(v)) > 1e-9}
+            rec["parts_note"] = "weights as set at the last month end (they drift inside the month); the rest in T-bills"
         if name == "mood_overlay":
             rec["variant_of"] = "blend_v25a"
             rec["mood_now"] = mood_now

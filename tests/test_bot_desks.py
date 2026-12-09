@@ -365,3 +365,62 @@ def test_profit_x_growth_multiple():
     q = profit_x(None, 0.2)                                     # no stored series: the yearly return compounded to a month
     assert abs(q["monthly"] - 1.2 ** (1 / 12)) < 1e-4 and not q["meets_realistic"] and profit_x(0.12, None)["meets_realistic"]
     assert profit_x(None, None) is None
+
+
+def test_live_marks_for_overlay_day_leg_mood_mixes_and_futures(tmp_path):
+    """Dec 9: every paper book gets a live mark where data allows, with the honest label where it does not."""
+    import json as _j
+    from datetime import datetime
+    from types import SimpleNamespace
+    from zoneinfo import ZoneInfo
+    from abg.research_bot import live_signals as LS
+    from abg.research_bot import paper_live as PL
+    paper = tmp_path / "research" / "paper"
+    paper.mkdir(parents=True)
+
+    def book(name, **rec):
+        (paper / f"{name}.json").write_text(_j.dumps({"track_from": "2026-12-01", "status": "ok", **rec}))
+        (paper / f"{name}.csv").write_text("date,ret\n2026-12-08,0.0\n")
+    book("hu_x15", spy_overlay_weight_now=0.2)
+    (paper / "holdings_hu_x15.json").write_text(_j.dumps({"as_of": "2026-12-08", "weights": {"AAA": -0.5, "SPY": 0.3}}))
+    book("blend_v25a")
+    (paper / "holdings_blend_v25a.json").write_text(_j.dumps({"as_of": "2026-12-08", "weights": {"SPY": 1.0}}))
+    book("mood_overlay", mood_now={"applied": 0.5})
+    book("noise_lev_long")
+    book("fut_trend_50d")
+    book("mix_a", parts={"hu_x15": 1.0, "fut_trend_50d": 0.5})
+    book("blend_v29", parts={"SPY": 0.4, "noise_lev_long": 0.3}, parts_note="weights as set at the last month end")
+    book("mix_b", parts={"hu_x15": 1.0, "namechg20_short_xs": 0.5})
+    LS.record(tmp_path, {"event": "closed", "id": "2026-12-09-noise_lev_long-SPY-1", "day": "2026-12-09", "strategy": "noise_lev_long", "leg_pnl": 0.01})
+    (LS.folder(tmp_path) / "noise-2026-12-09.json").write_text(_j.dumps({"syms": {"QQQ": {"trade": {"id": "2026-12-09-noise_lev_long-QQQ-1", "w": 0.5, "entry_x": 100.0}}}}))
+    q = {"SPY": {"price": 101.0, "prev_close": 100.0}, "AAA": {"price": 49.0, "prev_close": 50.0, "delayed": True}, "TQQQ": {"price": 102.0, "prev_close": 99.0}}
+    now, none = datetime(2026, 12, 9, 11, 0, tzinfo=ZoneInfo("America/New_York")), SimpleNamespace(alpaca_key_id=None, alpaca_secret_key=None)
+    m = PL.live(tmp_path, none, now, fetch=lambda s, d: (q, {}, None))["books"]
+    hu = -0.5 * -0.02 + 0.5 * 0.01                                                   # overlay 0.2 adds to the 0.3 SPY held
+    assert abs(m["hu_x15"]["today_pct"] - hu) < 1e-9 and m["hu_x15"]["delayed"] == round(0.5 / 1.0, 3)
+    assert abs(m["mood_overlay"]["today_pct"] - 0.5 * 0.01) < 1e-9
+    day = 0.5 * 0.01 + 0.5 * 0.5 * 0.02
+    assert abs(m["noise_lev_long"]["today_pct"] - day) < 1e-9 and m["noise_lev_long"]["holding"] == ["TQQQ"]
+    assert m["fut_trend_50d"]["available"] is False and "futures" in m["fut_trend_50d"]["why"]
+    assert abs(m["mix_a"]["today_pct"] - hu) < 1e-9 and "counted flat" in m["mix_a"]["why_partial"]
+    assert abs(m["blend_v29"]["today_pct"] - (0.4 * 0.01 + 0.3 * day)) < 1e-5 and "month end" in m["blend_v29"]["why_partial"]
+    assert m["mix_b"]["available"] is False and "namechg20_short_xs" in m["mix_b"]["why"]
+
+
+def test_sip_delayed_fills_thin_names_with_prior_close():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from abg.research_bot import paper_live as PL
+
+    class R:
+        def __init__(self, j): self.status_code, self._j = 200, j
+        def json(self): return self._j
+
+    class C:
+        def get(self, url, params=None, headers=None):
+            if params["timeframe"] == "5Min":
+                return R({"bars": {"AAA": [{"t": "2026-12-09T15:00:00Z", "c": 4.0}, {"t": "2026-12-09T15:05:00Z", "c": 4.2}]}})
+            return R({"bars": {"AAA": [{"t": "2026-12-07T05:00:00Z", "c": 3.9}, {"t": "2026-12-08T05:00:00Z", "c": 4.0}], "BBB": [{"t": "2026-12-08T05:00:00Z", "c": 1.0}]}})
+    q, err = PL.sip_delayed("k", "s", ["AAA", "BBB"], datetime(2026, 12, 9, 11, 0, tzinfo=ZoneInfo("America/New_York")), client=C())
+    assert err is None and q == {"AAA": {"price": 4.2, "prev_close": 4.0, "delayed": True, "source": "Alpaca SIP, 16 min delayed"}}
+    assert PL.sip_delayed("k", "s", ["AAA"], datetime(2026, 12, 9, 9, 40, tzinfo=ZoneInfo("America/New_York")), client=C()) == ({}, None)

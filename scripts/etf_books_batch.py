@@ -226,7 +226,10 @@ def blend(books: pd.DataFrame, rf: pd.Series, b: dict) -> pd.DataFrame:
         tgt.iloc[i] = w.reindex(books.columns).fillna(0.0).to_numpy()
     zero_bps = {c: b["rebalance_bps"] for c in books.columns}
     # book returns already carry their own T-bill leg; the blend earns T-bills + w x (book - T-bills)
-    return drift_book(books, tgt, rf, zero_bps, {"default": 0.0}, 0.0, lag=1)
+    out = drift_book(books, tgt, rf, zero_bps, {"default": 0.0}, 0.0, lag=1)
+    set_ = tgt.dropna(how="all")
+    out.attrs["last_target"] = set_.iloc[-1].to_dict() if len(set_) else None    # for display (paper live marks)
+    return out
 
 
 # ---------------------------------------------------------------- statistics
