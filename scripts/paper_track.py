@@ -256,12 +256,15 @@ def fetch_pool(s, start: str, end: str) -> tuple[pd.DataFrame, pd.DataFrame, dic
         syms = sorted(syms)
         rep["not_clean"] = sorted(not_clean)
         rep["symbols_asked"] = len(syms)
+        import datetime as _dt                               # SIP on our plan refuses the last 15 min (403), so never ask past now - 16 min
+        end_utc = min(_dt.datetime.fromisoformat(end + "T23:59:59+00:00"),
+                      _dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ")
         t0 = time.time()
         for i in range(0, len(syms), 100):
             token, tries = None, 0
             while True:
                 time.sleep(0.35)
-                p = {"symbols": ",".join(syms[i:i + 100]), "timeframe": "1Day", "start": start, "end": end + "T23:59:59Z",
+                p = {"symbols": ",".join(syms[i:i + 100]), "timeframe": "1Day", "start": start, "end": end_utc,
                      "adjustment": "all", "feed": "sip", "limit": 10000, **({"page_token": token} if token else {})}
                 try:
                     r = cl.get("https://data.alpaca.markets/v2/stocks/bars", params=p, headers=ah)
