@@ -10,7 +10,10 @@ opened read-only. Nothing is decided, ordered or written here. Research, not a s
 from __future__ import annotations
 
 import json
+import math
 import re
+import statistics
+from functools import lru_cache
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -345,7 +348,8 @@ def view(data_dir: Path) -> dict:
     running, have = bool(books), {b["id"] for b in books}
     books += [_waiting(paper, bid) for bid in tracked_books() if bid not in have]      # on paper, no account yet: listed, marked
     _about_and_trades(data_dir, paper, books)
-    return {"label": "Research, not a signal. Research, not advice.", "note": NOTE, "available": bool(books),
+    lessons = paper_lessons(data_dir, books, al["mode"])
+    return {"lessons": lessons, "label": "Research, not a signal. Research, not advice.", "note": NOTE, "available": bool(books),
             "why": None if running else "not in data yet: the paper accounts fill in after the next nightly paper run (10:40 PM ET on weekdays)",
             "books": books, "alpaca": al, "spy_in_data": bool(spy)}
 
@@ -490,6 +494,104 @@ def page(data_dir: Path, bid: str) -> dict | None:
     return {"book": b, "approval": ap, "sparkle": sparkle(b, ap), "records": records(bid), "label": v["label"], "alpaca": v["alpaca"],
             "stored": {k: rec.get(k) for k in ("tier", "words", "parts", "sharpe_so_far", "sharpe_std_error", "max_drawdown", "backtest_10y_sharpe", "status", "note", "error")
                        if k in rec} if isinstance(rec, dict) else {}}
+
+
+CASH_BOOKS = ("tlt_month_end", "rebal_flow_ls", "bond_me_ief_lqd", "noise_lev_long", "tb_ict", "tb_validated")
+JUDGE_SESSIONS = 63          # about three months: below it the section says plainly that it is too early to judge
+
+
+def family(bid: str) -> str:
+    if bid.startswith("fut_"):
+        return "Futures"
+    if bid.startswith("mix_"):
+        return "Cross-desk mixes"
+    if bid.startswith(("resid_", "blend_v6")):
+        return "Old residual books (failed holdout)"
+    if bid in CASH_BOOKS:
+        return "ETF timing and day trades"
+    if bid.startswith(("blend", "mood_")):
+        return "Blends"
+    return "Filing-event shorts"
+
+
+@lru_cache(maxsize=512)
+def _bt_stats(f: str, mtime: float) -> tuple[float, float] | None:
+    """Mean and standard deviation of a back-test's daily return from 2020 on (day,ret csv); None under 60 days."""
+    import csv
+    xs = []
+    with open(f) as fh:
+        for r in csv.reader(fh):
+            if len(r) > 1 and r[0][:10] >= "2020-01-01":
+                try:
+                    xs.append(float(r[1]))
+                except ValueError:
+                    continue
+    return (statistics.mean(xs), statistics.stdev(xs)) if len(xs) >= 60 else None
+
+
+def backtest_stats(data_dir: Path, bid: str) -> tuple[float, float] | None:
+    """The book's own back-test record under research/books (<batch>_<book>.csv); holdout-only files are a last resort."""
+    books = Path(data_dir) / "research" / "books"
+    fs = sorted(books.glob(f"*_{bid}.csv")) + sorted(books.glob(f"{bid}.csv"))
+    fs = [f for f in fs if not f.name.startswith("holdout_")] or fs
+    try:
+        return _bt_stats(str(fs[-1]), fs[-1].stat().st_mtime) if fs else None
+    except OSError:
+        return None
+
+
+def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
+    """What paper is showing so far (his ask, Dec 9 2026; recomputed on every load from the nightly files): each book's
+    paper return against its back-test pace over the same number of sessions, the usual range (one standard deviation
+    of that many back-test days), and SPY over the same days. Display only: no book is retuned from its own paper."""
+    rows, seen = [], {}
+    for b in books:
+        c = b.get("curve") or []
+        if b.get("waiting") or not c:
+            continue
+        eq = [100_000.0] + [float(v) for _, v in c]
+        rets = [eq[i] / eq[i - 1] - 1 for i in range(1, len(eq))]
+        n, st = len(rets), backtest_stats(data_dir, b["id"])
+        key = tuple(round(x, 5) for x in rets)
+        same = seen.setdefault(key, b["id"])
+        pace = rng = z = None
+        if st:
+            m, sd = st
+            pace, rng = (1 + m) ** n - 1, sd * math.sqrt(n)
+            z = (sum(rets) - n * m) / rng if rng > 0 else None
+        verdict = ("not in data: no back-test file" if z is None else "inside its usual range" if abs(z) <= 2
+                   else "ahead of its usual range" if z > 0 else "behind its usual range: worth a look, never a retune")
+        rows.append({"id": b["id"], "name": b["name"], "family": family(b["id"]), "sessions": n, "paper": b.get("total_return"),
+                     "pace": None if pace is None else round(pace, 5), "range": None if rng is None else round(rng, 5),
+                     "z": None if z is None else round(z, 2), "verdict": verdict, "spy": b.get("spy_return"),
+                     "same_as": None if same == b["id"] else same})
+    med = lambda xs: None if not xs else round(statistics.median(xs), 5)      # noqa: E731
+    fams = []
+    for f in dict.fromkeys(r["family"] for r in rows):
+        u = [r for r in rows if r["family"] == f and not r["same_as"]]
+        vs = [r for r in u if r["paper"] is not None and r["spy"] is not None]
+        fams.append({"family": f, "books": sum(r["family"] == f for r in rows), "distinct": len(u),
+                     "sessions": max(r["sessions"] for r in rows if r["family"] == f), "paper": med([r["paper"] for r in u if r["paper"] is not None]),
+                     "pace": med([r["pace"] for r in u if r["pace"] is not None]), "range": med([r["range"] for r in u if r["range"] is not None]),
+                     "spy": med([r["spy"] for r in vs]), "beat_spy": sum(r["paper"] > r["spy"] for r in vs), "vs_spy_n": len(vs),
+                     "outside": sum(r["z"] is not None and abs(r["z"]) > 2 for r in u)})
+    if not rows:
+        return {"available": False, "why": "not in data yet: no paper sessions"}
+    u = [r for r in rows if not r["same_as"]]
+    n = max(r["sessions"] for r in rows)
+    se = math.sqrt((1 + 2.0 ** 2 / 2) / (n / 252))          # standard error of a Sharpe-2 book's Sharpe over n sessions
+    vs = [r for r in u if r["paper"] is not None and r["spy"] is not None]
+    return {"available": True, "sessions": n, "too_early": n < JUDGE_SESSIONS, "sharpe_se": round(se, 1),
+            "headline": (f"{sum(r['z'] is not None and abs(r['z']) > 2 for r in u)} of {len(u)} distinct books are outside their usual range; "
+                         f"{sum(r['paper'] > r['spy'] for r in vs)} of {len(vs)} beat SPY over the same days."),
+            "honest": (f"{n} session{'s' if n != 1 else ''} so far, so a Sharpe-2 book's paper Sharpe is still uncertain by about ±{se:.1f}. "
+                       + ("Too early to judge any book: this needs about three months to say much and about a year to tell a 2.0 book from a zero one. " if n < JUDGE_SESSIONS else "")
+                       + f"{len(rows)} books, {len(u)} different return streams: books with identical returns so far are counted once."),
+            "fills": ("Alpaca paper fills exist for the three ETF books: the reconciliation below compares them with the books."
+                      if alpaca_mode == "sending" else
+                      "Real costs and slippage: not measurable yet. Nothing has been sent to Alpaca, so every paper return is a model fill at the close with the back-test's own costs."),
+            "rule": "No book is retuned from its own paper results (standing rule): paper only steers which families get new trials.",
+            "families": fams, "books": rows}
 
 
 def _day_before(day: str) -> str:

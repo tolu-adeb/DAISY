@@ -91,6 +91,55 @@ function alpacaBox(a, books) {
     ${(p && p.flags && p.flags.length) ? p.flags.map((f) => `<p class="warn small">${esc(f)}</p>`).join("") : ""}${plan}${sent}</div>`;
 }
 
+// what paper is showing so far (paper_desk.paper_lessons, recomputed in Python from the nightly files on every load):
+// each book's paper return against its back-test pace and usual range, and SPY on the same days. Display only.
+// Interactive: hover a dot for its numbers, click a dot to open that book's account below, click a family to focus it,
+// switch the scale between plain return and "how unusual" (paper minus pace, in usual ranges), show or hide duplicates.
+let lfam = null, lview = "ret", ldup = false;
+function lessonsBox(l) {
+  if (!l || !l.available) return `<h3>What paper is showing</h3><p class="muted small">${esc((l && l.why) || "not in data yet")}</p>`;
+  const z = lview === "z", fs = l.families, W = 640, rowH = 30, top = 22, left = 230, right = 16, H = top + rowH * fs.length + 24;
+  const shown = (r) => (ldup || !r.same_as) && (z ? r.z != null : r.paper != null), xv = (r) => (z ? r.z : r.paper);
+  const vals = z ? [-2.5, 2.5, ...l.books.filter(shown).map(xv)] : l.books.flatMap((r) => [r.paper, r.pace != null && r.range != null ? r.pace - r.range : null, r.pace != null && r.range != null ? r.pace + r.range : null, r.spy]).filter((x) => x != null);
+  const lo = Math.min(z ? -2.5 : -0.01, ...vals), hi = Math.max(z ? 2.5 : 0.01, ...vals), X = (v) => left + ((v - lo) / (hi - lo)) * (W - left - right);
+  const step = z ? 1 : 0.01, ticks = []; for (let t = Math.ceil(lo / step); t <= Math.floor(hi / step); t++) ticks.push(t * step);
+  const tl = (t) => (z ? `${t > 0 ? "+" : ""}${Math.round(t)}` : `${t > 0 ? "+" : ""}${Math.round(t * 100)}%`);
+  const spy = ([...l.books].filter((r) => r.spy != null).sort((a, b) => b.sessions - a.sessions)[0] || {}).spy;   // SPY over the longest record's days
+  const rows = fs.map((f, i) => { const y = top + rowH * i + rowH / 2, dim = lfam && lfam !== f.family ? ' opacity="0.25"' : "";
+    const band = z ? `<rect x="${X(-2)}" y="${y - 8}" width="${X(2) - X(-2)}" height="16" rx="4" fill="var(--surface-2)" stroke="var(--stroke)"/><line x1="${X(0)}" x2="${X(0)}" y1="${y - 8}" y2="${y + 8}" stroke="var(--muted)" stroke-width="2"/>`
+      : f.pace != null && f.range != null ? `<rect x="${X(f.pace - f.range)}" y="${y - 8}" width="${X(f.pace + f.range) - X(f.pace - f.range)}" height="16" rx="4" fill="var(--surface-2)" stroke="var(--stroke)"/><line x1="${X(f.pace)}" x2="${X(f.pace)}" y1="${y - 8}" y2="${y + 8}" stroke="var(--muted)" stroke-width="2"/>` : "";
+    const dots = l.books.filter((r) => r.family === f.family && shown(r)).map((r) => `<circle data-lb="${esc(r.id)}" cx="${X(xv(r))}" cy="${y}" r="5" fill="var(--accent)" fill-opacity="${r.same_as ? 0.35 : 0.75}" stroke="var(--bg)" style="cursor:pointer"/>`).join("");
+    return `<g data-lfam="${esc(f.family)}"${dim}><rect x="0" y="${y - rowH / 2}" width="${left - 4}" height="${rowH}" fill="transparent" style="cursor:pointer"/>${band}
+      <text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="var(--text)" style="cursor:pointer;${lfam === f.family ? "font-weight:700" : ""}">${esc(f.family)} (${f.distinct}${f.sessions < l.sessions ? `, ${f.sessions} day${f.sessions === 1 ? "" : "s"}` : ""})</text>${dots}</g>`; }).join("");
+  const svg = `<svg class="pt-lsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${z ? "Each book's distance from its back-test pace, in usual ranges" : "Paper return per book against its back-test's usual range and SPY"}" style="width:100%;max-width:${W}px;font-size:11px">
+    ${ticks.map((t) => `<line x1="${X(t)}" x2="${X(t)}" y1="${top - 6}" y2="${H - 20}" stroke="var(--stroke)" ${Math.abs(t) < 1e-9 ? 'stroke-width="1.5"' : ""}/><text x="${X(t)}" y="${H - 6}" text-anchor="middle" fill="var(--muted)">${tl(t)}</text>`).join("")}${rows}
+    ${!z && spy != null ? `<line x1="${X(spy)}" x2="${X(spy)}" y1="${top - 6}" y2="${H - 20}" stroke="var(--warn)" stroke-width="2" stroke-dasharray="4 3" pointer-events="none"/><text x="${X(spy) + 4}" y="${top - 9}" fill="var(--text)">SPY ${pcT(spy, 1)}</text>` : ""}</svg>`;
+  const controls = `<div class="pt-lctl small"><label><input type="radio" name="pt-lview" value="ret"${z ? "" : " checked"}> Return so far</label>
+    <label><input type="radio" name="pt-lview" value="z"${z ? " checked" : ""}> How unusual (paper minus back-test pace, in usual ranges)</label>
+    <label><input type="checkbox" id="pt-ldup"${ldup ? " checked" : ""}> Show books with identical returns</label>${lfam ? ` <button class="btn small" type="button" data-lfam="">Show every family</button>` : ""}</div>`;
+  const fr = fs.map((f) => `<tr class="pt-lrow${lfam === f.family ? " on" : ""}" data-lfam="${esc(f.family)}" style="cursor:pointer">${[esc(f.family), f.books === f.distinct ? String(f.books) : `${f.distinct} (${f.books} books)`, String(f.sessions), pc(f.paper), pc(f.pace), f.range == null ? `<span class="muted small">not in data</span>` : `±${(f.range * 100).toFixed(2)}%`, pc(f.spy), `${f.beat_spy} of ${f.vs_spy_n}`, String(f.outside)].map((c, j) => `<td${j ? ' class="n"' : ""}>${c}</td>`).join("")}</tr>`).join("");
+  const t = `<div class="table-wrap"><table><caption>By family: click one to focus it (books with identical returns so far counted once)</caption><thead><tr>${["Family", "Books", "Sessions", "Paper, median", "Back-test pace", "Usual range (±)", "SPY, same days", "Beat SPY", "Outside usual range"].map((h, j) => `<th scope="col"${j ? ' class="n"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${fr}</tbody></table></div>`;
+  const bl = l.books.filter((r) => !lfam || r.family === lfam);
+  const per = table(lfam ? `${lfam}: every book` : "Every book", ["Book", "Sessions", "Paper", "Back-test pace", "Usual range (±)", "How unusual", "SPY, same days", "Verdict"],
+    bl.map((r) => [`<button type="button" class="lab-pick" data-pt="${esc(r.id)}">${esc(r.name)}</button>${r.same_as ? ` <span class="muted small">(same returns as ${esc(r.same_as)} so far)</span>` : ""}`, String(r.sessions), pc(r.paper), pc(r.pace), r.range == null ? `<span class="muted small">not in data</span>` : `±${(r.range * 100).toFixed(2)}%`, r.z == null ? `<span class="muted small">not in data</span>` : num(r.z, 2), pc(r.spy), esc(r.verdict)]), { numeric: [1, 2, 3, 4, 5, 6] });
+  return `<div class="pt-lessons"><h3>What paper is showing <span class="pill">${l.too_early ? "too early to judge" : `${l.sessions} sessions`}</span></h3>
+    <p><b>${esc(l.headline)}</b></p>${controls}<div class="pt-lwrap" style="position:relative">${svg}<div class="pt-ltip small" hidden></div></div>
+    <p class="small muted">${z ? "Each dot is one book: 0 means exactly on its back-test pace, and the gray bar (−2 to +2) is ordinary luck." : "Each dot is one book's paper return so far. The gray bar is its family's usual range from the back-test over the same number of days (the middle line is the back-test's pace); dots inside it are ordinary luck. The dashed line is SPY over the same days."} Hover a dot for its numbers, click it to open its account below, click a family to focus it. Recomputed from the nightly paper files every time this page loads.</p>
+    <p class="small">${esc(l.honest)}</p><p class="small">${esc(l.fills)}</p><p class="small muted">${esc(l.rule)}</p>
+    ${t}<details${lfam ? " open" : ""}><summary class="small">${lfam ? `Every book in ${esc(lfam)}` : "Every book's line"}</summary>${per}</details></div>`;
+}
+function lessonsTip(host, e) {
+  const tip = host.querySelector(".pt-ltip"), c = e.target.closest && e.target.closest("circle[data-lb]");
+  if (!tip) return;
+  if (!c) { tip.hidden = true; return; }
+  const r = ((D && D.lessons && D.lessons.books) || []).find((x) => x.id === c.dataset.lb);
+  if (!r) return;
+  tip.innerHTML = `<b>${esc(r.name)}</b><br>Paper: ${pc(r.paper)} over ${r.sessions} session${r.sessions === 1 ? "" : "s"}<br>Back-test pace: ${pc(r.pace)} (usual range ±${r.range == null ? "not in data" : (r.range * 100).toFixed(2) + "%"})<br>How unusual: ${r.z == null ? "not in data" : num(r.z, 2)}<br>SPY, same days: ${pc(r.spy)}<br><span class="muted">${esc(r.verdict)}${r.same_as ? `; same returns as ${esc(r.same_as)} so far` : ""}</span><br><span class="muted">Click to open its account</span>`;
+  const w = c.closest(".pt-lwrap").getBoundingClientRect(), b = c.getBoundingClientRect();
+  tip.hidden = false;
+  tip.style.cssText = `position:absolute;z-index:5;max-width:280px;padding:8px 10px;border:1px solid var(--stroke);border-radius:8px;background:var(--surface);box-shadow:0 4px 14px rgba(0,0,0,.15);pointer-events:none;left:${Math.min(b.left - w.left + 10, w.width - 290)}px;top:${b.top - w.top + 14}px`;
+}
+
 const PSORTS = { default: "Suggested order", ret: "Since start", px: "Profit x so far", vs: "Ahead of SPY", sessions: "Most sessions" };
 const PKEY = { ret: (x) => x.total_return, px: (x) => x.profit_x, vs: (x) => x.vs_spy, sessions: (x) => (x.waiting ? null : x.sessions) };
 let psort = (() => { try { return localStorage.getItem("paper-sort") || "default"; } catch (e) { return "default"; } })();
@@ -118,6 +167,7 @@ function render(d) {
     + (bs[i].id === pick ? `<tr class="pt-open"><td colspan="${heads.length}">${bookBox(d, b)}</td></tr>` : "")).join("");
   return `<p class="small">${esc(d.note)}</p>${tiles}
     <h3>Every paper account against SPY</h3>${allChart(d)}
+    ${lessonsBox(d.lessons)}
     <label class="lab-sort small">Sort <select id="pt-sort">${Object.entries(PSORTS).map(([k, v]) => `<option value="${k}"${psort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>${psort !== "default" ? ` <span class="small muted">Books without that number go last.</span>` : ""}
     <div class="table-wrap"><table><caption>Paper accounts</caption><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
     <p class="small muted">Tap a book's row to open what it does, its chart, holdings and trade log; tap again to close. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close. "Net P&amp;L" is the account's value minus its $100,000 start, after the costs each book's record already takes off: live in market hours, else at the last paper close.</p>
@@ -137,10 +187,21 @@ export async function loadPaper(box, quiet = false) {
   if (host._wired) return;
   host._wired = true;
   wireIcharts(host);
-  host.addEventListener("change", (e) => { if (e.target.id !== "pt-sort") return; psort = e.target.value; try { localStorage.setItem("paper-sort", psort); } catch (x) { /* a convenience only */ } host.innerHTML = render(D); });
+  host.addEventListener("mouseover", (e) => lessonsTip(host, e));
+  host.addEventListener("change", (e) => {
+    if (e.target.name === "pt-lview" || e.target.id === "pt-ldup") { if (e.target.name === "pt-lview") lview = e.target.value; else ldup = e.target.checked; host.innerHTML = render(D); return; }
+    if (e.target.id !== "pt-sort") return; psort = e.target.value; try { localStorage.setItem("paper-sort", psort); } catch (x) { /* a convenience only */ } host.innerHTML = render(D); });
   host.addEventListener("click", async (e) => {
+    const lb = e.target.closest("circle[data-lb]"), lf = e.target.closest("[data-lfam]");
+    if (lb) { pick = lb.dataset.lb; host.innerHTML = render(D); const row = host.querySelector(".pt-open"); if (row) row.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (lf) { lfam = !lf.dataset.lfam || lfam === lf.dataset.lfam ? null : lf.dataset.lfam; host.innerHTML = render(D); return; }
     const p = e.target.closest("[data-pt]"), s = e.target.closest("[data-pt-stop], [data-pt-resume]");
-    if (p && !e.target.closest(".pt-open")) { pick = pick === p.dataset.pt ? null : p.dataset.pt; host.innerHTML = render(D); return; }
+    if (p && !e.target.closest(".pt-open")) {
+      const fromL = !!e.target.closest(".pt-lessons");
+      pick = pick === p.dataset.pt && !fromL ? null : p.dataset.pt; host.innerHTML = render(D);
+      if (fromL) { const row = host.querySelector(".pt-open"); if (row) row.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      return;
+    }
     const kb = e.target.closest("[data-pt-kill]");
     if (kb) {
       const on = kb.dataset.ptKill === "on";

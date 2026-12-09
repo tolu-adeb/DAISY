@@ -219,3 +219,20 @@ def test_records_and_sparkle_come_from_stored_files(tmp_path):
     assert [x["name"] for x in r["ledger"]] == ["batch7"]
     sp = PD.sparkle({"name": "ZZ", "track_from": "2026-12-01", "sessions": 3, "total_return": 0.01, "spy_return": 0.005, "tier": "hindsight mix", "trades": [], "trades_note": "A mix.", "flags": []}, None)
     assert sp["chip"] == "hindsight" and "+1.00%" in sp["text"] and "A mix." in sp["text"]
+
+
+def test_paper_lessons_compare_each_book_with_its_backtest_pace_and_spy(tmp_path):
+    root = make(tmp_path)
+    books = root / "research" / "books"
+    books.mkdir(parents=True)
+    (books / "batch1_zz_mix.csv").write_text("day,ret\n" + "".join(f"2021-01-{1 + i % 28:02d},{0.001 if i % 2 else 0.003}\n" for i in range(100)))
+    L = PD.view(root)["lessons"]
+    z = next(r for r in L["books"] if r["id"] == "zz_mix")
+    m, sd = 0.002, PD.statistics.stdev([0.001, 0.003] * 50)
+    assert abs(z["pace"] - ((1 + m) ** 4 - 1)) < 1e-5 and abs(z["range"] - sd * 2) < 1e-5     # 4 sessions
+    assert abs(z["z"] - round((4 * -0.002 - 4 * m) / (sd * 2), 2)) < 0.011 and z["verdict"].startswith("behind")
+    assert z["family"] == "Filing-event shorts" and PD.family("mix_v112a") == "Cross-desk mixes" and L["too_early"] and L["sessions"] == 4
+    same = [r for r in L["books"] if r["id"] in ("tlt_month_end", "rebal_flow_ls", "blend_flow_long")]
+    assert sum(r["same_as"] is None for r in same) == 1                       # identical streams counted once
+    assert next(r for r in same if r["id"] == "tlt_month_end")["verdict"].startswith("not in data")
+    assert "not measurable yet" in L["fills"] and "retuned" in L["rule"]
