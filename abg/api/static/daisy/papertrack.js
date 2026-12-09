@@ -105,7 +105,7 @@ function render(d) {
     <div><span class="small muted">Best since start</span><b>${esc(d.books[0] ? [...d.books].sort((x, y) => (y.total_return ?? -9) - (x.total_return ?? -9))[0].name : "none")}</b></div>
     <div><span class="small muted">Last paper close</span><b>${esc(d.books.map((x) => x.as_of).filter(Boolean).sort().pop() || "not in data")}</b></div></div>`;
   const lv = (x) => { const m = L && L.available && (L.books || {})[x.id]; if (x.stopped) return `<span class="muted small">stopped</span>`; if (x.waiting) return `<span class="muted small">not started</span>`;
-    return m && m.available && m.today_pct != null && x.equity != null ? `${money(x.equity * (1 + m.today_pct))} <span class="small">${pc(m.today_pct)}</span>` : `<span class="muted small">${L && L.available ? "no live trade" : "not in data"}</span>`; };
+    return m && m.available && m.today_pct != null && x.equity != null ? `${money(x.equity * (1 + m.today_pct))} <span class="small">${pc(m.today_pct)}</span>` : `<span class="muted small" title="${esc((m && m.why) || "")}">${L && L.available ? "no live price" : "not in data"}</span>`; };
   const rows = bs.map((x) => [`<button type="button" class="lab-pick${x.id === pick ? " on" : ""}" data-pt="${esc(x.id)}">${esc(x.name)}</button>`,
     x.waiting ? `<span class="pt-where pt-wait">${esc(x.waiting_pill)}</span>` : x.stopped ? `<span class="pt-where">Stopped</span>` : x.on_alpaca ? `<span class="pt-where pt-al">${esc(x.where)}</span>` : `<span class="pt-where">${esc(x.where)}</span>`,
     money(x.equity), lv(x), pc(x.total_return), x.profit_x == null ? `<span class="muted small">not in data</span>` : `${num(x.profit_x, 3)}x`, pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
