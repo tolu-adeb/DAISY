@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-09T17:10:04-05:00",
+ "checked": "2026-12-09T17:15:02-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-09T17:10:02-05:00",
+  "at": "2026-12-09T17:14:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-09T17:10:04-05:00",
-  "step": "waiting",
-  "words": "test site has served 03ad4aa for 5 of 10 minutes",
-  "light": "running"
+  "at": "2026-12-09T17:15:02-05:00",
+  "step": "synced",
+  "words": "Live updated to 03ad4aa (Paper tab: 'What paper is showing' section, recomputed daily from the nightly files); restarted, health 200; rollback tag pre-sync-2026-12-09-1715; GitHub main pushed.",
+  "light": "success"
  },
  "ops_latest": [
   {
