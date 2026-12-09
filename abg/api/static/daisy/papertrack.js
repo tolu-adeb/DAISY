@@ -106,17 +106,21 @@ function render(d) {
     <div><span class="small muted">Last paper close</span><b>${esc(d.books.map((x) => x.as_of).filter(Boolean).sort().pop() || "not in data")}</b></div></div>`;
   const lv = (x) => { const m = L && L.available && (L.books || {})[x.id]; if (x.stopped) return `<span class="muted small">stopped</span>`; if (x.waiting) return `<span class="muted small">not started</span>`;
     return m && m.available && m.today_pct != null && x.equity != null ? `${money(x.equity * (1 + m.today_pct))} <span class="small">${pc(m.today_pct)}</span>${(m.why_partial || m.delayed) ? ` <span class="muted small" title="${esc([m.why_partial, m.delayed ? `${pc(m.delayed, 0)} of holdings priced from SIP bars 16 minutes delayed` : ""].filter(Boolean).join(" · "))}">ⓘ</span>` : ""}` : `<span class="muted small" title="${esc((m && m.why) || "")}">${L && L.available ? "no live price" : "not in data"}</span>`; };
+  const usd = (v) => v == null ? `<span class="muted small">not in data</span>` : `${v < 0 ? "−" : "+"}${money(Math.abs(v))}`;
+  const pnl = (x) => { const m = L && L.available && (L.books || {})[x.id];       // net of the tracked costs: value minus the $100,000 start
+    if (x.waiting || x.pnl == null || x.equity == null) return usd(null);
+    return m && m.available && m.today_pct != null && !x.stopped ? `${usd(x.pnl + x.equity * m.today_pct)} <span class="small muted">live</span>` : `${usd(x.pnl)} <span class="small muted">at close</span>`; };
   const rows = bs.map((x) => [`<button type="button" class="lab-pick${x.id === pick ? " on" : ""}" data-pt="${esc(x.id)}">${esc(x.name)}</button>`,
     x.waiting ? `<span class="pt-where pt-wait">${esc(x.waiting_pill)}</span>` : x.stopped ? `<span class="pt-where">Stopped</span>` : x.on_alpaca ? `<span class="pt-where pt-al">${esc(x.where)}</span>` : `<span class="pt-where">${esc(x.where)}</span>`,
-    money(x.equity), lv(x), pc(x.total_return), x.profit_x == null ? `<span class="muted small">not in data</span>` : `${num(x.profit_x, 3)}x`, pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
-  const heads = ["Book", "Where it trades", "Value at last close", "Value now (live)", "Since start", "Profit x so far", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"];
+    money(x.equity), lv(x), pnl(x), pc(x.total_return), x.profit_x == null ? `<span class="muted small">not in data</span>` : `${num(x.profit_x, 3)}x`, pc(x.spy_return), pc(x.vs_spy), String(x.sessions), String(x.n_orders)]);
+  const heads = ["Book", "Where it trades", "Value at last close", "Value now (live)", "Net P&amp;L", "Since start", "Profit x so far", "SPY, same days", "Ahead of SPY", "Sessions", "Orders"];
   const body = rows.map((r, i) => `<tr class="pt-row${bs[i].id === pick ? " on" : ""}" data-pt="${esc(bs[i].id)}">${r.map((c, j) => `<td${j >= 2 ? ' class="n"' : ""}>${c}</td>`).join("")}</tr>`
     + (bs[i].id === pick ? `<tr class="pt-open"><td colspan="${heads.length}">${bookBox(d, b)}</td></tr>` : "")).join("");
   return `<p class="small">${esc(d.note)}</p>${tiles}
     <h3>Every paper account against SPY</h3>${allChart(d)}
     <label class="lab-sort small">Sort <select id="pt-sort">${Object.entries(PSORTS).map(([k, v]) => `<option value="${k}"${psort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>${psort !== "default" ? ` <span class="small muted">Books without that number go last.</span>` : ""}
     <div class="table-wrap"><table><caption>Paper accounts</caption><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
-    <p class="small muted">Tap a book's row to open what it does, its chart, holdings and trade log; tap again to close. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close.</p>
+    <p class="small muted">Tap a book's row to open what it does, its chart, holdings and trade log; tap again to close. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close. "Net P&amp;L" is the account's value minus its $100,000 start, after the costs each book's record already takes off: live in market hours, else at the last paper close.</p>
     ${guardBox(d.alpaca)}${alpacaBox(d.alpaca, d.books)}<p class="small muted">${esc(d.label)}</p>`;
 }
 
