@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-09T12:05:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-09T16:20:03-05:00",
+ "summary": "runner nothing: quiet hours: the live site's daily pass (16:20 to 17:05 New York time)",
  "runner_last_tick": {
-  "at": "2026-12-09T12:04:02-05:00",
+  "at": "2026-12-09T16:20:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "quiet hours: the live site's daily pass (16:20 to 17:05 New York time)"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-09T12:05:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on fe2db9e",
-  "light": "success"
+  "at": "2026-12-09T16:20:03-05:00",
+  "step": "waiting",
+  "words": "test restart for 03ad4aa waits: quiet hours: the live site's daily pass (16:20 to 17:05 New York time)",
+  "light": "pending"
  },
  "ops_latest": [
   {
