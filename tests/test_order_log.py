@@ -33,3 +33,13 @@ def test_orders_reasons_alpaca_status_and_day_rows(tmp_path):
 def test_nothing_stored_reads_not_in_data(tmp_path):
     v = OL.view(tmp_path)
     assert v["rows"] == [] and v["why"].startswith("not in data")
+
+
+def test_decided_book_priced_from_pool_closes_when_store_lacks_the_name(tmp_path):
+    paper = tmp_path / "research" / "paper"
+    paper.mkdir(parents=True)
+    (paper / "decided_zz_hungry_2026-12-08.json").write_text(json.dumps({"trade_close": "2026-12-08", "for_session": "2026-12-08", "weights": {"ZZC": -0.04, "ZZD": -0.04}}))
+    (paper / "pool_closes.json").write_text(json.dumps({"ZZC": {"2026-12-08": 5.0}}))
+    r = {x["symbol"]: x for x in OL.view(tmp_path)["rows"] if x["book"] == "zz_hungry"}
+    assert r["ZZC"]["price"] == 5.0 and r["ZZC"]["shares"] == 800.0 and r["ZZC"]["status"] == "filled (paper)"
+    assert r["ZZD"]["price"] is None and r["ZZD"]["status"].startswith("price not in data")

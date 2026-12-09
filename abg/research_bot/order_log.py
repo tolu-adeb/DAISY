@@ -55,12 +55,15 @@ ACCOUNT = 100_000.0          # every paper book starts at $100,000; trade size =
 
 
 def _closes(data: Path, syms: set, start: str) -> dict[tuple, float]:
-    """(symbol, day) -> close from the local bar store, read-only; {} when there is no store or the names are not in it."""
+    """(symbol, day) -> close from the local bar store, read-only, then from paper_track's pool_closes.json for names the
+    store lacks; {} when neither has them."""
     import sqlite3
     db, out = data / "stocks.sqlite3", {}
-    if not syms or not db.exists():
+    if not syms:
         return out
     try:
+        if not db.exists():
+            raise sqlite3.Error("no bar store")
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5.0)
         try:
             q = ",".join("?" * len(syms))
@@ -69,7 +72,12 @@ def _closes(data: Path, syms: set, start: str) -> dict[tuple, float]:
         finally:
             con.close()
     except sqlite3.Error:
-        return {}
+        out = {}
+    pool = _load(data / "research" / "paper" / "pool_closes.json")      # paper_track's pool closes: small caps the store lacks
+    for sym in syms if isinstance(pool, dict) else ():
+        for day, c in (pool.get(sym) or {}).items():
+            if day >= start and (sym, day) not in out:
+                out[(sym, day)] = float(c)
     return out
 
 

@@ -297,6 +297,24 @@ def fetch_pool(s, start: str, end: str) -> tuple[pd.DataFrame, pd.DataFrame, dic
     return C, V.reindex_like(C), rep
 
 
+def pool_closes(C: pd.DataFrame | None, folder: Path, sessions: int = 260) -> int | str:
+    """research/paper/pool_closes.json = {symbol: {day: close}} over the last ``sessions`` of the pool for every name in a
+    decided_*.json, so the order log prices names the terminal's bar store lacks (small caps). Returns the name count."""
+    if C is None or not len(C):
+        return "not in data (no pool bars this run)"
+    syms = set()
+    for f in folder.glob("decided_*_*.json"):
+        try:
+            syms |= set((json.loads(f.read_text()).get("weights") or {}))
+        except (OSError, ValueError, AttributeError):
+            continue
+    cols = sorted(syms & set(C.columns))
+    t = C[cols].iloc[-sessions:]
+    out = {c: {str(d.date()): round(float(v), 4) for d, v in t[c].dropna().items()} for c in cols}
+    (folder / "pool_closes.json").write_text(json.dumps(out, separators=(",", ":")))
+    return len(out)
+
+
 def stock_bars(s, cache: Path, last_session: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """The pool from SIZE_FROM, cached and topped up on each run up to the last finished session (asking for today's
     bars on SIP is refused on the free data plan). A failed top-up keeps the cache; no cache and no bars raises."""
@@ -948,7 +966,7 @@ def main() -> None:
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
     bl6, bl6c, bl23, bl24, bl25, bl32, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, None, {}
-    mood_now = None
+    mood_now = pool_C = None
     fd_ev = fb_ev = ub_ev = ur_ev = ff_ev = hg_ev = hu_ev = sa_ev = hu15_w = hu15d_w = None
     efit_w: dict = {}
     v6_names = ("resid_rev_weekly_x", "resid_mom_monthly_x", "blend_v6")
@@ -959,6 +977,7 @@ def main() -> None:
         try:
             last_done = px.index[-1]                       # px already ends at the last finished session (today's bar only after 16:20 ET)
             C, V, pool_rep = stock_bars(s, cache, last_done)
+            pool_C = C
             print(json.dumps({"pool": {k: (len(v) if k == "not_clean" else v) for k, v in pool_rep.items()}}), flush=True)
             keep_old, keep_new = {}, {}
             extra, bl6 = v6_books(bk, px, C, V, rf, keep_old)
@@ -1412,6 +1431,10 @@ def main() -> None:
         print(json.dumps({"cross_mixes": cross_mixes(data)}))
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"cross_mixes": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # closes of every name a decided_* book holds, so the Lab order log can price them; never blocks the run
+        print(json.dumps({"pool_closes": pool_closes(pool_C, data / "research" / "paper")}))
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"pool_closes": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
     try:                                   # free borrow-fee + shortable archive (his yes, Dec 8 2026); report only; never blocks the run
         import borrow_archive
         print(json.dumps({"borrow_archive": borrow_archive.archive(s, data)}, default=str))
