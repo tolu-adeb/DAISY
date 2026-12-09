@@ -8,7 +8,7 @@
   .venv/bin/python scripts/live_signals.py start             kill switch off
 
 Test site only for now: it refuses the live data folder (~/abg-data) until Toluwani says yes to posting from live.
-Never prints a webhook address or a key. Paper only: nothing here places an order. Research, not advice.
+Never prints a webhook address or a key. Paper only: the day leg can send Alpaca PAPER orders (abg/research_bot/day_paper.py, dry run unless ABG_DAY_PAPER_SEND=yes). Research, not advice.
 """
 from __future__ import annotations
 
@@ -24,6 +24,19 @@ from abg.config import Settings  # noqa: E402
 from abg.research_bot import live_signals as LS  # noqa: E402
 from abg.research_bot import noise_live as NL  # noqa: E402
 from abg.research_bot import signal_bot as SB  # noqa: E402
+from abg.research_bot.day_paper import DayPaper  # noqa: E402
+
+
+def day_orders(s, data):
+    """Alpaca paper orders for the day leg (dry run unless ABG_DAY_PAPER_SEND=yes). No paper key -> held, logged."""
+    import httpx
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from paper_alpaca import Paper
+    try:
+        api = Paper(s.alpaca_key_id, s.alpaca_secret_key, httpx.Client(timeout=20.0))
+    except SystemExit:
+        api = None
+    return DayPaper(data, api)
 
 
 def main(argv=None) -> None:
@@ -40,7 +53,13 @@ def main(argv=None) -> None:
             if not (s.alpaca_key_id and s.alpaca_secret_key):
                 res["stocks"] = {"error": "no Alpaca market-data key on this server"}
             else:
-                res["stocks"] = NL.Watcher(s, data, NL.AlpacaFeed(s.alpaca_key_id, s.alpaca_secret_key)).tick(now)
+                try:
+                    orders = day_orders(s, data)
+                except Exception as e:                          # the signals keep running without the order side
+                    orders, res["day_paper"] = None, f"off: {type(e).__name__}"
+                res["stocks"] = NL.Watcher(s, data, NL.AlpacaFeed(s.alpaca_key_id, s.alpaca_secret_key), orders=orders).tick(now)
+                if orders:
+                    res["day_paper"] = {"mode": "send" if orders.send else "dry run", "settled": orders.settle()}
         else:
             res["stocks"] = "off"
         res["nq"] = "no futures strategy on paper yet" if not LS.FUTURES_ON_PAPER else "off"
@@ -61,6 +80,8 @@ def main(argv=None) -> None:
             st["today"] = {k: {"pos": v.get("pos"), "checks_done": len(v.get("done", [])), "headsups": v.get("headsup"), "why": v.get("why")}
                            for k, v in j.get("syms", {}).items()}
         st["scorecard"] = LS.scorecard(LS.trades(data), now.date().isoformat())
+        dp = DayPaper(data, None)
+        st["day_paper"] = {"mode": "send" if dp.send else "dry run", "today": [r for r in dp.rows() if str(r.get("id", "")).startswith(now.date().isoformat())]}
         print(json.dumps(st, indent=1, default=str))
     elif cmd == "test-post":
         ch = argv[1] if len(argv) > 1 else "stocks"

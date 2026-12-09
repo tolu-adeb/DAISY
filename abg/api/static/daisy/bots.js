@@ -378,7 +378,7 @@ function deskView(d, which, lab, X) {
 export async function bots([tab] = []) {
   const cur = ["day", "swing"].includes(tab) ? tab : "";
   const head = hero("Bots", cur === "day" ? "Day desk." : cur === "swing" ? "Swing desk." : "Strategies under test.",
-    cur === "day" ? "Strategies that open and close inside one trading day. This page shows how the desk works, what is on paper now and how it is doing against SPY, and every day strategy worth watching. Paper only: nothing here places an order."
+    cur === "day" ? "Strategies that open and close inside one trading day. This page shows how the desk works, what is on paper now and how it is doing against SPY, and every day strategy worth watching. Paper only: no real money (orders, when on, go to an Alpaca paper account)."
       : cur === "swing" ? "Strategies that hold for days to weeks. This page shows how the desk works, what is on paper now and how it is doing against SPY, and every swing strategy worth watching. Paper only: nothing here places an order."
       : "Every strategy and mix keeps two records: the bot's own paper tracker, which nobody edits, and the trades members actually took. A strategy stays research until it passes every bar and then 20 to 30 days of paper trading.", { short: true, extra: tabs(cur) });
   if (cur) {

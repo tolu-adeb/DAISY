@@ -104,8 +104,8 @@ def _r_after_cost(entry_x: float, exit_x: float, bps: float, risk_frac: float) -
 class Watcher:
     """One trading day of noise_lev_long. State lives in <data>/research/live_signals/noise-YYYY-MM-DD.json."""
 
-    def __init__(self, s, data, feed, post=None):
-        self.s, self.data, self.feed, self.post = s, Path(data).expanduser(), feed, post
+    def __init__(self, s, data, feed, post=None, orders=None):
+        self.s, self.data, self.feed, self.post, self.orders = s, Path(data).expanduser(), feed, post, orders   # orders: day_paper.DayPaper
         self.tag = getattr(s, "stocks_tag", "") or ""
 
     def _state_path(self, day: str) -> Path:
@@ -149,6 +149,13 @@ class Watcher:
                 ss["why"] = "not in data (needs 15 earlier sessions and today's open)"
                 continue
             out["events"] += self._symbol(now, day, sym, ex, sstat, bars, latest, ss)
+        if self.orders and "15:40" <= hm < "15:50":                 # the rule exits at the close: market-on-close sell
+            for sym, ex in SPEC["exec"].items():
+                t = (st["syms"].get(sym) or {}).get("trade")
+                if t:
+                    r = self.orders.moc(t["id"], ex, (latest.get(ex) or (t["entry_x"], None))[0])
+                    if r:
+                        out["events"].append({"moc": t["id"], "paper": r})
         if not st["closed_day"] and (hm >= "16:00" or self._ended_early(now, today)):
             for sym, ex in SPEC["exec"].items():
                 ss = st["syms"].get(sym) or {}
@@ -238,12 +245,13 @@ class Watcher:
                               "entry": px_x, "entry_signal": px_u, "exit_level": ub, "risk_frac": risk, "weight": w, "check": ck,
                               "time": now.strftime("%H:%M:%S"), "late": age > LS._stale_s(self.s)})
         one_r = w * SPEC["lev_factor"] * risk
+        paper = self.orders.open(tid, ex, px_x, w, fresh=age <= LS._stale_s(self.s)) if self.orders else None
         body = LS.message("long", f"Long {ex} ({sym} closed above its band at {ck})", [
             ("Entry (paper)", f"{ex} {px_x:.2f} ({sym} {px_u:.2f})"), ("Exit level (1R)", f"{sym} check close at or below {ub:.2f} ({-risk:.2%})"),
             ("Target", "No fixed target: out at the band or at the close"),
             ("Size", f"{w:.0%} of the day leg in {ex}; 1R ≈ {one_r:.2%} of the leg"),
             ("VWAP", f"{vw:.2f}" if vw else "not in data"),
-            ("Cost assumed", f"{SPEC['bps_side'][ex]} bps a side (as tested)")],
+            ("Cost assumed", f"{SPEC['bps_side'][ex]} bps a side (as tested)")] + ([("Alpaca paper", paper)] if paper else []),
             desk=DESK, now=now, label=LABEL, note=f"No resting stop: exit comes as a CLOSE order. Band checked every half hour, so a loss can pass 1R · {DATA_NOTE}",
             tag=self.tag, strategy=TAG, copier=f"BUY {ex} @ {px_x:.2f} | {TAG} {_short(tid)}", trade=_short(tid))
         return {"open": tid, "post": self._send(body, age, order=True)}
@@ -265,10 +273,11 @@ class Watcher:
                               "side": "long", "entry": t["entry_x"], "exit": px_x, "exit_signal": p, "net": round(net, 6), "r": round(r, 3),
                               "leg_pnl": round(net * t["w"], 6), "why": why, "exit_time": now.strftime("%H:%M:%S")})
         ss.update(pos=0, trade=None)
+        paper = self.orders.close(t["id"], ex, px_x) if self.orders else None
         mark = "✅" if r >= 0.1 else ("❌" if r <= -0.1 else "⚪")
         body = LS.message("closed", f"{mark} {ex} long closed {why}: {r:+.2f}R after costs", [
             ("Exit (paper)", f"{ex} {px_x:.2f} ({sym} {p:.2f})"), ("Entry", f"{ex} {t['entry_x']:.2f}"),
-            ("Result", f"{_pct(net)} on {ex} after costs · {_pct(net * t['w'])} of the day leg")],
+            ("Result", f"{_pct(net)} on {ex} after costs · {_pct(net * t['w'])} of the day leg")] + ([("Alpaca paper", paper)] if paper else []),
             desk=DESK, now=now, label=LABEL, note="Scored in the signal log", tag=self.tag, strategy=TAG,
             copier=f"CLOSE {ex} @ {px_x:.2f} | {TAG} {_short(t['id'])}", trade=_short(t["id"]))
         return {"closed": t["id"], "r": round(r, 3), "post": self._send(body, age, order=True)}

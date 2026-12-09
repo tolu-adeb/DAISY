@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 NY = ZoneInfo("America/New_York")
 STOP_FILE = "SIGNALS_STOP"
-FOOTER = "DAISY · Paper only: nothing here places an order · Research, not financial advice"
+FOOTER = "DAISY · Paper only: no real money · Research, not financial advice"
 STAGES = {
     "headsup": ("🟡", "HEADS-UP", 0xF0B232),
     "long": ("🟢", "SIGNAL · LONG", 0x23A55A),
