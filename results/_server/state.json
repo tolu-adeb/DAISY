@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-09T11:10:04-05:00",
+ "checked": "2026-12-09T11:45:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-09T11:10:02-05:00",
+  "at": "2026-12-09T11:44:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-09T11:10:04-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 3fba288",
-  "light": "success"
+  "at": "2026-12-09T11:45:03-05:00",
+  "step": "waiting",
+  "words": "test site has served fe2db9e for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
