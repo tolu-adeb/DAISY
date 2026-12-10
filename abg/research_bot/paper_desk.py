@@ -48,6 +48,7 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "resid_mom_monthly_x_clean": "Monthly momentum, real companies",
          "tb_ict": "TB-ICT (on paper by Toluwani's choice; not tested)",
          "tb_validated": "TB-ICT validated signals (forward paper exam)",
+         "tb_runaway": "The bot's runaway trade ideas (price already past its entry), entered at market when posted, posted stop, all out at Target 1. Untested.",
          "formd_fastburn20_short_x3": "Form D short, fast cash burners, 3x size", "formd_fastburn20_short_x3_bfit": "Form D short, fast burners 3x + rolling-beta hedge",
          "formd_fastburn20_short_x3_dfit": "Form D short, fast burners 3x + down-month hedge (36 months)",
          "hungry_union20_short_x15_dfit": "Hungry-issuer short 1.5x + down-month hedge (36 months)", "hungry_union20_short_x2_dfit": "Hungry-issuer short 2x + down-month hedge (36 months)",
@@ -62,7 +63,7 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "fut_morning_scale_both": "NQ morning move, scale in and take half off at +0.5% (hindsight, not a pass)",
          "fut_first60_trend_mix": "Half NQ 10:30 follow + half NQ 50-day trend (hindsight, not a pass)"}
 # books put on paper outside scripts/paper_track.py (an owner's choice; their own tracker writes the files)
-EXTRA_BOOKS = ("mix_v112a", "mix_v112b", "mix_v114a", "mix_v114b", "mix_v120b", "mix_v132a", "mix_v132b", "mix_v154a", "mix_v154b", "mix_v156a", "mix_v156b", "mix_v158b", "tb_ict", "tb_validated", "fut_first60_follow", "fut_first30_mix", "fut_rates_calm_long", "fut_trend_50d", "fut_trend_50d_es",
+EXTRA_BOOKS = ("mix_v112a", "mix_v112b", "mix_v114a", "mix_v114b", "mix_v120b", "mix_v132a", "mix_v132b", "mix_v154a", "mix_v154b", "mix_v156a", "mix_v156b", "mix_v158b", "tb_ict", "tb_validated", "tb_runaway", "fut_first60_follow", "fut_first30_mix", "fut_rates_calm_long", "fut_trend_50d", "fut_trend_50d_es",
                "fut_first30_breakeven", "fut_trend_100d", "fut_first15_follow", "fut_morning_scale_in", "fut_morning_scale_both", "fut_first60_trend_mix")          # tb_ict: owner veto Dec 7 2026; fut_*: his yes Dec 7 2026, futures rules that beat NQ buy and hold (scripts/paper_fut_first60.py); fut_morning_*: his card Dec 8 2026; fut_first60_trend_mix: his Lab approve Dec 8 2026
 NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill at the close inside DAISY. The three Alpaca books also "
         "go to Alpaca's paper account (paper money, never real) once sending is switched on; until then Alpaca shows a dry-run plan. "
@@ -101,17 +102,53 @@ def _next_run() -> str:
     return f"the paper run on {d.strftime('%A')} at 10:40 PM ET"
 
 
+SIGNAL_BOOKS = ("tb_validated", "tb_runaway")      # one csv row per signal, scored in R and NQ points (no daily account)
+
+
+def signal_trades(paper: Path, bid: str) -> list[dict]:
+    """The signal books' trade log, newest first, from research/paper/<id>.csv as paper_tb_validated.py writes it."""
+    import csv as _csv
+    f, out = paper / f"{bid}.csv", []
+    if bid not in SIGNAL_BOOKS or not f.exists():
+        return out
+    fl = lambda x: None if x in (None, "") else float(x)
+    with f.open() as fh:
+        for r in _csv.DictReader(fh):
+            try:
+                rn, pn = fl(r.get("r_net")), fl(r.get("pts_net"))
+            except ValueError:
+                rn = pn = None
+            out.append({"book": bid, "day": r.get("day") or str(r.get("ts") or "")[:10], "time": str(r.get("ts") or "")[11:16] or None,
+                        "symbol": "NQ front month", "side": "buy" if str(r.get("side")).lower() in ("long", "buy", "1") else "sell short",
+                        "shares": None, "price": fl(r.get("entry")), "notional": None,
+                        "reason": f"signal posted; stop {r.get('stop') or 'not in data'}, target 1 {r.get('t1') or 'not in data'}; exit {r.get('how') or 'not in data'} at {r.get('exit') or 'not in data'}",
+                        "status": (r.get("status") or "") + (f", {rn:+.2f}R" if rn is not None else "") + (f", {pn:+.2f} pts net" if pn is not None else "")
+                                  + ("" if str(r.get("after_rule_fixed")).lower() in ("true", "1", "") else " (before the rule was fixed)"),
+                        "r_net": rn, "pts_net": pn})
+    return out[::-1]
+
+
 def _waiting(paper: Path, bid: str) -> dict:
     """A book on paper with no account to show yet, and why, in plain words."""
     rec = _load(paper / f"{bid}.json")
+    if bid in SIGNAL_BOOKS and isinstance(rec, dict) and isinstance(rec.get("all"), dict):
+        a, n = rec["all"], rec.get("signals")
+        why = (f"Scored per signal, not as a daily account: {n if n is not None else 'not in data'} signals, {rec.get('scored', 'not in data')} scored. "
+               f"All trades: {a.get('trades', 'not in data')}, average {a.get('avg_r_net', 'not in data')}R after costs, win rate {a.get('win_rate', 'not in data')}, "
+               f"profit factor {a.get('pf', 'not in data')}.")
+        return {**_waiting_base(bid, rec), "waiting": why, "waiting_pill": "per-signal score"}
     if not isinstance(rec, dict):
         why, pill = f"Added to paper. It starts with {_next_run()}.", "starts tonight" if "tonight" in _next_run() else "starts next run"
     elif rec.get("status") == "data fetch failed":
         why, pill = "On paper, but the last nightly run could not fetch its data, so it has no account value yet. It retries at the next run.", "waiting for data"
     else:
         why, pill = f"On paper from {rec.get('track_from') or 'its start'}: its first tracked session is still to come ({_next_run()}).", "first session to come"
-    return {"id": bid, "name": PLAIN.get(bid, bid.replace("_", " ")), "where": "Inside DAISY only", "on_alpaca": False, "waiting": why,
-            "waiting_pill": pill, "tier": rec.get("tier") if isinstance(rec, dict) else None, "as_of": None,
+    return {**_waiting_base(bid, rec), "waiting": why, "waiting_pill": pill}
+
+
+def _waiting_base(bid: str, rec) -> dict:
+    return {"id": bid, "name": PLAIN.get(bid, bid.replace("_", " ")), "where": "Inside DAISY only", "on_alpaca": False,
+            "tier": rec.get("tier") if isinstance(rec, dict) else None, "as_of": None,
             "track_from": rec.get("track_from") if isinstance(rec, dict) else None, "equity": None, "pnl": None, "total_return": None,
             "sessions": 0, "spy_return": None, "vs_spy": None, "curve": [], "spy_curve": [], "positions": None, "orders": [], "n_orders": 0,
             "alpaca_slice": None, "alpaca_plan": None, "flags": [], "stopped": None, "sat_out": []}
@@ -381,7 +418,7 @@ def _about_and_trades(data_dir: Path, paper: Path, books: list[dict]) -> None:
             v, v0 = eq[prior[-1]], eq[prior[-2]] if len(prior) > 1 else 100_000.0     # that close against the close before
             return {"balance": round(v, 2), "balance_change": round(v - v0, 2), "balance_change_pct": round(v / v0 - 1, 5) if v0 else None}
         b["trades"] = [{**r, **({"balance": None, "balance_change": None, "balance_change_pct": None} if r.get("planned") else bal(r.get("day")))}
-                       for r in rows if r.get("book") == b["id"]]
+                       for r in rows if r.get("book") == b["id"]] or [{**r, "balance": None, "balance_change": None, "balance_change_pct": None} for r in signal_trades(paper, b["id"])]
         parts = rec.get("parts") if isinstance(rec, dict) else None
         b["trades_note"] = None if b["trades"] else (
             "A mix: it holds its parts on the same capital and trades no names of its own. Its trades are the parts' trades: "
@@ -496,7 +533,7 @@ def page(data_dir: Path, bid: str) -> dict | None:
                        if k in rec} if isinstance(rec, dict) else {}}
 
 
-CASH_BOOKS = ("tlt_month_end", "rebal_flow_ls", "bond_me_ief_lqd", "noise_lev_long", "tb_ict", "tb_validated")
+CASH_BOOKS = ("tlt_month_end", "rebal_flow_ls", "bond_me_ief_lqd", "noise_lev_long", "tb_ict", "tb_validated", "tb_runaway")
 JUDGE_SESSIONS = 63          # about three months: below it the section says plainly that it is too early to judge
 
 

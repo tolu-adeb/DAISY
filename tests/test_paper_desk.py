@@ -236,3 +236,15 @@ def test_paper_lessons_compare_each_book_with_its_backtest_pace_and_spy(tmp_path
     assert sum(r["same_as"] is None for r in same) == 1                       # identical streams counted once
     assert next(r for r in same if r["id"] == "tlt_month_end")["verdict"].startswith("not in data")
     assert "not measurable yet" in L["fills"] and "retuned" in L["rule"]
+
+
+def test_signal_books_read_one_row_per_signal(tmp_path):
+    import json as _j
+    from abg.research_bot import paper_desk as PD
+    (tmp_path / "tb_runaway.csv").write_text("ts,day,side,stop,t1,entry,exit,how,R_pts,pts_net,r_net,status,after_rule_fixed\n"
+                                             "2026-12-09T10:31:00,2026-12-09,long,21000,21040,21010,21040,target,10,28,2.8,closed,True\n")
+    (tmp_path / "tb_runaway.json").write_text(_j.dumps({"signals": 1, "scored": 1, "all": {"trades": 1, "avg_r_net": 2.8, "win_rate": 1.0, "pf": None}}))
+    t = PD.signal_trades(tmp_path, "tb_runaway")
+    assert t[0]["side"] == "buy" and t[0]["price"] == 21010.0 and "+2.80R" in t[0]["status"]
+    w = PD._waiting(tmp_path, "tb_runaway")
+    assert w["waiting_pill"] == "per-signal score" and "1 signals" in w["waiting"] and "tb_runaway" in PD.tracked_books()

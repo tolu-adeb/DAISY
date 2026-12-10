@@ -23,9 +23,16 @@ function allChart(d) {
   return chart("all", s, "%", "Every paper account's return since it started, with SPY");
 }
 
+function tradeLog(b) {
+  const tr = b.trades || [];
+  return tr.length ? table(`Paper trade log (${tr.length} order${tr.length === 1 ? "" : "s"}, newest first)`, ["Day", "Side", "Symbol", "Shares or weight", "Price", "Value", "Account after", "Day's change", "Why", "Result"],
+      tr.map((o) => [`${esc(o.day || "not in data")}${o.planned ? " (planned)" : ""}`, esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
+        o.price == null ? (o.planned ? "at that close" : "not in data") : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), o.planned ? "after that close" : money(o.balance), o.planned ? "" : o.balance_change == null ? "not in data" : `${o.balance_change < 0 ? "−" : "+"}$${Math.abs(o.balance_change).toLocaleString("en-US", { maximumFractionDigits: 0 })} (${pcT(o.balance_change_pct)})`, esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5, 6, 7] })
+    : `<p class="muted small">${esc(b.trades_note || "Trade log: not in data.")}</p>`;
+}
 function bookBox(d, b) {
   if (!b) return "";
-  if (b.waiting) return `<div class="pt-book">${b.about && b.about.what ? `<p class="small">${esc([].concat(b.about.what).join(" "))}</p>` : ""}<h3>${esc(b.name)} <span class="pill">${esc(b.waiting_pill)}</span></h3><p class="small">${esc(b.waiting)}</p>${b.tier ? `<p class="small muted">${esc(b.tier)}</p>` : ""}<p class="small muted">Its account, chart and holdings show here after its first tracked session.</p></div>`;
+  if (b.waiting) return `<div class="pt-book">${b.about && b.about.what ? `<p class="small">${esc([].concat(b.about.what).join(" "))}</p>` : ""}<h3>${esc(b.name)} <span class="pill">${esc(b.waiting_pill)}</span></h3><p class="small">${esc(b.waiting)}</p>${b.tier ? `<p class="small muted">${esc(b.tier)}</p>` : ""}<p class="small muted">Its account, chart and holdings show here after its first tracked session.</p>${(b.trades || []).length ? tradeLog(b) : ""}</div>`;
   const s = [{ name: b.name, color: COLORS[d.books.indexOf(b) % COLORS.length], pts: b.curve }];
   if (b.nq_curve && b.nq_curve.length) s.push({ name: "NQ buy and hold, same days", color: "var(--ema200)", pts: b.nq_curve });
   if (b.spy_curve.length) s.push({ name: "SPY, same days", color: "var(--muted)", dash: true, width: b.nq_curve ? 1 : 2, pts: b.spy_curve });
@@ -33,10 +40,7 @@ function bookBox(d, b) {
     : b.positions.length ? table("Holding at the last close", ["Symbol", "Shares", "Price", "Value", "Share of account"], b.positions.map((p) => [esc(p.symbol), num(p.shares, 1), `$${num(p.price, 2)}`, money(p.value), `${(p.weight * 100).toFixed(0)}%`]), { numeric: [1, 2, 3, 4] })
     : `<p class="muted small">All cash at the last close.</p>`;
   const tr = b.trades || [], para = (x) => (Array.isArray(x) ? x.join(" ") : x);
-  const ords = tr.length ? table(`Paper trade log (${tr.length} order${tr.length === 1 ? "" : "s"}, newest first)`, ["Day", "Side", "Symbol", "Shares or weight", "Price", "Value", "Account after", "Day's change", "Why", "Result"],
-      tr.map((o) => [`${esc(o.day || "not in data")}${o.planned ? " (planned)" : ""}`, esc(o.side || ""), esc(o.symbol), o.shares != null ? num(o.shares, 1) : o.weight != null ? `${(o.weight * 100).toFixed(0)}%` : "not in data",
-        o.price == null ? (o.planned ? "at that close" : "not in data") : `$${num(o.price, 2)}`, o.notional == null ? "not in data" : money(o.notional), o.planned ? "after that close" : money(o.balance), o.planned ? "" : o.balance_change == null ? "not in data" : `${o.balance_change < 0 ? "−" : "+"}$${Math.abs(o.balance_change).toLocaleString("en-US", { maximumFractionDigits: 0 })} (${pcT(o.balance_change_pct)})`, esc(o.reason || ""), esc(o.status || "")]), { numeric: [3, 4, 5, 6, 7] })
-    : `<p class="muted small">${esc(b.trades_note || "Trade log: not in data.")}</p>`;
+  const ords = tradeLog(b);
   const dl = b.decisions || [], pc = (x) => `${(x * 100).toFixed(1)}%`, names = (xs, f) => xs.length ? xs.slice(0, 8).map(f).join(", ") + (xs.length > 8 ? ` and ${xs.length - 8} more` : "") : "none";
   const decs = dl.length ? table(`Decision log (${dl.length} day${dl.length === 1 ? "" : "s"}, newest first)`, ["For session", "Decided on close", "Holds", "What changed", "Logged"],
       dl.map((r) => [esc(r.for_session), esc(r.decided_on_close || "not in data"), `${r.names} name${r.names === 1 ? "" : "s"}, ${pc(r.long)} long, ${pc(-r.short)} short`,
