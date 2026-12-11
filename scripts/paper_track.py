@@ -904,6 +904,38 @@ def score(r: pd.Series, rf: pd.Series, name: str) -> dict:
             "note": "a Sharpe over a few months says almost nothing; the kill band is the check that matters"}
 
 
+def snapshot(folder: Path, day: str) -> dict:
+    """Keeps every book's daily record as first written, so a later rewrite of a past day shows (his yes, Dec 11 2026).
+    Each run rebuilds the records from bars, and late filings can change days already scored. This copies tonight's
+    day,ret files to research/paper/snapshots/<day>/ and adds only days not seen before to snapshots/first_seen.json
+    ({book: {day: ret}}, never overwritten). Display reads it (paper_desk.paper_lessons); nothing is retuned from it."""
+    import csv
+    import shutil
+    snaps = folder / "snapshots"
+    dest = snaps / day
+    dest.mkdir(parents=True, exist_ok=True)
+    fs = snaps / "first_seen.json"
+    first = json.loads(fs.read_text()) if fs.exists() else {}
+    n = 0
+    for f in sorted(folder.glob("*.csv")):
+        with f.open() as fh:
+            rows = list(csv.reader(fh))
+        if not rows or rows[0][1:2] != ["ret"]:              # book records only (day,ret[,...]); headers may lack "day"
+            continue
+        shutil.copy2(f, dest / f.name)
+        seen = first.setdefault(f.stem, {})
+        for r in rows[1:]:
+            try:
+                seen.setdefault(r[0][:10], float(r[1]))
+            except (IndexError, ValueError):
+                continue
+        n += 1
+    tmp = fs.with_suffix(".tmp")
+    tmp.write_text(json.dumps(first, separators=(",", ":")))
+    tmp.replace(fs)                                          # never a half-written file
+    return {"books": n, "copied_to": str(dest)}
+
+
 def windows(close: pd.DataFrame, W: pd.DataFrame, today: pd.Timestamp) -> dict:
     """Month-end windows from TRACK_FROM: entry close, held days, and each book's return per window once done."""
     out = []
@@ -1449,6 +1481,10 @@ def main() -> None:
         print(json.dumps({"cross_mixes": cross_mixes(data)}))
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"cross_mixes": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # tonight's records as first written, after every writer above; never blocks the run
+        print(json.dumps({"snapshot": snapshot(data / "research" / "paper", str(today.date()))}))
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"snapshot": f"not written ({type(e).__name__}: {str(e)[:160]})"}))
     try:                                   # closes of every name a decided_* book holds, so the Lab order log can price them; never blocks the run
         print(json.dumps({"pool_closes": pool_closes(pool_C, data / "research" / "paper")}))
     except Exception as e:                 # noqa: BLE001

@@ -577,11 +577,27 @@ def backtest_stats(data_dir: Path, bid: str) -> tuple[float, float] | None:
         return None
 
 
+def _csv_rets(f: Path) -> dict[str, float]:
+    import csv
+    try:
+        with f.open() as fh:
+            out = {}
+            for r in list(csv.reader(fh))[1:]:
+                try:
+                    out[r[0][:10]] = float(r[1])
+                except (IndexError, ValueError):
+                    continue
+            return out
+    except OSError:
+        return {}
+
+
 def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
     """What paper is showing so far (his ask, Dec 9 2026; recomputed on every load from the nightly files): each book's
     paper return against its back-test pace over the same number of sessions, the usual range (one standard deviation
     of that many back-test days), and SPY over the same days. Display only: no book is retuned from its own paper."""
     rows, seen = [], {}
+    first = _load(Path(data_dir) / "research" / "paper" / "snapshots" / "first_seen.json", {}) or {}   # scripts/paper_track.snapshot
     for b in books:
         c = b.get("curve") or []
         if b.get("waiting") or not c:
@@ -598,7 +614,11 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
             z = (sum(rets) - n * m) / rng if rng > 0 else None
         verdict = ("not in data: no back-test file" if z is None else "inside its usual range" if abs(z) <= 2
                    else "ahead of its usual range" if z > 0 else "behind its usual range: worth a look, never a retune")
-        rows.append({"id": b["id"], "name": b["name"], "family": family(b["id"]), "sessions": n, "paper": b.get("total_return"),
+        f0 = first.get(b["id"]) or {}
+        cur = _csv_rets(Path(data_dir) / "research" / "paper" / f"{b['id']}.csv") if f0 else {}      # the file, not the stop-adjusted curve
+        moved = {d: cur[d] - f0[d] for d in cur if d in f0 and abs(cur[d] - f0[d]) > 1e-5}
+        rows.append({"revised_days": len(moved), "revised_by": round(sum(moved.values()), 5) if moved else 0.0,
+                     "id": b["id"], "name": b["name"], "family": family(b["id"]), "sessions": n, "paper": b.get("total_return"),
                      "pace": None if pace is None else round(pace, 5), "range": None if rng is None else round(rng, 5),
                      "z": None if z is None else round(z, 2), "verdict": verdict, "spy": b.get("spy_return"),
                      "same_as": None if same == b["id"] else same})
@@ -621,6 +641,8 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
     return {"available": True, "sessions": n, "too_early": n < JUDGE_SESSIONS, "sharpe_se": round(se, 1),
             "headline": (f"{sum(r['z'] is not None and abs(r['z']) > 2 for r in u)} of {len(u)} distinct books are outside their usual range; "
                          f"{sum(r['paper'] > r['spy'] for r in vs)} of {len(vs)} beat SPY over the same days."),
+            "revisions": (f"{sum(r['revised_days'] > 0 for r in rows)} book{'s' if sum(r['revised_days'] > 0 for r in rows) != 1 else ''} had past days rewritten since first recorded (late data, usually filings)."
+                          if first else "Past-day rewrites: not in data yet. The first nightly snapshot is taken at the next paper run."),
             "honest": (f"{n} session{'s' if n != 1 else ''} so far, so a Sharpe-2 book's paper Sharpe is still uncertain by about ±{se:.1f}. "
                        + ("Too early to judge any book: this needs about three months to say much and about a year to tell a 2.0 book from a zero one. " if n < JUDGE_SESSIONS else "")
                        + f"{len(rows)} books, {len(u)} different return streams: books with identical returns so far are counted once."),

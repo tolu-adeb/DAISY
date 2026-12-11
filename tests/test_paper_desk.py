@@ -248,3 +248,25 @@ def test_signal_books_read_one_row_per_signal(tmp_path):
     assert t[0]["side"] == "buy" and t[0]["price"] == 21010.0 and "+2.80R" in t[0]["status"]
     w = PD._waiting(tmp_path, "tb_runaway")
     assert w["waiting_pill"] == "per-signal score" and "1 signals" in w["waiting"] and "tb_runaway" in PD.tracked_books()
+
+
+def test_snapshot_keeps_first_written_days_and_the_desk_shows_rewrites(tmp_path):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import paper_track as PT
+    root = make(tmp_path)
+    paper = root / "research" / "paper"
+    (paper / "zz_part.csv").write_text(",ret\n2026-12-01,0.01\n")                 # pandas header without "day"
+    (paper / "notes.csv").write_text("symbol,weight\nZZB,1\n")                    # not a book record
+    out = PT.snapshot(paper, "2026-12-04")
+    assert out["books"] == 2 and (paper / "snapshots" / "2026-12-04" / "zz_mix.csv").exists()
+    assert not (paper / "snapshots" / "2026-12-04" / "notes.csv").exists()
+    L = PD.view(root)["lessons"]
+    assert next(r for r in L["books"] if r["id"] == "zz_mix")["revised_days"] == 0 and L["revisions"].startswith("0 books")
+    (paper / "zz_mix.csv").write_text("day,ret\n" + "".join(f"{d},{-0.004 if d == DAYS[2] else -0.002}\n" for d in DAYS[2:]) + "2026-12-07,0.001\n")
+    PT.snapshot(paper, "2026-12-07")                                               # a rewrite of Dec 1 never replaces its first value
+    import json
+    assert json.loads((paper / "snapshots" / "first_seen.json").read_text())["zz_mix"]["2026-12-01"] == -0.002
+    z = next(r for r in PD.view(root)["lessons"]["books"] if r["id"] == "zz_mix")
+    assert z["revised_days"] == 1 and abs(z["revised_by"] + 0.002) < 1e-9
