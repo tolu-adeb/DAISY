@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch172,scripts/filing_time_batch172.py,80a6bd346597fcec,2,564,server,0faac9af3c518397,4297fb86f8cbed3a3a0e2d0ab7fb48ec8cc280af99938c2a00fe53c5e8ebd2b5,2026-12-11T23:48:07Z,docs/29 batch 172: filing shorts entered minutes after EDGAR acceptance (early leg on the daily book); sample to 2026-11"
  ],
- "ended": "2026-12-11T18:48:08-05:00"
+ "ended": "2026-12-11T18:48:08-05:00",
+ "published": {
+  "batch": "batch172",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-11T23:48:13+00:00",
+  "graded": null
+ }
 }

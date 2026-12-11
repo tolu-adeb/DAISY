@@ -1,0 +1,46 @@
+{
+ "batch": "batch172",
+ "graded": "2026-12-11T18:50:03-05:00",
+ "rows": [
+  {
+   "id": "batch172:results/hungry_union20_short_live",
+   "name": "hungry union20 short live",
+   "test": "hungry_union20_short_live",
+   "verdict": "candidate, not a pass",
+   "group": "promising",
+   "words": "worth watching, short of a bar",
+   "sharpe": 1.046,
+   "cagr": 0.1651,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.2218,
+   "pf_monthly": 2.655,
+   "pf_goal_met": false,
+   "evidence_t": 2.97,
+   "bar": 3.92,
+   "dsr": 0.7082522462589309,
+   "hindsight": false,
+   "why": "Evidence score 2.97 is under the bar of 3.92 that 564 trials set, so luck is not ruled out."
+  },
+  {
+   "id": "batch172:results/formd20_short_live",
+   "name": "formd20 short live",
+   "test": "formd20_short_live",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.659,
+   "cagr": 0.0921,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.1928,
+   "pf_monthly": 2.002,
+   "pf_goal_met": false,
+   "evidence_t": 2.1,
+   "bar": 3.92,
+   "dsr": 0.43938706829904906,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.66 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch172: 2 results; hungry union20 short live promising (1.05), formd20 short live failed (0.66)"
+}
