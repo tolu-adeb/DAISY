@@ -33,6 +33,18 @@ Every new stock batch is designed from this list plus real-world evidence, and e
 - Free server data for new event families is close to exhausted; new alpha needs a new data source (see the data-source
   plan) or deeper joins of what works.
 
+## Ideas for the restart: indicator and level context (his ask, Dec 11 2026)
+- Use indicator and level context as FEATURES for pattern discovery, not as stand-alone signals: Bollinger bands, a
+  squeeze flag (band width in its own low percentile), prior-day high/low/close, overnight range, opening range, VWAP,
+  round numbers. Same rules: pre-registered, counted as trials, labelled "published" where they are.
+- Squeeze = a volatility state: try it first as a sizing or regime input on books that already pass (e.g. scale the
+  event shorts down when the name is in a squeeze before a raise), not as an entry rule.
+- Levels have the best published support (Osler: clustered orders at round numbers and prior extremes): test as a filter
+  on existing entries (enter only when price is not pressed against a level) and as a stop or exit placement.
+- Already closed: QQQ level-rejection day trade (batch 44, -4.0, real levels beat only 31.5% of shifted levels) and the
+  20 daily close/volume patterns (batch 166, none |t| >= 3). So expect the value, if any, as context on known edges.
+- Stocks: the 1-minute archive and the measured S&P quote spreads (Dec 11) make intraday levels testable at real cost.
+
 ## Mix ingredients (both desks)
 Rule (Toluwani, Dec 7 9:38 PM ET): when designing a mix, first check this list for earlier books (stock or futures, kept
 or closed) that have low correlation with the mix or earn in its bad months. Reused parts are hindsight; every mix is a
