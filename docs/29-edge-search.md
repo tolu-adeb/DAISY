@@ -7880,3 +7880,18 @@ wider near the open; the acceptance-time field's time zone is settled from the d
 Expectation: a third of filings in session; early leg small (0 to +1% a year), more likely nothing after costs.
 
 Batch 172 fingerprint: `80a6bd346597fcec`
+
+## Batch 172 result (runner Dec 11 2026 6:48 PM ET; ledger 564)
+
+Fetch: 6,408 events of 1,594 issuers, all with an acceptance time (field settled as UTC by the 17:30 ET rule); entries
+1,810 in session (28%), 4,598 at the next 09:35; 3,742 (58%) had a 1-minute bar within 10 minutes. No failed requests.
+
+| Book | Daily, spread-graded (2020-on Sharpe) | Live (daily + early legs) | Early legs | Early leg a year | Early t | Adds value |
+|---|---|---|---|---|---|---|
+| hungry_union20_short | 1.151 | 1.046 (16.5%/yr, dd -22.2%), kept | 1,166 | -1.09% | -1.94 | no |
+| formd20_short | 0.925 | 0.659 (9.2%/yr, dd -19.3%), below | 1,148 | -1.74% | -3.84 | no |
+
+Per leg after costs: union at the open -0.38% (t -1.4, 47% win), in session -1.07% (t -1.5, 44%); Form D at the open
+-0.66% (t -3.3, 44%), in session -1.15% (t -2.5, 41%). Average 1.4-1.5 sessions early. Regimes: neither live book robust.
+Verdict by the rule fixed before the run: acting at the filing time does NOT add value for either book; the daily books
+stay as they are. Limits as registered (bar opens are not fills; daily-range spread estimate; thin coverage).
