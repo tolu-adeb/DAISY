@@ -7856,3 +7856,27 @@ until the fee archive has history. Old results keep their grades; where a spread
 (research/books/borrow_cost_report.json) it is shown beside them. Long books and ETF books keep the flat costs. Stock
 batches are paused until fresh data builds up (his card, same evening), so the first batch under this rule is the
 restart batch.
+
+## Batch 172 registration (Dec 11 2026; stocks; acting on the filing time; 2 trials, ledger 562 -> 564)
+
+Toluwani asked (Dec 11 2026, 5:54 PM ET) for the paper books to act during the day like noise_lev_long, and gave his yes
+to the testing that needs; the stock-batch pause stays for the search line (this is the live-intraday line's test, the
+search thread confirmed no batch of its own is registering). The daily short books enter on the close of the first
+session after the filing date. This batch tests entering 5 minutes after EDGAR's acceptance time (in session), or at
+09:35 ET of the next session (filed outside hours), as an early leg ADDED to the unchanged daily book, for
+`hungry_union20_short_live` and `formd20_short_live`. Events exactly as batch 136 (`borrow_cost_report.events`); the
+daily book graded with estimated spreads (Dec 8 rule); the early leg pays one extra estimated half-spread at entry, a
+second when the daily book does not take the event, SPY 0.75 bps each way, borrow 5%/yr; filter read on the close before
+the entry session; size limited to the room under the 50% cap in time order. Entry price = open of the first 1-minute
+SIP bar at or after the entry instant. Full rules in `scripts/filing_time_batch172.py` (selftest covers the timing,
+the leg arithmetic and the time-zone check).
+Verdict fixed now: "acting at the filing time adds value" only if the early-leg daily returns have t >= 2.0 over the
+scored sample and the live book's since-2020 Sharpe is above its daily book's; the live book also gets the usual tier.
+Literature: post-filing drift after dilutive filings is published (seasoned-offering and private-placement
+underperformance), and intraday reaction to 8-K/filing acceptance times is studied, so the label is "partly published";
+no paper found that trades Form D acceptance times. Known limits, said before the run: a 1-minute bar open is not a
+fill (thin names may trade little in that minute); the estimated spread is a daily-range estimate, and spreads are
+wider near the open; the acceptance-time field's time zone is settled from the data, not from documentation.
+Expectation: a third of filings in session; early leg small (0 to +1% a year), more likely nothing after costs.
+
+Batch 172 fingerprint: `80a6bd346597fcec`
