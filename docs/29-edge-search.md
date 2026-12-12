@@ -7930,3 +7930,24 @@ Verdict by the rule fixed before the run: no filter beats the live rule (none is
 unchanged and the indicators stay display context. The reference at batch 29's assumed costs scores 0.92; at the
 measured spreads 1.49 (full sample 1.17, alpha t 3.33, DSR 0.948, regimes robust, monthly PF 5.3, return a year just
 under SPY's 14.4%).
+
+## Batch 176 registration (Dec 11 2026; ETF paper books: entry time and intraday stop; 4 trials, ledger 567 -> 571)
+
+Toluwani chose "Run both as planned" on the decision card (Dec 11 2026, 9:17 PM ET). Books: `tlt_month_end` (batch 3)
+and `rebal_flow_ls` (batch 5), both held over the last five trading days of a month and traded at the close. Variants,
+one trial each: `<book>_am` moves both trades from the close to 10:00 ET of the same session (fill = open of the 10:00
+5-minute bar; the side of `rebal_flow_ls` is set at the close a day earlier, so nothing is seen early); `<book>_stop`
+keeps the daily book and sells at the next 5-minute open once the position's return since entry is at or below -2 x
+the standard deviation of its daily return over the 63 sessions ending at the entry day, then sits in T-bills until
+the next month's entry. Reference = the daily book on the same data (not a trial). Intraday price = adjusted daily
+close x (5-minute price / that session's last 5-minute close). A session without all 78 bars has no intraday price:
+the 10:00 trade falls back to that close, the stop is not checked that day (both counted). Costs as registered for the
+daily books (SPY 0.75, TLT 2.0 bps a side; borrow 0.5% a year), 2x and 3x reported. Window 2016-01-04 to 2025-06-30,
+scored from 2016-07-01. A variant "beats the daily book" only if the paired daily difference has t >= 2.0 and its
+since-2020 Sharpe is above the daily book's; it also gets the usual tier. Selftest: the reference reproduces batch 3's
+and batch 5's books exactly; with no intraday data both variants equal the daily book.
+Expectation, written first: the books decide nothing inside the day, so the 10:00 trade is execution noise (and gives
+up the closing auction the month-end flow trades in); stops on five-day holds usually cut return. Recommended skipping;
+run at his choice. Limits: bar opens are not fills; TLT's spread at 10:00 is not measured (2.0 bps assumed).
+
+Batch 176 fingerprint: `d6f632599703f564`

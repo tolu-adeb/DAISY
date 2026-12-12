@@ -1466,5 +1466,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch176",
+  "script": "scripts/etf_intraday_batch176.py",
+  "fingerprint": "d6f632599703f564",
+  "ledger_before": 567,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
