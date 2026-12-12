@@ -1,0 +1,27 @@
+{
+ "batch": "batch186",
+ "graded": "2026-12-12T13:15:03-05:00",
+ "rows": [
+  {
+   "id": "batch186:results/noise_tech3x_both",
+   "name": "noise tech3x both",
+   "test": "noise_tech3x_both",
+   "verdict": "passes",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
+   "sharpe": 1.448,
+   "cagr": 0.2135,
+   "spy_cagr": 0.1435,
+   "max_dd": -0.0699,
+   "pf_monthly": 4.51,
+   "pf_goal_met": true,
+   "evidence_t": 5.72,
+   "bar": 3.93,
+   "dsr": 0.9993368546741281,
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
+  }
+ ],
+ "exam": null,
+ "line": "batch186: 1 results; noise tech3x both hindsight (1.45)"
+}
