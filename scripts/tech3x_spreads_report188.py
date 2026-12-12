@@ -126,7 +126,7 @@ def main(argv=None) -> None:
     if argv[0] == "fetch":
         import fetch_quotes as FQ
         rc = FQ.main(["--source", "alpaca", "--out", str(root), "--tickers", ",".join(SPEC["tickers"]), "--start", q["start"],
-                      "--end", q["end"], "--days-per-month", str(q["days_per_month"]), "--hours", q["hours"], "--workers", "2", "--rate", "180"])
+                      "--end", q["end"], "--days-per-month", str(q["days_per_month"]), "--hours", q["hours"], "--workers", "2", "--rate", "180", "--no-etfs"])
         print("FETCH " + json.dumps({"rc": rc, "staged_days": {t: len(list((root / "_qstaging" / t).glob("*.parquet"))) for t in SPEC["tickers"]}}))
         return
     import laptop_batch19 as B19  # noqa: F401

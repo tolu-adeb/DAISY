@@ -8150,3 +8150,9 @@ lower; return ~46% / ~70% a year; worst drop ~-22% / ~-33%, so x3 likely fails t
 is a "hindsight variant". Queued behind batch 190.
 
 Batch 192 fingerprint: `811bf2e8bd4e170b`
+
+Batch 188 / 190 re-queue (Dec 12 2026, 4:40 PM ET). Batch 188's fetch hit the runner's 3-hour cap: fetch_quotes.py adds
+its 25 core ETFs unless told `--no-etfs`, so it queued 28 tickers x 66 days instead of 3 x 66, and Alpaca connect
+timeouts slowed it further. Batch 190 then stopped "not in data" (no batch188.json), as written. Neither wrote a ledger
+row, so no trial was spent. Fix: `--no-etfs` on the fetch call (code only; SPECs and fingerprints unchanged). Re-queued as
+batch188b and batch190b, ahead of batch 192.

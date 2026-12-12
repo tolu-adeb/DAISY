@@ -1546,6 +1546,25 @@
   ]
  },
  {
+  "name": "batch188b",
+  "script": "scripts/tech3x_spreads_report188.py",
+  "fingerprint": "cb4396a287d46cd5",
+  "ledger_before": 578,
+  "steps": [
+   "fetch",
+   "run"
+  ]
+ },
+ {
+  "name": "batch190b",
+  "script": "scripts/noise_day4_batch190.py",
+  "fingerprint": "115aa5003c88943c",
+  "ledger_before": 578,
+  "steps": [
+   "run"
+  ]
+ },
+ {
   "name": "batch192",
   "script": "scripts/noise_size_batch192.py",
   "fingerprint": "811bf2e8bd4e170b",
