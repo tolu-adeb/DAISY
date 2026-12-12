@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch194,scripts/noise_day4x2_batch194.py,d0f6a1e01a7816a4,1,582,server,2af71f25e85fd798,a19ad14a12e9fc5d7fee55c01c0e70633ef80e99faa110894e4ebf73ed90e229,2026-12-12T23:42:40Z,docs/29 batch 194: four-ETF day book at 2x size"
  ],
- "ended": "2026-12-12T18:42:41-05:00"
+ "ended": "2026-12-12T18:42:41-05:00",
+ "published": {
+  "batch": "batch194",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-12T23:44:06+00:00",
+  "graded": null
+ }
 }

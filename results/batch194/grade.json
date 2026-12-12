@@ -1,0 +1,46 @@
+{
+ "batch": "batch194",
+ "graded": "2026-12-12T18:45:03-05:00",
+ "rows": [
+  {
+   "id": "batch194:results/noise_day4_both_ref",
+   "name": "noise day4 both ref",
+   "test": "noise_day4_both_ref",
+   "verdict": "passes",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
+   "sharpe": 1.587,
+   "cagr": 0.2219,
+   "spy_cagr": 0.1435,
+   "max_dd": -0.0674,
+   "pf_monthly": 4.94,
+   "pf_goal_met": true,
+   "evidence_t": 5.53,
+   "bar": 3.93,
+   "dsr": 0.9987484270746465,
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
+  },
+  {
+   "id": "batch194:results/noise_day4_both_x2",
+   "name": "noise day4 both x2",
+   "test": "noise_day4_both_x2",
+   "verdict": "passes",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
+   "sharpe": 1.587,
+   "cagr": 0.436,
+   "spy_cagr": 0.1435,
+   "max_dd": -0.1349,
+   "pf_monthly": 4.375,
+   "pf_goal_met": true,
+   "evidence_t": 5.53,
+   "bar": 3.93,
+   "dsr": 0.9987484270746465,
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
+  }
+ ],
+ "exam": null,
+ "line": "batch194: 2 results; noise day4 both ref hindsight (1.59), noise day4 both x2 hindsight (1.59)"
+}
