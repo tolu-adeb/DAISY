@@ -1,32 +1,17 @@
 {
- "checked": "2026-12-12T17:50:10-05:00",
- "summary": "running batch192 (None)",
+ "checked": "2026-12-12T17:55:10-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-12T17:48:26-05:00",
-  "did": "ran",
-  "batch": "batch190b",
-  "status": "done",
-  "why": null,
-  "published": [
-   {
-    "batch": "batch188b",
-    "ledger": "pushed",
-    "results": "pushed"
-   }
-  ]
+  "at": "2026-12-12T17:54:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch192",
-   "step": null,
-   "started": "2026-12-12T17:50:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-12T17:50:10-05:00",
+  "at": "2026-12-12T17:55:10-05:00",
   "step": "synced",
-  "words": "Live updated to b6df08f (Ledger: batch190b row, trials 579 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-12-1750; GitHub main pushed.",
+  "words": "Live updated to 342c451 (Ledger: batch192 row, trials 581 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-12-1755; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
