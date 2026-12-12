@@ -1,0 +1,27 @@
+{
+ "batch": "batch182",
+ "graded": "2026-12-12T12:50:03-05:00",
+ "rows": [
+  {
+   "id": "batch182:results/noise_mega8_both",
+   "name": "noise mega8 both",
+   "test": "noise_mega8_both",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.268,
+   "cagr": 0.003,
+   "spy_cagr": 0.1435,
+   "max_dd": -0.2455,
+   "pf_monthly": 1.058,
+   "pf_goal_met": false,
+   "evidence_t": -1.03,
+   "bar": 3.92,
+   "dsr": 0.0016612880179529112,
+   "hindsight": true,
+   "why": "Its Sharpe of -0.27 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch182: 1 results; noise mega8 both failed (-0.27)"
+}
