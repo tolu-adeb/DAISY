@@ -122,6 +122,7 @@ def _from_today(acct: dict, move: float, base_extra: dict | None = None) -> dict
 
 
 DAY_BOOKS = {"noise_lev_long": "noise", "noise_lev_both_short3x": "noise_ls"}      # day book -> its watcher's state file prefix
+DAY_SIZED = {"noise_lev_both_short3x_x2": ("noise_lev_both_short3x", 2), "noise_lev_both_short3x_x3": ("noise_lev_both_short3x", 3)}
 
 
 def mark_day_leg(acct: dict, data_dir: Path, quotes: dict, day: str, book: str = "noise_lev_long") -> dict:
@@ -258,6 +259,9 @@ def live(data_dir: Path, settings, now: datetime | None = None, fetch=None) -> d
             marks[b] = {**marks[b], "available": False, "why": FUTURES_WHY}
         elif b in DAY_BOOKS and not a.get("weights"):
             marks[b] = mark_day_leg(a, Path(data_dir), quotes, base["day"], b)
+    for b, (src, k) in DAY_SIZED.items():                          # batch 192 sizes: k x the 1x book's live move
+        if b in accts and (marks.get(src) or {}).get("available"):
+            marks[b] = _from_today(accts[b], k * marks[src]["today_pct"], {"why_partial": f"{k}x {src}'s live move"})
     for b, a in accts.items():
         if b == "mood_overlay" and not marks[b].get("available") and a.get("mood_applied") is not None and (marks.get("blend_v25a") or {}).get("available"):
             marks[b] = _from_today(a, float(a["mood_applied"]) * marks["blend_v25a"]["today_pct"], {"why_partial": f"blend_v25a's live move x mood weight {a['mood_applied']}"})
