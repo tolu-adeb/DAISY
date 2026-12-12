@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-12T15:55:01-05:00",
+ "checked": "2026-12-12T16:00:01-05:00",
  "summary": "running batch188 (None)",
  "runner_last_tick": {
   "at": "2026-12-12T13:20:02-05:00",
@@ -15,9 +15,9 @@
  ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-12T15:55:01-05:00",
-  "step": "synced",
-  "words": "Live updated to 20d246d (Batch 192 registered: long-and-short day book at 2x / 3x size (2 trials, 579 -> 581), queu); restarted, health 200; rollback tag pre-sync-2026-12-12-1555; GitHub main pushed.",
+  "at": "2026-12-12T16:00:01-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on 20d246d",
   "light": "success"
  },
  "ops_latest": [
