@@ -8021,3 +8021,18 @@ Sharpe; shorting the 3x long ETFs keeps most of batch 29's before-cost gain. A p
 Selftest: long mode reproduces the live rule exactly; both short designs trade the same signals.
 
 Batch 180 fingerprint: `26abc23039e866ea`
+
+## Batch 180 result (runner Dec 12 2026 12:32 PM ET; ledger 575)
+
+| book | since-2020 Sharpe | full Sharpe | before costs | return/yr since 2020 | worst drop | halves | alpha t | DSR | 3x costs | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| noise_lev_long_ref (live, not a trial) | 1.49 | 1.17 | 1.44 | 13.9% | -5.9% | 0.55 / 1.73 | 3.33 | 0.947 | 0.64 | kept |
+| noise_lev_both_short3x | 1.53 | 1.29 | 1.61 | 23.2% | -11.1% | 1.02 / 1.58 | 4.47 | 0.979 | 0.67 | passes (hindsight variant) |
+| noise_lev_both_inverse | 1.31 | 1.06 | 1.60 | 19.1% | -13.2% | 0.78 / 1.35 | 3.65 | 0.891 | -0.01 | kept |
+
+~225 long and ~198 short round trips a year. short3x: monthly PF 4.42, beta -0.07, regimes robust (100% of windows,
+3 of 3 stress). Pre-set "beats the live rule" test: NO for both (short3x gains only +0.04 since 2020 and its second
+half is lower, 1.58 vs 1.73). On the usual tier short3x PASSES (alpha t 4.47 >= bar 3.92, DSR 0.979, PF rule met),
+labelled "passes (hindsight variant)" (batch 29's family). The cheap short side adds ~9%/yr of return at about the
+same Sharpe; buying inverse ETFs gives most of it back in spreads (Sharpe 0 at 3x costs). Untested: locate cost
+(0.5 bp assumed) and the short-sale uptick rule.
