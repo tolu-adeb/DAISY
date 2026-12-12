@@ -8206,3 +8206,24 @@ written first: 15 / 10 minute about the same or a little lower, 5 minute lower (
 within +-0.15. A pass is a "hindsight variant". Selftest: the reference equals batch 180's book exactly.
 
 Batch 196 fingerprint: `0f842c69fc4e3a65`
+
+## Batch 194 result (runner Dec 12 2026 6:42 PM ET; ledger 582)
+
+| book | since-2020 Sharpe | return/yr | worst drop (2020+ / 2016+) | halves | regimes | tier |
+|---|---|---|---|---|---|---|
+| four-ETF 1x reference | 1.587 | 22.2% | -6.7% / -6.7% | 1.43 / 1.69 | robust | reference (passes) |
+| `noise_day4_both_x2` | 1.587 | 43.6% | -13.5% / -13.5% | 1.43 / 1.69 | robust | **passes (hindsight variant)** |
+
+Alpha t 5.53, DSR 0.999, PF 4.38, beta -0.11; cost stress 2x 1.23 / 3x 0.89. Taught: the four-ETF book takes 2x size
+inside every guard (index-only at 2x was -21.7% since 2016 and not robust). This is the first day book inside the
+40-55%/yr realistic band with a clean grade. Next: batch 198 tests 3x for his stretch band.
+
+## Batch 198 registration (Dec 12 2026; day desk; the four-ETF day book at 3x size; 1 trial, ledger 587 -> 588)
+
+Batch 10 of Toluwani's ten, for his 60-70%/yr stretch ("I really like the 3x numbers"). `noise_day4_both_x3` = batch
+190's book with both sizing numbers tripled (vol target 6% a day, cap 3.0 per sleeve); 1x re-scored as reference (no
+trial). Everything else as batch 194. Usual tier plus the -20% guard on the since-2020 worst drop (soft to -25%).
+Expectation, written first: Sharpe ~1.59, ~65%/yr, worst drop ~-20%, right at the guard. A pass is a "hindsight
+variant". Queued behind batch 196. After it: the ten-batch run stops for the methodology review.
+
+Batch 198 fingerprint: `6c3fd1f58cdb016f`

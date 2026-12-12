@@ -1590,5 +1590,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch198",
+  "script": "scripts/noise_day4x3_batch198.py",
+  "fingerprint": "6c3fd1f58cdb016f",
+  "ledger_before": 587,
+  "steps": [
+   "run"
+  ]
  }
 ]
