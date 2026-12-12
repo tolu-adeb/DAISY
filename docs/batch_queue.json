@@ -1581,5 +1581,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch196",
+  "script": "scripts/noise_resp_batch196.py",
+  "fingerprint": "0f842c69fc4e3a65",
+  "ledger_before": 582,
+  "steps": [
+   "run"
+  ]
  }
 ]

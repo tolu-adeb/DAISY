@@ -8193,3 +8193,16 @@ every close. Usual tier plus the -20% guard on the since-2020 worst drop (soft t
 Expectation, written first: Sharpe ~1.59, ~44%/yr, worst drop ~-13% since 2020. A pass is a "hindsight variant".
 
 Batch 194 fingerprint: `d0f6a1e01a7816a4`
+
+## Batch 196 registration (Dec 12 2026; day desk; a more responsive long-and-short day book; 5 trials, ledger 582 -> 587)
+
+Batch 9 of Toluwani's ten, from his asks (6:44-6:45 PM ET): test checking every 15, 10 and 5 minutes, and ways to make
+decisions more responsive. Base = batch 180's `noise_lev_both_short3x` (30-minute checks, 14-session band), re-scored as
+reference (no trial). Trials: `short3x_15m`, `short3x_10m`, `short3x_5m` (entries and exits checked every 15 / 10 / 5
+minutes, 10:00-15:30); `short3x_fastexit` (exits every 5 minutes, entries every 30); `short3x_lb7` (30-minute checks,
+band from the last 7 sessions). Everything else unchanged, including measured costs (UPRO 1.06 / TQQQ 0.83 + 0.2 fees +
+0.5 bp locate). "Beats the live rule" iff since-2020 Sharpe >= reference + 0.20 and both halves higher. Expectation,
+written first: 15 / 10 minute about the same or a little lower, 5 minute lower (batch 61), fast exits and the 7-day band
+within +-0.15. A pass is a "hindsight variant". Selftest: the reference equals batch 180's book exactly.
+
+Batch 196 fingerprint: `0f842c69fc4e3a65`
