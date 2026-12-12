@@ -1,0 +1,23 @@
+$ scripts/tech3x_spreads_report188.py fingerprint
+{"batch": "batch188", "fingerprint": "cb4396a287d46cd5", "registered": "cb4396a287d46cd5", "report_only": true, "ledger_trials_now": 578}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/tech3x_spreads_report188.py fetch
+16:38:05 INFO 3 tickers x 66 days = 198 ticker-days to fetch (0 already staged)
+17:00:21 INFO 50/198 ticker-days (0.0/s, ~66 min left)
+17:14:28 INFO 100/198 ticker-days (0.0/s, ~36 min left)
+17:22:38 INFO 150/198 ticker-days (0.1/s, ~14 min left)
+17:47:50 INFO 198/198 ticker-days (0.0/s, ~0 min left)
+17:47:50 INFO ticks in 39,791,670, used 39,789,211; dropped: {'crossed': 2459}
+
+quotes QA: /home/ubuntu/minute-data/quotes_tech3x/quotes_qa.csv (3 tickers updated)
+ticker  days_with_quotes  rth_spread_bps_median  rth_spread_bps_p90
+  SOXL                66                  4.763               13.75
+  TECL                66                  4.927               11.52
+  UPRO                66                  2.118                3.30
+FETCH {"rc": 0, "staged_days": {"TECL": 66, "SOXL": 66, "UPRO": 66}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/tech3x_spreads_report188.py run
+SPREADS {"TECL": {"fills": 66, "median": 2.127, "p90": 4.359, "by_year": {"2020": 4.359, "2021": 2.344, "2022": 2.276, "2023": 1.207, "2024": 1.774, "2025": 2.181}}, "SOXL": {"fills": 66, "median": 2.293, "p90": 5.386, "by_year": {"2020": 4.943, "2021": 1.319, "2022": 2.645, "2023": 2.567, "2024": 1.351, "2025": 2.327}}, "UPRO": {"fills": 66, "median": 1.046, "p90": 1.543, "by_year": {"2020": 1.342, "2021": 0.615, "2022": 1.403, "2023": 1.129, "2024": 0.778, "2025": 1.026}}}
+COSTS {"TECL": {"direct": 2.127, "scaled": 2.155}, "SOXL": {"direct": 2.293, "scaled": 2.324}}
+RESCORE {"assumed_2bps": {"bps_side": {"TECL": 2.0, "SOXL": 2.0}, "tech_sharpe_full": 1.614, "tech_sharpe_since_2020": 1.454, "tech_return_pa_since_2020": 0.1758, "mix_sharpe_full": 1.576, "mix_sharpe_since_2020": 1.604, "mix_return_pa_since_2020": 0.1832}, "direct": {"bps_side": {"TECL": 2.127, "SOXL": 2.293}, "tech_sharpe_full": 1.59, "tech_sharpe_since_2020": 1.427, "tech_return_pa_since_2020": 0.1725, "mix_sharpe_full": 1.564, "mix_sharpe_since_2020": 1.589, "mix_return_pa_since_2020": 0.1815}, "scaled": {"bps_side": {"TECL": 2.155, "SOXL": 2.324}, "tech_sharpe_full": 1.586, "tech_sharpe_since_2020": 1.423, "tech_return_pa_since_2020": 0.172, "mix_sharpe_full": 1.562, "mix_sharpe_since_2020": 1.587, "mix_return_pa_since_2020": 0.1813}}
+{"ledger_row": {"name": "batch188", "script": "scripts/tech3x_spreads_report188.py", "spec_fingerprint": "cb4396a287d46cd5", "trials_added": 0, "trials_after": 578, "where": "server", "provenance": "c630e73ed636fb2a", "result_sha256": "[hidden]", "ran_at": "2026-12-12T22:48:26Z", "note": "docs/29 batch 188: measured TECL/SOXL spreads, batch 186 re-scored (report only)"}}
