@@ -1544,5 +1544,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch192",
+  "script": "scripts/noise_size_batch192.py",
+  "fingerprint": "811bf2e8bd4e170b",
+  "ledger_before": 579,
+  "steps": [
+   "run"
+  ]
  }
 ]

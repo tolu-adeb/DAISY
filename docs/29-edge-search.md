@@ -8134,3 +8134,19 @@ correlation reported. Expectation, written first: about batch 186's 50/50 mix (~
 measured costs. A pass is a "hindsight variant". Queued behind batch 188 (report only, ledger unchanged).
 
 Batch 190 fingerprint: `115aa5003c88943c`
+
+## Batch 192 registration (Dec 12 2026; day desk; the long-and-short day book at 2x and 3x size; 2 trials, ledger 579 -> 581)
+
+Batch 7 of Toluwani's ten, and his return ask (Dec 12: 40-55% a year realistic, 60-70% stretch). Batch 180's
+`noise_lev_both_short3x` made 23.2%/yr since 2020 at Sharpe 1.53, worst drop -11.1%, and its weight is capped at 1x the
+account in UPRO / TQQQ. At the same edge, more return only comes from more size, and the worst drop grows with it; this
+batch measures that. Rule, signals, ETFs and costs are batch 180's unchanged; both sizing numbers move by one multiple:
+`noise_lev_both_short3x_x2` (vol target 4% a day, cap 2.0) and `noise_lev_both_short3x_x3` (6%, cap 3.0); batch 180's
+1x book re-scored as reference (no trial). Flat at every close (at most 2x / 3x the account held, intraday only, inside
+4x day-trading buying power). Costs scale with size: UPRO 1.06 / TQQQ 0.83 bps a side (measured) + 0.2 fees + 0.5 bp
+locate per short (assumed). Window 2016-01-04 to 2025-06-30, scored from 2016-07-01. Usual tier plus the -20% guard
+(-20% to -25% = "passes (soft drop)", past -25% = below). Expectation, written first: Sharpe about the same or a little
+lower; return ~46% / ~70% a year; worst drop ~-22% / ~-33%, so x3 likely fails the guard and x2 sits at its edge. A pass
+is a "hindsight variant". Queued behind batch 190.
+
+Batch 192 fingerprint: `811bf2e8bd4e170b`
