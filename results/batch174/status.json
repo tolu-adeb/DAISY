@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "d59021694818c484",
+ "started": "2026-12-11T19:06:02-05:00",
+ "ledger_before": 564,
+ "commit": "3032fe4",
+ "ledger_rows": [
+  "batch174,scripts/noise_filters_batch174.py,d59021694818c484,3,567,server,f7014320a8705ca9,f315118fb7dff4e1a16db2b07d9aaae41b46ba50d11293e1cfb47c165e0b06ee,2026-12-12T00:06:56Z,\"docs/29 batch 174: indicator entry filters on the day rule (level room, squeeze release, not stretched)\""
+ ],
+ "ended": "2026-12-11T19:06:57-05:00"
+}
