@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch192,scripts/noise_size_batch192.py,811bf2e8bd4e170b,2,581,server,129dd462d32c3e17,c28971789458635562bc4ef5f65a05f85eb2b0f6e07264184a8dab5a3ceaa83f,2026-12-12T22:50:39Z,docs/29 batch 192: long-and-short day book at 2x / 3x size"
  ],
- "ended": "2026-12-12T17:50:39-05:00"
+ "ended": "2026-12-12T17:50:39-05:00",
+ "published": {
+  "batch": "batch192",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-12T22:52:09+00:00",
+  "graded": null
+ }
 }
