@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "6c3fd1f58cdb016f",
+ "started": "2026-12-12T18:50:02-05:00",
+ "ledger_before": 587,
+ "commit": "e342fc0",
+ "ledger_rows": [
+  "batch198,scripts/noise_day4x3_batch198.py,6c3fd1f58cdb016f,1,588,server,0de580c0718620f4,b660657f96db10c51707d243a1040dcaff946e2c1e86c25e90e081af1855627c,2026-12-12T23:50:44Z,docs/29 batch 198: four-ETF day book at 3x size"
+ ],
+ "ended": "2026-12-12T18:50:44-05:00"
+}
