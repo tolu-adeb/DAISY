@@ -23,6 +23,7 @@ import json
 from pathlib import Path
 from statistics import fmean, stdev
 
+from . import day_context as DC
 from . import live_signals as LS
 
 NY = LS.NY
@@ -72,7 +73,9 @@ def stats(day: str, days: dict[str, dict[str, tuple]]) -> dict | None:
     rets = [closes[i] / closes[i - 1] - 1 for i in range(1, len(closes))]
     vol = stdev(rets)
     w = min(SPEC["max_w"], SPEC["vol_target_day"] / vol / SPEC["lev_factor"]) if vol > 0 else None
-    return {"sigma": sigma, "daily_vol": vol, "weight": w, "prev_close": closes[-1], "from": last[0], "to": last[-1]}
+    y = days[prior[-1]].values()                               # yesterday's range: display context only (day_context)
+    return {"sigma": sigma, "daily_vol": vol, "weight": w, "prev_close": closes[-1], "from": last[0], "to": last[-1],
+            "prev_high": max(r[1] for r in y), "prev_low": min(r[2] for r in y)}
 
 
 def _vwap(bars: dict[str, tuple], key: str) -> float | None:
@@ -201,6 +204,7 @@ class Watcher:
             pos = ss["pos"]
             want = pos
             vw = _vwap(bars, key)
+            ss["ctx"] = DC.context(bars, key, sstat, vw)["text"]   # display only: no rule below reads it
             if pos > 0 and p < max(ub, vw or ub):
                 want = 0
             if want == 0 and p > ub:                           # the tested want-logic (long only, re-entry allowed)
@@ -251,7 +255,8 @@ class Watcher:
             ("Target", "No fixed target: out at the band or at the close"),
             ("Size", f"{w:.0%} of the day leg in {ex}; 1R ≈ {one_r:.2%} of the leg"),
             ("VWAP", f"{vw:.2f}" if vw else "not in data"),
-            ("Cost assumed", f"{SPEC['bps_side'][ex]} bps a side (as tested)")] + ([("Alpaca paper", paper)] if paper else []),
+            ("Cost assumed", f"{SPEC['bps_side'][ex]} bps a side (as tested)")] + ([("Alpaca paper", paper)] if paper else [])
+            + ([(f"Context on {sym} ({DC.LABEL})", ss["ctx"])] if ss.get("ctx") else []),
             desk=DESK, now=now, label=LABEL, note=f"No resting stop: exit comes as a CLOSE order. Band checked every half hour, so a loss can pass 1R · {DATA_NOTE}",
             tag=self.tag, strategy=TAG, copier=f"BUY {ex} @ {px_x:.2f} | {TAG} {_short(tid)}", trade=_short(tid))
         return {"open": tid, "post": self._send(body, age, order=True)}
@@ -261,7 +266,8 @@ class Watcher:
         open_r = (p - t["entry_u"]) / (t["entry_u"] * t["risk"])
         body = LS.message("update", f"{ex} long: still above the band at {ck} ({open_r:+.1f}R on {sym})", [
             ("Price", f"{sym} {p:.2f}"), ("Exit level now", f"{sym} {ub:.2f}"), ("VWAP", f"{vw:.2f}" if vw else "not in data"),
-            ("Rule", "Hold while each half-hour check closes above the band")], desk=DESK, now=now, label=LABEL,
+            ("Rule", "Hold while each half-hour check closes above the band")]
+            + ([(f"Context on {sym} ({DC.LABEL})", ss["ctx"])] if ss.get("ctx") else []), desk=DESK, now=now, label=LABEL,
             note="Only what the written rules do. No order", tag=self.tag, strategy=TAG, trade=_short(t["id"]))
         return {"update": t["id"], "post": self._send(body, age)}
 
