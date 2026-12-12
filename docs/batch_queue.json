@@ -1496,5 +1496,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch182",
+  "script": "scripts/noise_mega_batch182.py",
+  "fingerprint": "8a300b15d144e8c0",
+  "ledger_before": 575,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

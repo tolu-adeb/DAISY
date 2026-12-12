@@ -8036,3 +8036,19 @@ half is lower, 1.58 vs 1.73). On the usual tier short3x PASSES (alpha t 4.47 >= 
 labelled "passes (hindsight variant)" (batch 29's family). The cheap short side adds ~9%/yr of return at about the
 same Sharpe; buying inverse ETFs gives most of it back in spreads (Sharpe 0 at 3x costs). Untested: locate cost
 (0.5 bp assumed) and the short-sale uptick rule.
+
+## Batch 182 registration (Dec 12 2026; day desk; long-and-short day rule on the largest Nasdaq stocks; 1 trial, ledger 575 -> 576)
+
+Toluwani's ten-batch run (Dec 12, 12:32 PM ET), batch 2 of 10. Batch 178 found the rule's edge in SPY, QQQ and XLK
+only; batch 180 found a plain intraday short keeps the short side. This batch runs batch 180's
+`noise_lev_both_short3x` logic, unchanged, on single stocks, each stock as its own signal and instrument at 3x the
+3x-ETF weight: the eight largest Nasdaq-100 members at 2015 year-end (fixed point in time, from memory, approximate,
+so later winners are not picked): AAPL, GOOGL, MSFT, AMZN, META (FB), INTC, CMCSA, CSCO. Trial `noise_mega8_both` =
+plain average of the eight sleeves. Report only: each sleeve, correlation with the index short3x book, the 50/50 mix.
+Costs 1.0 bp a side + 0.2 fees + 0.5 bp locate per short, ASSUMED (mid-day stock spreads not measured). Window
+2016-01-04 to 2025-06-30, scored from 2016-07-01. Usual tier. Expectation, written first: positive before costs,
+weaker than the index book, partly correlated. A pass is a "hindsight variant" (stocks chosen after batch 178's XLK
+sleeve). Limits: META's pre-2022 history depends on Alpaca mapping the FB ticker (coverage printed by fetch); no
+earnings-day exclusion; uptick rule not modelled. Selftest: a sleeve equals 3x batch 180's rule on the stock.
+
+Batch 182 fingerprint: `8a300b15d144e8c0`
