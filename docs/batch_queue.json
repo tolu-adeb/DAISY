@@ -1506,5 +1506,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch184",
+  "script": "scripts/day_mix_batch184.py",
+  "fingerprint": "7e29015eef51b7c9",
+  "ledger_before": 576,
+  "steps": [
+   "run"
+  ]
  }
 ]

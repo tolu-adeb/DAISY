@@ -8052,3 +8052,25 @@ sleeve). Limits: META's pre-2022 history depends on Alpaca mapping the FB ticker
 earnings-day exclusion; uptick rule not modelled. Selftest: a sleeve equals 3x batch 180's rule on the stock.
 
 Batch 182 fingerprint: `8a300b15d144e8c0`
+
+## Batch 182 result (runner Dec 12 2026 12:48 PM ET; ledger 576)
+
+`noise_mega8_both`: since-2020 Sharpe -0.27, full -0.33, before costs 0.72, 0.3%/yr, worst drop -24.6%, alpha t -1.03,
+tier below; zero excess return at 1.0x the assumed costs. Sleeves after costs (before): AMZN 0.75 (1.26), GOOGL 0.24
+(0.81), META 0.23 (0.73), AAPL 0.03 (0.59), INTC -0.03 (0.46), MSFT -0.05 (0.56), CMCSA -0.94 (-0.39), CSCO -1.47
+(-0.80); ~1,000 long + ~950 short round trips each. Correlation with the index short3x book 0.71; 50/50 mix 0.71 full
+(0.91 since 2020) vs the index book alone 1.29 (1.53). Verdict: below. Single mega caps have the edge before costs
+(6 of 8) but holding 3x notional in a 1x stock pays three times the spread per unit of exposure that a 3x ETF pays.
+
+## Batch 184 registration (Dec 12 2026; desk mix with the long-and-short day leg; 1 trial, ledger 576 -> 577)
+
+Batch 3 of Toluwani's ten. The goal is the whole desk's Sharpe. Trial `blend_v184` = blend_v29's parts (SPY,
+tlt_month_end, rebal_flow_ls, late_filer20_short, unreg_sale20_short, the files batch 29 used) plus batch 180's
+`noise_lev_both_short3x` as the day leg, same house monthly inverse-vol blend (sec_events_batch22 SPEC["blend"]).
+Reference `blend_v29_ref` = the same with batch 180's long-only reference leg at measured spreads (not a trial).
+Window to 2025-06-30, scored from 2016-07-01. Usual tier; also the since-2020 Sharpe difference and both halves vs the
+reference; day-leg correlations with each part. Limit shared by both: the two short books carry their original flat
+costs, not the per-stock spreads used since Dec 8. Expectation, written first: a small rise, not a large one. Any pass
+is "passes (hindsight)" (its day leg is a hindsight variant). Selftest: mixes differ only through the leg.
+
+Batch 184 fingerprint: `7e29015eef51b7c9`
