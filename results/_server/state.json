@@ -1,17 +1,23 @@
 {
- "checked": "2026-12-12T13:05:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-12T13:10:01-05:00",
+ "summary": "running batch186 (None)",
  "runner_last_tick": {
-  "at": "2026-12-12T13:04:02-05:00",
+  "at": "2026-12-12T13:06:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch186",
+   "step": null,
+   "started": "2026-12-12T13:08:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-12T13:05:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 2fedbf9",
+  "at": "2026-12-12T13:10:01-05:00",
+  "step": "synced",
+  "words": "Live updated to 4b7cd0e (Batch 184 result (desk mix 2.12 vs 2.06 with the long-and-short day leg); batch 186 regist); no restart needed; rollback tag pre-sync-2026-12-12-1310; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
