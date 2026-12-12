@@ -1,21 +1,22 @@
 {
- "checked": "2026-12-12T16:00:01-05:00",
- "summary": "running batch188 (None)",
+ "checked": "2026-12-12T16:25:03-05:00",
+ "summary": "runner nothing: batch192 expects the ledger at 579, it reads 578: waiting for the earlier row to be committed on next",
  "runner_last_tick": {
-  "at": "2026-12-12T13:20:02-05:00",
+  "at": "2026-12-12T16:24:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "batch192 expects the ledger at 579, it reads 578: waiting for the earlier row to be committed on next",
+  "published": [
+   {
+    "batch": "batch190",
+    "ledger": "failed run: no row",
+    "results": "pushed"
+   }
+  ]
  },
- "running": [
-  {
-   "name": "batch188",
-   "step": null,
-   "started": "2026-12-12T13:22:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-12T16:00:01-05:00",
+  "at": "2026-12-12T16:25:03-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on 20d246d",
   "light": "success"
