@@ -350,6 +350,25 @@ function deskCards(b, lab, X) {
     + grp("promising", W.promising || "Promising, not passing", M.promising || "", b.ids.paper)
     + `<p class="small"><b>${b.counts.failed}</b> more failed and are not shown here. <a class="link-caps" href="#/lab">See all ${b.counts.tested} in the Lab, with search and filters →</a></p>`;
 }
+// market trend scanner (Toluwani, Dec 12 2026): display only, read from /api/research-bot/market-scan; no book trades on it
+const KIND = { breakout: "Breakout", volume: "Unusual volume", sector: "Sector move", breadth: "Breadth shift" };
+function scanSection(m) {
+  if (!m || !m.scan) return m && m.on ? section("Market scanner", empty("Switched on; the first reading comes 5 minutes after the open."), { wide: true }) : "";
+  const s = m.scan, mx = Math.max(0.5, ...s.sectors.map((r) => Math.abs(r.rel_pct)));
+  const bars = s.sectors.map((r) => `<div style="display:flex;gap:8px;align-items:center;font-size:.85rem"><span style="width:44px">${esc(r.sym)}</span>
+    <span style="flex:1;position:relative;height:12px"><i style="position:absolute;top:0;height:12px;border-radius:2px;${r.rel_pct >= 0 ? "left:50%" : "right:50%"};width:${(Math.abs(r.rel_pct) / mx) * 50}%;background:${r.rel_pct >= 0 ? "var(--up)" : "var(--down)"}"></i></span>
+    <span class="num" style="width:88px;text-align:right">${r.rel_pct > 0 ? "+" : ""}${num(r.rel_pct, 2)}%${r.z != null && Math.abs(r.z) >= 2 ? " ⚑" : ""}</span></div>`).join("");
+  const pts = s.breadth.map((v, i) => (v == null ? null : [i * 4, 60 - v * 60])).filter(Boolean);
+  const line = pts.length > 1 ? `<svg viewBox="0 0 312 64" style="width:100%;max-width:520px;height:90px" role="img" aria-label="Share of S&P 500 stocks above VWAP through the day"><line x1="0" x2="312" y1="30" y2="30" stroke="var(--muted)" stroke-dasharray="2 3"/><polyline fill="none" stroke="#4e9af1" stroke-width="2" points="${pts.map((p) => p.join(",")).join(" ")}"/></svg>` : `<p class="muted small">Not in data yet.</p>`;
+  const last = s.breadth.filter((v) => v != null).slice(-1)[0];
+  const rows = s.flags.slice(0, 40).map((f) => [esc(f.time), `<b>${esc(f.sym)}</b>`, esc(KIND[f.kind] || f.kind), f.dir > 0 ? `<span class="up">up</span>` : `<span class="down">down</span>`,
+    f.move_pct == null ? esc(f.detail || "") : `${f.move_pct > 0 ? "+" : ""}${num(f.move_pct, 2)}% since open`, f.rel_vol == null ? "" : `${num(f.rel_vol, 1)}x`]);
+  return section("Market scanner", `<p class="small"><span class="pill">${esc(m.status)}</span> As of ${esc(s.bar_end)} ET, ${s.names} names, every 5 minutes. Context for your own decisions: paper books stay rule-decided and a trade you make off a flag does not count on their record.</p>
+    <div style="display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1.4fr);gap:24px"><div><h3>Sectors against SPY since the open</h3>${bars || `<p class="muted small">Not in data.</p>`}<p class="small muted">⚑ = flagged: at least 2 standard deviations from that sector's usual gap to SPY at this time of day.</p></div>
+    <div><h3>Breadth: share of S&P 500 stocks above today's VWAP${last != null ? ` (now ${Math.round(last * 100)}%)` : ""}</h3>${line}<p class="small muted">Dashed line = 50%. A jump or drop of 25 points within 30 minutes is flagged.</p></div></div>
+    ${rows.length ? table("Flags today, newest first", ["Time", "Name", "Flag", "Direction", "Move", "Volume vs usual"], rows) : `<p class="muted small">No flags yet today.</p>`}
+    <p class="small muted">${esc(s.data)}.${s.errors && s.errors.length ? ` Feed errors this read: ${esc(s.errors.join(", "))}.` : ""}</p>`, { wide: true });
+}
 function deskView(d, which, lab, X) {
   const k = d[which], pt = k.paper_today, old = d.lab, b = k.board, L = LIGHTS[b.light] || LIGHTS.none;
   const today = kv([["Paper signals today", String(pt.signals)], ["Paper trades closed today", String(pt.closed)],
@@ -369,6 +388,7 @@ function deskView(d, which, lab, X) {
     + section("Where it stands", `<p class="desk-line"><span class="lab-light" title="${esc(L[1])}"><i style="background:${L[0]}"></i>${esc(L[1])}</span></p><p style="font-size:1.05rem;max-width:860px"><b>${esc(b.line)}</b></p>
       <h3>Next up</h3><ul class="desk-next">${b.next.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <details class="lab-goals-wrap"><summary><b>Today's tracker numbers</b> <span class="muted small">${k.armed ? "Armed." : "Not armed."} ${esc(k.state)}</span></summary>${today}${gauge(k)}<p class="small muted">As of ${esc(pt.day)}. Paper only: no order is ever placed.</p></details>`, { wide: true })
+    + (which === "day" ? scanSection(X.scan) : "")
     + section("Paper accounts against SPY", paperCards(b, X), { wide: true })
     + section(which === "day" ? "Day strategies from the Lab" : "Swing strategies from the Lab", deskCards(b, lab, X) + (which === "day" ? `<p class="small"><a class="link-caps" href="#/lab/futures">Futures day trades are on the Lab's Futures tab →</a></p>` : ""), { wide: true })
     + `<details class="desk-archive"><summary><b>Archive</b> <span class="muted small">${which === "day" ? "The old tracker, the registered intraday tables and the first day-strategy search" : "The four older kept mixes, the old research books and the old tracker"}. Kept for the record; open to see them.</span></summary>${arch}</details>`
@@ -382,10 +402,11 @@ export async function bots([tab] = []) {
       : cur === "swing" ? "Strategies that hold for days to weeks. This page shows how the desk works, what is on paper now and how it is doing against SPY, and every swing strategy worth watching. Paper only: nothing here places an order."
       : "Every strategy and mix keeps two records: the bot's own paper tracker, which nobody edits, and the trades members actually took. A strategy stays research until it passes every bar and then 20 to 30 days of paper trading.", { short: true, extra: tabs(cur) });
   if (cur) {
-    const [d, lab, LJ, IC] = await Promise.all([api("/api/research-bot/desks"), api("/api/research-bot/lab"), import("./lab.js"), import("./ichart.js")]);
+    const [d, lab, LJ, IC, scan] = await Promise.all([api("/api/research-bot/desks"), api("/api/research-bot/lab"), import("./lab.js"), import("./ichart.js"),
+      cur === "day" ? api("/api/research-bot/market-scan").catch(() => null) : null]);
     LJ.labStyles(); LJ.useData(lab);
     after = (box) => { wire(box); wirePaperLive(box); IC.wireIcharts(box); };
-    return head + deskView(d, cur, lab, { card: LJ.card, ichart: IC.ichart });
+    return head + deskView(d, cur, lab, { card: LJ.card, ichart: IC.ichart, scan });
   }
   const d = await api("/api/research-bot/strategies");
   const rows = d.items.map((i) => [`<a href="#/bot/${enc(i.kind)}/${enc(i.id)}/${i.version}">${esc(i.name)}</a>`, esc(i.kind === "mix" ? "mix" : i.style),

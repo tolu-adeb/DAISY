@@ -495,6 +495,14 @@ async def desks(request: Request):
     return await asyncio.to_thread(DK.desks, Path(request.app.state.settings.data_dir).expanduser(), _tracker(request))
 
 
+@router.get("/market-scan")
+async def market_scan(request: Request):
+    """The market trend scanner's newest reading (display only; untested until batch 199 reports). Read-only."""
+    from . import market_scan as MS
+    data = Path(request.app.state.settings.data_dir).expanduser()
+    return {"scan": MS.latest(data), "status": MS.status(data), "on": bool(request.app.state.settings.market_scan)}
+
+
 @router.get("/paper/live")
 async def paper_live(request: Request):
     """The paper accounts marked to live prices (display only; they trade at the close). Read-only market data."""

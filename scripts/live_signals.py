@@ -73,6 +73,15 @@ def main(argv=None) -> None:
                         res["day_paper_ls"] = {"mode": "send" if ols.send else "dry run", "settled": ols.settle()}
         else:
             res["stocks"] = "off"
+        if s.market_scan and s.alpaca_key_id and s.alpaca_secret_key:   # display-only trend scanner; never blocks the day books
+            try:
+                from abg.research_bot.market_scan import Scanner
+                from abg.stocks.store import BarStore
+                from abg.stocks.universe import Universe
+                names = Universe.load(BarStore.from_settings(s)).stocks
+                res["market_scan"] = Scanner(data, NL.AlpacaFeed(s.alpaca_key_id, s.alpaca_secret_key), names).tick(now)
+            except Exception as e:                          # noqa: BLE001
+                res["market_scan"] = f"error: {type(e).__name__}: {str(e)[:160]}"
         res["nq"] = "no futures strategy on paper yet" if not LS.FUTURES_ON_PAPER else "off"
         print(json.dumps(res, default=str))
     elif cmd == "channels":

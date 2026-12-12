@@ -410,6 +410,7 @@ class Settings(BaseSettings):
     live_signals_nq_webhook_url: str | None = None      # the NQ channel's webhook (.env only)
     live_signals_bot_token: str | None = None     # DAISY signal bot (one channel per strategy); .env only, never printed
     live_signals_guild_id: str | None = None      # the Discord server the bot manages
+    market_scan: bool = False                     # market trend scanner (research_bot/market_scan.py; display only, untested); test site only
     live_signals_stale_sec: int = 120             # never post about a bar older than this
     stocks_post_bots: bool = False                 # post the bots' new paper signals and the nightly paper orders there (off by default)
     stocks_paper_webhook_url: str | None = None    # Discord channel for bot paper signals, nightly paper accounts and the recap (.env only); unset = the desk's

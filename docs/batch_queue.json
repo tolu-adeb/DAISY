@@ -1599,5 +1599,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch199",
+  "script": "scripts/market_scan_batch199.py",
+  "fingerprint": "c87a6865a0ac7d01",
+  "ledger_before": 588,
+  "steps": [
+   "run"
+  ]
  }
 ]

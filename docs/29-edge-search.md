@@ -8227,3 +8227,21 @@ Expectation, written first: Sharpe ~1.59, ~65%/yr, worst drop ~-20%, right at th
 variant". Queued behind batch 196. After it: the ten-batch run stops for the methodology review.
 
 Batch 198 fingerprint: `6c3fd1f58cdb016f`
+
+## Batch 199 registration (Dec 12 2026; day desk; do the market scanner's flags predict?; 8 trials, ledger 588 -> 596)
+
+Toluwani asked (Dec 12, 6:46 PM ET) for a bot that flags trends forming across the market during the session so he can
+make informed live decisions, and for it to be tested. The scanner (`abg/research_bot/market_scan.py`, display only,
+switch `ABG_MARKET_SCAN`, test site) raises four flags every 5 minutes: **breakout** (first close past yesterday's
+high/low with relative volume >= 2), **volume** (relative volume >= 3 with a 1% move), **sector** (sector ETF vs SPY
+since the open, |z| >= 2 against the same bar's prior 60 sessions), **breadth** (share of the pool above VWAP moves 25
+points in 30 minutes). This batch scores those exact functions on the 1-minute archive (clean S&P pool, 2016-01 to
+2025-06, scored from 2016-04): each flag followed in its direction from the next 5-minute close to +60 minutes and to the
+close; stock and sector outcomes SPY-hedged; costs a side stocks 3.2 bps (measured), sector ETFs 1.2 (assumed), SPY 0.4.
+Trials: 4 flags x 2 horizons. Verdicts written first: "predicts" = net mean > 0, day-clustered t >= the ledger bar,
+above the time-of-day baseline, positive in both halves; "hint, not proven" = net > 0, t >= 2, both halves; else "no
+edge after costs". Not a book: a pass changes the scanner's label only; nothing trades on it. Expectation, written
+first: breakouts and volume flags near zero or negative after costs (batches 51, 182); sector and breadth a small hourly
+drift at most. Selftest: the batch's events equal the live scan() output for the same day and context. Queued behind 198.
+
+Batch 199 fingerprint: `c87a6865a0ac7d01`
