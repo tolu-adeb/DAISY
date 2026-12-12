@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "f0a9dd105a9919a6",
+ "started": "2026-12-12T12:18:02-05:00",
+ "ledger_before": 571,
+ "commit": "b087da4",
+ "ledger_rows": [
+  "batch178,scripts/noise_etfs_batch178.py,f0a9dd105a9919a6,2,573,server,18072ffdd12cbf99,14ad5ce784d8f9f814084e8023eb4b4ac1ca3d26c7b70cfcfad6b9c60e276be6,2026-12-12T17:26:13Z,docs/29 batch 178: the live day rule on eight more ETFs"
+ ],
+ "ended": "2026-12-12T12:26:13-05:00"
+}
