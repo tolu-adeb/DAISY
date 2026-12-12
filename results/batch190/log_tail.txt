@@ -1,0 +1,5 @@
+$ scripts/noise_day4_batch190.py fingerprint
+{"batch": "batch190", "fingerprint": "115aa5003c88943c", "registered": "115aa5003c88943c", "ledger_t_bar": 3.9260400425655706, "ledger_trials_now": 578}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/noise_day4_batch190.py run
+not in data: research/books/batch188.json (measured TECL/SOXL spreads) is missing
