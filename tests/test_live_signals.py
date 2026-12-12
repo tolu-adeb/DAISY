@@ -189,9 +189,9 @@ def test_bot_makes_channels_routes_orders_and_archives(tmp_path):
     s = _s(live_signals_stocks_webhook_url=None, live_signals_bot_token="x" * 10, live_signals_guild_id="1")
     fd = FakeDiscord()
     r = LS.sync_channels(s, tmp_path, force=True, client=fd)
-    assert r["bot"] == "synced" and r["strategies"] == ["DAY-NB", "ETF-BOOKS", "SWING-V25A"]
+    assert r["bot"] == "synced" and r["strategies"] == ["DAY-LS", "DAY-NB", "ETF-BOOKS", "SWING-V25A"]
     names = {c["name"]: c for c in fd.chans}
-    assert "📈 Stock signals" in names and "📉 NQ signals" not in names and "stock-signals-summary" in names and "day-nb" in names
+    assert "📈 Stock signals" in names and "📉 NQ signals" not in names and "stock-signals-summary" in names and "day-nb" in names and "day-ls" in names
     assert any(m == "PUT" and "/pins/" in p for m, p, _ in fd.calls)                       # key pinned
     m = json.loads((tmp_path / "research" / "live_signals" / "channels.json").read_text())
     got = []

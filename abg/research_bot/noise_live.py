@@ -35,6 +35,17 @@ SPEC = {"lookback": 14, "vol_target_day": 0.02, "lev_factor": 3.0, "max_w": 1.0,
         "exec": {"SPY": "UPRO", "QQQ": "TQQQ"}, "bps_side": {"UPRO": 2.5, "TQQQ": 2.0},
         "checks": [f"{h:02d}:{m:02d}" for h in range(10, 16) for m in (0, 30)]}
 DATA_NOTE = "Alpaca IEX feed (the back-test used SIP bars)"
+# The day books this watcher runs. "long" is the live rule above; "both" is batch 180's noise_lev_both_short3x (docs/29):
+# the same bands plus the mirror short side, short when a check closes below the lower band
+# (min(today's open, prior close) x (1 - sigma)), covered when a check closes above min(lower band, VWAP) or at the
+# close, by selling UPRO / TQQQ short (flat by the close, so no overnight borrow). Toluwani's card, Dec 12 2026:
+# paper, dry run first. Costs as tested: measured half-spreads + 0.2 fees, + 0.5 bp locate on shorts (assumed).
+BOOKS = {
+    "long": {"strategy": STRATEGY, "tag": TAG, "label": LABEL, "both": False, "state": "noise", "about": "blend_v29 day leg",
+             "bps_side": SPEC["bps_side"], "locate_bps": 0.0},
+    "both": {"strategy": "noise_lev_both_short3x", "tag": "DAY-LS", "label": "PAPER · DRY RUN · passes back-test (hindsight variant)",
+             "both": True, "state": "noise_ls", "about": "batch 180, long and short", "bps_side": {"UPRO": 1.26, "TQQQ": 1.03}, "locate_bps": 0.5},
+}
 
 
 def _bar_key(check: str) -> str:
@@ -99,20 +110,21 @@ def _pct(x: float) -> str:
     return f"{x:+.2%}"
 
 
-def _r_after_cost(entry_x: float, exit_x: float, bps: float, risk_frac: float) -> tuple[float, float]:
-    net = exit_x / entry_x - 1 - 2 * bps / 1e4
+def _r_after_cost(entry_x: float, exit_x: float, bps: float, risk_frac: float, side: int = 1, locate_bps: float = 0.0) -> tuple[float, float]:
+    net = side * (exit_x / entry_x - 1) - 2 * bps / 1e4 - (locate_bps / 1e4 if side < 0 else 0.0)
     return net, net / (SPEC["lev_factor"] * risk_frac)
 
 
 class Watcher:
-    """One trading day of noise_lev_long. State lives in <data>/research/live_signals/noise-YYYY-MM-DD.json."""
+    """One trading day of a day book (BOOKS). State lives in <data>/research/live_signals/<state>-YYYY-MM-DD.json."""
 
-    def __init__(self, s, data, feed, post=None, orders=None):
+    def __init__(self, s, data, feed, post=None, orders=None, book: str = "long"):
         self.s, self.data, self.feed, self.post, self.orders = s, Path(data).expanduser(), feed, post, orders   # orders: day_paper.DayPaper
         self.tag = getattr(s, "stocks_tag", "") or ""
+        self.b = BOOKS[book]
 
     def _state_path(self, day: str) -> Path:
-        return LS.folder(self.data) / f"noise-{day}.json"
+        return LS.folder(self.data) / f"{self.b['state']}-{day}.json"
 
     def _load(self, day: str) -> dict:
         p = self._state_path(day)
@@ -122,7 +134,7 @@ class Watcher:
         self._state_path(st["day"]).write_text(json.dumps(st, indent=1))
 
     def _send(self, body: dict, age: float | None, order: bool = False) -> str:
-        return LS.send(self.s, self.data, "stocks", body, bar_age_s=age, post=self.post, strategy=TAG, order=order)
+        return LS.send(self.s, self.data, "stocks", body, bar_age_s=age, post=self.post, strategy=self.b["tag"], order=order)
 
     def tick(self, now: dt.datetime | None = None) -> dict:
         now = (now or dt.datetime.now(NY)).astimezone(NY)
@@ -167,9 +179,9 @@ class Watcher:
                     out["events"].append(self._close(now, day, sym, ex, ss, bars[max(bars)][3], latest, "at the close", age=None))
             st["closed_day"] = True
         if st["closed_day"] and not st["log_posted"] and hm >= "16:05":
-            card = LS.scorecard([r for r in LS.trades(self.data) if r.get("strategy") == STRATEGY], day)
-            body = LS.message("log", f"Scorecard: {STRATEGY} (paper, since start)", LS.scorecard_fields(card), desk=DESK, now=now,
-                              note="Graded from the paper signal log", tag=self.tag, strategy=TAG)
+            card = LS.scorecard([r for r in LS.trades(self.data) if r.get("strategy") == self.b["strategy"]], day)
+            body = LS.message("log", f"Scorecard: {self.b['strategy']} (paper, since start)", LS.scorecard_fields(card), desk=DESK, now=now,
+                              note="Graded from the paper signal log", tag=self.tag, strategy=self.b["tag"])
             out["events"].append({"log": self._send(body, None)})
             st["log_posted"] = True
         self._save(st)
@@ -186,7 +198,7 @@ class Watcher:
     def _symbol(self, now, day, sym, ex, sstat, bars, latest, ss) -> list[dict]:
         ev = []
         o0 = bars["09:30"][0]
-        ref = max(o0, sstat["prev_close"])
+        ref, lo_ref = max(o0, sstat["prev_close"]), min(o0, sstat["prev_close"])
         for ck in SPEC["checks"]:
             if ck in ss["done"] or ck > now.strftime("%H:%M"):
                 continue
@@ -198,7 +210,7 @@ class Watcher:
                     ss["done"].append(ck)
                     continue
             p = _close_at(bars, key)
-            ub = ref * (1 + sstat["sigma"][ck])
+            ub, lb = ref * (1 + sstat["sigma"][ck]), lo_ref * (1 - sstat["sigma"][ck])
             age = (now - dt.datetime.fromisoformat(f"{day}T{ck}").replace(tzinfo=NY)).total_seconds()
             ss["done"].append(ck)
             pos = ss["pos"]
@@ -207,17 +219,21 @@ class Watcher:
             ss["ctx"] = DC.context(bars, key, sstat, vw)["text"]   # display only: no rule below reads it
             if pos > 0 and p < max(ub, vw or ub):
                 want = 0
-            if want == 0 and p > ub:                           # the tested want-logic (long only, re-entry allowed)
+            elif pos < 0 and p > min(lb, vw or lb):
+                want = 0
+            if want == 0 and p > ub:                           # the tested want-logic (re-entry allowed)
                 want = 1
+            elif want == 0 and self.b["both"] and p < lb:
+                want = -1
             if want == pos:
-                if pos > 0:
-                    ss["trade"]["level"] = ub
-                    ev.append(self._update(now, sym, ex, ss, p, ub, vw, ck, age))
+                if pos:
+                    ss["trade"]["level"] = ub if pos > 0 else lb
+                    ev.append(self._update(now, sym, ex, ss, p, ss["trade"]["level"], vw, ck, age))
                 continue
-            if pos > 0:
-                ev.append(self._close(now, day, sym, ex, ss, p, latest, f"{ck} check closed at or below the band", age))
-            if want > 0:
-                ev.append(self._open(now, day, sym, ex, sstat, ss, p, ub, vw, ck, latest, age))
+            if pos:
+                ev.append(self._close(now, day, sym, ex, ss, p, latest, f"{ck} check closed back {'at or below' if pos > 0 else 'above'} the band", age))
+            if want:
+                ev.append(self._open(now, day, sym, ex, sstat, ss, p, ub if want > 0 else lb, vw, ck, latest, age, side=want))
         if ss["pos"] == 0 and now.strftime("%H:%M") < "15:30":       # heads-up for the next check
             nxt = next((c for c in SPEC["checks"] if c > now.strftime("%H:%M")), None)
             lp = (latest.get(sym) or (None, None))[0]
@@ -226,66 +242,80 @@ class Watcher:
                 if lp >= ubn - SPEC["headsup_frac"] * ref * sstat["sigma"][nxt]:
                     ss["headsup"].append(nxt)
                     body = LS.message("headsup", f"Setup forming: {sym} near its upper noise band", [
-                        ("Strategy", f"{STRATEGY} (blend_v29 day leg)"), ("Would trade", f"{ex} (3x {sym})"),
+                        ("Strategy", f"{self.b['strategy']} ({self.b['about']})"), ("Would trade", f"{ex} (3x {sym})"),
                         ("Trigger", f"{sym} {nxt} 5-min close above {ubn:.2f}"),
                         ("Now", f"{sym} {lp:.2f} ({(ubn - lp) / lp:+.2%} to the band)"), ("Valid until", f"{nxt} ET check"),
-                        ("Data", DATA_NOTE)], desk=DESK, now=now, label=LABEL, note="No trade yet. A heads-up is not a signal", tag=self.tag, strategy=TAG)
+                        ("Data", DATA_NOTE)], desk=DESK, now=now, label=self.b["label"], note="No trade yet. A heads-up is not a signal", tag=self.tag, strategy=self.b["tag"])
                     lt = (latest.get(sym) or (None, None))[1]
                     ev.append({"headsup": sym, "check": nxt, "post": self._send(body, (now - lt).total_seconds() if lt else None)})
         return ev
 
-    def _open(self, now, day, sym, ex, sstat, ss, p, ub, vw, ck, latest, age) -> dict:
+    def _open(self, now, day, sym, ex, sstat, ss, p, level, vw, ck, latest, age, side: int = 1) -> dict:
         px_u = (latest.get(sym) or (p, None))[0] or p
         px_x = (latest.get(ex) or (None, None))[0]
         if not px_x:
             ss["done"].remove(ck)                               # no price for the ETF yet: try the check again next tick
             return {"open": sym, "held": f"no latest {ex} trade"}
-        risk = max((px_u - ub) / px_u, 0.0005)
+        risk = max(side * (px_u - level) / px_u, 0.0005)
         ss["n"] += 1
-        tid = f"{day}-{STRATEGY}-{sym}-{ss['n']}"
+        strat, tag = self.b["strategy"], self.b["tag"]
+        tid = f"{day}-{strat}-{sym}-{ss['n']}"
         w = sstat["weight"]
-        ss.update(pos=1, trade={"id": tid, "entry_u": px_u, "entry_x": px_x, "risk": risk, "level": ub, "check": ck, "w": w})
-        LS.record(self.data, {"event": "open", "id": tid, "day": day, "strategy": STRATEGY, "symbol": ex, "signal_on": sym, "side": "long",
-                              "entry": px_x, "entry_signal": px_u, "exit_level": ub, "risk_frac": risk, "weight": w, "check": ck,
+        word, stage = ("long", "long") if side > 0 else ("short", "short")
+        ss.update(pos=side, trade={"id": tid, "entry_u": px_u, "entry_x": px_x, "risk": risk, "level": level, "check": ck, "w": w, "side": side})
+        LS.record(self.data, {"event": "open", "id": tid, "day": day, "strategy": strat, "symbol": ex, "signal_on": sym, "side": word,
+                              "entry": px_x, "entry_signal": px_u, "exit_level": level, "risk_frac": risk, "weight": w, "check": ck,
                               "time": now.strftime("%H:%M:%S"), "late": age > LS._stale_s(self.s)})
         one_r = w * SPEC["lev_factor"] * risk
-        paper = self.orders.open(tid, ex, px_x, w, fresh=age <= LS._stale_s(self.s)) if self.orders else None
-        body = LS.message("long", f"Long {ex} ({sym} closed above its band at {ck})", [
-            ("Entry (paper)", f"{ex} {px_x:.2f} ({sym} {px_u:.2f})"), ("Exit level (1R)", f"{sym} check close at or below {ub:.2f} ({-risk:.2%})"),
+        paper = self.orders.open(tid, ex, px_x, w, fresh=age <= LS._stale_s(self.s), side="buy" if side > 0 else "sell") if self.orders else None
+        cost = f"{self.b['bps_side'][ex]} bps a side (as tested)" + (f" + {self.b['locate_bps']} bp locate (assumed)" if side < 0 and self.b["locate_bps"] else "")
+        if side > 0:
+            title, exit_txt = f"Long {ex} ({sym} closed above its band at {ck})", f"{sym} check close at or below {level:.2f} ({-risk:.2%})"
+            copier = f"BUY {ex} @ {px_x:.2f} | {tag} {_short(tid)}"
+        else:
+            title, exit_txt = f"Short {ex} ({sym} closed below its band at {ck})", f"{sym} check close above {level:.2f} or VWAP ({risk:+.2%})"
+            copier = f"SELL SHORT {ex} @ {px_x:.2f} | {tag} {_short(tid)}"
+        body = LS.message(stage, title, [
+            ("Entry (paper)", f"{ex} {px_x:.2f} ({sym} {px_u:.2f})"), ("Exit level (1R)", exit_txt),
             ("Target", "No fixed target: out at the band or at the close"),
             ("Size", f"{w:.0%} of the day leg in {ex}; 1R ≈ {one_r:.2%} of the leg"),
             ("VWAP", f"{vw:.2f}" if vw else "not in data"),
-            ("Cost assumed", f"{SPEC['bps_side'][ex]} bps a side (as tested)")] + ([("Alpaca paper", paper)] if paper else [])
+            ("Cost assumed", cost)] + ([("Alpaca paper", paper)] if paper else [])
             + ([(f"Context on {sym} ({DC.LABEL})", ss["ctx"])] if ss.get("ctx") else []),
-            desk=DESK, now=now, label=LABEL, note=f"No resting stop: exit comes as a CLOSE order. Band checked every half hour, so a loss can pass 1R · {DATA_NOTE}",
-            tag=self.tag, strategy=TAG, copier=f"BUY {ex} @ {px_x:.2f} | {TAG} {_short(tid)}", trade=_short(tid))
+            desk=DESK, now=now, label=self.b["label"], note=f"No resting stop: exit comes as a CLOSE order. Band checked every half hour, so a loss can pass 1R · {DATA_NOTE}",
+            tag=self.tag, strategy=tag, copier=copier, trade=_short(tid))
         return {"open": tid, "post": self._send(body, age, order=True)}
 
-    def _update(self, now, sym, ex, ss, p, ub, vw, ck, age) -> dict:
+    def _update(self, now, sym, ex, ss, p, level, vw, ck, age) -> dict:
         t = ss["trade"]
-        open_r = (p - t["entry_u"]) / (t["entry_u"] * t["risk"])
-        body = LS.message("update", f"{ex} long: still above the band at {ck} ({open_r:+.1f}R on {sym})", [
-            ("Price", f"{sym} {p:.2f}"), ("Exit level now", f"{sym} {ub:.2f}"), ("VWAP", f"{vw:.2f}" if vw else "not in data"),
-            ("Rule", "Hold while each half-hour check closes above the band")]
-            + ([(f"Context on {sym} ({DC.LABEL})", ss["ctx"])] if ss.get("ctx") else []), desk=DESK, now=now, label=LABEL,
-            note="Only what the written rules do. No order", tag=self.tag, strategy=TAG, trade=_short(t["id"]))
+        side = t.get("side", 1)
+        open_r = side * (p - t["entry_u"]) / (t["entry_u"] * t["risk"])
+        word, where = ("long", "above") if side > 0 else ("short", "below")
+        body = LS.message("update", f"{ex} {word}: still {where} the band at {ck} ({open_r:+.1f}R on {sym})", [
+            ("Price", f"{sym} {p:.2f}"), ("Exit level now", f"{sym} {level:.2f}"), ("VWAP", f"{vw:.2f}" if vw else "not in data"),
+            ("Rule", f"Hold while each half-hour check closes {where} the band")]
+            + ([(f"Context on {sym} ({DC.LABEL})", ss["ctx"])] if ss.get("ctx") else []), desk=DESK, now=now, label=self.b["label"],
+            note="Only what the written rules do. No order", tag=self.tag, strategy=self.b["tag"], trade=_short(t["id"]))
         return {"update": t["id"], "post": self._send(body, age)}
 
     def _close(self, now, day, sym, ex, ss, p, latest, why, age) -> dict:
         t = ss["trade"]
+        side = t.get("side", 1)
         px_x = (latest.get(ex) or (None, None))[0] or t["entry_x"] * (1 + SPEC["lev_factor"] * (p / t["entry_u"] - 1))
-        net, r = _r_after_cost(t["entry_x"], px_x, SPEC["bps_side"][ex], t["risk"])
-        LS.record(self.data, {"event": "closed", "id": t["id"], "day": day, "strategy": STRATEGY, "symbol": ex, "signal_on": sym,
-                              "side": "long", "entry": t["entry_x"], "exit": px_x, "exit_signal": p, "net": round(net, 6), "r": round(r, 3),
+        net, r = _r_after_cost(t["entry_x"], px_x, self.b["bps_side"][ex], t["risk"], side, self.b["locate_bps"])
+        word = "long" if side > 0 else "short"
+        LS.record(self.data, {"event": "closed", "id": t["id"], "day": day, "strategy": self.b["strategy"], "symbol": ex, "signal_on": sym,
+                              "side": word, "entry": t["entry_x"], "exit": px_x, "exit_signal": p, "net": round(net, 6), "r": round(r, 3),
                               "leg_pnl": round(net * t["w"], 6), "why": why, "exit_time": now.strftime("%H:%M:%S")})
         ss.update(pos=0, trade=None)
         paper = self.orders.close(t["id"], ex, px_x) if self.orders else None
         mark = "✅" if r >= 0.1 else ("❌" if r <= -0.1 else "⚪")
-        body = LS.message("closed", f"{mark} {ex} long closed {why}: {r:+.2f}R after costs", [
+        verb = "CLOSE" if side > 0 else "COVER"
+        body = LS.message("closed", f"{mark} {ex} {word} closed {why}: {r:+.2f}R after costs", [
             ("Exit (paper)", f"{ex} {px_x:.2f} ({sym} {p:.2f})"), ("Entry", f"{ex} {t['entry_x']:.2f}"),
             ("Result", f"{_pct(net)} on {ex} after costs · {_pct(net * t['w'])} of the day leg")] + ([("Alpaca paper", paper)] if paper else []),
-            desk=DESK, now=now, label=LABEL, note="Scored in the signal log", tag=self.tag, strategy=TAG,
-            copier=f"CLOSE {ex} @ {px_x:.2f} | {TAG} {_short(t['id'])}", trade=_short(t["id"]))
+            desk=DESK, now=now, label=self.b["label"], note="Scored in the signal log", tag=self.tag, strategy=self.b["tag"],
+            copier=f"{verb} {ex} @ {px_x:.2f} | {self.b['tag']} {_short(t['id'])}", trade=_short(t["id"]))
         return {"closed": t["id"], "r": round(r, 3), "post": self._send(body, age, order=True)}
 
 

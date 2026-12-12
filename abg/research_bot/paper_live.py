@@ -121,16 +121,19 @@ def _from_today(acct: dict, move: float, base_extra: dict | None = None) -> dict
             "since_start": round(eq * (1 + move) - acct["start_equity"], 2), **(base_extra or {})}
 
 
-def mark_day_leg(acct: dict, data_dir: Path, quotes: dict, day: str) -> dict:
-    """noise_lev_long from the live watcher: closed trades' leg result today plus open trades marked to the ETF's
-    latest trade; each signal symbol is half the book (as paper_track scores it)."""
+DAY_BOOKS = {"noise_lev_long": "noise", "noise_lev_both_short3x": "noise_ls"}      # day book -> its watcher's state file prefix
+
+
+def mark_day_leg(acct: dict, data_dir: Path, quotes: dict, day: str, book: str = "noise_lev_long") -> dict:
+    """A day book from its live watcher: closed trades' leg result today plus open trades (long or short) marked to the
+    ETF's latest trade; each signal symbol is half the book (as paper_track scores it)."""
     from . import live_signals as LS
-    st = _load(LS.folder(data_dir) / f"noise-{day}.json")
+    st = _load(LS.folder(data_dir) / f"{DAY_BOOKS[book]}-{day}.json")
     if not isinstance(st, dict):
         return {"as_of": acct.get("as_of"), "close_value": acct.get("equity"), "available": False, "why": "the day watcher has not run today"}
     move, open_ = 0.0, []
     for r in LS.trades(data_dir):
-        if r.get("strategy") == "noise_lev_long" and r.get("day") == day and r.get("leg_pnl") is not None:
+        if r.get("strategy") == book and r.get("day") == day and r.get("leg_pnl") is not None:
             move += 0.5 * float(r["leg_pnl"])
     for ss in (st.get("syms") or {}).values():
         t = ss.get("trade")
@@ -139,7 +142,7 @@ def mark_day_leg(acct: dict, data_dir: Path, quotes: dict, day: str) -> dict:
             px = (quotes.get(sym) or {}).get("price")
             if not px:
                 return {"as_of": acct.get("as_of"), "close_value": acct.get("equity"), "available": False, "why": f"no live trade today for {sym}"}
-            move += 0.5 * t["w"] * (px / t["entry_x"] - 1)
+            move += 0.5 * t["w"] * t.get("side", 1) * (px / t["entry_x"] - 1)
             open_.append(sym)
     return _from_today(acct, move, {"holding": open_ or None, "in_cash": not open_, "why_partial": "from the live day watcher's paper trades (before costs on open trades)"})
 
@@ -253,8 +256,8 @@ def live(data_dir: Path, settings, now: datetime | None = None, fetch=None) -> d
     for b, a in accts.items():
         if b.startswith("fut_"):
             marks[b] = {**marks[b], "available": False, "why": FUTURES_WHY}
-        elif b == "noise_lev_long" and not a.get("weights"):
-            marks[b] = mark_day_leg(a, Path(data_dir), quotes, base["day"])
+        elif b in DAY_BOOKS and not a.get("weights"):
+            marks[b] = mark_day_leg(a, Path(data_dir), quotes, base["day"], b)
     for b, a in accts.items():
         if b == "mood_overlay" and not marks[b].get("available") and a.get("mood_applied") is not None and (marks.get("blend_v25a") or {}).get("available"):
             marks[b] = _from_today(a, float(a["mood_applied"]) * marks["blend_v25a"]["today_pct"], {"why_partial": f"blend_v25a's live move x mood weight {a['mood_applied']}"})

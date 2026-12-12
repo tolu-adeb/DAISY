@@ -10,6 +10,11 @@ The rule exits at the close: a market-on-close sell goes in between 15:40 and 15
 (no check comes after 15:30). Every send is held by: the kill switches (SIGNALS_STOP, ALPACA_STOP), an inactive or
 blocked account, the day-trade rule (equity under $25,000 with 3 day trades), a stale bar (opens only), and
 guard.pre_order (size, positions, gross, price collar, account day loss). Research, not advice.
+
+Two books: "daynb" (noise_lev_long, buys then sells) and "dayls" (noise_lev_both_short3x, Dec 12 2026: also sells short,
+then buys to cover). Each has its own log and its own send switch (ABG_DAY_PAPER_SEND / ABG_DAY_LS_PAPER_SEND). Both
+use the one Alpaca paper key, so dayls must stay in dry run until it has its own paper account: sharing one account
+would net its UPRO / TQQQ shorts against daynb's longs.
 """
 from __future__ import annotations
 
@@ -25,11 +30,14 @@ PDT_EQUITY = 25_000
 
 
 class DayPaper:
-    def __init__(self, data, api=None, send: bool | None = None, usd: float | None = None):
-        self.data, self.api = data, api
-        self.send = (os.environ.get("ABG_DAY_PAPER_SEND") == "yes") if send is None else send
+    BOOKS = {"daynb": ("ABG_DAY_PAPER_SEND", "day_orders.jsonl"), "dayls": ("ABG_DAY_LS_PAPER_SEND", "day_orders_ls.jsonl")}
+
+    def __init__(self, data, api=None, send: bool | None = None, usd: float | None = None, book: str = "daynb"):
+        self.data, self.api, self.book = data, api, book
+        env, log = self.BOOKS[book]
+        self.send = (os.environ.get(env) == "yes") if send is None else send
         self.usd = float(usd if usd is not None else os.environ.get("ABG_DAY_PAPER_USD") or 25_000)
-        self.path = LS.folder(data) / "day_orders.jsonl"
+        self.path = LS.folder(data) / log
 
     def rows(self) -> list[dict]:
         if not self.path.exists():
@@ -63,7 +71,7 @@ class DayPaper:
         return why + g["why"] + [h["why"] for h in g["held"] if h["why"] != "held with the rest"]
 
     def _go(self, tid: str, side: str, symbol: str, qty: int, price: float, tif: str, opening: bool, fresh: bool) -> str:
-        cid = f"daynb-{tid}-{'buy' if side == 'buy' else 'moc' if tif == 'cls' else 'sell'}"
+        cid = f"{self.book}-{tid}-{'moc' if tif == 'cls' else side}"
         order = {"symbol": symbol, "side": side, "qty": qty}
         base = {"id": tid, "side": side, "symbol": symbol, "qty": qty, "price": price, "tif": tif, "client_order_id": cid}
         try:                                                    # a broker error must never stop the signal watcher
@@ -89,25 +97,29 @@ class DayPaper:
                    "message": None if ok else str((j or {}).get("message") if isinstance(j, dict) else j)[:200]})
         return f"sent: {side} {qty} {symbol}" if ok else f"refused by Alpaca (http {code})"
 
-    def open(self, tid: str, symbol: str, price: float, weight: float, fresh: bool = True) -> str:
+    def open(self, tid: str, symbol: str, price: float, weight: float, fresh: bool = True, side: str = "buy") -> str:
+        """Opening order: "buy" (long) or "sell" (short; dayls only)."""
+        if side not in ("buy", "sell") or (side == "sell" and self.book == "daynb"):
+            raise ValueError(f"{self.book} cannot open with {side}")
         qty = int(self.usd * 0.5 * weight // price) if price > 0 else 0
         if qty < 1:
-            self._log({"event": "held", "id": tid, "side": "buy", "symbol": symbol, "qty": 0, "price": price, "why": ["under one share"]})
+            self._log({"event": "held", "id": tid, "side": side, "symbol": symbol, "qty": 0, "price": price, "why": ["under one share"]})
             return "held, not sent: under one share"
-        return self._go(tid, "buy", symbol, qty, price, "day", True, fresh)
+        return self._go(tid, side, symbol, qty, price, "day", True, fresh)
 
     def _bought(self, tid: str) -> dict | None:
-        """The open this close belongs to: the sent buy in send mode, the would-be buy in a dry run."""
+        """The open this close belongs to (the trade's first order): sent in send mode, would-be in a dry run."""
         want = "sent" if self.send else "dry"
-        return next((r for r in self.rows() if r.get("id") == tid and r.get("side") == "buy" and r.get("event") == want), None)
+        return next((r for r in self.rows() if r.get("id") == tid and r.get("tif") != "cls" and r.get("event") == want), None)
 
-    def _held_now(self, symbol: str, qty: int) -> int:
+    def _held_now(self, symbol: str, qty: int, opened: str) -> int:
         if not (self.send and self.api):
             return qty
         try:
-            return min(qty, max(self.api.positions().get(symbol, 0), 0))
+            have = self.api.positions().get(symbol, 0)
+            return min(qty, max(have if opened == "buy" else -have, 0))
         except Exception:
-            return qty                                          # the sell is still checked (and held on error) in _go
+            return qty                                          # the order is still checked (and held on error) in _go
 
     def close(self, tid: str, symbol: str, price: float) -> str:
         if any(r.get("id") == tid and r.get("tif") == "cls" and r.get("event") in ("sent", "dry") for r in self.rows()):
@@ -115,16 +127,18 @@ class DayPaper:
         b = self._bought(tid)
         if not b:
             return "no paper order: the entry was not sent"
-        qty = self._held_now(symbol, int(b["qty"]))
-        return self._go(tid, "sell", symbol, qty, price, "day", False, True) if qty > 0 else "no paper position to sell"
+        qty = self._held_now(symbol, int(b["qty"]), b["side"])
+        back = "sell" if b["side"] == "buy" else "buy"
+        return self._go(tid, back, symbol, qty, price, "day", False, True) if qty > 0 else "no paper position to close"
 
     def moc(self, tid: str, symbol: str, price: float) -> str | None:
-        """Market-on-close sell for a trade still open at 15:40-15:49 ET; once per trade."""
+        """Market-on-close order that flattens a trade still open at 15:40-15:49 ET; once per trade."""
         if any(r.get("id") == tid and r.get("tif") == "cls" for r in self.rows()):
             return None
         b = self._bought(tid)
-        qty = self._held_now(symbol, int(b["qty"])) if b else 0
-        return self._go(tid, "sell", symbol, qty, price, "cls", False, True) if qty > 0 else None
+        qty = self._held_now(symbol, int(b["qty"]), b["side"]) if b else 0
+        back = "sell" if (b or {}).get("side", "buy") == "buy" else "buy"
+        return self._go(tid, back, symbol, qty, price, "cls", False, True) if qty > 0 else None
 
     def settle(self) -> list[dict]:
         """Look up sent orders not yet settled; a filled one records Alpaca's price against the signal's paper price."""

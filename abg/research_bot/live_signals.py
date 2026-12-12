@@ -49,6 +49,10 @@ STRATEGIES: dict[str, dict] = {
                "label": "PAPER · hindsight variant, cost-sensitive",
                "about": "Noise-band day trade: QQQ/SPY signal, traded through TQQQ/UPRO, in and out the same day. Orders only: "
                         "BUY at entry, CLOSE at exit (no resting stop: the band is checked every half hour). Paper only. Not financial advice."},
+    "DAY-LS": {"desk": "stocks", "name": "noise_lev_both_short3x", "book": "batch 180 long and short day rule", "paper_book": "noise_lev_both_short3x",
+               "color": 0xE8705A, "label": "PAPER · DRY RUN · passes back-test (hindsight variant)",
+               "about": "Noise-band day trade, both sides: QQQ/SPY signal, BUY TQQQ/UPRO above the band, SELL SHORT TQQQ/UPRO below it, "
+                        "CLOSE / COVER at exit, flat by the close. Dry run: no paper orders until its own paper account and Toluwani's yes. Not financial advice."},
     "SWING-V25A": {"desk": "stocks", "name": "blend_v25a", "book": "blend_v25a", "paper_book": "blend_v25a", "color": 0x7CC4FF,
                    "label": "PAPER · passes back-test (hindsight)",
                    "about": "blend_v25a stock book (SEC late-filer and unregistered-sale shorts, SPY hedge, TLT). Nightly changes "
@@ -356,7 +360,7 @@ def post_weight_changes(s, data, book: str, paper_folder: Path, now: dt.datetime
                   ("Book after", f"{len(w)} names · {shorts} shorts · gross {sum(abs(v) for v in w.values()):.0%}"),
                   ("Sizes", "% of the account; shorts are hedged inside the book"),
                   ("Stop / target", "None in the rules: held until the book changes it")]
-        tag_ = next((t for t, v in STRATEGIES.items() if v.get("paper_book") == book and t != "DAY-NB"), None)
+        tag_ = next((t for t, v in STRATEGIES.items() if v.get("paper_book") == book and not t.startswith("DAY-")), None)
         copier = (f"BOOK CHANGES {book} at the {new['trade_close']} close: " + "; ".join(r[1] for r in rows[:40]))[:1900]
         body = message("book", f"{book}: {len(rows)} stock change{'s' if len(rows) > 1 else ''} for the {new['trade_close']} close",
                        fields, desk="Swing desk", now=now, label=label, note="From tonight's paper run; trade at the next close",
