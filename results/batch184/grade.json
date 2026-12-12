@@ -1,0 +1,46 @@
+{
+ "batch": "batch184",
+ "graded": "2026-12-12T13:00:03-05:00",
+ "rows": [
+  {
+   "id": "batch184:results/blend_v184",
+   "name": "blend v184",
+   "test": "blend_v184",
+   "verdict": "passes",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
+   "sharpe": 2.116,
+   "cagr": 0.242,
+   "spy_cagr": 0.1435,
+   "max_dd": -0.1241,
+   "pf_monthly": 5.665,
+   "pf_goal_met": true,
+   "evidence_t": 5.57,
+   "bar": 3.93,
+   "dsr": 0.9999784208424815,
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
+  },
+  {
+   "id": "batch184:results/blend_v29_ref",
+   "name": "blend v29 ref",
+   "test": "blend_v29_ref",
+   "verdict": "passes",
+   "group": "hindsight",
+   "words": "cleared its bars but is labelled hindsight: not counted as a pass",
+   "sharpe": 2.064,
+   "cagr": 0.2219,
+   "spy_cagr": 0.1435,
+   "max_dd": -0.1213,
+   "pf_monthly": 5.986,
+   "pf_goal_met": true,
+   "evidence_t": 5.33,
+   "bar": 3.93,
+   "dsr": 0.9999521361837841,
+   "hindsight": true,
+   "why": "Cleared the back-test bars, but its own registration labels it hindsight: a part was picked after its result was known. Unverified; paper trading is its exam."
+  }
+ ],
+ "exam": null,
+ "line": "batch184: 2 results; blend v184 hindsight (2.12), blend v29 ref hindsight (2.06)"
+}
