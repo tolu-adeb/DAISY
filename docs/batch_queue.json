@@ -1457,5 +1457,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch174",
+  "script": "scripts/noise_filters_batch174.py",
+  "fingerprint": "d59021694818c484",
+  "ledger_before": 564,
+  "steps": [
+   "run"
+  ]
  }
 ]

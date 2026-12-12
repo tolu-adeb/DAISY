@@ -7895,3 +7895,22 @@ Per leg after costs: union at the open -0.38% (t -1.4, 47% win), in session -1.0
 -0.66% (t -3.3, 44%), in session -1.15% (t -2.5, 41%). Average 1.4-1.5 sessions early. Regimes: neither live book robust.
 Verdict by the rule fixed before the run: acting at the filing time does NOT add value for either book; the daily books
 stay as they are. Limits as registered (bar opens are not fills; daily-range spread estimate; thin coverage).
+
+## Batch 174 registration (Dec 11 2026; day desk; indicator entry filters on the live day rule; 3 trials, ledger 564 -> 567)
+
+Toluwani asked (Dec 11 2026) for indicator lines and levels around the live day rule. As context they are display only
+(`abg/research_bot/day_context.py`, on the Discord posts since 4449346). This batch tests three of them as entry
+filters on batch 29's `noise_lev_long`; each only blocks new entries, everything else is the live rule:
+`noise_lev_long_room` (no entry while yesterday's high sits less than half that check's noise width above the price),
+`noise_lev_long_release` (entry only after a Bollinger-inside-Keltner squeeze was on in the 6 bars before and is off
+now), `noise_lev_long_calm` (no entry more than 3 sd above the 20-bar mean). Reference = the live rule on the same
+data and costs (not a trial). Costs: measured half-spreads UPRO 1.06 / TQQQ 0.83 bps a side + 0.2 fees. Window as batch
+61 (2016-01-04 to 2025-06-30, scored from 2016-07-01). A filter "beats the live rule" only with since-2020 Sharpe at
+least 0.20 above the reference and a higher after-cost Sharpe in both halves; it also gets the usual tier. Selftest: with
+no filter the code reproduces batch 61's 30-minute rule exactly.
+Evidence before the run: published tests find Bollinger rules unprofitable after costs; squeezes forecast volatility,
+not direction; order clustering at published levels is the best-supported (Osler 2000, 2003, currencies). In our own
+record levels as ENTRIES failed (batches 44, 46, 49, 50); as filters on an entry that pays they are untested.
+Expectation: all three at or below the reference; release cuts most trades.
+
+Batch 174 fingerprint: `d59021694818c484`
