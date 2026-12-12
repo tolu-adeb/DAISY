@@ -7971,3 +7971,21 @@ checked); 4 of the 10:00 trades per book fell back to the close. All six tier "b
 Verdict by the rule fixed before the run: no variant beats its daily book. The 10:00 trade is noise (t -0.5, -0.6;
 slightly higher since 2020, lower over the full window). The stop costs return in both books and makes the worst drop
 deeper, significantly so for rebal_flow_ls. The ETF books stay daily, traded at the close, without a stop.
+
+## Batch 178 registration (Dec 12 2026; day desk; the live day rule on eight more ETFs; 2 trials, ledger 571 -> 573)
+
+Toluwani (Dec 12 2026, 12:15 PM ET): "keep looking for something that works". Batches 172, 174 and 176 showed that
+making daily books act intraday does not help; the only intraday rule that holds up is the live day leg (batch 29's
+`noise_lev_long`, 1.49 since 2020 at measured spreads in batch 174). So this batch runs that rule, unchanged, on eight
+more liquid ETFs fixed by liquidity and asset class before any return is read: IWM, DIA, TLT, GLD, EEM, XLF, XLE, XLK,
+traded in the ETF itself at 3x the live rule's 3x-ETF weight (the same exposure, min(2% / 14-day vol, 3)). Trials:
+`noise_etf8_long` (plain average of the eight sleeves) and `noise_etf8_plus_live` (half that, half the live rule, daily).
+Reference `noise_lev_long_ref` = the live rule at measured spreads (not a trial). Costs for the 1x ETFs 1.0 bp a side +
+0.2 fees, an ASSUMPTION (SPY measured 0.18 bp; these eight not measured); 2x/3x and the cost multiple that halves the
+Sharpe reported. Alpaca SIP 5-minute bars 2016-01-04 to 2025-06-30, scored from 2016-07-01, full sessions only. Usual
+tier v3.3; also each sleeve's Sharpe, correlation with the live rule, and halves. Intraday exposure can reach 3x per
+sleeve (flat every close). Expectation, written first: equity sleeves positive before costs but weaker than SPY/QQQ;
+TLT and GLD near zero; `noise_etf8_long` below alone; the mix possibly above the live rule. A pass is a "hindsight
+variant". Selftest: a sleeve equals 3x the live rule's weight on the same ETF; the mix is the 50/50 average.
+
+Batch 178 fingerprint: `f0a9dd105a9919a6`

@@ -1476,5 +1476,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch178",
+  "script": "scripts/noise_etfs_batch178.py",
+  "fingerprint": "f0a9dd105a9919a6",
+  "ledger_before": 571,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
