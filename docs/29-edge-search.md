@@ -8156,3 +8156,40 @@ its 25 core ETFs unless told `--no-etfs`, so it queued 28 tickers x 66 days inst
 timeouts slowed it further. Batch 190 then stopped "not in data" (no batch188.json), as written. Neither wrote a ledger
 row, so no trial was spent. Fix: `--no-etfs` on the fetch call (code only; SPECs and fingerprints unchanged). Re-queued as
 batch188b and batch190b, ahead of batch 192.
+
+## Batch 188 result (runner Dec 12 2026 5:48 PM ET as batch188b; report only, ledger stays 578)
+
+Measured half-spreads at the 10:00 and 15:30 fill minutes, 1 day a month 2020-01 to 2025-06 (66 fills each): TECL median
+2.127 bps a side (p90 4.36), SOXL 2.293 (p90 5.39), UPRO 1.046 (p90 1.54; matches the earlier 1.06). The batch-186
+assumption (2.0) was close. Batch 186 re-scored: tech book since 2020 1.454 (assumed) / 1.427 (direct) / 1.423 (UPRO-
+scaled); 50/50 mix with the index book 1.604 / 1.589 / 1.587, 18.2%/yr. Conclusion unchanged.
+
+## Batch 190 result (runner Dec 12 2026 5:48 PM ET as batch190b; ledger 579)
+
+`noise_day4_both` (UPRO, TQQQ, TECL, SOXL; measured costs): since 2020 Sharpe 1.587 +/- 0.64, 22.2%/yr (SPY 14.4%), worst
+drop -6.7% (same since 2016), full 1.559, PF 4.94, alpha t 5.53, beta -0.05, DSR 0.999, before costs 1.89, halves
+1.425 / 1.687, regimes 100% robust, cost stress 2x 1.23 / 3x 0.89 (halves at 3.3x). Tier **passes (hindsight
+variant)**. Sleeves since 2020: SPY/UPRO 1.26, QQQ/TQQQ 1.53, XLK/TECL 1.14, SOXX/SOXL 1.40; index pair vs tech pair
+correlation 0.68. Taught: four sleeves keep the edge and halve the drawdown of the index book (-11.1%).
+
+## Batch 192 result (runner Dec 12 2026 5:50 PM ET; ledger 581)
+
+| book | since-2020 Sharpe | return/yr | worst drop since 2020 | worst drop since 2016 | regimes | tier |
+|---|---|---|---|---|---|---|
+| 1x reference | 1.528 | 23.2% | -8.3% | -11.1% | robust | reference (passes) |
+| x2 | 1.528 | 45.6% | -16.2% | -21.7% | not robust (71%) | passes (hindsight variant) |
+| x3 | 1.528 | 69.6% | -23.8% | -31.3% | not robust (71%) | below (crash check, PF rule) |
+
+Sharpe is identical at every size (the cap never binds differently from the scale-up on these numbers); return and
+drawdown scale about linearly. Taught: size is the only lever on return at a fixed edge, and the drawdown guard decides
+the size; for the index book that is about 2x. Next: batch 194 sizes the four-ETF book (half the drawdown) instead.
+
+## Batch 194 registration (Dec 12 2026; day desk; the four-ETF day book at 2x size; 1 trial, ledger 581 -> 582)
+
+Batch 8 of Toluwani's ten, for his 40-55%/yr ask. `noise_day4_both_x2` = batch 190's book with both sizing numbers
+doubled (vol target 4% a day, cap 2.0 per sleeve); batch 190's 1x book re-scored as reference (no trial). Rule, sleeves
+and costs unchanged (TECL / SOXL from batch 188's file; stops "not in data" if missing); costs scale with size. Flat at
+every close. Usual tier plus the -20% guard on the since-2020 worst drop (soft to -25%); 2016-now drop reported.
+Expectation, written first: Sharpe ~1.59, ~44%/yr, worst drop ~-13% since 2020. A pass is a "hindsight variant".
+
+Batch 194 fingerprint: `d0f6a1e01a7816a4`
