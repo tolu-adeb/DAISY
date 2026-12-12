@@ -8101,3 +8101,24 @@ Limits: SOXL's index changed in 2021; thinner 3x ETFs in 2016-17. Expectation, w
 correlated with the QQQ half, little gain in the mix. A pass is a "hindsight variant" (tech picked after batch 178).
 
 Batch 186 fingerprint: `09d0662d6cd1e3d9`
+
+## Batch 186 result (runner Dec 12 2026 1:11 PM ET; ledger 578)
+
+`noise_tech3x_both` (XLK -> TECL, SOXX -> SOXL, long and short, 2.0 bps assumed): since-2020 Sharpe 1.45, full 1.61,
+before costs 1.88, 21.4%/yr since 2020, worst drop -7.0%, halves 1.67 / 1.57, alpha t 5.72 (bar 3.93), DSR 0.999,
+beta -0.04, monthly PF 4.51, 3x costs 1.06; regimes 86% of windows, 2 of 3 stress (worst covid 2020), not robust.
+Tier: PASSES (hindsight variant). Sleeves after costs (before): XLK/TECL 1.33 (1.58), SOXX/SOXL 1.50 (1.73).
+Correlation with the index book 0.68; 50/50 mix 1.57 full, 1.60 since 2020, 18.2%/yr (index book alone 1.29 / 1.53).
+CAVEATS: full 5-minute sessions for TECL only 1,357 of 2,386 (4-70 a year in 2016-19, i.e. thin trading then; the
+sleeve is flat on missing days), SOXL 1,986; costs are assumed, not measured. Batch 188 measures them next.
+
+## Batch 188 registration (Dec 12 2026; REPORT ONLY, 0 trials, ledger stays 578): measured spreads for TECL and SOXL
+
+Batch 5 of Toluwani's ten. Batch 186 rests on an assumed 2.0 bps for TECL / SOXL. Fetch: Alpaca SIP quotes for TECL,
+SOXL and UPRO (calibration; full-day fill median known, 1.06), 1 day a month 2020-01 to 2025-06, 09:30-10:00 and
+15:30-16:00 only, into ~/minute-data/quotes_tech3x (never the repo). Run: half-spread at the rule's fill bars inside
+those windows (10:00, 15:30), median / p90 by ticker and year; batch 186's book and its 50/50 mix with the index book
+re-scored at (a) each ETF's own median and (b) UPRO's 1.06 x (ETF median / UPRO median in the same windows), both +0.2
+fees + 0.5 bp locate per short. Report only: batch 186's grade stays; measured-cost numbers shown beside it.
+
+Batch 188 fingerprint: `cb4396a287d46cd5`

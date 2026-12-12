@@ -1525,5 +1525,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch188",
+  "script": "scripts/tech3x_spreads_report188.py",
+  "fingerprint": "cb4396a287d46cd5",
+  "ledger_before": 578,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
