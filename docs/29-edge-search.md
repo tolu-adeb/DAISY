@@ -7951,3 +7951,23 @@ up the closing auction the month-end flow trades in); stops on five-day holds us
 run at his choice. Limits: bar opens are not fills; TLT's spread at 10:00 is not measured (2.0 bps assumed).
 
 Batch 176 fingerprint: `d6f632599703f564`
+
+## Batch 176 result (runner Dec 11 2026 9:23 PM ET; ledger 571)
+
+Window 2016-07-01 to 2025-06-30; 2,386 daily sessions, full 5-minute sessions SPY 2,365 / TLT 2,362. 114 and 113
+monthly episodes. Paired = variant minus the daily book, a year, with its t.
+
+| book | since-2020 Sharpe | full Sharpe | return/yr since 2020 | worst drop | paired vs daily | beats daily |
+|---|---|---|---|---|---|---|
+| tlt_month_end (daily, reference) | 0.51 | 0.61 | 6.4% | -10.0% | | |
+| tlt_month_end_am (10:00 trades) | 0.57 | 0.55 | 6.7% | -9.4% | -0.45%/yr, t -0.49 | no |
+| tlt_month_end_stop | 0.33 | 0.47 | 4.8% | -11.9% | -1.13%/yr, t -1.34 | no |
+| rebal_flow_ls (daily, reference) | 0.73 | 0.76 | 11.3% | -15.6% | | |
+| rebal_flow_ls_am (10:00 trades) | 0.80 | 0.65 | 12.3% | -13.7% | -1.03%/yr, t -0.64 | no |
+| rebal_flow_ls_stop | 0.50 | 0.50 | 8.0% | -20.0% | -3.07%/yr, t -2.32 | no |
+
+Stops fired in 25 of 114 (TLT) and 22 of 113 (flow) episodes; 11 held days had no full 5-minute session (stop not
+checked); 4 of the 10:00 trades per book fell back to the close. All six tier "below" on their own (they are mix parts).
+Verdict by the rule fixed before the run: no variant beats its daily book. The 10:00 trade is noise (t -0.5, -0.6;
+slightly higher since 2020, lower over the full window). The stop costs return in both books and makes the worst drop
+deeper, significantly so for rebal_flow_ls. The ETF books stay daily, traded at the close, without a stop.
