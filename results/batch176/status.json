@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch176,scripts/etf_intraday_batch176.py,d6f632599703f564,4,571,server,3c70c257093c8c0c,6b526e6a8f4f2f715b4858f9465fa903ee766c0f033bd4d48637a04c34b6fc08,2026-12-12T02:23:37Z,docs/29 batch 176: ETF books traded at 10:00 instead of the close; intraday stop on the ETF books"
  ],
- "ended": "2026-12-11T21:23:38-05:00"
+ "ended": "2026-12-11T21:23:38-05:00",
+ "published": {
+  "batch": "batch176",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-12T02:24:06+00:00",
+  "graded": null
+ }
 }
