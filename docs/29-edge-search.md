@@ -7914,3 +7914,19 @@ record levels as ENTRIES failed (batches 44, 46, 49, 50); as filters on an entry
 Expectation: all three at or below the reference; release cuts most trades.
 
 Batch 174 fingerprint: `d59021694818c484`
+
+## Batch 174 result (runner Dec 11 2026 7:06 PM ET; ledger 567)
+
+Costs used: UPRO 1.26, TQQQ 1.03 bps a side (measured half-spread + 0.2 fees). Window to 2025-06-30.
+
+| Book | Since-2020 Sharpe | Return a year | Worst drop | Halves (after costs) | Round trips a year | Entries blocked | Tier | Beats live rule |
+|---|---|---|---|---|---|---|---|---|
+| noise_lev_long_ref (live rule, no trial) | 1.487 | 13.9% | -5.6% | 0.55 / 1.73 | 225 | 0 | kept | n/a |
+| noise_lev_long_room | 1.474 | 13.4% | -5.7% | 0.52 / 1.72 | 217 | 223 | kept | no |
+| noise_lev_long_release | 0.503 | 4.8% | -3.6% | -0.14 / 0.78 | 99 | 5,240 | below | no |
+| noise_lev_long_calm | 1.498 | 14.0% | -5.6% | 0.55 / 1.75 | 225 | 13 | kept | no |
+
+Verdict by the rule fixed before the run: no filter beats the live rule (none is 0.20 above it); the live rule is
+unchanged and the indicators stay display context. The reference at batch 29's assumed costs scores 0.92; at the
+measured spreads 1.49 (full sample 1.17, alpha t 3.33, DSR 0.948, regimes robust, monthly PF 5.3, return a year just
+under SPY's 14.4%).
