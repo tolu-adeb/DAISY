@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "115aa5003c88943c",
+ "started": "2026-12-12T17:48:26-05:00",
+ "ledger_before": 578,
+ "commit": "9d48e6a",
+ "ledger_rows": [
+  "batch190,scripts/noise_day4_batch190.py,115aa5003c88943c,1,579,server,e30a379a9f2caa35,553668dcd167de8a0c20e450639dc76be7844483f5abb5e5cab31b9153ed3201,2026-12-12T22:48:56Z,docs/29 batch 190: one day book on UPRO/TQQQ/TECL/SOXL at measured costs"
+ ],
+ "ended": "2026-12-12T17:48:56-05:00"
+}
