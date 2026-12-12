@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "8a300b15d144e8c0",
+ "started": "2026-12-12T12:44:02-05:00",
+ "ledger_before": 575,
+ "commit": "f7fb7ba",
+ "ledger_rows": [
+  "batch182,scripts/noise_mega_batch182.py,8a300b15d144e8c0,1,576,server,4bd0b5c607961722,0d6bdbb437ad4deb05cfad564a1516904785cc1b31217ae932d840a461d42677,2026-12-12T17:48:42Z,docs/29 batch 182: long-and-short day rule on the largest Nasdaq stocks"
+ ],
+ "ended": "2026-12-12T12:48:42-05:00"
+}
