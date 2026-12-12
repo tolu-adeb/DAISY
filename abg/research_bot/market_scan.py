@@ -224,7 +224,7 @@ def _add(out, ev, sym, kind, c, o, rv) -> None:
 
 def status(data: Path) -> str:
     """The flags' label: the batch's verdicts once it has run, else 'untested, context only'."""
-    f = Path(data) / "research" / "books" / "batch199.json"
+    f = Path(data).expanduser() / "research" / "books" / "batch199.json"
     try:
         r = json.loads(f.read_text())
         return "tested 2016-25: " + "; ".join(f"{k} {v['verdict']}" for k, v in sorted((r.get("verdicts") or {}).items()))
@@ -236,9 +236,9 @@ class Scanner:
     """Runs from scripts/live_signals.py tick (every minute); does work only on a new complete 5-minute bar."""
 
     def __init__(self, data: Path, feed, symbols: list[str]):
-        self.dir = Path(data) / "research" / "market_scan"
+        self.dir = Path(data).expanduser() / "research" / "market_scan"
         self.dir.mkdir(parents=True, exist_ok=True)
-        self.data, self.feed = Path(data), feed
+        self.data, self.feed = Path(data).expanduser(), feed
         self.symbols = sorted(set(symbols) | set(SECTORS) | {"SPY"})
 
     def _bars(self, start: str, end: str, symbols: list[str] | None = None, pause: float = 0.0) -> tuple[dict, list]:
@@ -304,7 +304,7 @@ class Scanner:
 
 def latest(data: Path) -> dict | None:
     """Newest saved scan for the site (read-only)."""
-    d = Path(data) / "research" / "market_scan"
+    d = Path(data).expanduser() / "research" / "market_scan"
     files = sorted(p for p in d.glob("20??-??-??.json")) if d.exists() else []
     if not files:
         return None
