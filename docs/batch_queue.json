@@ -1535,5 +1535,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch190",
+  "script": "scripts/noise_day4_batch190.py",
+  "fingerprint": "115aa5003c88943c",
+  "ledger_before": 578,
+  "steps": [
+   "run"
+  ]
  }
 ]

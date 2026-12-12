@@ -8122,3 +8122,15 @@ re-scored at (a) each ETF's own median and (b) UPRO's 1.06 x (ETF median / UPRO 
 fees + 0.5 bp locate per short. Report only: batch 186's grade stays; measured-cost numbers shown beside it.
 
 Batch 188 fingerprint: `cb4396a287d46cd5`
+
+## Batch 190 registration (Dec 12 2026; day desk; one day book on four 3x ETFs at measured costs; 1 trial, ledger 578 -> 579)
+
+Batch 6 of Toluwani's ten. The deployable form of batches 180 and 186: `noise_day4_both` = plain average of four
+sleeves, each batch 180's `noise_lev_both_short3x` rule unchanged: SPY -> UPRO, QQQ -> TQQQ, XLK -> TECL, SOXX ->
+SOXL. Costs fixed now, read at run time: UPRO 1.06 / TQQQ 0.83 bps a side (measured), TECL / SOXL = batch 188's
+measured direct medians (the run stops "not in data" if batch 188 has none); + 0.2 fees + 0.5 bp locate per short
+(assumed). Window 2016-01-04 to 2025-06-30, scored from 2016-07-01. Usual tier; halves, sleeves, index-vs-tech
+correlation reported. Expectation, written first: about batch 186's 50/50 mix (~1.6 since 2020) adjusted for the
+measured costs. A pass is a "hindsight variant". Queued behind batch 188 (report only, ledger unchanged).
+
+Batch 190 fingerprint: `115aa5003c88943c`
