@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch188,scripts/tech3x_spreads_report188.py,cb4396a287d46cd5,0,578,server,c630e73ed636fb2a,e5acf4b2df0c5022dd6b7df73b0438c64baef4a69ef4973975c7edb75acf8f5a,2026-12-12T22:48:26Z,\"docs/29 batch 188: measured TECL/SOXL spreads, batch 186 re-scored (report only)\""
  ],
- "ended": "2026-12-12T17:48:26-05:00"
+ "ended": "2026-12-12T17:48:26-05:00",
+ "published": {
+  "batch": "batch188b",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-12T22:48:31+00:00",
+  "graded": null
+ }
 }
