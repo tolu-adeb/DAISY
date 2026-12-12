@@ -7989,3 +7989,18 @@ TLT and GLD near zero; `noise_etf8_long` below alone; the mix possibly above the
 variant". Selftest: a sleeve equals 3x the live rule's weight on the same ETF; the mix is the 50/50 average.
 
 Batch 178 fingerprint: `f0a9dd105a9919a6`
+
+## Batch 178 result (runner Dec 12 2026 12:26 PM ET; ledger 573)
+
+| book | since-2020 Sharpe | full Sharpe | before costs | return/yr since 2020 | worst drop | tier |
+|---|---|---|---|---|---|---|
+| noise_lev_long_ref (live rule, not a trial) | 1.49 | 1.17 | 1.44 | 13.9% | -5.6% | kept |
+| noise_etf8_long | -0.81 | -0.93 | 0.42 | -0.8% | -17.3% | below |
+| noise_etf8_plus_live | 0.72 | 0.44 | 1.16 | 6.4% | -5.6% | below |
+
+Sleeves, Sharpe after costs (before costs): IWM -0.45 (0.09), DIA -0.59 (0.18), TLT -0.52 (0.37), GLD -0.69 (0.14),
+EEM -0.71 (0.06), XLF -0.72 (-0.10), XLE -0.63 (-0.17), XLK 0.53 (1.13); ~1,000-1,100 round trips each. Correlation of
+the eight-ETF book with the live rule 0.63. The eight-ETF book's excess return is zero at 1.0x costs (it has none
+before the assumed 1.2 bp). Verdict: below; mixing it in halves the live leg. The noise-band edge is a large-cap
+index / tech effect (SPY, QQQ, and XLK, which is mostly QQQ's names); it does not spread to other markets. XLK's
+sleeve is not a new book (hindsight, overlaps QQQ).
