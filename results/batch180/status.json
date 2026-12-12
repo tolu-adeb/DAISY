@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "26abc23039e866ea",
+ "started": "2026-12-12T12:32:00-05:00",
+ "ledger_before": 573,
+ "commit": "ec985f7",
+ "ledger_rows": [
+  "batch180,scripts/noise_short_batch180.py,26abc23039e866ea,2,575,server,80c49e13d4ba0fd7,7fd27d9abfc8ddaea3befa7a1dc7f78abd68773efb08bdf85d4ad22e08168c45,2026-12-12T17:32:46Z,\"docs/29 batch 180: the day rule's short side, priced right (short UPRO/TQQQ vs buy SPXU/SQQQ)\""
+ ],
+ "ended": "2026-12-12T12:32:46-05:00"
+}
