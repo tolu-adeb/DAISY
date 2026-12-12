@@ -1,0 +1,10 @@
+{
+ "status": "failed",
+ "fingerprint": "cb4396a287d46cd5",
+ "started": "2026-12-12T13:22:02-05:00",
+ "ledger_before": 578,
+ "commit": "88970b1",
+ "why": "step fetch ended with code 124; see the log",
+ "ledger_rows": [],
+ "ended": "2026-12-12T16:22:04-05:00"
+}
