@@ -8074,3 +8074,30 @@ costs, not the per-stock spreads used since Dec 8. Expectation, written first: a
 is "passes (hindsight)" (its day leg is a hindsight variant). Selftest: mixes differ only through the leg.
 
 Batch 184 fingerprint: `7e29015eef51b7c9`
+
+## Batch 184 result (runner Dec 12 2026 12:56 PM ET; ledger 577)
+
+| mix | since-2020 Sharpe | full Sharpe | return/yr since 2020 | worst drop | halves | alpha t | beta | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| blend_v29_ref (long-only leg at measured spreads; not a trial) | 2.06 | 2.03 | 22.2% | -12.1% | 1.30 / 2.58 | 5.33 | 0.15 | 86%, 2 of 3 stress | passes (hindsight) |
+| blend_v184 (long-and-short leg) | 2.12 | 2.11 | 24.2% | -12.4% | 1.52 / 2.55 | 5.57 | 0.09 | 100%, 3 of 3 stress | passes (hindsight) |
+
+Scored from 2017-01-03 (the blend needs a year of history). Day-leg correlation with SPY: -0.09 (long-and-short) vs
+0.31 (long only); with every other part under 0.1. Verdict: a small rise as expected (+0.05 since 2020, +2%/yr,
+first half higher, second half about equal, beta lower, robust in every regime window). Limit shared by both: the two
+short books are at their original flat costs (the Dec 8 borrow-cost report cut such books' Sharpe by about a third),
+so both mixes' levels are overstated; the comparison between them is fair. Side finding (report only): blend_v29 at
+measured day-leg spreads scores 2.06 since 2020 (batch 29 reported 1.98 at assumed costs).
+
+## Batch 186 registration (Dec 12 2026; day desk; long-and-short day rule on tech via 3x ETFs; 1 trial, ledger 577 -> 578)
+
+Batch 4 of Toluwani's ten. From batches 178-182: the edge lives in SPY, QQQ and XLK; plain intraday shorts keep the
+short side; survival depends on cost per unit of exposure (3x ETFs). So: batch 180's `noise_lev_both_short3x`,
+unchanged, with signals on XLK and SOXX traded in TECL and SOXL (long, or sold short), flat at the close. Trial
+`noise_tech3x_both` = plain average of the two sleeves. Report only: each sleeve, correlation with the index book
+(re-built), the 50/50 mix. Costs 2.0 bps a side + 0.2 fees + 0.5 bp locate per short, ASSUMED (TECL / SOXL not
+measured; about twice UPRO's to be cautious). Window 2016-01-04 to 2025-06-30, scored from 2016-07-01. Usual tier.
+Limits: SOXL's index changed in 2021; thinner 3x ETFs in 2016-17. Expectation, written first: positive, highly
+correlated with the QQQ half, little gain in the mix. A pass is a "hindsight variant" (tech picked after batch 178).
+
+Batch 186 fingerprint: `09d0662d6cd1e3d9`

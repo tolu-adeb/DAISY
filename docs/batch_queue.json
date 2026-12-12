@@ -1515,5 +1515,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch186",
+  "script": "scripts/noise_tech3x_batch186.py",
+  "fingerprint": "09d0662d6cd1e3d9",
+  "ledger_before": 577,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
