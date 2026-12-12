@@ -1486,5 +1486,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "batch180",
+  "script": "scripts/noise_short_batch180.py",
+  "fingerprint": "26abc23039e866ea",
+  "ledger_before": 573,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

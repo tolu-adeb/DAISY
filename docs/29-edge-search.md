@@ -8004,3 +8004,20 @@ the eight-ETF book with the live rule 0.63. The eight-ETF book's excess return i
 before the assumed 1.2 bp). Verdict: below; mixing it in halves the live leg. The noise-band edge is a large-cap
 index / tech effect (SPY, QQQ, and XLK, which is mostly QQQ's names); it does not spread to other markets. XLK's
 sleeve is not a new book (hindsight, overlaps QQQ).
+
+## Batch 180 registration (Dec 12 2026; day desk; the day rule's short side, priced right; 2 trials, ledger 573 -> 575)
+
+Batch 178 showed the day rule's edge lives in SPY and QQQ only, so this batch works on how that rule is traded. Batch
+29's `noise_lev_both` (live rule plus the mirror short side) had 1.60 Sharpe before costs, but its short side bought
+SPXU / SQQQ, whose measured half-spreads (3.18 / 2.66 bps) are about three times UPRO's / TQQQ's (1.06 / 0.83).
+Every position is flat by the close, so shorting UPRO / TQQQ pays no overnight borrow. Trials:
+`noise_lev_both_short3x` (short side = sell short UPRO / TQQQ at their measured spreads + 0.2 fees + an ASSUMED 0.5 bp
+locate per short entry) and `noise_lev_both_inverse` (short side = buy SPXU / SQQQ at their measured spreads + 0.2
+fees). Reference = the live rule at measured spreads (not a trial). Everything else is the live rule (batch 61/174
+code). Window 2016-01-04 to 2025-06-30, scored from 2016-07-01. A variant "beats the live rule" only with since-2020
+Sharpe at least 0.20 above the reference and higher after-cost Sharpe in both halves; usual tier too; return a year
+reported. Short-sale uptick rule not modelled. Expectation, written first: inverse-ETF shorts add return but not
+Sharpe; shorting the 3x long ETFs keeps most of batch 29's before-cost gain. A pass is a "hindsight variant".
+Selftest: long mode reproduces the live rule exactly; both short designs trade the same signals.
+
+Batch 180 fingerprint: `26abc23039e866ea`
