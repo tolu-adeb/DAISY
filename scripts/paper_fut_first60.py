@@ -16,6 +16,8 @@ Each rule is its registered batch function, unchanged (back-test Sharpe in brack
   fut_first15_follow    batch 84  09:45 follow 2x                                         (0.67)
   fut_bandbreak_cpr     batch 202 six-indicator handoff "rule P": 09:30 band break on the CPR side, 2x (hindsight candidate)
   fut_bandbreak         batch 202 the same without the CPR filter                         (hindsight candidate)
+  fut_band_first60_trend_mix  batch 204 a third each of fut_bandbreak_cpr, fut_first60_follow and fut_trend_50d (1.20, kept, hindsight;
+                        his card Dec 13 2026 "Add it to paper"), built from those three books' own paper series
 The two batch 202 books (his card Dec 13 2026, "Gap checks plus forward paper") need the whole globex session for their
 levels, so NQ is also pulled 18:00-17:00 from BAND_WARM_FROM into its own cache files; they are scored from BAND_FROM,
 the first session neither the handoff nor batch 202 has seen.
@@ -52,6 +54,7 @@ import fut_es_mix_batch89 as B89  # noqa: E402  (10:30 rule + 50-day trend mix, 
 import fut_scale_in_batch109 as B109  # noqa: E402  (scale-in, unchanged; his card Dec 8 2026)
 import fut_scale_out_batch111 as B111  # noqa: E402  (scale in + out, unchanged)
 import fut_bandbreak_batch202 as B202  # noqa: E402  (handoff band break, unchanged; his card Dec 13 2026)
+import fut_combo_batch204 as B204  # noqa: E402  (three-part mix weights, unchanged; his card Dec 13 2026)
 import paper_tb_validated as V  # noqa: E402  (Databento pull, cache and caps)
 
 TRACK_FROM, WARM_FROM = "2026-12-07", "2026-07-01"          # >= 100 sessions of warm-up for the 100-day average
@@ -60,6 +63,9 @@ FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
 COST = {"NQ": 1.0, "ES": 0.5}
 BAND = ("fut_bandbreak_cpr", "fut_bandbreak")
 BAND_FROM, BAND_WARM_FROM = "2026-12-14", "2026-11-02"       # > 20 full sessions before the first scored day
+MIX204 = "fut_band_first60_trend_mix"
+MIX204_PARTS = ("fut_bandbreak_cpr", "fut_first60_follow", "fut_trend_50d")       # the order of B204's "parts" weights
+MIX204_TIER = "kept (hindsight), not a pass at the evidence bar (docs/29 batch 204); forward paper is its exam"
 BAND_TIER = "candidate from the six-indicator handoff (hindsight), not a pass (docs/29 batch 202); forward paper is its exam"
 
 
@@ -116,6 +122,11 @@ def books(mk: dict, dgs10: pd.Series | None, nq_full: dict | None = None) -> tup
     for n in BAND if nq_full else ():
         t = [{**x, "decide": f"{x['t_in'] // 60:02d}:{x['t_in'] % 60:02d}"} for x in B202.book_band(nq_full, n) if x["day"] in nq]
         add(n, t, t)
+    if nq_full:
+        w = list(B204.SPEC["books"][MIX204]["parts"].values())
+        out[MIX204] = {d: sum(k * out[n][d] for k, n in zip(w, MIX204_PARTS)) for d in days}
+        trades[MIX204] = [{**t, "notional": t["notional"] * k, "gross": t["gross"] * k, "cost": t["cost"] * k}
+                          for k, n in zip(w, MIX204_PARTS) for t in trades[n]]
     if dgs10 is not None:
         p = B75.SPEC["books"]["fut_rates_calm_long"]
         add("fut_rates_calm_long", *B75.book_filter(nq, B75.want_below_mean(dgs10, days, p["lag_days"], p["n_obs"]), "fut_rates_calm_long"))
@@ -192,7 +203,7 @@ def main() -> dict:
     rets, trs = books(mk, dgs10, nq_full) if mk["NQ"] else ({}, {})
     nqr = {str(d.date()): v for d, v in hold_ret(mk["NQ"]).items()} if mk["NQ"] else {}
     for book, r in rets.items():
-        since, tier = (BAND_FROM, BAND_TIER) if book in BAND else (TRACK_FROM, TIER)
+        since, tier = (BAND_FROM, BAND_TIER) if book in BAND else (BAND_FROM, MIX204_TIER) if book == MIX204 else (TRACK_FROM, TIER)
         ret = {str(d.date()): v for d, v in sorted(r.items()) if str(d.date()) >= since}
         od = orders(book, [t for t in trs.get(book, []) if str(pd.Timestamp(t["day"]).date()) >= since])
         (folder / f"orders_{book}.json").write_text(json.dumps({"book": book, "paper_only": True, "orders": od}, indent=1, default=str))
@@ -261,7 +272,9 @@ def selftest() -> None:
     nqf = {d: arrays(full(d, k)) for k, d in enumerate(ds)}
     assert nqf[ds[0]]["mm"][0] == -360 and nqf[ds[0]]["mm"][-1] == 16 * 60 + 59
     r2, trs2 = books({"NQ": nq, "ES": es}, rates, nqf)
-    assert set(r2) == set(r) | set(BAND) and trs2["fut_bandbreak"] and all(t["day"] in nq for t in trs2["fut_bandbreak"])
+    assert all(abs(r2[MIX204][d] - 0.3333 * r2["fut_bandbreak_cpr"][d] - 0.3333 * r2["fut_first60_follow"][d] - 0.3334 * r2["fut_trend_50d"][d]) < 1e-12 for d in ds)
+    assert len(orders(MIX204, trs2[MIX204])) == sum(len(trs2[n]) for n in MIX204_PARTS)
+    assert set(r2) == set(r) | set(BAND) | {MIX204} and trs2["fut_bandbreak"] and all(t["day"] in nq for t in trs2["fut_bandbreak"])
     o2 = orders("fut_bandbreak", trs2["fut_bandbreak"])[0]
     assert re_time(o2["time"]) and "entered" in o2["reason"], o2
     last = ds[-1]
