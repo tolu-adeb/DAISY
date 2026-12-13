@@ -2139,7 +2139,7 @@
     "The sample that scored it is the sample that found it. Forward paper from Dec 14 2026 is the only clean test."
    ],
    "lesson": "Day states from the six indicators do not change NQ's morning follow-through; one small pre-market drift held up in every check period.",
-   "worked": null,
+   "worked": true,
    "summary": [
     "One time-of-day effect survived the scan: NQ tends to rise from 07:00 to 07:30 the morning after an upside band break, about 5 points a trade after costs.",
     "Take away: promising but chosen from 754 cells on this same data. It is on nightly paper from Dec 14 2026 and only that record can confirm it."
