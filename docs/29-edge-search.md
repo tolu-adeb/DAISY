@@ -8245,3 +8245,27 @@ first: breakouts and volume flags near zero or negative after costs (batches 51,
 drift at most. Selftest: the batch's events equal the live scan() output for the same day and context. Queued behind 198.
 
 Batch 199 fingerprint: `c87a6865a0ac7d01`
+
+## Batch 196 result (runner Dec 12 2026 6:49 PM ET; ledger 587)
+
+| book | since-2020 Sharpe | return/yr | worst drop (2020+ / 2016+) | halves | trips/yr | vs live rule | tier |
+|---|---|---|---|---|---|---|---|
+| reference (30 min, 14-day band) | 1.528 | 23.2% | -8.3% / -11.1% | 1.02 / 1.58 | 420 | - | reference (passes) |
+| 15 min | 1.272 | 19.8% | -11.3% / -11.8% | 0.73 / 1.29 | 541 | -0.26 | kept |
+| 10 min | 1.258 | 19.9% | -8.5% / -14.3% | 0.49 / 1.31 | 631 | -0.27 | kept |
+| 5 min | 0.883 | 14.3% | -11.9% / -17.0% | 0.27 / 0.89 | 858 | -0.65 | close to goal |
+| fast exits (exit 5, entry 30) | 1.605 | 22.2% | -7.3% / -9.1% | 0.70 / 1.70 | 603 | +0.08 | passes (regimes not robust) |
+| 7-day band | 1.586 | 25.0% | -7.5% / -11.1% | 1.13 / 1.52 | 434 | +0.06 | passes |
+
+No variant beats the live rule (+0.20 and both halves). Faster checks lose before costs too (gross 1.40 / 1.34 / 1.18 vs
+1.61): more checks = more false breakouts, not earlier real ones. Fast exits and the 7-day band are noise-level changes.
+CLOSED: the day book stays on 30-minute checks with a 14-day band (batch 61's answer holds on the long-and-short book).
+
+## Batch 198 result (runner Dec 12 2026 6:50 PM ET; ledger 588)
+
+`noise_day4_both_x3` (four-ETF book at 3x): since-2020 Sharpe 1.587, **66.7%/yr**, worst drop **-20.2%** (same since
+2016), alpha t 5.53, DSR 0.999, halves 1.43 / 1.69, cost stress 2x 1.23 / 3x 0.89; PF rule fails on the drawdown leg and
+regimes are not robust, so tier **kept** (just past the -20% guard; inside the -25% soft band). Hindsight variant.
+Taught: the drawdown guard caps the four-ETF book at about 3x; 2x (batch 194) is the clean pass.
+
+Ten-batch run (180-198) complete; ledger 588. Next: methodology review, then wait for Toluwani's read.
