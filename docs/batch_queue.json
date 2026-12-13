@@ -1608,5 +1608,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "exam_day4",
+  "script": "scripts/exam_day4.py",
+  "fingerprint": "c60dcb6a3563f13d",
+  "ledger_before": 596,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]

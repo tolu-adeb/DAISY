@@ -8287,3 +8287,26 @@ Before costs every flag is within about 2 bp of zero and none beats its time-of-
 flags carry no direction for the next hour or the rest of the day; costs make them losers. Both halves agree. As written
 first, this changes only the scanner's label: it stays on the test site as context, labelled "tested 2016-25: no flag
 predicted ... context only". Chart: /mnt/project-files/research/market-scan/batch199-results.png (project files).
+
+## Methodology review adopted (Dec 12 2026, 7:13 PM ET: Toluwani "adopt all")
+
+Review doc: https://claude.ai/artifact/LsVMrGKmCQBNHF3WcTA3YV. Order of work: (1) one-look exam of the four-ETF day book
+on the sealed window; (5) short-sale restriction, locate-failure and impact report for the short side; (3) bootstrap
+drawdown range beside the one-path worst drop (rule change: before-and-after shown to him first); (6) size-neutral
+regime check; (8) no more noise-band variants, next batches on new data; (2) sizing as a free report, not a trial (rule
+change: before-and-after first); (4) family trial count beside the ledger count; (7) runner fetch pre-flight and one
+place to claim ledger counts.
+
+## Exam of the four-ETF day book, July 2025 to November 2026 (registered Dec 12 2026 before any window day is scored; one look; report only, 0 trials)
+
+Change 1 of the adopted review. Every day-desk batch (27 to 198) stopped at 2025-06-30, so the window is unseen by the
+family. Book: batch 190's `noise_day4_both`, rules and costs unchanged. Window 2025-07-01 to 2026-11-30. Marks, written
+first: Sharpe of excess return after costs >= 0.80 (about half of 1.59); worst drop no deeper than -15%; Sharpe above
+SPY's on the same days; >= 120 full 5-minute sessions for all eight symbols, else "not in data". Rebuild check: the
+search-window series must match batch 190's stored series (daily correlation >= 0.95) or the result is void. Reported,
+not judged: 2x / 3x (same trades, k x the excess; drops against the -20% guard), each sleeve, batch 180's index book, the
+live long-only rule. Power: about 17 months; a true Sharpe of 1.5 clears 0.80 about 4 times in 5, a true 0 about 1 in
+5, so paper fills remain the final exam. After the run the window is spent for the day family. Script
+scripts/exam_day4.py (selftest passes); queued at ledger 596 (steps fetch, run).
+
+Exam day4 fingerprint: `c60dcb6a3563f13d`
