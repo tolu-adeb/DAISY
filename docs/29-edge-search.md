@@ -8637,3 +8637,43 @@ after the fact (repaint not ruled out). The only clean test is a live log. Writt
   points) are the claim being tested; the same prints on 3, 5 and 15 minutes were a coin flip there.
 - A pass makes it a paper candidate with a pre-registered record (so it may auto-paper after the usual bars); a
   fail closes the BUY/SELL prints.
+
+### NQ states scan result (runner, Dec 13 2026 1:35 PM ET; report only, ledger unchanged at 599)
+
+754 cells, bar 3.99 in each fold. State days: squeeze on 142, squeeze fired 17, z high 129, z low 119, EMA up 408,
+EMA down 616, closed above pivot range 822, below 611, narrow pivot range 344, NR7 204, inside day 165, band break up
+the day before 402, down 403.
+
+- **1 survivor** against a sign-flip null of 0.25 on average and 1 at most: map A, state "band break up the day
+  before", the 07:00 to 07:29 ET half hour. Scan t 3.72 / 4.52 / 5.36 / 5.83, check t 2.58 / 3.14 / 2.50 / 2.98,
+  check moves +5.8 / +3.9 / +2.8 / +4.5 bps, forward t 5.6, same sign in 6 of 7 years. One survivor is more than the
+  null usually gives and no more than it can give, and the expectation written first said anything in map A is likely
+  noise. Its neighbour agrees in sign: "closed above the pivot range" at 07:00 has forward t 3.7 (not selected 4/4).
+  The mirror (after a downside break, 07:00 down) is on the watch list only: selected 4/4, check sign 3/4, forward t 1.7.
+- Map C (does the state change the morning follow-through?): 0 survivors. Best forward t by state: closed below pivot
+  range 10:30 2.97 (selected 2/4), band up 12:00 2.36, EMA down 10:30 2.28, EMA up 11:00 2.06; squeeze, NR7, inside
+  day and narrow pivot range 0.3 to 1.7. The published "narrow range before a trend day" claim does not show in NQ's
+  follow-through here, as with the VIX scan.
+- The stretched z-score states had too few days per fold to be read (no check cells).
+
+Taught us: the six indicators' day states do not change NQ's follow-through; the one thing that held up is a small
+pre-market drift the morning after an upside band break. Next adapts: register that single cell as one counted rule
+(batch 206, "found by scan") and send it to forward paper, as the scan's rule says; nothing else from this scan.
+
+## Batch 206: long NQ 07:00 to 07:29 after an upside band break the session before (registered Dec 13 2026, 2:00 PM ET)
+
+One counted trial (ledger 599 to 600), script scripts/fut_yday_band_batch206.py: fut_yday_band_0700 = if the previous
+session's morning closed a 15-minute bar above the Sequencing band (batch 202's signal, no CPR filter), buy NQ at the
+07:00 ET open and sell at the 07:29 close; no stop; 4x notional; 1 point a side. Label "found by scan": the scan read
+the whole 2020 to Mar 2026 sample, so this batch's score is NOT new evidence; it measures the cell as a tradable
+book after costs. Free report: the mirror short.
+
+Written first, how it will be read:
+- The scan's check moves average about +4.2 bps a trade before costs. Two points a round trip is about 1.3 bps at an
+  average NQ of 15,000, so about +3 bps net is expected, about 65 trades a year. Expectation: Sharpe 0.8 to 1.5 on
+  about 400 trades, with a small drop (half an hour in the market).
+- Under 0.8, or zero at 2x cost = the cell does not survive costs: closed, nothing to paper.
+- At 0.8 or more it goes to nightly forward paper as "found by scan" (the scan's rule), and only paper can confirm it.
+  It cannot pass at the evidence bar on this sample whatever its numbers, because the sample chose it.
+
+Batch 206 fingerprint: `a39f438dfaf2e099`

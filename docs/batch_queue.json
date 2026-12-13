@@ -1680,5 +1680,17 @@
    "run"
   ],
   "asset": "futures"
+ },
+ {
+  "name": "batch206",
+  "script": "scripts/fut_yday_band_batch206.py",
+  "fingerprint": "a39f438dfaf2e099",
+  "ledger_before": 599,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures",
+  "trials": 1
  }
 ]
