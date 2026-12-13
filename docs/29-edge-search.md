@@ -8310,3 +8310,16 @@ live long-only rule. Power: about 17 months; a true Sharpe of 1.5 clears 0.80 ab
 scripts/exam_day4.py (selftest passes); queued at ledger 596 (steps fetch, run).
 
 Exam day4 fingerprint: `c60dcb6a3563f13d`
+
+## Short-side limits report (registered Dec 12 2026; report only, 0 trials; search window only)
+
+Change 5 of the adopted review. For noise_day4_both and noise_lev_both_short3x, 2016-07 to 2025-06, costs as tested:
+(1) SEC Rule 201 scored strictly: a short entry is skipped once the 3x ETF has traded 10% under its prior close
+(earlier that day by 5-minute lows, or the day before); covers unaffected. (2) Locate failures: 10% and 25% of short
+entries skipped at random, 20 seeds, mean and range. (3) Size: each fill's share of its 5-minute bar's dollar volume
+for $100k / $1M / $10M accounts at 1x / 2x / 3x, and an ASSUMED impact of 1 x the bar's high-low range x sqrt(share).
+Reported beside the unlimited book; no pass or fail; no rule change without his yes. Script
+scripts/short_limits_report.py (selftest: SSR turns on at -10% and carries a day; unlimited equals batch 180). Queued
+behind exam_day4 at ledger 596.
+
+Short limits report fingerprint: `b9ce714e5dd85260`

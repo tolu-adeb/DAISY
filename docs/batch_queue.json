@@ -1618,5 +1618,14 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "short_limits_report",
+  "script": "scripts/short_limits_report.py",
+  "fingerprint": "b9ce714e5dd85260",
+  "ledger_before": 596,
+  "steps": [
+   "run"
+  ]
  }
 ]
