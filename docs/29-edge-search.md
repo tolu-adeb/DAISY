@@ -8397,3 +8397,11 @@ Status: proposed rule changes, not adopted until Toluwani's yes.
   limit. fetch_quotes.py --dry-run leaves that plan in fetch_quotes.PLAN. One place to claim ledger counts: queue
   entries carry "trials", and `python scripts/batch_runner.py next-count` prints the next free count.
 - Change 8, standing: no more noise-band variants. The day-desk books keep running on dry-run paper.
+
+## Before and after: review change 2, sizing as a free report (Dec 12 2026; proposed, not adopted)
+
+Pure size-ups of an already-graded book (same rule, k x the weights or k x excess) would be reports, not trials.
+Past trials that were pure size-ups: batch94 2, batch96 1, batch140 2, batch192 2, batch194 1, batch198 1 = 9.
+Hedged or blended size variants (batches 88, 100, 102, 106-118, 154) stay trials: they change the rule.
+Before: 596 trials, evidence bar t 3.933. After: 587 trials, bar t 3.929. Unchecked here (results are on the server):
+whether any book's t lies between 3.929 and 3.933. Status: needs Toluwani's yes.
