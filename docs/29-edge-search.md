@@ -8370,3 +8370,20 @@ unchanged. Every book is scored old and new at 1x and 2x to show which test is s
 scripts/review_rules_report.py (selftest: the new test gives the same answer at 1x, 2x and 3x).
 
 Review rules fingerprint: `3fcb15169dd75ef4`
+
+## Review rules report result (runner Dec 12 2026 7:54 PM ET; report only, ledger stays 596)
+
+413 back-test books scored before and after (2020 on; bootstrap 500 paths of 21-day blocks).
+
+Change 3, bootstrap drawdown (inside = median >= -20% and worst-5% >= -30%; soft = -25%/-35%):
+- 211 stay inside, 143 stay outside, 38 stay soft.
+- 21 get stricter, 0 get looser: inside to soft 8, inside to outside 3, soft to outside 10.
+- Median gap between the worst-5% bootstrap drop and the one historical drop: -5.6 points.
+- Paper books that move: mix_v154b inside to soft (worst-5% -31.5%); smallaud x3_hfit inside to soft (median -22.8%); noise_lev_both_short3x_x3 soft to outside (median -24.2%, worst-5% -36.9%; already labelled "below").
+
+Change 6, size-neutral regime check (sign of mean daily excess, down-month correlation <= 0.3):
+- Books whose regime verdict changes between 1x and 2x: 33 before, 0 after.
+- At 1x: 113 robust both ways, 264 not robust both ways, 29 become robust, 7 stop being robust (e.g. batch30 formd20_short, down-month correlation -0.35).
+- Day books: short3x x2/x3 and four-ETF x3 become regime-robust; their earlier "regimes not robust" came from the size dependence.
+
+Status: proposed rule changes, not adopted until Toluwani's yes.
