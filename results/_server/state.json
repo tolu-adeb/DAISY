@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-12T21:50:04-05:00",
+ "checked": "2026-12-12T21:55:03-05:00",
  "summary": "runner nothing: batch199's ledger row (596) is not committed on next yet; Lab builds wait for it",
  "runner_last_tick": {
-  "at": "2026-12-12T21:50:02-05:00",
+  "at": "2026-12-12T21:54:02-05:00",
   "did": "nothing",
   "why": "batch199's ledger row (596) is not committed on next yet; Lab builds wait for it"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-12T21:50:04-05:00",
-  "step": "synced",
-  "words": "Live updated to 50ba850 (Batch 200 result (none beats the rule; closed) + ledger credit for free size reports (599 ); no restart needed; rollback tag pre-sync-2026-12-12-2150; GitHub main pushed.",
+  "at": "2026-12-12T21:55:03-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on 50ba850",
   "light": "success"
  },
  "ops_latest": [
