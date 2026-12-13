@@ -1,23 +1,17 @@
 {
- "checked": "2026-12-13T13:40:11-05:00",
- "summary": "running batch206 (None)",
+ "checked": "2026-12-13T13:45:10-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-13T13:38:02-05:00",
+  "at": "2026-12-13T13:44:00-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch206",
-   "step": null,
-   "started": "2026-12-13T13:40:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-13T13:40:11-05:00",
+  "at": "2026-12-13T13:45:10-05:00",
   "step": "synced",
-  "words": "Live updated to 26b42e3 (NQ states scan result (1 survivor of 754, null 0.25) + batch 206 registered and queued (1 ); restarted, health 200; rollback tag pre-sync-2026-12-13-1340; GitHub main pushed.",
+  "words": "Live updated to 856fe26 (Ledger: batch206 row, trials 600 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-13-1345; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
