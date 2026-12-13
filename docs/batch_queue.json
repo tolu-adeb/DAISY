@@ -1658,5 +1658,17 @@
   ],
   "asset": "futures",
   "trials": 4
+ },
+ {
+  "name": "batch204",
+  "script": "scripts/fut_combo_batch204.py",
+  "fingerprint": "504330416a97f4c6",
+  "ledger_before": 594,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures",
+  "trials": 5
  }
 ]

@@ -8522,3 +8522,36 @@ half-overlapping the 10:30 rule, absent on ES, and its entry is flattered by abo
 rules from the six indicators; forward paper from Dec 14 2026 judges the two NQ books; batch 204 tests it only as a
 mix part and tests the release-day split as one pre-registered trial.
 Chart: research/futures/batch202-bandbreak.png (project files).
+
+## Batch 204: rule P as a mix part, its release-day split, and volatility-managed NQ (registered Dec 13 2026, 1:35 PM ET)
+
+Toluwani (Dec 13 2026, 12:58 PM ET, same thread as batch 202): "also do checks on things people have found to work and
+combinations with new things as that might produce something new". Designed from lessons-futures: most published
+intraday findings are closed here already (last half hour, opening range, overnight, turn of month, VIX regimes; the
+noise band is Cervo's and stays a reference). Not yet tried on our futures: volatility-managed sizing (Moreira and
+Muir 2017), which holds less when recent volatility is high. Batch 202 supplied the new things: rule P (0.75,
+correlation 0.50 with the 10:30 rule) and its release-day split (nothing made on release days, p 0.06 uncorrected).
+
+Five counted trials (ledger 594 to 599), script scripts/fut_combo_batch204.py, all HINDSIGHT, none can auto-paper:
+- fut_bandbreak_cpr_quiet: rule P skipping high-impact release days (batch 74's definition).
+- fut_band_first60_mix: half rule P, half the 10:30 rule.
+- fut_band_first60_trend_mix: a third each of rule P, the 10:30 rule and the NQ 50-day trend filter.
+- fut_volman_hold: long NQ at weight min(2, 20% / the last 20 sessions' annualised volatility), set at the prior close.
+- fut_volman_trend: the same weight, only while NQ is above its 50-session average.
+Free report: wins by side for the two batch 202 NQ books (batch 202 printed the chi-squared, not the direction).
+
+Written first, how it will be read:
+- Quiet: lessons item 5 says filters hurt. Kept as a finding only if Sharpe is at least 0.95 (0.75 + 0.20) AND both
+  halves (2020-22, 2023-26) are above the unfiltered book's; otherwise the release-day split is closed as noise.
+  Expectation 0.7 to 1.0.
+- Two-part mix: from 0.75, 0.89 and correlation 0.50 the arithmetic gives about 0.95. Under 0.89 = rule P adds
+  nothing to the 10:30 rule. Expectation 0.85 to 1.0.
+- Three-part mix: batch 89's two-part mix was 1.18. Under 1.18 = rule P dilutes it; 1.2 or more would be the first
+  futures mix at the goal, still hindsight and still short of the evidence bar unless alpha t reaches 3.93.
+  Expectation 1.0 to 1.25.
+- Volatility-managed hold: published gain is in drawdown and Sharpe against plain holding (0.70, drop -35%). Reads
+  "works here" only if Sharpe is at least 0.90 and the drop is shallower; expectation 0.6 to 0.9. Trend version
+  against fut_trend_50d (0.79, drop -22%): expectation 0.7 to 0.95.
+- Any kept book goes to Toluwani as a hindsight candidate for paper; nothing here is evidence at the bar.
+
+Batch 204 fingerprint: `504330416a97f4c6`
