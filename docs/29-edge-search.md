@@ -8677,3 +8677,27 @@ Written first, how it will be read:
   It cannot pass at the evidence bar on this sample whatever its numbers, because the sample chose it.
 
 Batch 206 fingerprint: `a39f438dfaf2e099`
+
+### Batch 206 result (runner, Dec 13 2026 1:45 PM ET; ledger 600, row by the runner; bar 3.935)
+
+| book | trades | Sharpe 2020-on (before costs) | %/yr at 4x (SPY 15.6%) | PF monthly (SPY 1.95) | worst drop | win rate | pts/trade net (gross) | alpha t | DSR | 2x / 3x cost | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_yday_band_0700 | 402 (66/yr) | 1.88 +/- 0.68 (2.58) | 11.9% | 6.97 | -4.4% | 60.7% | +4.99 (+6.99) | 4.24 | 0.999 | 1.14 / 0.37 | robust | kept (found by scan) |
+
+- Above its 0.8 mark and positive at 2x cost, so it goes to nightly forward paper from Dec 14 2026 as written.
+- Net of costs by year, trades only (the %/yr above includes the T-bill return on idle cash): +8.0, +10.5, +11.1,
+  +7.4, +4.5, +7.5, +3.2 (2026 Q1). Every year positive; 2024 the weakest. Correlation with SPY, NQ and the noise band
+  about 0.
+- The numbers clear the evidence bar (alpha t 4.24 vs 3.93, DSR 0.999), but the scan chose this cell from 754 on this
+  same sample, so they are in-sample by construction. The honest evidence is the scan's forward checks (t 2.5 to 3.1
+  in each of four periods) against a null that produces up to one such survivor. Tier shown as kept, label "found by
+  scan", not a pass; it misses the goal rule on return (11.9% vs SPY 15.6% at 4x).
+- Thin after costs: 5 net points a trade, half gone at 2.3x cost. 07:00 ET is before the cash open; the 1-point-a-side
+  cost is the protocol's and was not measured at that hour (untested).
+- Mirror (free report): short 07:00 to 07:29 after a downside break, n 401, t 1.92, 52.6% wins. Same direction of
+  effect, weaker; not a trial, not traded.
+
+Taught us: the one cell the states scan kept is a small, steady pre-market drift that survives 2x costs in the
+sample that found it. Next adapts: no variants (other half hours, sizes, the mirror) until forward paper has a few
+months; measure the 07:00 spread from the 1-second or quote data before any talk of real size.
+Chart: research/futures/batch206-0700.png (project files).

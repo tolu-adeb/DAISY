@@ -2111,6 +2111,40 @@
     "Take away: a relative of the 10:30 rule, not a new edge. Both NQ versions are on nightly paper from Dec 14 2026 as labelled candidates."
    ],
    "variants": {}
+  },
+  {
+   "key": "futures_states_scan",
+   "title": "Futures: the morning after an upside band break, NQ 07:00 to 07:29 (found by the states scan)",
+   "matches": [
+    "fut_yday_band_0700",
+    "batch206",
+    "nq_states_scan"
+   ],
+   "by": "six-indicator handoff thread",
+   "updated": "2026-12-13",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_yday_band_0700": "intraday"
+   },
+   "what": "A scan asked whether the state the six indicators put a day in, known before the open, changes when NQ moves. One cell of 754 held up: the 07:00 half hour after an upside band break the day before.",
+   "why": "Toluwani asked to keep looking after the handoff's rules were closed; new inputs go through a walk-forward scan first, and only survivors become rules.",
+   "rules": [
+    "If yesterday morning NQ closed a 15-minute bar above the Sequencing band (09:30 open plus the usual morning move), buy NQ at 07:00 ET today and sell at 07:29.",
+    "No stop. 4x notional for the half hour. Cost 2 NQ points a round trip, tested at 2x and 3x. March 2020 to March 2026."
+   ],
+   "result": "States scan: 1 survivor of 754 cells (shuffled data gives 0.25 on average, 1 at most). Batch 206 (ledger 600): Sharpe 1.88, 11.9%/yr at 4x, worst drop -4.4%, every year positive, 1.14 at 2x cost. Found by scan on the same sample, so not confirmed.",
+   "watch": [
+    "Five net points a trade: half the Sharpe is gone at 2.3x cost, and the cost at 07:00 ET has not been measured.",
+    "The sample that scored it is the sample that found it. Forward paper from Dec 14 2026 is the only clean test."
+   ],
+   "lesson": "Day states from the six indicators do not change NQ's morning follow-through; one small pre-market drift held up in every check period.",
+   "worked": null,
+   "summary": [
+    "One time-of-day effect survived the scan: NQ tends to rise from 07:00 to 07:30 the morning after an upside band break, about 5 points a trade after costs.",
+    "Take away: promising but chosen from 754 cells on this same data. It is on nightly paper from Dec 14 2026 and only that record can confirm it."
+   ],
+   "variants": {}
   }
  ]
 }

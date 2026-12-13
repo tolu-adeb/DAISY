@@ -18,6 +18,8 @@ Each rule is its registered batch function, unchanged (back-test Sharpe in brack
   fut_bandbreak         batch 202 the same without the CPR filter                         (hindsight candidate)
   fut_band_first60_trend_mix  batch 204 a third each of fut_bandbreak_cpr, fut_first60_follow and fut_trend_50d (1.20, kept, hindsight;
                         his card Dec 13 2026 "Add it to paper"), built from those three books' own paper series
+  fut_yday_band_0700    batch 206 long NQ 07:00-07:29 after an upside band break the session before, 4x (1.88 in the
+                        sample that found it; "found by scan", so only this paper record can confirm it)
 The two batch 202 books (his card Dec 13 2026, "Gap checks plus forward paper") need the whole globex session for their
 levels, so NQ is also pulled 18:00-17:00 from BAND_WARM_FROM into its own cache files; they are scored from BAND_FROM,
 the first session neither the handoff nor batch 202 has seen.
@@ -54,6 +56,7 @@ import fut_es_mix_batch89 as B89  # noqa: E402  (10:30 rule + 50-day trend mix, 
 import fut_scale_in_batch109 as B109  # noqa: E402  (scale-in, unchanged; his card Dec 8 2026)
 import fut_scale_out_batch111 as B111  # noqa: E402  (scale in + out, unchanged)
 import fut_bandbreak_batch202 as B202  # noqa: E402  (handoff band break, unchanged; his card Dec 13 2026)
+import fut_yday_band_batch206 as B206  # noqa: E402  (07:00 half hour after an upside band break, unchanged; scan survivor Dec 13 2026)
 import fut_combo_batch204 as B204  # noqa: E402  (three-part mix weights, unchanged; his card Dec 13 2026)
 import paper_tb_validated as V  # noqa: E402  (Databento pull, cache and caps)
 
@@ -66,6 +69,8 @@ BAND_FROM, BAND_WARM_FROM = "2026-12-14", "2026-11-02"       # > 20 full session
 MIX204 = "fut_band_first60_trend_mix"
 MIX204_PARTS = ("fut_bandbreak_cpr", "fut_first60_follow", "fut_trend_50d")       # the order of B204's "parts" weights
 MIX204_TIER = "kept (hindsight), not a pass at the evidence bar (docs/29 batch 204); forward paper is its exam"
+SCAN206 = "fut_yday_band_0700"
+SCAN206_TIER = "found by scan, kept in the sample that found it (docs/29 batch 206); not confirmed: forward paper is its exam"
 BAND_TIER = "candidate from the six-indicator handoff (hindsight), not a pass (docs/29 batch 202); forward paper is its exam"
 
 
@@ -123,6 +128,8 @@ def books(mk: dict, dgs10: pd.Series | None, nq_full: dict | None = None) -> tup
         t = [{**x, "decide": f"{x['t_in'] // 60:02d}:{x['t_in'] % 60:02d}"} for x in B202.book_band(nq_full, n) if x["day"] in nq]
         add(n, t, t)
     if nq_full:
+        t = [{**x, "decide": B206.SPEC["books"][SCAN206]["enter"], "exit_kind": "time0729"} for x in B206.book_0700(nq_full) if x["day"] in nq]
+        add(SCAN206, t, t)
         w = list(B204.SPEC["books"][MIX204]["parts"].values())
         out[MIX204] = {d: sum(k * out[n][d] for k, n in zip(w, MIX204_PARTS)) for d in days}
         trades[MIX204] = [{**t, "notional": t["notional"] * k, "gross": t["gross"] * k, "cost": t["cost"] * k}
@@ -144,7 +151,7 @@ def orders(book: str, trades: list[dict]) -> list[dict]:
         mkt, day = t.get("mkt", "NQ"), str(pd.Timestamp(t["day"]).date())
         mult, cs = (50.0, COST["ES"]) if mkt == "ES" else (20.0, COST["NQ"])
         net = float(t["pts"]) - 2 * cs
-        how = {"time": "closed at 15:59", "stop": "stopped out", "breakeven": "stopped at entry", "signal": "closed when the signal turned off",
+        how = {"time": "closed at 15:59", "time0729": "closed at 07:29", "stop": "stopped out", "breakeven": "stopped at entry", "signal": "closed when the signal turned off",
                "roll": "closed at the contract roll", "end": "still open at the last close"}.get(t.get("exit_kind"), str(t.get("exit_kind")))
         at = t.get("decide") or DECIDE.get(t.get("book")) or DECIDE.get(book)
         when = f"entered {at} ET" + (f", target +{t['target']:.1%}" if t.get("target") else "") if at else "entered at the 09:30 open"
@@ -203,7 +210,7 @@ def main() -> dict:
     rets, trs = books(mk, dgs10, nq_full) if mk["NQ"] else ({}, {})
     nqr = {str(d.date()): v for d, v in hold_ret(mk["NQ"]).items()} if mk["NQ"] else {}
     for book, r in rets.items():
-        since, tier = (BAND_FROM, BAND_TIER) if book in BAND else (BAND_FROM, MIX204_TIER) if book == MIX204 else (TRACK_FROM, TIER)
+        since, tier = (BAND_FROM, BAND_TIER) if book in BAND else (BAND_FROM, MIX204_TIER) if book == MIX204 else (BAND_FROM, SCAN206_TIER) if book == SCAN206 else (TRACK_FROM, TIER)
         ret = {str(d.date()): v for d, v in sorted(r.items()) if str(d.date()) >= since}
         od = orders(book, [t for t in trs.get(book, []) if str(pd.Timestamp(t["day"]).date()) >= since])
         (folder / f"orders_{book}.json").write_text(json.dumps({"book": book, "paper_only": True, "orders": od}, indent=1, default=str))
@@ -274,7 +281,9 @@ def selftest() -> None:
     r2, trs2 = books({"NQ": nq, "ES": es}, rates, nqf)
     assert all(abs(r2[MIX204][d] - 0.3333 * r2["fut_bandbreak_cpr"][d] - 0.3333 * r2["fut_first60_follow"][d] - 0.3334 * r2["fut_trend_50d"][d]) < 1e-12 for d in ds)
     assert len(orders(MIX204, trs2[MIX204])) == sum(len(trs2[n]) for n in MIX204_PARTS)
-    assert set(r2) == set(r) | set(BAND) | {MIX204} and trs2["fut_bandbreak"] and all(t["day"] in nq for t in trs2["fut_bandbreak"])
+    o3 = orders(SCAN206, trs2[SCAN206])
+    assert o3 and all(o["time"] == "07:00" and "closed at 07:29" in o["reason"] and o["side"] == "buy" for o in o3)
+    assert set(r2) == set(r) | set(BAND) | {MIX204, SCAN206} and trs2["fut_bandbreak"] and all(t["day"] in nq for t in trs2["fut_bandbreak"])
     o2 = orders("fut_bandbreak", trs2["fut_bandbreak"])[0]
     assert re_time(o2["time"]) and "entered" in o2["reason"], o2
     last = ds[-1]

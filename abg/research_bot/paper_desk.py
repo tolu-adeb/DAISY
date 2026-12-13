@@ -64,11 +64,12 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "fut_first60_trend_mix": "Half NQ 10:30 follow + half NQ 50-day trend (hindsight, not a pass)",
          "fut_bandbreak_cpr": "NQ morning band break on the CPR side, from the six-indicator handoff (hindsight candidate, not a pass)",
          "fut_bandbreak": "NQ morning band break, no CPR filter, from the six-indicator handoff (hindsight candidate, not a pass)",
-         "fut_band_first60_trend_mix": "A third each: NQ band break, NQ 10:30 follow, NQ 50-day trend (kept, hindsight; not a pass at the evidence bar)"}
+         "fut_band_first60_trend_mix": "A third each: NQ band break, NQ 10:30 follow, NQ 50-day trend (kept, hindsight; not a pass at the evidence bar)",
+         "fut_yday_band_0700": "NQ long 07:00 to 07:29 the morning after an upside band break (found by scan; not confirmed)"}
 # books put on paper outside scripts/paper_track.py (an owner's choice; their own tracker writes the files)
 EXTRA_BOOKS = ("mix_v112a", "mix_v112b", "mix_v114a", "mix_v114b", "mix_v120b", "mix_v132a", "mix_v132b", "mix_v154a", "mix_v154b", "mix_v156a", "mix_v156b", "mix_v158b", "tb_ict", "tb_validated", "tb_runaway", "fut_first60_follow", "fut_first30_mix", "fut_rates_calm_long", "fut_trend_50d", "fut_trend_50d_es",
                "fut_first30_breakeven", "fut_trend_100d", "fut_first15_follow", "fut_morning_scale_in", "fut_morning_scale_both", "fut_first60_trend_mix",
-               "fut_bandbreak_cpr", "fut_bandbreak", "fut_band_first60_trend_mix")          # tb_ict: owner veto Dec 7 2026; fut_*: his yes Dec 7 2026, futures rules that beat NQ buy and hold (scripts/paper_fut_first60.py); fut_morning_*: his card Dec 8 2026; fut_first60_trend_mix: his Lab approve Dec 8 2026
+               "fut_bandbreak_cpr", "fut_bandbreak", "fut_band_first60_trend_mix", "fut_yday_band_0700")          # tb_ict: owner veto Dec 7 2026; fut_*: his yes Dec 7 2026, futures rules that beat NQ buy and hold (scripts/paper_fut_first60.py); fut_morning_*: his card Dec 8 2026; fut_first60_trend_mix: his Lab approve Dec 8 2026
 NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill at the close inside DAISY. The three Alpaca books also "
         "go to Alpaca's paper account (paper money, never real) once sending is switched on; until then Alpaca shows a dry-run plan. "
         "SPY is the same days held from the same start.")
