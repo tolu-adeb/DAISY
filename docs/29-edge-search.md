@@ -8323,3 +8323,36 @@ scripts/short_limits_report.py (selftest: SSR turns on at -10% and carries a day
 behind exam_day4 at ledger 596.
 
 Short limits report fingerprint: `b9ce714e5dd85260`
+
+### Exam of the four-ETF day book: result (runner Dec 12 2026 7:16 PM ET; one look, now spent; 0 trials; ledger 596)
+
+**noise_day4_both FAILS the exam: July 2025 to November 2026 Sharpe 0.23 after costs against a mark of 0.80, below
+SPY's 0.73 on the same days; total +8.6% (SPY +20.2%); worst drop -9.2% (mark -15%, met).** Rebuild check passed
+(correlation 1.0 with batch 190's stored series); fewest full sessions 317 (TECL), above the 120 mark.
+
+| Book (window 2025-07 to 2026-11) | Sharpe | Return/yr | Total | Worst drop | Verdict |
+|---|---|---|---|---|---|
+| noise_day4_both (1x) | 0.23 | 6.5% | +8.6% | -9.2% | fails the exam |
+| x2 (reported) | 0.23 | 9.3% | +9.5% | -18.5% | inside the -20% guard |
+| x3 (reported) | 0.23 | 12.0% | +8.4% | -27.1% | past the -20% guard |
+| noise_lev_both_short3x (DAY-LS, reported) | -0.03 | 3.4% | | -9.4% | reported |
+| noise_lev_long (DAY-NB live rule, reported) | -0.49 | 0.7% | | -6.1% | reported |
+| SPY | 0.73 | | +20.2% | -11.5% | |
+
+Sleeves: SPY/UPRO -0.71, QQQ/TQQQ 0.61, XLK/TECL 0.21, SOXX/SOXL 0.70. Power note (written first): a true Sharpe of 1.5
+fails this mark about 1 time in 5, so one look does not prove the edge is gone, but the whole family was weak out of
+sample, the live long-only rule included. Window now spent for the day family; paper fills are the remaining exam.
+
+### Short-side limits report: result (runner Dec 12 2026 7:18 PM ET; 0 trials; search window 2016-07 to 2025-06)
+
+| Book | Unlimited | SEC Rule 201 strict | + 10% locate misses | + 25% locate misses |
+|---|---|---|---|---|
+| noise_day4_both, Sharpe since 2020 (worst drop) | 1.59 (-6.7%) | 1.70 (-5.8%), 1,099 shorts skipped | 1.71 (range 1.62-1.79) | 1.72 (1.60-1.83) |
+| noise_lev_both_short3x | 1.53 (-11.1%) | 1.67 (-11.1%), 287 skipped | 1.67 (1.53-1.75) | 1.69 (1.52-1.83) |
+
+The restriction does not hurt: shorts entered after the 3x ETF had already fallen 10% were losers on average (bounce
+days), so skipping them helps. Locate misses cost little. Size (fill share of its 5-minute bar's dollar volume, median /
+90th percentile; ASSUMED impact = bar range x sqrt(share)): at $100k and 1x, UPRO 0.4% / 1.9%, TQQQ 0.04% / 0.6%, TECL
+0.9% / 4.0%, SOXL 0.08% / 1.1%, assumed impact 1-5 bps; at $1M x 3x TECL reaches 27% / 119% of a bar (assumed ~29 bps),
+UPRO 13% / 56%. TECL and UPRO are the capacity limits; above about $1M the 2x / 3x books would need TQQQ / SOXL weighting
+or slower fills. The impact figure is an assumption, not a fitted model.
