@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "504330416a97f4c6",
+ "started": "2026-12-13T13:14:02-05:00",
+ "ledger_before": 594,
+ "commit": "72234b3",
+ "ledger_rows": [
+  "batch204,scripts/fut_combo_batch204.py,504330416a97f4c6,5,599,server,986b97ac2362819b,c2ba8f017247365ed3fa80db5d3fc6c36195acb9bf7fadbddcf12390f09fc779,2026-12-13T18:14:26Z,\"docs/29 batch 204: rule P as a mix part, its release-day split, volatility-managed NQ (hindsight; asset futures)\""
+ ],
+ "ended": "2026-12-13T13:14:26-05:00"
+}
