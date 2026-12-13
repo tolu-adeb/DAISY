@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch202,scripts/fut_bandbreak_batch202.py,5edd213907a55581,4,594,server,916bc10a952161cc,7bd7762b50a88fc02d702eb49a2c154fce219e896c4dbc65b72600a74fabdc53,2026-12-13T18:03:12Z,\"docs/29 batch 202: six-indicator handoff morning band break on NQ and ES, with and without CPR (hindsight; asset futures)\""
  ],
- "ended": "2026-12-13T13:03:13-05:00"
+ "ended": "2026-12-13T13:03:13-05:00",
+ "published": {
+  "batch": "batch202",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-13T18:04:06+00:00",
+  "graded": null
+ }
 }
