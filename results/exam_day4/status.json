@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "c60dcb6a3563f13d",
+ "started": "2026-12-12T19:16:02-05:00",
+ "ledger_before": 596,
+ "commit": "0208943",
+ "ledger_rows": [
+  "exam_day4,scripts/exam_day4.py,c60dcb6a3563f13d,0,596,server,2e501424fd138ae1,7019fea3e14eb2db7855a996ef155e45da01235004e59b8ca8058cde75ddcd76,2026-12-13T00:16:52Z,docs/29 exam_day4: four-ETF day book on the sealed window (report only)"
+ ],
+ "ended": "2026-12-12T19:16:53-05:00"
+}
