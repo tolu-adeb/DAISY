@@ -85,3 +85,12 @@ def test_tick_writes_scan(tmp_path):
     assert ("AAA", "breakout", 1) in kinds and ("AAA", "volume", 1) in kinds
     assert res["status"] == M.UNTESTED and M.latest(tmp_path)["bar"] == 11
     assert sc.tick(now)["scan"] == "up to date"
+
+
+def test_status_reads_batch_verdicts(tmp_path):
+    f = tmp_path / "research" / "books"
+    f.mkdir(parents=True)
+    (f / "batch199.json").write_text(json.dumps({"verdicts": {"breakout_hour": "no edge after costs", "breadth_day": "no edge after costs"}}))
+    assert M.status(tmp_path).startswith("tested 2016-25 (batch 199): no flag predicted")
+    (f / "batch199.json").write_text(json.dumps({"verdicts": {"breakout_hour": "no edge after costs", "breadth_day": "hint, not proven"}}))
+    assert "breadth day hint, not proven" in M.status(tmp_path)

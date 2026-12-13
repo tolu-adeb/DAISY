@@ -226,8 +226,11 @@ def status(data: Path) -> str:
     """The flags' label: the batch's verdicts once it has run, else 'untested, context only'."""
     f = Path(data).expanduser() / "research" / "books" / "batch199.json"
     try:
-        r = json.loads(f.read_text())
-        return "tested 2016-25: " + "; ".join(f"{k} {v['verdict']}" for k, v in sorted((r.get("verdicts") or {}).items()))
+        v = json.loads(f.read_text())["verdicts"]
+        good = sorted(k for k, x in v.items() if x != "no edge after costs")
+        if not good:
+            return "tested 2016-25 (batch 199): no flag predicted the next hour or the rest of the day after costs; context only"
+        return "tested 2016-25 (batch 199): " + "; ".join(f"{k.replace('_', ' ')} {v[k]}" for k in good) + "; the rest no edge after costs"
     except (OSError, ValueError, AttributeError, KeyError):
         return UNTESTED
 

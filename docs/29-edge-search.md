@@ -8269,3 +8269,21 @@ regimes are not robust, so tier **kept** (just past the -20% guard; inside the -
 Taught: the drawdown guard caps the four-ETF book at about 3x; 2x (batch 194) is the clean pass.
 
 Ten-batch run (180-198) complete; ledger 588. Next: methodology review, then wait for Toluwani's read.
+
+## Batch 199 result (runner Dec 12 2026 7:00 PM ET; ledger 596)
+
+504 of 601 pool names loaded (97 had no usable sessions in the window), 2,375 sessions, sectors SMH XLB XLE XLF XLI
+XLK XLP XLU XLV XLY. **All 8 trials: no edge after costs** (pass bar t >= 3.93). Average result per flag in the
+flag's direction, after costs (before costs), day-clustered t:
+
+| Flag | Events | Next hour, bp | t | Rest of day, bp | t |
+|---|---|---|---|---|---|
+| Breakout (relative volume >= 2) | 15,262 | -7.02 (-0.34) | -6.05 | -7.73 (-0.64) | -4.14 |
+| Unusual volume (>= 3x, 1% move) | 13,247 | -8.13 (+0.49) | -4.74 | -8.59 (-0.25) | -2.93 |
+| Sector vs SPY (abs z >= 2) | 2,258 | -3.99 (-0.42) | -5.43 | -3.68 (-0.09) | -2.95 |
+| Breadth shift (25 pts in 30 min) | 2,732 | -0.74 (+0.07) | -0.96 | +1.29 (+2.18) | +0.68 |
+
+Before costs every flag is within about 2 bp of zero and none beats its time-of-day baseline by more than 2.2 bp, so the
+flags carry no direction for the next hour or the rest of the day; costs make them losers. Both halves agree. As written
+first, this changes only the scanner's label: it stays on the test site as context, labelled "tested 2016-25: no flag
+predicted ... context only". Chart: /mnt/project-files/research/market-scan/batch199-results.png (project files).
