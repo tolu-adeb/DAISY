@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-12T21:45:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-12T21:50:04-05:00",
+ "summary": "runner nothing: batch199's ledger row (596) is not committed on next yet; Lab builds wait for it",
  "runner_last_tick": {
-  "at": "2026-12-12T21:44:02-05:00",
+  "at": "2026-12-12T21:50:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "batch199's ledger row (596) is not committed on next yet; Lab builds wait for it"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-12T21:45:03-05:00",
+  "at": "2026-12-12T21:50:04-05:00",
   "step": "synced",
-  "words": "Live updated to 5f400bb (Adopt review changes 3 and 6: bootstrap drawdown range in grading, size-neutral regime che); restarted, health 200; rollback tag pre-sync-2026-12-12-2145; GitHub main pushed.",
+  "words": "Live updated to 50ba850 (Batch 200 result (none beats the rule; closed) + ledger credit for free size reports (599 ); no restart needed; rollback tag pre-sync-2026-12-12-2150; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
