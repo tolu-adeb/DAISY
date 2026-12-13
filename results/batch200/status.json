@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "272bd4f0056fa102",
+ "started": "2026-12-12T21:24:02-05:00",
+ "ledger_before": 596,
+ "commit": "198fb07",
+ "ledger_rows": [
+  "batch200,scripts/day4_orders_batch200.py,272bd4f0056fa102,3,599,server,0c0150f80ce14468,dba2a549001049fd85fc87b6e1ed05247d3994d9734b8c69e92a384d54dc15a1,2026-12-13T02:24:57Z,\"docs/29 batch 200: marketable limit, ATR trail and daily loss limit on the four-ETF day book\""
+ ],
+ "ended": "2026-12-12T21:24:57-05:00"
+}
