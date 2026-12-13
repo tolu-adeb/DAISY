@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-13T13:50:03-05:00",
+ "checked": "2026-12-13T14:00:04-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-13T13:50:02-05:00",
+  "at": "2026-12-13T14:00:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-13T13:50:03-05:00",
-  "step": "waiting",
-  "words": "test site has served c3fa47c for 0 of 10 minutes",
-  "light": "running"
+  "at": "2026-12-13T14:00:04-05:00",
+  "step": "synced",
+  "words": "Live updated to c3fa47c (Batch 206 result (scan survivor 1.88, found by scan, not confirmed) + on nightly futures p); restarted, health 200; rollback tag pre-sync-2026-12-13-1400; GitHub main pushed.",
+  "light": "success"
  },
  "ops_latest": [
   {
