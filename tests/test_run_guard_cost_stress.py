@@ -91,3 +91,16 @@ def test_short_series_reads_not_in_data():
     idx = pd.bdate_range("2020-01-01", periods=100)
     z = pd.Series(0.0, index=idx)
     assert CS.stress(z, z, z)["note"] == "not in data"
+
+
+def test_credit_gives_trials_back_only_with_a_docs_note(tmp_path):
+    import pytest
+    import run_guard as RG
+    led = tmp_path / "ledger.csv"
+    RG.record(name="a", script=Path(RG.__file__), spec_fingerprint="f1", trials_added=5, where="x", provenance=None, path=led)
+    with pytest.raises(RG.GuardError):
+        RG.credit("c", 2, "no reason", path=led)
+    with pytest.raises(RG.GuardError):
+        RG.credit("c", 0, "docs/29 x", path=led)
+    RG.credit("c", 2, "docs/29 size credit", path=led)
+    assert RG.trials(led) == 3 and len(RG.read_ledger(led)) == 2

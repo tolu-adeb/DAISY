@@ -8434,3 +8434,20 @@ Batch 200 fingerprint: `272bd4f0056fa102`
 - Change 2, size-ups: a pure size-up of a graded book (k x the weights, or rf + k x excess) is a free report. Once
   batch 200's row lands, one ledger row "size_reports_free" credits the 9 past size-up trials (batches 94, 96, 140, 192,
   194, 198). Hedged or blended size variants stay trials.
+
+## Batch 200 result (runner Dec 12 2026 9:24 PM ET; ledger 599)
+
+Graded just before the adopted drop-range and regime rules were wired in (5f400bb), so tiers use the old checks.
+
+| Book | Since 2020 | Halves (16-20 / 21-25) | Return/yr | Worst drop | 3x worst drop since 2020 | Notes |
+|---|---|---|---|---|---|---|
+| day4_ref (no trial) | 1.587 | 1.425 / 1.687 | 22.2% | -6.7% | -20.2% | |
+| day4_mktlimit | 1.506 | 1.193 / 1.613 | 20.9% | -6.6% | -19.3% | 536 of 7,162 entries missed (7.5%) |
+| day4_atrtrail | 1.184 | 0.922 / 1.315 | 15.1% | -9.9% | -28.0% | trips almost double (11,974 vs 6,731) |
+| day4_daystop | 1.383 | 1.184 / 1.511 | 19.1% | -7.5% | -21.1% | 75 stop days; regimes not robust |
+
+None beats the rule (+0.20 and both halves); all three are below the base. The day stop's own target fails: its 3x
+worst drop is deeper (-21.1% vs -20.2%), because cutting losing days also cuts the afternoon recoveries. The
+marketable limit missed 7.5% of entries (expected under 3%), and the missed ones were winners on net; bar-scored fills
+overstate limit fills, so the live miss rate would likely be worse. CLOSED: the day books keep market entries, the
+band/VWAP exit and no day stop.

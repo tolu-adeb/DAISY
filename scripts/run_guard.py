@@ -149,6 +149,20 @@ def record(name: str, script: Path, spec_fingerprint: str, trials_added: int, wh
     return row
 
 
+def credit(name: str, trials_back: int, note: str, path: Path = LEDGER) -> dict:
+    """Append one row that gives trials back (Toluwani's yes, Dec 12 2026: pure size-ups of a graded book are free
+    reports, review change 2). Only for a rule change he approved, written in docs/29; the running-sum check still holds."""
+    assert_not_run(name, "", path)
+    if trials_back <= 0 or not note.startswith("docs/29"):
+        raise GuardError("a credit gives back 1 or more trials and its note names the docs/29 entry")
+    row = {"name": name, "script": "", "spec_fingerprint": "", "trials_added": -int(trials_back),
+           "trials_after": trials(path) - int(trials_back), "where": "ledger credit", "provenance": "not a run",
+           "result_sha256": "", "ran_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "note": note.replace("\n", " ")}
+    with open(path, "a", newline="", encoding="utf-8") as f:
+        csv.DictWriter(f, fieldnames=FIELDS).writerow(row)
+    return row
+
+
 if __name__ == "__main__":
     rows = read_ledger()
     print(json.dumps({"rows": len(rows), "trials": trials(), "dirty": dirty_files()}, indent=1))
