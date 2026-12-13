@@ -1,18 +1,25 @@
 {
- "checked": "2026-12-12T21:55:03-05:00",
+ "checked": "2026-12-13T13:05:11-05:00",
  "summary": "runner nothing: batch199's ledger row (596) is not committed on next yet; Lab builds wait for it",
  "runner_last_tick": {
-  "at": "2026-12-12T21:54:02-05:00",
+  "at": "2026-12-13T13:04:02-05:00",
   "did": "nothing",
-  "why": "batch199's ledger row (596) is not committed on next yet; Lab builds wait for it"
+  "why": "batch199's ledger row (596) is not committed on next yet; Lab builds wait for it",
+  "published": [
+   {
+    "batch": "batch202",
+    "ledger": "pushed",
+    "results": "pushed"
+   }
+  ]
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-12T21:55:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 50ba850",
-  "light": "success"
+  "at": "2026-12-13T13:05:11-05:00",
+  "step": "waiting",
+  "words": "test site has served 8bd4a76 for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
