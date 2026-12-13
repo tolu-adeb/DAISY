@@ -1,0 +1,27 @@
+{
+ "batch": "batch206",
+ "graded": "2026-12-13T13:45:03-05:00",
+ "rows": [
+  {
+   "id": "batch206:results/fut_yday_band_0700",
+   "name": "fut yday band 0700",
+   "test": "fut_yday_band_0700",
+   "verdict": "candidate, not a pass",
+   "group": "promising",
+   "words": "worth watching, short of a bar",
+   "sharpe": 1.881,
+   "cagr": 0.1192,
+   "spy_cagr": 0.1555,
+   "max_dd": -0.0435,
+   "pf_monthly": 6.907,
+   "pf_goal_met": false,
+   "evidence_t": 4.24,
+   "bar": 3.93,
+   "dsr": 0.9992915399993336,
+   "hindsight": false,
+   "why": "It did not pass: pf rule."
+  }
+ ],
+ "exam": null,
+ "line": "batch206: 1 results; fut yday band 0700 promising (1.88)"
+}
