@@ -8555,3 +8555,38 @@ Written first, how it will be read:
 - Any kept book goes to Toluwani as a hindsight candidate for paper; nothing here is evidence at the bar.
 
 Batch 204 fingerprint: `504330416a97f4c6`
+
+### Batch 204 result (runner, Dec 13 2026 1:14 PM ET; ledger 599, row by the runner; bar 3.934)
+
+Scored 2020-03-16 to 2026-03-31. NQ buy and hold 0.70 (18.8%/yr, drop -34.9%); SPY 0.67 (15.6%/yr). All hindsight.
+
+| book | Sharpe 2020-on (before costs) | %/yr | PF monthly | worst drop | alpha t | DSR | 2x / 3x cost | regimes | tier |
+|---|---|---|---|---|---|---|---|---|---|
+| fut_bandbreak_cpr_quiet | 0.95 (1.11) | 14.7% | 2.55 | -10.5% | 2.34 | 0.76 | 0.78 / 0.62 | not robust | close to goal |
+| fut_band_first60_mix | 0.93 (1.21) | 18.7% | 2.60 | -18.0% | 2.55 | 0.74 | 0.65 / 0.38 | not robust | close to goal |
+| fut_band_first60_trend_mix | 1.20 (1.46) | 18.2% | 3.74 | -10.9% | 2.96 | 0.91 | 0.94 / 0.68 | not robust | kept |
+| fut_volman_hold | 0.74 (0.74) | 18.1% | 1.91 | -27.9% | 0.52 | 0.56 | 0.74 / 0.73 | not robust | below |
+| fut_volman_trend | 0.78 (0.79) | 16.0% | 2.07 | -17.6% | 1.17 | 0.59 | 0.77 / 0.76 | not robust | below |
+
+Read against what was written first:
+- Quiet (skip release days): 0.949 against a mark of 0.95, so by the written rule it is NOT kept, by one thousandth.
+  The script printed yearly returns, not half Sharpes, so the "both halves" leg was not measured: by year it led the
+  unfiltered book in 2021, 2025 and 2026 Q1 and trailed in 2022 (+45% vs +61%). The release-day split stays a
+  finding to watch on paper (the two paper books' trade logs show the day), not a rule.
+- Two-part mix 0.93: above 0.89, as the arithmetic said (0.95). Rule P adds a little to the 10:30 rule; 2025 and 2026
+  Q1 were still down, the same weak years as both parts.
+- Three-part mix 1.196: just above batch 89's two-part mix (1.18) and just under 1.2, with a smaller drop (-10.9% vs
+  -12%). Tier kept, hindsight; alpha t 2.96 against 3.93 and DSR 0.91 against 0.95, so not evidence at the bar. It is
+  batch 89's mix with a third leg: the same bet, slightly smoother.
+- Volatility-managed hold 0.74 against plain holding 0.70 with the drop cut from -35% to -28%: under the 0.90 mark, so
+  the published gain does not show here beyond a smaller drop. With the trend test 0.78, no better than
+  fut_trend_50d's 0.79. Both CLOSED.
+- Wins by side (free report on batch 202's books): longs won 54.5% of trades against 36.8% for shorts (CPR book;
+  49.6% vs 36.6% plain), yet both sides made money (PF 1.32 long, 1.17 short): shorts win less often but bigger.
+- The size-neutral regime check marks every book here not robust, the three rule P books included.
+
+Taught us: nothing new came out of combining; the best book is our own batch 89 mix with rule P as a third leg
+(1.20 vs 1.18). Volatility-managed sizing only trims the drop. Next adapts: stop here; no further batches from the
+six-indicator handoff. Forward paper of the two rule P books from Dec 14 2026 is the remaining test, and the futures
+pause is back in force.
+Chart: research/futures/batch204-combos.png (project files).

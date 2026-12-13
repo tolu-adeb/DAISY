@@ -2055,13 +2055,19 @@
   },
   {
    "key": "futures_handoff_bandbreak",
-   "title": "Futures: the six-indicator handoff's morning band break (rule P) on NQ and ES",
+   "title": "Futures: the six-indicator handoff's morning band break (rule P), its mixes, and volatility-managed NQ",
    "matches": [
     "fut_bandbreak_cpr",
     "fut_bandbreak",
     "fut_bandbreak_cpr_es",
     "fut_bandbreak_es",
-    "batch202"
+    "batch202",
+    "fut_bandbreak_cpr_quiet",
+    "fut_band_first60_mix",
+    "fut_band_first60_trend_mix",
+    "fut_volman_hold",
+    "fut_volman_trend",
+    "batch204"
    ],
    "by": "six-indicator handoff thread",
    "updated": "2026-12-13",
@@ -2071,7 +2077,12 @@
     "fut_bandbreak_cpr": "intraday",
     "fut_bandbreak": "intraday",
     "fut_bandbreak_cpr_es": "intraday",
-    "fut_bandbreak_es": "intraday"
+    "fut_bandbreak_es": "intraday",
+    "fut_bandbreak_cpr_quiet": "intraday",
+    "fut_band_first60_mix": "intraday",
+    "fut_band_first60_trend_mix": "swing",
+    "fut_volman_hold": "swing",
+    "fut_volman_trend": "swing"
    },
    "what": "The one rule that survived a separate 6,300-configuration study of six TradingView indicators: buy or sell NQ when a 15-minute bar closes outside the usual morning range around the 09:30 open.",
    "why": "Toluwani handed the study over on Dec 13 2026 and asked for its untested gaps to be checked on DAISY's engine and costs.",
@@ -2080,19 +2091,24 @@
     "Signal: a 15-minute bar opening 09:30 to 12:45 closes outside the band when the bar before it did not. Enter at the next minute's open; one trade a day.",
     "CPR version: long only above the top of the prior session's pivot range, short only below its bottom.",
     "Stop a quarter of the 20-session average range from the fill; otherwise out at 15:59. 2x notional.",
-    "Cost 2 NQ points (1 ES point) a round trip, tested at 2x and 3x. March 2020 to March 2026."
+    "Cost 2 NQ points (1 ES point) a round trip, tested at 2x and 3x. March 2020 to March 2026.",
+    "Batch 204: rule P skipping high-impact release days; half rule P and half the 10:30 rule; a third each of rule P, the 10:30 rule and the 50-day trend filter.",
+    "Batch 204: volatility-managed NQ, long at weight min(2, 20% / the last 20 sessions' volatility), with and without the 50-day trend test."
    ],
-   "result": "Batch 202 (ledger 594): NQ with CPR 0.75 (13.3%/yr, worst drop -16%), NQ without 0.62 (-26%), ES -0.12 and -0.56; NQ buy and hold 0.70. All below the keeping floor. Hindsight.",
+   "result": "Batch 202 (ledger 594): NQ with CPR 0.75 (13.3%/yr, worst drop -16%), NQ without 0.62 (-26%), ES -0.12 and -0.56; NQ buy and hold 0.70. All below the keeping floor. Hindsight. Batch 204 (ledger 599, all hindsight): skip release days 0.95 (mark 0.95 missed by 0.001), two-part mix 0.93, three-part mix 1.20 (kept, alpha t 2.96 vs bar 3.93), volatility-managed hold 0.74 and with trend 0.78 (both closed).",
    "watch": [
     "A fill two seconds late costs about 2 NQ points of the 7.65 net points a trade.",
     "On high-impact news days the rule made nothing (profit factor 0.98 against 1.34 on other days); suggestive only.",
-    "2022 made most of the money; 2025 and early 2026 were flat to down for the CPR version."
+    "2022 made most of the money; 2025 and early 2026 were flat to down for the CPR version.",
+    "The three-part mix is batch 89's mix (1.18) with rule P added: the same bet, slightly smoother.",
+    "Longs win 55% of the time and shorts 37%, but both sides made money."
    ],
    "lesson": "The handoff's survivor is a smaller relative of our 10:30 rule (correlation 0.5), works on NQ only, and its edge is thinner than the 1-minute back-test shows.",
    "worked": false,
    "summary": [
     "The one rule left from the six-indicator study makes about 13% a year on NQ at Sharpe 0.75, under the keeping floor of 1.0, and loses on ES.",
-    "Take away: it is a relative of the 10:30 rule, not a new edge. Both NQ versions are on nightly paper from Dec 14 2026 as labelled candidates."
+    "Mixed a third each with our 10:30 rule and the trend filter it reaches 1.20 (18% a year, worst drop -11%), barely above the mix we already had (1.18).",
+    "Take away: a relative of the 10:30 rule, not a new edge. Both NQ versions are on nightly paper from Dec 14 2026 as labelled candidates."
    ],
    "variants": {}
   }
