@@ -1670,5 +1670,15 @@
   ],
   "asset": "futures",
   "trials": 5
+ },
+ {
+  "name": "nq_states_scan",
+  "script": "scripts/nq_states_scan.py",
+  "fingerprint": "178ba0afbefbc4ef",
+  "ledger_before": 599,
+  "steps": [
+   "run"
+  ],
+  "asset": "futures"
  }
 ]

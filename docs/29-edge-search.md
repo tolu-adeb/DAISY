@@ -8590,3 +8590,29 @@ Taught us: nothing new came out of combining; the best book is our own batch 89 
 six-indicator handoff. Forward paper of the two rule P books from Dec 14 2026 is the remaining test, and the futures
 pause is back in force.
 Chart: research/futures/batch204-combos.png (project files).
+
+## NQ states scan: do the six indicators' day states or classic day types change NQ's clock? (registered Dec 13 2026, 1:50 PM ET; report only, 0 trials)
+
+Toluwani (Dec 13 2026, 1:29 PM ET, six-indicator handoff thread): "keep looking and go through all 3". Route 3 lifts
+the futures pause for one thing: a walk-forward scan on inputs not yet scanned, in place of more rules on the same
+prices (lessons-futures: new inputs go through the scan first). Batches 202 and 204 closed the handoff's rules. What
+nobody asked: does the state the indicators put a day in, known before it opens, change when NQ's half hours or its
+morning follow-through work? Script `scripts/nq_states_scan.py`; maps, folds, selection, survival rule and the 20-run
+sign-flip null are nq_vix_scan's, imported unchanged. Selftest: states use earlier sessions only (changing a session
+changes no state up to and including its own row).
+
+- 13 yes/no states known by the 18:00 reopen: daily squeeze on / just fired; 15-minute z-score at the prior close
+  >= +2 / <= -2; EMA cloud fully up / fully down; prior session settled above / below its pivot range; today's pivot
+  range in the narrowest quarter of 60; prior range the smallest of 7 (NR7); inside day; prior morning closed outside
+  the Sequencing band up / down.
+- Per state: map A (46 half-hour buckets) and map C (follow-through at 12 decision times): 754 cells, Bonferroni bar
+  about 4.0.
+- Survive = selected 4/4 folds + check sign 4/4 + Stouffer forward t >= 2 + 5 of 7 years. Survivors become counted
+  rule trials labelled "found by scan" and go to forward paper.
+- Expected: 0 to 2 survivors against a null of about 0.1 to 0.4. The published claims are that narrow-range days
+  (NR7, inside day, squeeze, narrow pivot range) come before trend days, so map C should be stronger there; the VIX
+  scan found no state that changed the follow-through, which argues for 0. Anything in map A is likely noise.
+- If 0 survive: the six indicators carry no day-level information for NQ's clock either, and the futures pause is
+  back in force until new data (options positioning) exists.
+
+NQ states scan fingerprint: `178ba0afbefbc4ef`
