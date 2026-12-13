@@ -5,5 +5,12 @@
  "ledger_before": 599,
  "commit": "268a431",
  "ledger_rows": [],
- "ended": "2026-12-13T13:35:12-05:00"
+ "ended": "2026-12-13T13:35:12-05:00",
+ "published": {
+  "batch": "nq_states_scan",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-13T18:35:15+00:00",
+  "graded": null
+ }
 }
