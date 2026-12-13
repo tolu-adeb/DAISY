@@ -8616,3 +8616,24 @@ changes no state up to and including its own row).
   back in force until new data (options positioning) exists.
 
 NQ states scan fingerprint: `178ba0afbefbc4ef`
+
+## Forward test registered: the BUY/SELL 1-minute flip on live prints (Dec 13 2026, 1:55 PM ET; no data yet, 0 trials until scored)
+
+Route 2 of Toluwani's "go through all 3" (Dec 13 2026). The handoff could not test the invite-only BUY/SELL
+indicator's prints: about 20 were visible per timeframe, the gate behind them was not recovered, and they were read
+after the fact (repaint not ruled out). The only clean test is a live log. Written before any print is logged:
+
+- Log: TradingView alerts on MNQ1! 1-minute, BUY/SELL's own alert conditions, once per bar close, emailed with the
+  text `SABB {{ticker}} {{interval}} BUY|SELL bar={{time}} fired={{timenow}} close={{close}}`. A print counts only
+  if `fired` is within 90 seconds after its bar's close; later or duplicate ones are dropped and counted as repaint
+  suspects.
+- Rule (the handoff's, unchanged): hold one NQ contract in the direction of the latest print, reverse at each
+  opposite print, flat at 15:59 ET and over the weekend; prints outside 09:30 to 15:59 ET are ignored. Entry at the
+  open of the minute after `fired`, from our own NQ 1-minute bars. Cost 2 NQ points a round trip, stress 2x and 3x.
+- Scored once, when 100 counted prints exist (about ten weeks at the Dec 2 to 11 pace), as ONE counted trial at the
+  ledger count of that day. Nothing is looked at before then except the count of prints and of repaint suspects.
+- Pass mark, written now: profit factor per trade at least 1.3 after costs AND mean net points per trade positive
+  with t at least 2 AND still positive at 2x cost. The handoff's 16 prints (13 won, +3,457 points, heat up to 413
+  points) are the claim being tested; the same prints on 3, 5 and 15 minutes were a coin flip there.
+- A pass makes it a paper candidate with a pre-registered record (so it may auto-paper after the usual bars); a
+  fail closes the BUY/SELL prints.
