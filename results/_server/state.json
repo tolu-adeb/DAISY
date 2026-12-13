@@ -1,17 +1,23 @@
 {
- "checked": "2026-12-13T13:30:04-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-13T13:35:02-05:00",
+ "summary": "running nq_states_scan (None)",
  "runner_last_tick": {
   "at": "2026-12-13T13:30:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "nq_states_scan",
+   "step": null,
+   "started": "2026-12-13T13:32:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-13T13:30:04-05:00",
+  "at": "2026-12-13T13:35:02-05:00",
   "step": "waiting",
-  "words": "test site has served 9f88ea9 for 0 of 10 minutes",
+  "words": "test site has served e6f1b3a for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
