@@ -7,5 +7,12 @@
  "ledger_rows": [
   "review_rules_report,scripts/review_rules_report.py,3fcb15169dd75ef4,0,596,server,e947b9e182c8ef9b,04ab067c2da092cf8959e8dbae90a4dfb0aeb503e74d7979f37fa2e7388c17b2,2026-12-13T00:54:25Z,docs/29 review rules report: bootstrap drawdown + size-neutral regime (before/after)"
  ],
- "ended": "2026-12-12T19:54:26-05:00"
+ "ended": "2026-12-12T19:54:26-05:00",
+ "published": {
+  "batch": "review_rules_report",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-13T00:54:31+00:00",
+  "graded": null
+ }
 }
