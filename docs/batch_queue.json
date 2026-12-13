@@ -1627,5 +1627,14 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "review_rules_report",
+  "script": "scripts/review_rules_report.py",
+  "fingerprint": "3fcb15169dd75ef4",
+  "ledger_before": 596,
+  "steps": [
+   "run"
+  ]
  }
 ]

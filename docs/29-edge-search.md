@@ -8356,3 +8356,17 @@ days), so skipping them helps. Locate misses cost little. Size (fill share of it
 0.9% / 4.0%, SOXL 0.08% / 1.1%, assumed impact 1-5 bps; at $1M x 3x TECL reaches 27% / 119% of a bar (assumed ~29 bps),
 UPRO 13% / 56%. TECL and UPRO are the capacity limits; above about $1M the 2x / 3x books would need TQQQ / SOXL weighting
 or slower fills. The impact figure is an assumption, not a fitted model.
+
+## Review rules report (registered Dec 12 2026; report only, 0 trials): before-and-after for changes 3 and 6
+
+Adopted review changes 3 (drawdown range) and 6 (size-neutral regime check) are rule changes, so this report comes
+first and nothing changes until Toluwani sees it and says yes. For every stored book series (research/books/
+batch*_<book>.csv): (3) 500 stationary block-bootstrap paths of the 2020-on daily excess (mean block 21 sessions,
+average T-bill added back); median and worst-5% drop beside the historical one. Proposed rule, written first: a full
+pass also needs a bootstrap median drop no deeper than -20% and a worst-5% drop no deeper than -30% (soft band -25% /
+-35%). (6) Proposed, written first: a regime window counts as positive when its mean daily excess is above zero (not
+the compounded total), and the down-month test uses correlation <= 0.3 instead of |beta| <= 0.3; shares 75% / 60%
+unchanged. Every book is scored old and new at 1x and 2x to show which test is size-neutral. Script
+scripts/review_rules_report.py (selftest: the new test gives the same answer at 1x, 2x and 3x).
+
+Review rules fingerprint: `3fcb15169dd75ef4`
