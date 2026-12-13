@@ -1,17 +1,19 @@
 {
- "checked": "2026-12-12T21:00:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-12T21:25:11-05:00",
+ "summary": "runner ran: batch200",
  "runner_last_tick": {
-  "at": "2026-12-12T21:00:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-12T21:24:02-05:00",
+  "did": "ran",
+  "batch": "batch200",
+  "status": "done",
+  "why": null
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-12T21:00:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 7fdd466",
+  "at": "2026-12-12T21:25:11-05:00",
+  "step": "synced",
+  "words": "Live updated to 198fb07 (Register and queue batch 200: marketable limit, ATR trail, daily loss limit on the four-ET); no restart needed; rollback tag pre-sync-2026-12-12-2125; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
