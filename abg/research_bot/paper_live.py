@@ -121,29 +121,31 @@ def _from_today(acct: dict, move: float, base_extra: dict | None = None) -> dict
             "since_start": round(eq * (1 + move) - acct["start_equity"], 2), **(base_extra or {})}
 
 
-DAY_BOOKS = {"noise_lev_long": "noise", "noise_lev_both_short3x": "noise_ls"}      # day book -> its watcher's state file prefix
-DAY_SIZED = {"noise_lev_both_short3x_x2": ("noise_lev_both_short3x", 2), "noise_lev_both_short3x_x3": ("noise_lev_both_short3x", 3)}
+DAY_BOOKS = {"noise_lev_long": "noise", "noise_lev_both_short3x": "noise_ls", "noise_day4_both": "noise_4e"}      # day book -> its watcher's state file prefix
+DAY_SIZED = {"noise_lev_both_short3x_x2": ("noise_lev_both_short3x", 2), "noise_lev_both_short3x_x3": ("noise_lev_both_short3x", 3),
+             "noise_day4_both_x2": ("noise_day4_both", 2), "noise_day4_both_x3": ("noise_day4_both", 3)}
 
 
 def mark_day_leg(acct: dict, data_dir: Path, quotes: dict, day: str, book: str = "noise_lev_long") -> dict:
     """A day book from its live watcher: closed trades' leg result today plus open trades (long or short) marked to the
-    ETF's latest trade; each signal symbol is half the book (as paper_track scores it)."""
+    ETF's latest trade; each sleeve is an equal share of the book (as paper_track scores it)."""
     from . import live_signals as LS
     st = _load(LS.folder(data_dir) / f"{DAY_BOOKS[book]}-{day}.json")
     if not isinstance(st, dict):
         return {"as_of": acct.get("as_of"), "close_value": acct.get("equity"), "available": False, "why": "the day watcher has not run today"}
     move, open_ = 0.0, []
+    share = 1 / max(len(st.get("syms") or {}), 2)                 # 2 sleeves (SPY, QQQ) or 4 (+ XLK, SOXX)
     for r in LS.trades(data_dir):
         if r.get("strategy") == book and r.get("day") == day and r.get("leg_pnl") is not None:
-            move += 0.5 * float(r["leg_pnl"])
+            move += share * float(r["leg_pnl"])
     for ss in (st.get("syms") or {}).values():
         t = ss.get("trade")
         if t:
-            sym = "UPRO" if "-SPY-" in t["id"] else "TQQQ"
+            sym = t.get("ex") or ("UPRO" if "-SPY-" in t["id"] else "TQQQ")
             px = (quotes.get(sym) or {}).get("price")
             if not px:
                 return {"as_of": acct.get("as_of"), "close_value": acct.get("equity"), "available": False, "why": f"no live trade today for {sym}"}
-            move += 0.5 * t["w"] * t.get("side", 1) * (px / t["entry_x"] - 1)
+            move += share * t["w"] * t.get("side", 1) * (px / t["entry_x"] - 1)
             open_.append(sym)
     return _from_today(acct, move, {"holding": open_ or None, "in_cash": not open_, "why_partial": "from the live day watcher's paper trades (before costs on open trades)"})
 
@@ -230,7 +232,7 @@ def live(data_dir: Path, settings, now: datetime | None = None, fetch=None) -> d
     if not accts:
         return {**base, "available": False, "why": "no paper account on this server yet: they fill in after the next paper run", "books": {}}
     held = sorted({p["symbol"] for a in accts.values() for p in a.get("positions") or [] if p.get("shares")})    # share-level accounts: also drawn as a line
-    syms = sorted(set(held) | {s_ for a in accts.values() for s_ in (a.get("weights") or {})} | {"SPY", "UPRO", "TQQQ"})
+    syms = sorted(set(held) | {s_ for a in accts.values() for s_ in (a.get("weights") or {})} | {"SPY", "UPRO", "TQQQ", "TECL", "SOXL"})
     quotes, bars, err = {}, {}, None
     if syms:
         if fetch is None:

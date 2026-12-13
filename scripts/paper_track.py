@@ -66,6 +66,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "blend_v32": 1.96, "noise_lev_long": 1.26, "blend_v29": 1.98,   # batch 29 (2020-on), day leg cost-fragile; blend hindsight
                 "noise_lev_both_short3x": 1.53,                            # batch 180 (2020-on, measured spreads + 0.5 bp locate), hindsight
                 "noise_lev_both_short3x_x2": 1.53, "noise_lev_both_short3x_x3": 1.53,   # batch 192 (2020-on), owner veto
+                "noise_day4_both": 1.59, "noise_day4_both_x2": 1.59, "noise_day4_both_x3": 1.59,   # batches 190 / 194 / 198 (2020-on), hindsight
                                                         # batch 32, 2017-01 to 2025-06 (2020-on 1.94 +/- 0.73), hindsight
                 "crowd_guard63_short": 1.49, "blend_v58": 2.03,           # batch 57 / 58 (2020-on), variant / hindsight, Lab approve
                 "formd_burn20_short": 1.45, "unreg_burn20_short": 1.15,    # batch 62, 2016-07 to 2026-11 (2020-on 1.60 +/- 0.57 / 1.23 +/- 0.50), variants
@@ -202,6 +203,9 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "hungry_union20_short_x15_bfit": {"tier": "kept (owner veto)", "words": "The all-hungry Form D and late-filer short at 1.5x size with a rolling-beta SPY hedge: back-test 2020-on Sharpe 1.89, 42.9% a year, worst drop -20.1%, 0.09 points past the -20% guard, so kept, not a pass; on paper by Toluwani's owner veto (Dec 7 2026). Pre-registered in batch 100, no exam."},
     "hungry_union20_short_x15_ddfit": {"tier": "passes back-test (exam not passed, owner veto)", "words": "The all-hungry Form D and late-filer short at 1.5x size with a SPY hedge sized to its beta on falling days: back-test 2020-on Sharpe 1.89, 43.4% a year, worst drop -19.3%; pre-registered in batch 106 and passed every bar, but its exam failed narrowly (one hedge setting dropped -20.7%); on paper by Toluwani's owner veto (Dec 7 2026)."},
     "noise_lev_long": {"tier": "kept (cost-sensitive)", "words": "The day leg of blend_v29: buys UPRO/TQQQ when SPY or QQQ breaks out of its usual intraday range, checks every 30 minutes, out by the close; back-test 2020-on Sharpe 1.26, but half of it goes at 1.9x costs. Scored from 5-minute bars after each close."},
+    "noise_day4_both": {"tier": "passes back-test (hindsight variant)", "words": "The long-and-short day rule on four sleeves: SPY, QQQ, XLK and SOXX signals traded through UPRO, TQQQ, TECL and SOXL, each a quarter of the book, flat every close: batch 190, back-test 2020-on Sharpe 1.59, 22.2% a year, worst drop -6.7%, regimes robust, at measured spreads. On paper by his card (Dec 12 2026); orders are a dry run. Scored from 5-minute bars after each close."},
+    "noise_day4_both_x2": {"tier": "passes back-test (hindsight variant)", "words": "The four-ETF day book at 2x size (up to 200% of the account during the day, flat every close): batch 194, back-test 2020-on Sharpe 1.59, 43.6% a year, worst drop -13.5%, regimes robust. Same trades as noise_day4_both, twice the size. On paper by his card (Dec 12 2026)."},
+    "noise_day4_both_x3": {"tier": "kept (worst drop -20.2%, just past the -20% guard; hindsight variant)", "words": "The four-ETF day book at 3x size (up to 300% of the account during the day, flat every close): batch 198, back-test 2020-on Sharpe 1.59, 66.7% a year, worst drop -20.2%. Same trades as noise_day4_both, three times the size. On paper by his card (Dec 12 2026)."},
     "noise_lev_both_short3x_x2": {"tier": "passes back-test (hindsight variant; regimes not robust); on paper by owner veto", "words": "The long-and-short day rule at 2x size (up to 200% of the account in UPRO/TQQQ during the day, flat every close): batch 192, back-test 2020-on Sharpe 1.53, 45.6% a year, worst drop -16.2% (-21.7% since 2016). Same trades as noise_lev_both_short3x, twice the size. Toluwani put it on paper (Dec 12 2026). Scored from 5-minute bars after each close."},
     "noise_lev_both_short3x_x3": {"tier": "below the rules (worst drop past -20%); on paper by owner veto", "words": "The long-and-short day rule at 3x size (up to 300% of the account in UPRO/TQQQ during the day, flat every close): batch 192, back-test 2020-on Sharpe 1.53, 69.6% a year, worst drop -23.8% (-31.3% since 2016); fails the crash and drawdown checks. Same trades as noise_lev_both_short3x, three times the size. Toluwani put it on paper (Dec 12 2026). Scored from 5-minute bars after each close."},
     "noise_lev_both_short3x": {"tier": "passes back-test (hindsight variant)", "words": "The day rule on both sides: buys UPRO/TQQQ when SPY or QQQ breaks above its usual intraday range and short-sells them when it breaks below, checks every 30 minutes, flat by the close; back-test 2020-on Sharpe 1.53, 23.2% a year, worst drop -11.1% at measured spreads plus an assumed 0.5 bp locate. On paper by his card (Dec 12 2026); orders are a dry run until it has its own paper account and his yes. Scored from 5-minute bars after each close."},
@@ -832,6 +836,29 @@ def noise_lev_both_short3x(s, data: Path, idx: pd.DatetimeIndex, rf: pd.Series) 
     return rf.reindex(idx).fillna(0.0) + g.reindex(idx).fillna(0.0) - c.reindex(idx).fillna(0.0)
 
 
+def noise_day4_both(s, data: Path, idx: pd.DatetimeIndex, rf: pd.Series) -> pd.Series:
+    """Batch 190's four-sleeve long+short day book (UPRO, TQQQ, TECL, SOXL), rules frozen, costs from batch 188's file,
+    on the 5-minute store topped up from Alpaca SIP. On paper by his card (Dec 12 2026), hindsight."""
+    import noise_day4_batch190 as B190
+    from abg.research_bot.intraday import MinuteStore, backfill
+    bps = B190.bps_table(json.loads((data / "research" / "books" / "batch188.json").read_text()))
+    syms = list(B190.SPEC["sleeves"]) + list(B190.SPEC["sleeves"].values())
+    st = MinuteStore(data / "research_bot" / "minute.sqlite3")
+    try:
+        if s.alpaca_key_id and s.alpaca_secret_key:
+            backfill(st, s.alpaca_key_id, s.alpaca_secret_key, tuple(syms), B190.SPEC["since"])
+        mats = {x: B190.B27.day_matrices(st.frame(x, B190.SPEC["since"])) for x in syms}
+    finally:
+        st.close()
+    last = min(pd.Timestamp(m["days"].max()) for m in mats.values())
+    if last < idx[-1]:
+        raise RuntimeError(f"5-minute bars end {last.date()}, before the last session {idx[-1].date()}")
+    days = pd.DatetimeIndex(sorted(set().union(*(set(pd.to_datetime(m["days"])) for m in mats.values()))))
+    g, c, _ = B190.build(mats, days, bps)
+    g.index, c.index = pd.to_datetime(g.index), pd.to_datetime(c.index)
+    return rf.reindex(idx).fillna(0.0) + g.reindex(idx).fillna(0.0) - c.reindex(idx).fillna(0.0)
+
+
 def smallaud_events(s, data: Path, ev: pd.DataFrame, sym_of: dict, max_age_days: int = 7) -> pd.DataFrame:
     """Batch 136's rule on paper: keep events whose issuer's latest Form AP filed before the event names an audit firm with
     <= 100 issuer clients over the 365 days before. PCAOB file refreshed when older than max_age_days."""
@@ -1110,6 +1137,15 @@ def main() -> None:
                             names.append(f"noise_lev_both_short3x_x{k}")
                     except Exception as e:                            # noqa: BLE001  never blocks the other books
                         print(json.dumps({"noise_lev_both_short3x": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
+                    try:                                              # batch 190's four-ETF day book + 2x / 3x (his card Dec 12 2026, hindsight)
+                        bk = bk.join(noise_day4_both(s, data, bk.index, rf).rename("noise_day4_both"))
+                        names.append("noise_day4_both")
+                        r0 = rf.reindex(bk.index).fillna(0.0)
+                        for k in (2, 3):
+                            bk = bk.join((r0 + k * (bk["noise_day4_both"] - r0)).rename(f"noise_day4_both_x{k}"))
+                            names.append(f"noise_day4_both_x{k}")
+                    except Exception as e:                            # noqa: BLE001  never blocks the other books
+                        print(json.dumps({"noise_day4_both": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
                     if fd_ev is not None:                             # batch 32's mix (v25a parts + Form D short), rules frozen, hindsight
                         P32 = bk[["SPY", "tlt_month_end", "rebal_flow_ls", "late_filer20_short", "unreg_sale20_short", "formd20_short"]]
                         P32 = P32[P32.notna().all(axis=1).cumsum() > 0]

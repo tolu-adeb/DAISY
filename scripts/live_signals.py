@@ -27,6 +27,9 @@ from abg.research_bot import signal_bot as SB  # noqa: E402
 from abg.research_bot.day_paper import DayPaper  # noqa: E402
 
 
+EXTRA_DAY_BOOKS = (("DAY-LS", "both", "dayls", "ls"), ("DAY-4E", "four", "day4e", "4e"))   # tag, watcher book, order book, result key
+
+
 def day_orders(s, data, book="daynb"):
     """Alpaca paper orders for a day book (dry run unless its send switch is yes). No paper key -> held, logged."""
     import httpx
@@ -60,17 +63,20 @@ def main(argv=None) -> None:
                 res["stocks"] = NL.Watcher(s, data, NL.AlpacaFeed(s.alpaca_key_id, s.alpaca_secret_key), orders=orders).tick(now)
                 if orders:
                     res["day_paper"] = {"mode": "send" if orders.send else "dry run", "settled": orders.settle()}
-                if "DAY-LS" in LS.strategies(data):                 # batch 180 long+short day book (his card Dec 12: dry run first)
+                live = LS.strategies(data)
+                for tag, book, ob, key in EXTRA_DAY_BOOKS:            # batch 180 / 190 day books (his cards Dec 12: dry run first)
+                    if tag not in live:
+                        continue
                     try:
-                        ols = day_orders(s, data, "dayls")
+                        ols = day_orders(s, data, ob)
                     except Exception as e:
-                        ols, res["day_paper_ls"] = None, f"off: {type(e).__name__}"
+                        ols, res[f"day_paper_{key}"] = None, f"off: {type(e).__name__}"
                     try:
-                        res["stocks_ls"] = NL.Watcher(s, data, NL.AlpacaFeed(s.alpaca_key_id, s.alpaca_secret_key), orders=ols, book="both").tick(now)
+                        res[f"stocks_{key}"] = NL.Watcher(s, data, NL.AlpacaFeed(s.alpaca_key_id, s.alpaca_secret_key), orders=ols, book=book).tick(now)
                     except Exception as e:                      # noqa: BLE001  never blocks the first day book
-                        res["stocks_ls"] = f"error: {type(e).__name__}: {str(e)[:160]}"
+                        res[f"stocks_{key}"] = f"error: {type(e).__name__}: {str(e)[:160]}"
                     if ols:
-                        res["day_paper_ls"] = {"mode": "send" if ols.send else "dry run", "settled": ols.settle()}
+                        res[f"day_paper_{key}"] = {"mode": "send" if ols.send else "dry run", "settled": ols.settle()}
         else:
             res["stocks"] = "off"
         if s.market_scan and s.alpaca_key_id and s.alpaca_secret_key:   # display-only trend scanner; never blocks the day books
@@ -94,7 +100,7 @@ def main(argv=None) -> None:
               "strategies_live": sorted(LS.strategies(data)), "channels": {c: LS.channel_state(s, c) for c in LS.CHANNELS}, "kill": LS.kill_state(data),
               "market_data_key": bool(s.alpaca_key_id and s.alpaca_secret_key),
               "nq_strategies_on_paper": sorted(LS.FUTURES_ON_PAPER) or "none yet (waits for a futures pass)"}
-        for key, pre in (("today", "noise"), ("today_ls", "noise_ls")):
+        for key, pre in (("today", "noise"), ("today_ls", "noise_ls"), ("today_4e", "noise_4e")):
             p = LS.folder(data) / f"{pre}-{now.date().isoformat()}.json"
             if p.exists():
                 j = json.loads(p.read_text())
@@ -103,8 +109,9 @@ def main(argv=None) -> None:
         st["scorecard"] = LS.scorecard(LS.trades(data), now.date().isoformat())
         dp = DayPaper(data, None)
         st["day_paper"] = {"mode": "send" if dp.send else "dry run", "today": [r for r in dp.rows() if str(r.get("id", "")).startswith(now.date().isoformat())]}
-        dl = DayPaper(data, None, book="dayls")
-        st["day_paper_ls"] = {"mode": "send" if dl.send else "dry run", "today": [r for r in dl.rows() if str(r.get("id", "")).startswith(now.date().isoformat())]}
+        for _, _, ob, key in EXTRA_DAY_BOOKS:
+            dl = DayPaper(data, None, book=ob)
+            st[f"day_paper_{key}"] = {"mode": "send" if dl.send else "dry run", "today": [r for r in dl.rows() if str(r.get("id", "")).startswith(now.date().isoformat())]}
         print(json.dumps(st, indent=1, default=str))
     elif cmd == "test-post":
         ch = argv[1] if len(argv) > 1 else "stocks"

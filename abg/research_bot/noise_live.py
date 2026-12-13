@@ -45,6 +45,12 @@ BOOKS = {
              "bps_side": SPEC["bps_side"], "locate_bps": 0.0},
     "both": {"strategy": "noise_lev_both_short3x", "tag": "DAY-LS", "label": "PAPER · DRY RUN · passes back-test (hindsight variant)",
              "both": True, "state": "noise_ls", "about": "batch 180, long and short", "bps_side": {"UPRO": 1.26, "TQQQ": 1.03}, "locate_bps": 0.5},
+    # batch 190's noise_day4_both: the "both" rule on four sleeves, each a quarter of the book (his card, Dec 12 2026:
+    # 1x / 2x / 3x on paper, dry run). TECL / SOXL costs = batch 188's measured medians + 0.2 fees.
+    "four": {"strategy": "noise_day4_both", "tag": "DAY-4E", "label": "PAPER · DRY RUN · passes back-test (hindsight variant)",
+             "both": True, "state": "noise_4e", "about": "batch 190, long and short on four 3x ETFs",
+             "exec": {"SPY": "UPRO", "QQQ": "TQQQ", "XLK": "TECL", "SOXX": "SOXL"},
+             "bps_side": {"UPRO": 1.26, "TQQQ": 1.03, "TECL": 2.33, "SOXL": 2.49}, "locate_bps": 0.5},
 }
 
 
@@ -122,6 +128,7 @@ class Watcher:
         self.s, self.data, self.feed, self.post, self.orders = s, Path(data).expanduser(), feed, post, orders   # orders: day_paper.DayPaper
         self.tag = getattr(s, "stocks_tag", "") or ""
         self.b = BOOKS[book]
+        self.ex = self.b.get("exec", SPEC["exec"])                  # signal ETF -> traded 3x ETF; each sleeve is 1/len of the book
 
     def _state_path(self, day: str) -> Path:
         return LS.folder(self.data) / f"{self.b['state']}-{day}.json"
@@ -144,19 +151,19 @@ class Watcher:
         st = self._load(day)
         out = {"day": day, "at": hm, "events": []}
         if "stats" not in st:
-            hist, err = self.feed.bars5(list(SPEC["exec"]), (now - dt.timedelta(days=40)).date().isoformat(), day)
+            hist, err = self.feed.bars5(list(self.ex), (now - dt.timedelta(days=40)).date().isoformat(), day)
             if err:
                 return {**out, "error": f"history: {err}"}
             days = {s_: by_day(rows) for s_, rows in hist.items()}
-            st["stats"] = {s_: stats(day, days.get(s_, {})) for s_ in SPEC["exec"]}
+            st["stats"] = {s_: stats(day, days.get(s_, {})) for s_ in self.ex}
             self._save(st)
-        today, err = self.feed.bars5(list(SPEC["exec"]), day, day)
+        today, err = self.feed.bars5(list(self.ex), day, day)
         if err:
             return {**out, "error": f"today: {err}"}
-        latest, err = self.feed.latest(list(SPEC["exec"]) + list(SPEC["exec"].values()))
+        latest, err = self.feed.latest(list(self.ex) + list(self.ex.values()))
         if err:
             return {**out, "error": f"latest: {err}"}
-        for sym, ex in SPEC["exec"].items():
+        for sym, ex in self.ex.items():
             sstat = st["stats"].get(sym)
             bars = by_day(today.get(sym, [])).get(day, {})
             ss = st["syms"].setdefault(sym, {"pos": 0, "done": [], "headsup": [], "trade": None, "n": 0})
@@ -165,14 +172,14 @@ class Watcher:
                 continue
             out["events"] += self._symbol(now, day, sym, ex, sstat, bars, latest, ss)
         if self.orders and "15:40" <= hm < "15:50":                 # the rule exits at the close: market-on-close sell
-            for sym, ex in SPEC["exec"].items():
+            for sym, ex in self.ex.items():
                 t = (st["syms"].get(sym) or {}).get("trade")
                 if t:
                     r = self.orders.moc(t["id"], ex, (latest.get(ex) or (t["entry_x"], None))[0])
                     if r:
                         out["events"].append({"moc": t["id"], "paper": r})
         if not st["closed_day"] and (hm >= "16:00" or self._ended_early(now, today)):
-            for sym, ex in SPEC["exec"].items():
+            for sym, ex in self.ex.items():
                 ss = st["syms"].get(sym) or {}
                 if ss.get("pos"):
                     bars = by_day(today.get(sym, [])).get(day, {})
@@ -262,12 +269,12 @@ class Watcher:
         tid = f"{day}-{strat}-{sym}-{ss['n']}"
         w = sstat["weight"]
         word, stage = ("long", "long") if side > 0 else ("short", "short")
-        ss.update(pos=side, trade={"id": tid, "entry_u": px_u, "entry_x": px_x, "risk": risk, "level": level, "check": ck, "w": w, "side": side})
+        ss.update(pos=side, trade={"id": tid, "entry_u": px_u, "entry_x": px_x, "risk": risk, "level": level, "check": ck, "w": w, "side": side, "ex": ex, "share": round(1 / len(self.ex), 6)})
         LS.record(self.data, {"event": "open", "id": tid, "day": day, "strategy": strat, "symbol": ex, "signal_on": sym, "side": word,
                               "entry": px_x, "entry_signal": px_u, "exit_level": level, "risk_frac": risk, "weight": w, "check": ck,
                               "time": now.strftime("%H:%M:%S"), "late": age > LS._stale_s(self.s)})
         one_r = w * SPEC["lev_factor"] * risk
-        paper = self.orders.open(tid, ex, px_x, w, fresh=age <= LS._stale_s(self.s), side="buy" if side > 0 else "sell") if self.orders else None
+        paper = self.orders.open(tid, ex, px_x, w * 2 / len(self.ex), fresh=age <= LS._stale_s(self.s), side="buy" if side > 0 else "sell") if self.orders else None
         cost = f"{self.b['bps_side'][ex]} bps a side (as tested)" + (f" + {self.b['locate_bps']} bp locate (assumed)" if side < 0 and self.b["locate_bps"] else "")
         if side > 0:
             title, exit_txt = f"Long {ex} ({sym} closed above its band at {ck})", f"{sym} check close at or below {level:.2f} ({-risk:.2%})"

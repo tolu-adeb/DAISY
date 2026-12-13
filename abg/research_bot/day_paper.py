@@ -30,7 +30,8 @@ PDT_EQUITY = 25_000
 
 
 class DayPaper:
-    BOOKS = {"daynb": ("ABG_DAY_PAPER_SEND", "day_orders.jsonl"), "dayls": ("ABG_DAY_LS_PAPER_SEND", "day_orders_ls.jsonl")}
+    BOOKS = {"daynb": ("ABG_DAY_PAPER_SEND", "day_orders.jsonl"), "dayls": ("ABG_DAY_LS_PAPER_SEND", "day_orders_ls.jsonl"),
+         "day4e": ("ABG_DAY_4E_PAPER_SEND", "day_orders_4e.jsonl")}
 
     def __init__(self, data, api=None, send: bool | None = None, usd: float | None = None, book: str = "daynb"):
         self.data, self.api, self.book = data, api, book

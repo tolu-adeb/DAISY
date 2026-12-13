@@ -71,3 +71,22 @@ def test_live_mark_signs_an_open_short(tmp_path):
     acct = {"as_of": TODAY, "equity": 100_000.0, "start_equity": 100_000.0}
     up = PL.mark_day_leg(acct, tmp_path, {"TQQQ": {"price": 45.0}}, TODAY, "noise_lev_both_short3x")
     assert up["available"] is not False and up["today_pct"] > 0      # TQQQ fell after the short: the book is up
+
+
+def test_four_etf_book_trades_its_own_sleeves_at_quarter_size(tmp_path):
+    api = FakeApi()
+    dp4 = DayPaper(tmp_path, api, send=False, book="day4e")
+    posts, feed = [], Feed(TODAY, _down)
+    w = NL.Watcher(_s(), tmp_path, feed, post=lambda url, body: posts.append(body) or 204, orders=dp4, book="four")
+    for hm in ("09:48", "10:01", "10:31", "11:01", "16:00"):
+        feed.now_hm = hm
+        w.tick(dt.datetime.fromisoformat(f"{TODAY}T{hm}").replace(tzinfo=NY))
+    tr = LS.trades(tmp_path)
+    assert len(tr) == 1 and tr[0]["strategy"] == "noise_day4_both" and tr[0]["side"] == "short"
+    st = (tmp_path / "research" / "live_signals" / f"noise_4e-{TODAY}.json").read_text()
+    assert all(s_ in st for s_ in ('"XLK"', '"SOXX"'))
+    rows = [r for r in dp4.rows() if r["event"] != "settled"]
+    ls = DayPaper(tmp_path / "ls", FakeApi(), send=False, book="dayls")
+    _run(tmp_path / "ls", "both", ls)
+    q2 = [r for r in ls.rows() if r["event"] == "dry"][0]["qty"]
+    assert rows[0]["side"] == "sell" and rows[0]["client_order_id"].startswith("day4e-") and abs(rows[0]["qty"] - q2 / 2) <= 1
