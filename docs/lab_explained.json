@@ -2052,6 +2052,49 @@
     "Back-test since 2020: 2.01 Sharpe, 46.5% a year (3.4% a month), worst drop -18.2%, positive in every market type tested; it now runs on paper, which is its final exam.",
     "It does not reach the 10%-a-month line; that needs about 3x more size than the drop guard allows."
    ]
+  },
+  {
+   "key": "futures_handoff_bandbreak",
+   "title": "Futures: the six-indicator handoff's morning band break (rule P) on NQ and ES",
+   "matches": [
+    "fut_bandbreak_cpr",
+    "fut_bandbreak",
+    "fut_bandbreak_cpr_es",
+    "fut_bandbreak_es",
+    "batch202"
+   ],
+   "by": "six-indicator handoff thread",
+   "updated": "2026-12-13",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_bandbreak_cpr": "intraday",
+    "fut_bandbreak": "intraday",
+    "fut_bandbreak_cpr_es": "intraday",
+    "fut_bandbreak_es": "intraday"
+   },
+   "what": "The one rule that survived a separate 6,300-configuration study of six TradingView indicators: buy or sell NQ when a 15-minute bar closes outside the usual morning range around the 09:30 open.",
+   "why": "Toluwani handed the study over on Dec 13 2026 and asked for its untested gaps to be checked on DAISY's engine and costs.",
+   "rules": [
+    "Band = 09:30 open plus or minus the usual size of the last 20 mornings' moves (09:30 to 13:00).",
+    "Signal: a 15-minute bar opening 09:30 to 12:45 closes outside the band when the bar before it did not. Enter at the next minute's open; one trade a day.",
+    "CPR version: long only above the top of the prior session's pivot range, short only below its bottom.",
+    "Stop a quarter of the 20-session average range from the fill; otherwise out at 15:59. 2x notional.",
+    "Cost 2 NQ points (1 ES point) a round trip, tested at 2x and 3x. March 2020 to March 2026."
+   ],
+   "result": "Batch 202 (ledger 594): NQ with CPR 0.75 (13.3%/yr, worst drop -16%), NQ without 0.62 (-26%), ES -0.12 and -0.56; NQ buy and hold 0.70. All below the keeping floor. Hindsight.",
+   "watch": [
+    "A fill two seconds late costs about 2 NQ points of the 7.65 net points a trade.",
+    "On high-impact news days the rule made nothing (profit factor 0.98 against 1.34 on other days); suggestive only.",
+    "2022 made most of the money; 2025 and early 2026 were flat to down for the CPR version."
+   ],
+   "lesson": "The handoff's survivor is a smaller relative of our 10:30 rule (correlation 0.5), works on NQ only, and its edge is thinner than the 1-minute back-test shows.",
+   "worked": false,
+   "summary": [
+    "The one rule left from the six-indicator study makes about 13% a year on NQ at Sharpe 0.75, under the keeping floor of 1.0, and loses on ES.",
+    "Take away: it is a relative of the 10:30 rule, not a new edge. Both NQ versions are on nightly paper from Dec 14 2026 as labelled candidates."
+   ],
+   "variants": {}
   }
  ]
 }

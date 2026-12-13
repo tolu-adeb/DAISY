@@ -28,6 +28,12 @@ darts".) Window 2020-01-02 to 2026-03-31; costs NQ 1 point / ES 0.5 point a side
 9. The VIX regime (calm, normal, stressed, backwardation, spike) does not change the morning follow-through: 0 of 290
    cells survived (VIX scan). After a VIX spike it slightly reverses; on stressed days it is a little broader, both weak.
 
+10. A band break around the 09:30 open (the six-indicator handoff's rule P, batch 202) is a relative of item 1, not a
+   new edge: 0.75 on NQ with the CPR filter (0.62 without), correlation 0.5 with the 10:30 rule, negative on ES. A
+   fill two seconds late costs about 2 of its 7.65 net points. On high-impact release days it made nothing
+   (PF 0.98 vs 1.34; chi-squared p 0.06, uncorrected). The other five indicators' rules (fades, dip in a trend, 10:00
+   side call, squeeze, z-score) failed on 16 years in the handoff itself.
+
 ## How the next batches adapt
 - Build on item 1 by changing how much is held and when (scale in, scale out), not by filtering days (item 5).
 - Test new inputs only through the walk-forward scan first (item 4's method), then make a rule of what survives.
@@ -68,3 +74,4 @@ trials. Never retune a book's rules from its own paper results.
 - 111: scale out 0.88 (drop -22%), in+out 0.86 (drop -13%) -> exits trade return for a smaller drop; the entry side matters more. Stop exit variants; scale-in goes to paper (his call) and to cross-desk mixes.
 - VIX scan: 0 survivors (null 0.05) -> no VIX filter; NQ price + daily macro inputs have run dry; wait for new data (options positioning) and let paper judge.
 - cross-desk (stock thread's batch 112): morning_scale_in and the 10:30 rule correlate 0.84, so in a mix they are one bet; at 0.5 each on the 2.0 short book the mix reached 2.0-2.1 Sharpe but a -30% drop and failed regimes (down beta -0.53) -> size futures legs small (0.25) in cross-desk mixes and use only one morning-follow version.
+- 202 (handoff rule P): NQ 0.75 / 0.62, ES negative, corr 0.5 with the 10:30 rule, entry flattered ~2 pts, no edge on release days -> no more six-indicator rules; paper judges the two NQ books; test it only as a mix part and the release-day split once (204).

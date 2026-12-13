@@ -8486,3 +8486,39 @@ Written first, how it will be read:
   candidates, not passes). Dec 12 2026 on is the only data neither study has seen.
 
 Batch 202 fingerprint: `5edd213907a55581`
+
+### Batch 202 result (runner, Dec 13 2026 1:03 PM ET; ledger 594, row by the runner; bar 3.932)
+
+Scored 2020-03-02 to 2026-03-31, 1,614 sessions. NQ buy and hold 0.70 (18.8%/yr, drop -34.9%); SPY 0.67 (15.6%/yr).
+
+| book | trades | Sharpe 2020-on (before costs) | %/yr | PF monthly (SPY 1.95) | worst drop | win rate | pts/trade net | alpha t | 2x / 3x cost | tier |
+|---|---|---|---|---|---|---|---|---|---|---|
+| fut_bandbreak_cpr (rule P) | 617 | 0.75 (0.94) | 13.3% | 2.16 | -16.0% | 45.7% | +7.65 NQ | 1.97 | 0.56 / 0.37 | below |
+| fut_bandbreak (no CPR) | 801 | 0.62 (0.81) | 13.9% | 2.03 | -26.5% | 43.1% | +8.58 NQ | 1.49 | 0.44 / 0.26 | below |
+| fut_bandbreak_cpr_es | 572 | -0.12 (0.27) | 1.0% | 1.13 | -21.4% | 39.5% | -0.42 ES | -0.31 | -0.51 / -0.89 | below |
+| fut_bandbreak_es | 760 | -0.56 (-0.15) | -5.4% | 0.76 | -42.9% | 37.2% | -1.02 ES | -1.17 | -0.97 / -1.38 | below |
+
+All four hindsight (found in the handoff); none kept. Read against what was written first:
+- NQ books landed inside the expected 0.3 to 0.9; ES inside -0.2 to 0.4 for the CPR version and below it without.
+- Same edge? Correlation with fut_first60_follow 0.50 / 0.44 and with the scale-in 0.47 / 0.59: under 0.7, so rule P
+  is a relative of the 10:30 rule, not a copy. With Cervo's noise band (reference) 0.57 / 0.65.
+- CPR: the filtered book is above the plain one here (0.75 vs 0.62, drop -16% vs -26%), the opposite of the handoff's
+  sealed window. Almost all of the gap is 2020 (+4.7% vs -22.9%); in 2025 the plain book led (+33.6% vs -0.1%). Not
+  closed, not shown to help: the two go to paper side by side.
+- ES: -0.12 and -0.56, both under 0.5. Lessons item 6 stands; the band break is NQ-specific.
+- Fills (NQ, entries before 11:30, 1-second bars): two seconds after the fill minute opens the price is on average
+  2.16 points worse (median 1.5, n 424) for the CPR book and 1.85 (n 568) for the plain one. Over 1 point, so the
+  1-minute open flatters the entry: about a quarter of the +7.65 net points a trade would go to a fill two seconds late.
+- News days (free report): on high-impact release days rule P made nothing (n 151, PF 0.98, 39% wins) against PF 1.34
+  and 48% wins on other days; chi-squared on wins p 0.06 (CPR) and 0.05 (plain), not corrected for trial count. On ES
+  no difference (p 0.71, 0.85). Suggestive, not shown.
+- ANOVA, net by year: p 0.27 and 0.40, so the years are not distinguishable from one another even though 2022 made
+  most of the money (+61% and +54%; the ten best trades are 70% and 100% of the net). Chi-squared, wins by side: p
+  under 0.001 on all four books; the report did not print which side won more (the handoff's sealed window: longs).
+- Regimes robust for both NQ books; 2025 and 2026 Q1 flat to down for the CPR book.
+
+Taught us: the handoff's one survivor is real on NQ at our costs but small (0.75, alpha t 1.97 against a bar of 3.93),
+half-overlapping the 10:30 rule, absent on ES, and its entry is flattered by about 2 points. Next adapts: no more
+rules from the six indicators; forward paper from Dec 14 2026 judges the two NQ books; batch 204 tests it only as a
+mix part and tests the release-day split as one pre-registered trial.
+Chart: research/futures/batch202-bandbreak.png (project files).
