@@ -1,0 +1,24 @@
+{
+ "batch": "exam_day4",
+ "graded": "2026-12-12T19:20:01-05:00",
+ "rows": [],
+ "exam": {
+  "exam_passed": null,
+  "keys": [
+   "bps_side_used",
+   "exam",
+   "fingerprint",
+   "marks",
+   "parts_reported",
+   "provenance",
+   "rebuild_corr",
+   "results",
+   "sessions_by_symbol",
+   "sessions_full_min",
+   "sleeves",
+   "spy",
+   "window"
+  ]
+ },
+ "line": "exam_day4: exam_passed None"
+}
