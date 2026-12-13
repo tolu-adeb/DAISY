@@ -14,6 +14,11 @@ Each rule is its registered batch function, unchanged (back-test Sharpe in brack
   fut_first30_breakeven batch 85  10:00 follow 2x, stop to entry after +0.4%             (0.70)
   fut_trend_100d        batch 70  100-day average on NQ                                   (0.69)
   fut_first15_follow    batch 84  09:45 follow 2x                                         (0.67)
+  fut_bandbreak_cpr     batch 202 six-indicator handoff "rule P": 09:30 band break on the CPR side, 2x (hindsight candidate)
+  fut_bandbreak         batch 202 the same without the CPR filter                         (hindsight candidate)
+The two batch 202 books (his card Dec 13 2026, "Gap checks plus forward paper") need the whole globex session for their
+levels, so NQ is also pulled 18:00-17:00 from BAND_WARM_FROM into its own cache files; they are scored from BAND_FROM,
+the first session neither the handoff nor batch 202 has seen.
 Costs as registered (NQ 1 point a side, ES 0.5). Bars: {NQ,ES}.v.0 ohlcv-1m 09:30-16:00 ET from Databento through
 paper_tb_validated.session_bars (cache ~/minute-data/futures_paper/, priced first, caps $1 a run and $3 a month shared
 with that tracker). The trend books warm up on sessions from WARM_FROM; only days from TRACK_FROM are scored.
@@ -46,18 +51,23 @@ import fut_trend_batch68 as B68  # noqa: E402
 import fut_es_mix_batch89 as B89  # noqa: E402  (10:30 rule + 50-day trend mix, unchanged; his Lab approve Dec 8 2026)
 import fut_scale_in_batch109 as B109  # noqa: E402  (scale-in, unchanged; his card Dec 8 2026)
 import fut_scale_out_batch111 as B111  # noqa: E402  (scale in + out, unchanged)
+import fut_bandbreak_batch202 as B202  # noqa: E402  (handoff band break, unchanged; his card Dec 13 2026)
 import paper_tb_validated as V  # noqa: E402  (Databento pull, cache and caps)
 
 TRACK_FROM, WARM_FROM = "2026-12-07", "2026-07-01"          # >= 100 sessions of warm-up for the 100-day average
 TIER = "close to goal, not a pass (docs/29); forward paper is its exam"
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
 COST = {"NQ": 1.0, "ES": 0.5}
+BAND = ("fut_bandbreak_cpr", "fut_bandbreak")
+BAND_FROM, BAND_WARM_FROM = "2026-12-14", "2026-11-02"       # > 20 full sessions before the first scored day
+BAND_TIER = "candidate from the six-indicator handoff (hindsight), not a pass (docs/29 batch 202); forward paper is its exam"
 
 
 def arrays(b: pd.DataFrame, mkt: str = "NQ") -> dict:
     """session_bars frame (ET index) -> the minute-array dict the batch engines read; sym = Databento contract id (rolls)."""
     sym = str(int(b["instrument_id"].iloc[-1])) if "instrument_id" in b else f"{mkt}.v.0"
-    return {"mm": (b.index.hour * 60 + b.index.minute).values, "o": b["open"].values.astype(float), "h": b["high"].values.astype(float),
+    m = (b.index.hour * 60 + b.index.minute).values
+    return {"mm": np.where(m >= 18 * 60, m - 24 * 60, m), "o": b["open"].values.astype(float), "h": b["high"].values.astype(float),
             "l": b["low"].values.astype(float), "c": b["close"].values.astype(float), "v": np.ones(len(b)), "sym": sym}
 
 
@@ -70,7 +80,7 @@ def hold_ret(nq: dict) -> dict:
     return {d: float(adj[k] / adj[k - 1] - 1) for k, d in enumerate(days) if k}
 
 
-def books(mk: dict, dgs10: pd.Series | None) -> tuple[dict, dict]:
+def books(mk: dict, dgs10: pd.Series | None, nq_full: dict | None = None) -> tuple[dict, dict]:
     """({book: {day: net return}}, {book: [round-trip trades]}) over every session in mk (scoring cut by the caller)."""
     nq = mk["NQ"]
     days = sorted(nq)
@@ -103,6 +113,9 @@ def books(mk: dict, dgs10: pd.Series | None) -> tuple[dict, dict]:
         # piece share of its source trade: scale pieces of a 2x trade; the mix's two parts each carry their weight
         k = lambda t: w[0] if w else t.get("share", p.get("slice_notional", 2.0) / 2.0)
         trades[n] = [{**t, "notional": t["notional"] * k(t), "gross": t["gross"] * k(t), "cost": t["cost"] * k(t)} for t in tr]
+    for n in BAND if nq_full else ():
+        t = [{**x, "decide": f"{x['t_in'] // 60:02d}:{x['t_in'] % 60:02d}"} for x in B202.book_band(nq_full, n) if x["day"] in nq]
+        add(n, t, t)
     if dgs10 is not None:
         p = B75.SPEC["books"]["fut_rates_calm_long"]
         add("fut_rates_calm_long", *B75.book_filter(nq, B75.want_below_mean(dgs10, days, p["lag_days"], p["n_obs"]), "fut_rates_calm_long"))
@@ -145,7 +158,7 @@ def main() -> dict:
     spent_f = V.BARS / "spent.json"
     spent = {**(json.loads(spent_f.read_text()) if spent_f.exists() else {}), "run": 0.0}
     key = V.KEY.read_text().strip() if V.KEY.exists() else ""
-    mk, notes, dgs10 = {"NQ": {}, "ES": {}}, [], None
+    mk, notes, dgs10, nq_full = {"NQ": {}, "ES": {}}, [], None, {}
     with httpx.Client(timeout=120.0) as cl:
         for mkt in mk:
             for d in (x.date() for x in pd.bdate_range(WARM_FROM, last)):
@@ -156,6 +169,14 @@ def main() -> dict:
                     b = None
                 if b is not None and len(b) >= 300:          # whole sessions only (holidays and half days skipped)
                     mk[mkt][pd.Timestamp(d)] = arrays(b, mkt)
+        for d in (x.date() for x in pd.bdate_range(BAND_WARM_FROM, last)):
+            try:
+                b = V.session_bars(d, cl, key, spent, "NQ", full=True) if key else None
+            except Exception as e:  # noqa: BLE001  (cap, network or not yet published: retried next night)
+                notes.append(f"NQ full {d}: {type(e).__name__}: {str(e)[:120]}")
+                b = None
+            if b is not None and len(b) >= 1000:             # whole globex sessions only
+                nq_full[pd.Timestamp(d)] = arrays(b)
         try:
             r = cl.get(FRED)
             r.raise_for_status()
@@ -168,13 +189,14 @@ def main() -> dict:
     folder = data / "research" / "paper"
     folder.mkdir(parents=True, exist_ok=True)
     summary = {}
-    rets, trs = books(mk, dgs10) if mk["NQ"] else ({}, {})
+    rets, trs = books(mk, dgs10, nq_full) if mk["NQ"] else ({}, {})
     nqr = {str(d.date()): v for d, v in hold_ret(mk["NQ"]).items()} if mk["NQ"] else {}
     for book, r in rets.items():
-        ret = {str(d.date()): v for d, v in sorted(r.items()) if str(d.date()) >= TRACK_FROM}
-        od = orders(book, [t for t in trs.get(book, []) if str(pd.Timestamp(t["day"]).date()) >= TRACK_FROM])
+        since, tier = (BAND_FROM, BAND_TIER) if book in BAND else (TRACK_FROM, TIER)
+        ret = {str(d.date()): v for d, v in sorted(r.items()) if str(d.date()) >= since}
+        od = orders(book, [t for t in trs.get(book, []) if str(pd.Timestamp(t["day"]).date()) >= since])
         (folder / f"orders_{book}.json").write_text(json.dumps({"book": book, "paper_only": True, "orders": od}, indent=1, default=str))
-        rec = {"book": book, "track_from": TRACK_FROM, "tier": TIER, "paper_only": True, "sent_to_broker": False,
+        rec = {"book": book, "track_from": since, "tier": tier, "paper_only": True, "sent_to_broker": False,
                "as_of": max(ret) if ret else None, "sessions": len(ret), "days_with_position": sum(v != 0 for v in ret.values()),
                "total_return": round(float(np.prod([1 + x for x in ret.values()]) - 1), 6) if ret else None,
                "bought_usd_this_run": round(spent["run"], 4), "note": "; ".join(notes[-3:]) or ("no Databento key" if not key else None)}
@@ -203,6 +225,7 @@ def check() -> None:
 
 
 def selftest() -> None:
+    re_time = lambda s: len(s) == 5 and s[2] == ":" and "09:45" <= s <= "13:00"  # noqa: E731
     def day(d, drift: float, base: float = 20000.0, iid: int = 1) -> pd.DataFrame:
         idx = pd.date_range(f"{d} 09:30", f"{d} 15:59", freq="min")
         c = base + drift * np.arange(len(idx))
@@ -230,6 +253,17 @@ def selftest() -> None:
             per[pd.Timestamp(x["day"])] = per.get(pd.Timestamp(x["day"]), 0.0) + x["gross"] - x["cost"]
         assert all(abs(per.get(d, 0.0) - v) < 1e-12 for d, v in r[n].items()), n
         assert max(sum(x["notional"] for x in trs[n] if x["day"] == d) for d in {x["day"] for x in trs[n]}) <= 2.0 + 1e-9, n
+    # batch 202 books: full-session arrays (evening minutes negative), rows only on days the RTH pull also has, entry time on the order
+    def full(d, k):
+        idx = pd.date_range(f"{(d - pd.Timedelta(days=1)).date()} 18:00", f"{d.date()} 16:59", freq="min")
+        c = 15000.0 + 30 * k + np.where((idx.hour * 60 + idx.minute >= 570) & (idx.hour < 17), 0.03 * (1 if k % 2 else -1) * (1 + k % 3) * (np.arange(len(idx)) - 930), 0.0)   # drift from 09:30, size varies by day
+        return pd.DataFrame({"open": c, "high": c + 1, "low": c - 1, "close": c, "instrument_id": 7}, index=idx)
+    nqf = {d: arrays(full(d, k)) for k, d in enumerate(ds)}
+    assert nqf[ds[0]]["mm"][0] == -360 and nqf[ds[0]]["mm"][-1] == 16 * 60 + 59
+    r2, trs2 = books({"NQ": nq, "ES": es}, rates, nqf)
+    assert set(r2) == set(r) | set(BAND) and trs2["fut_bandbreak"] and all(t["day"] in nq for t in trs2["fut_bandbreak"])
+    o2 = orders("fut_bandbreak", trs2["fut_bandbreak"])[0]
+    assert re_time(o2["time"]) and "entered" in o2["reason"], o2
     last = ds[-1]
     for n in ("fut_trend_50d", "fut_trend_100d", "fut_trend_50d_es", "fut_rates_calm_long"):
         assert r[n][last] > 0, (n, r[n][last])

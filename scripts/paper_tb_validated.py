@@ -159,11 +159,14 @@ def summary(rows: list[dict]) -> dict:
 
 
 # --------------------------------------------------------------------------- bars (Databento, priced first)
-def session_bars(day: dt.date, cl, key: str, spent: dict, mkt: str = "NQ") -> pd.DataFrame | None:
-    f = BARS / f"{mkt}_1m_{day:%Y%m%d}.csv"
+def session_bars(day: dt.date, cl, key: str, spent: dict, mkt: str = "NQ", full: bool = False) -> pd.DataFrame | None:
+    """One session's 1-minute bars, bought once and cached. full=True is the whole globex day (18:00 ET the evening
+    before to 17:00), kept in its own file, for rules whose levels use the overnight range."""
+    f = BARS / f"{mkt}_1m_{'full_' if full else ''}{day:%Y%m%d}.csv"
     if not f.exists():
-        start = pd.Timestamp(f"{day} 09:30", tz="America/New_York").tz_convert("UTC").isoformat()
-        end = pd.Timestamp(f"{day} 16:00", tz="America/New_York").tz_convert("UTC").isoformat()
+        t0, t1 = (f"{day - dt.timedelta(days=1)} 18:00", f"{day} 17:00") if full else (f"{day} 09:30", f"{day} 16:00")
+        start = pd.Timestamp(t0, tz="America/New_York").tz_convert("UTC").isoformat()
+        end = pd.Timestamp(t1, tz="America/New_York").tz_convert("UTC").isoformat()
         p = {"dataset": "GLBX.MDP3", "symbols": f"{mkt}.v.0", "stype_in": "continuous", "schema": "ohlcv-1m", "start": start, "end": end}
         c = cl.post(API + "metadata.get_cost", data=p, auth=(key, ""))
         c.raise_for_status()
