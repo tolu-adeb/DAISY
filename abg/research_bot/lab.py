@@ -207,7 +207,7 @@ def tests(data_dir: Path) -> list[dict]:
                         "t": _num(st.get("t"), 2), "t_bar": _num(d.get("ledger_t_bar"), 2), "years": _years(st), "from": st.get("from"),
                         "halves": halves, "spy_sharpe": _num(spy), "spy_cagr": _num(v.get("spy_recent_cagr"), 4),
                         "spy_pf_monthly": _num(v.get("spy_pf_monthly_recent", st.get("spy_pf_monthly_recent")), 3),
-                        "verdict": _verdict(v, checks),
+                        "verdict": _verdict(v, checks), "rules_v2": _rules_v2(v, (d.get("regimes") or {}).get(name)),
                         "parts": [str(x) for x in v["books"]] if isinstance(v.get("books"), list) else list(MIX_PARTS.get(name, ())),
                         "trials_after": d.get("trials_after"), "pool_caveat": POOL_CAVEAT if f.stem.startswith(WIDE_POOL_FILES) else None,
                         "hindsight": _hindsight_label(v), "owner_veto": OWNER_VETO.get(name),
@@ -378,6 +378,38 @@ def family_trials() -> list[dict]:
         done = {b: n for b, n in per.items() if b in ran}
         out.append({"family": fam, "trials": sum(done.values()), "batches": len(done)})
     return out
+
+
+def _rules_v2(v: dict, reg: dict | None) -> dict | None:
+    """Bootstrap drawdown tier and size-neutral regime verdict a batch wrote itself (graded after Dec 12 2026)."""
+    if not v.get("dd_tier") and (reg or {}).get("robust_old") is None:
+        return None
+    return {"dd_tier": v.get("dd_tier"), "dd_boot_median": _num(v.get("dd_boot_median"), 4), "dd_boot_p95": _num(v.get("dd_boot_p95"), 4),
+            "regime": (reg or {}).get("robust"), "regime_old": (reg or {}).get("robust_old")}
+
+
+def review_rules(f: Path) -> dict:
+    """Older books, re-scored by review_rules_report (review changes 3 and 6, adopted Dec 12 2026): {csv name: rules_v2}.
+    Display beside the old grade; the old grade is not rewritten."""
+    out = {}
+    try:
+        with f.open(newline="") as fh:
+            for r in _csv.DictReader(fh):
+                if r.get("error"):
+                    continue
+                out[r["file"]] = {"dd_tier": r.get("dd_new"), "dd_tier_old": r.get("dd_old"), "dd_boot_median": _num(_float(r.get("dd_boot_median")), 4),
+                                  "dd_boot_p95": _num(_float(r.get("dd_boot_p95")), 4), "regime": r.get("regime_new_1x") == "True",
+                                  "regime_old": r.get("regime_old_1x") == "True"}
+    except OSError:
+        return {}
+    return out
+
+
+def _float(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
 
 
 def ledger_count() -> int | None:
@@ -969,9 +1001,11 @@ def view(data_dir: Path, goal: float = GOAL_SHARPE, dd_limit: float = DD_LIMIT, 
     fams = explained()["families"]
     soft = {(m.get("batch"), m.get("book")): m.get("tier_soft") for m in (_load(Path(data_dir) / "research" / "books" / "drop_tier_report.json") or {}).get("moved") or []}
     anchors = (_load(Path(data_dir) / "research" / "books" / "borrow_cost_report.json") or {}).get("anchors") or {}
+    rv2 = review_rules(Path(data_dir) / "research" / "books" / "review_rules_report.csv")
     for t in rows:
         es = ((anchors.get(t["name"]) or {}).get("variants") or {}).get("est_spread") or {}
         t["spread"] = {"recent": _num(es.get("recent_wf_sharpe")), "full": _num(es.get("full_wf_sharpe"))} if es else None   # per-stock spreads (his card, Dec 8)
+        t["rules_v2"] = t.get("rules_v2") or rv2.get(f"{t['file']}_{t['name']}.csv")
         t["soft_drop"] = soft.get((t["file"], t["name"]))         # "passes (soft drop)": every mark but a -20% to -25% drop (his yes, Dec 8 2026)
         t["explained"] = _explain_for(t, fams)
         t["hold"] = hold_style(t) if t["asset"] == "futures" else None

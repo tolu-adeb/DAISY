@@ -8422,3 +8422,15 @@ Bars 2016-01-04 to 2025-06-30, scored from 2016-07-01; the later window is spent
 hindsight variant. Limit fills are scored from 5-minute bars, which overstates fills.
 
 Batch 200 fingerprint: `272bd4f0056fa102`
+
+## Protocol note: review changes 2, 3 and 6 adopted (Toluwani's cards, Dec 12 2026 9:20 PM ET)
+
+- Change 3, drawdown range: laptop_batch19.score adds dd_boot_median / dd_boot_p95 (500 block-bootstrap paths of the
+  2020-on daily returns, 21-day blocks, seed 7) and dd_tier. The goal rule's drop leg now needs historical >= -20%,
+  median >= -20% and worst 5% >= -30%; soft = -25% / -25% / -35%.
+- Change 6, regimes: laptop_regimes.regime_score is size-neutral (mean daily excess per window; |down-month
+  correlation| <= 0.3). The old verdict stays beside it as robust_old.
+- Older books keep their old grades; the Lab shows the review report's new drop tier and regime verdict beside them.
+- Change 2, size-ups: a pure size-up of a graded book (k x the weights, or rf + k x excess) is a free report. Once
+  batch 200's row lands, one ledger row "size_reports_free" credits the 9 past size-up trials (batches 94, 96, 140, 192,
+  194, 198). Hedged or blended size variants stay trials.

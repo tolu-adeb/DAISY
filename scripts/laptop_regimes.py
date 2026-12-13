@@ -7,6 +7,9 @@ by 2023-12-31, so they sit inside the new protocol's search window):
   calm/up: 2003-07 bull, 2009-11 recovery, 2012-14, 2016-17, 2019, 2020-21 recovery, 2023
 Scores: share of windows with positive excess return (all; stress only), worst window, and down-market beta (beta to SPY
 in months SPY fell). Robust = positive in at least 75% of windows, at least 60% of stress windows, |down beta| <= 0.3.
+Since Dec 12 2026 (review change 6, Toluwani's yes after the before-and-after in docs/29): size-neutral. A window is
+positive when its mean daily excess is above zero, and the down-month test is |correlation| <= 0.3, so the same trades
+get the same verdict at any size. The old verdict stays beside it as robust_old.
 Batch 16 on uses it as part of the candidate rule. Run alone, it scores the strategies we already have (report only).
 
   python scripts/laptop_regimes.py
@@ -32,7 +35,7 @@ CALM = {"bull_2003_07": ("2003-03-12", "2007-10-09"), "recovery_2009_11": ("2009
         "calm_2012_14": ("2012-01-01", "2014-12-31"), "calm_2016_17": ("2016-02-12", "2018-01-26"),
         "year_2019": ("2019-01-01", "2019-12-31"), "recovery_2020_21": ("2020-03-24", "2021-12-31"),
         "year_2023": ("2022-10-13", "2023-12-31")}
-RULE = {"min_days": 20, "pos_share": 0.75, "stress_pos_share": 0.6, "max_abs_down_beta": 0.3}
+RULE = {"min_days": 20, "pos_share": 0.75, "stress_pos_share": 0.6, "max_abs_down_beta": 0.3, "max_abs_down_corr": 0.3}
 
 
 def regime_score(r: pd.Series, rf: pd.Series, spy: pd.Series) -> dict:
@@ -43,21 +46,26 @@ def regime_score(r: pd.Series, rf: pd.Series, spy: pd.Series) -> dict:
         for k, (a, b) in d.items():
             x = ex[(ex.index >= a) & (ex.index <= b)]
             if len(x) >= RULE["min_days"]:
-                win[k] = {"kind": kind, "excess": round(float((1 + x).prod() - 1), 4)}
+                win[k] = {"kind": kind, "excess": round(float((1 + x).prod() - 1), 4), "mean": float(x.mean())}
     if not win:
         return {"note": "not in data"}
-    pos = [v["excess"] > 0 for v in win.values()]
-    spos = [v["excess"] > 0 for v in win.values() if v["kind"] == "stress"]
+    pos = [v["mean"] > 0 for v in win.values()]
+    spos = [v["mean"] > 0 for v in win.values() if v["kind"] == "stress"]
+    pos_old = [v["excess"] > 0 for v in win.values()]
+    spos_old = [v["excess"] > 0 for v in win.values() if v["kind"] == "stress"]
     m = pd.DataFrame({"b": ex, "s": spy.reindex(ex.index) - rf.reindex(ex.index).fillna(0.0)}).resample("ME").sum(min_count=10).dropna()
     dn = m[m["s"] < 0]
     beta = float(np.polyfit(dn["s"], dn["b"], 1)[0]) if len(dn) >= 12 else None
+    corr = float(dn["b"].corr(dn["s"])) if len(dn) >= 12 and dn["b"].std() > 0 else None
     out = {"windows": win, "pos_share": round(float(np.mean(pos)), 2),
            "stress_pos_share": round(float(np.mean(spos)), 2) if spos else None,
            "worst_window": min(win.items(), key=lambda kv: kv[1]["excess"])[0],
            "worst_excess": min(v["excess"] for v in win.values()),
-           "down_beta": None if beta is None else round(beta, 2), "n_windows": len(win)}
+           "down_beta": None if beta is None else round(beta, 2), "down_corr": None if corr is None else round(corr, 2), "n_windows": len(win)}
     out["robust"] = bool(out["pos_share"] >= RULE["pos_share"] and (out["stress_pos_share"] or 0) >= RULE["stress_pos_share"]
-                         and beta is not None and abs(beta) <= RULE["max_abs_down_beta"])
+                         and corr is not None and abs(corr) <= RULE["max_abs_down_corr"])
+    out["robust_old"] = bool(np.mean(pos_old) >= RULE["pos_share"] and (np.mean(spos_old) if spos_old else 0) >= RULE["stress_pos_share"]
+                             and beta is not None and abs(beta) <= RULE["max_abs_down_beta"])
     return out
 
 

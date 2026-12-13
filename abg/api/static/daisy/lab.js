@@ -176,6 +176,8 @@ export function card(t, bare = false) {      // bare: the desk pages show the sa
   if ((t.pf_goal || {}).monthly != null) rows.push(line(`${term("pf", "Profit factor")} (by month)`, pfCell(t)));
   rows.push(line("Profit x", pxCell(t.profit_x)));
   if (t.max_dd != null) rows.push(line(term("dd", "Worst drop"), pct(t.max_dd, 1)));
+  const v2 = t.rules_v2;
+  if (v2) rows.push(line("Drop range and regimes", `${v2.dd_boot_median == null ? "" : `typical ${pct(v2.dd_boot_median, 1)}, worst 5% ${pct(v2.dd_boot_p95, 1)}: `}<b>${esc(v2.dd_tier || "not in data")}</b>${v2.dd_tier_old && v2.dd_tier_old !== v2.dd_tier ? ` <span class="muted">(was ${esc(v2.dd_tier_old)})</span>` : ""} · regimes <b>${v2.regime == null ? "not in data" : v2.regime ? "robust" : "not robust"}</b>${v2.regime_old != null && v2.regime_old !== v2.regime ? ` <span class="muted">(old check: ${v2.regime_old ? "robust" : "not robust"})</span>` : ""}`));
   if (t.t != null) rows.push(line(term("bar", "Evidence bar"), `${num(t.t, 2)}${t.t_bar != null ? ` <span class="muted">needs ${num(t.t_bar, 2)}</span>` : ""}`));
   return `<article class="card sm lab-card" style="border-left:3px solid ${b[1]}" data-card="${esc(t.id)}">
     <div class="card-top"><h3 style="margin:0">${open(t, c.plain_name)}</h3><span>${t.asset === "futures" ? futPill + holdPill(t) : ""}${pillFor(t)}</span></div>

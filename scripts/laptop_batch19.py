@@ -102,6 +102,28 @@ def sharpe_se(x: pd.Series) -> tuple[float | None, float | None, float | None]:
 # recent_from must be >= 2.0 and above SPY's on the same days, with return a year above SPY's and the 2020-on worst
 # drop no worse than -20%, for the "passes" tier. Added beside the Sharpe bar (his card answer, 11:47 AM ET), not in its
 # place. Kept out of SPEC so batch 19's own fingerprint is unchanged.
+# Bootstrap drawdown range (review change 3; Toluwani's yes Dec 12 2026 after the before-and-after in docs/29): the
+# -20% guard also needs the median of 500 block-bootstrap paths (21-day blocks, seed 7) no deeper than -20% and the worst
+# 5% no deeper than -30%; soft band -25% / -35%.
+DD_RANGE = {"paths": 500, "block": 21, "seed": 7, "median_min": -0.20, "p95_min": -0.30, "soft_hist_min": -0.25,
+            "soft_median_min": -0.25, "soft_p95_min": -0.35}
+
+
+def dd_range(r: pd.Series) -> dict:
+    """Historical, bootstrap-median and worst-5% drop of a return series, and its tier: inside, soft or outside."""
+    import review_rules_report as RR
+    r = r.dropna()
+    if len(r) < 250:
+        return {"dd_boot_median": None, "dd_boot_p95": None, "dd_tier": "not in data"}
+    x = r.to_numpy()
+    d = DD_RANGE
+    bd = RR.worst_drop(RR.boot(x, 0.0, d["paths"], d["block"], np.random.default_rng(d["seed"])))
+    hist, med, p95 = float(RR.worst_drop(x[None, :])[0]), float(np.median(bd)), float(np.percentile(bd, 5))
+    tier = ("inside" if hist >= -0.20 and med >= d["median_min"] and p95 >= d["p95_min"] else
+            "soft" if hist >= d["soft_hist_min"] and med >= d["soft_median_min"] and p95 >= d["soft_p95_min"] else "outside")
+    return {"dd_boot_median": round(med, 4), "dd_boot_p95": round(p95, 4), "dd_tier": tier}
+
+
 PF_RULE = {"unit": "monthly", "min": 2.0, "beat_spy_pf": True, "beat_spy_return": True, "recent_max_dd_min": -0.20, "since": "recent_from"}
 
 
@@ -150,7 +172,8 @@ def score(r: pd.Series, rf: pd.Series, spy: pd.Series, rsp: pd.Series | None, ba
                 "pf_monthly_full": profit_factor(monthly_returns(r)), "pf_daily_full": profit_factor(r), "pf_rule": PF_RULE})
     eq_rec = (1 + r[rec]).cumprod()
     out["recent_max_dd"] = round(float((eq_rec / eq_rec.cummax() - 1).min()), 4) if rec.sum() > 20 else None
-    pf_ok = bool(pfm is not None and spfm is not None and pfm >= PF_RULE["min"] and pfm > spfm
+    out.update(dd_range(r[rec]))
+    pf_ok = bool(out["dd_tier"] == "inside" and pfm is not None and spfm is not None and pfm >= PF_RULE["min"] and pfm > spfm
                  and out["recent_cagr"] is not None and out["spy_recent_cagr"] is not None and out["recent_cagr"] > out["spy_recent_cagr"]
                  and out["recent_max_dd"] is not None and out["recent_max_dd"] >= PF_RULE["recent_max_dd_min"])
     out["checks"] = {"recent_t": bool(rt is not None and rt >= t["recent_t"]), "beats_spy_recent": bool(rs is not None and ss is not None and rs > ss),
