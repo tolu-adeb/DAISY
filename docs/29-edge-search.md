@@ -8451,3 +8451,38 @@ worst drop is deeper (-21.1% vs -20.2%), because cutting losing days also cuts t
 marketable limit missed 7.5% of entries (expected under 3%), and the missed ones were winners on net; bar-scored fills
 overstate limit fills, so the live miss rate would likely be worse. CLOSED: the day books keep market entries, the
 band/VWAP exit and no day stop.
+
+## Batch 202: the six-indicator handoff's morning band break on NQ and ES (registered Dec 13 2026, 1:20 PM ET)
+
+Toluwani handed over a separate study (Dec 11 to 13 2026) of six invite-only TradingView indicators on NQ: about
+6,300 rule configurations on 2011 to 2026 one-minute bars. Its own walk-forward loop over 3,848 rules lost money out
+of sample (-14.4 R, t -1.19); fades, the dip-in-a-trend rule, the 10:00 side call and the squeeze rules all failed on
+16 years. One rule survived, "rule P": a 15-minute close beyond the 09:30 open +/- 1 sigma band, on the CPR side, stop
+0.25 x ADR20, out at the close. There: validation 2011 to 2022 profit factor 1.20 (t 2.49); sealed 2023 to mid-2026
+profit factor 1.14 (t 0.94), not confirmed; the no-CPR version did better on the sealed window. From its trade lists
+(Python, one contract, R = points / ADR20, flat days 0): daily Sharpe 0.70, 0.48 sealed, 0.85 for 2020 on.
+His card pick (12:57 PM ET): "Gap checks plus forward paper", which lifts the futures pause for this work only.
+
+What is already known here: rule P is the family of lessons-futures item 1 (the NQ morning move carries on; 10:30 rule
+0.89). Item 5 says filters on that move have hurt every time, and item 6 says it does not carry to ES. So this batch
+re-tests nothing of ours; it measures the handoff's rule on our engine and costs and fills its untested gaps.
+
+Four counted trials (ledger 590 to 594), script scripts/fut_bandbreak_batch202.py, the rule copied from the handoff's
+frozen final.py, nothing re-tuned: fut_bandbreak_cpr, fut_bandbreak (no CPR), and both on ES. Window 2020-01-02 to
+2026-03-31, which overlaps the years the handoff tuned and tested on, so every book is labelled HINDSIGHT (found in
+the handoff) and none can auto-paper. Free reports, selecting nothing: news-day split, correlation with the 10:30 rule
+and the scale-in, 1-second fills at the entry, chi-squared (wins by news day, wins by side) and ANOVA with a shuffle
+p value (net by year). His ask, Dec 13: run ANOVA and chi-squared beside the regression and t tests; they describe a
+result and decide nothing.
+
+Written first, how it will be read:
+- Expectation: NQ books 0.3 to 0.9 since 2020 (the handoff's own lists give 0.85 before our costs and stop fills); ES
+  books -0.2 to 0.4.
+- Correlation 0.7 or more with fut_first60_follow = the same edge as the 10:30 rule: one bet, no new book.
+- CPR: if fut_bandbreak_cpr is not above fut_bandbreak, the CPR filter is closed (item 5 again).
+- ES: both below 0.5 = item 6 stands; the band break is NQ-specific too.
+- Fills: a mean worse than 1 point at +2 seconds = the 1-minute open flatters the entry; say so on the card.
+- Whatever the result, both NQ books go on nightly forward paper from Mon Dec 14 2026 as registered here (labelled
+  candidates, not passes). Dec 12 2026 on is the only data neither study has seen.
+
+Batch 202 fingerprint: `5edd213907a55581`

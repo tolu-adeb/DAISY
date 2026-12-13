@@ -1646,5 +1646,17 @@
    "run"
   ],
   "trials": 3
+ },
+ {
+  "name": "batch202",
+  "script": "scripts/fut_bandbreak_batch202.py",
+  "fingerprint": "5edd213907a55581",
+  "ledger_before": 590,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures",
+  "trials": 4
  }
 ]
