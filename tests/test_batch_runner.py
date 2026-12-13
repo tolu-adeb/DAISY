@@ -45,3 +45,26 @@ def test_tick_does_nothing_when_paused_or_off(tmp_path, monkeypatch):
     (rd / "PAUSE").write_text(json.dumps({"why": "test"}))
     out = BR.tick(dt.datetime(2026, 12, 5, 12, 0, tzinfo=BR.NY))
     assert out["did"] == "nothing" and "paused" in out["why"] and json.loads((rd / "last_tick.json").read_text())["why"] == out["why"]
+
+
+def test_next_count_is_the_one_place_to_claim_ledger_counts():
+    ok = {"name": "b", "script": "scripts/run_guard.py", "fingerprint": "2eb38bf8a8ac032e", "ledger_before": 596}
+    assert BR.valid_entry({**ok, "trials": 3}) is None and BR.valid_entry({**ok, "trials": -1}) and BR.valid_entry({**ok, "trials": "3"})
+    q = [{**ok, "ledger_before": 590, "trials": 2}, {**ok, "trials": 3}, {**ok, "ledger_before": 599}]
+    assert BR.next_count(q, have=596) == 599 and BR.next_count(q, have=601) == 601 and BR.next_count([], have=5) == 5
+
+
+def test_fetch_preflight_stops_a_fetch_that_would_pass_the_step_limit(tmp_path, monkeypatch):
+    import io
+    monkeypatch.setattr(BR, "ROOT", tmp_path)
+    (tmp_path / "scripts").mkdir()
+    def script(name, plan):
+        (tmp_path / "scripts" / name).write_text(f"import sys\nif sys.argv[1] == 'preflight':\n    print({plan!r})\n")
+        return f"scripts/{name}"
+    log = io.StringIO()
+    assert "past 80%" in BR.preflight(script("big.py", '{"calls": 50000, "per_minute": 190}'), [], log)
+    assert BR.preflight(script("small.py", '{"calls": 1000, "per_minute": 190}'), [], log) is None
+    assert BR.preflight(script("free.py", '{"calls": 1000, "per_minute": null}'), [], log) is None
+    assert "did not print" in BR.preflight(script("bad.py", 'oops'), [], log)
+    (tmp_path / "scripts" / "none.py").write_text("print(1)\n")
+    assert BR.preflight("scripts/none.py", [], log) is None and "has none" in log.getvalue()

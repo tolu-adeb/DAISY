@@ -8387,3 +8387,13 @@ Change 6, size-neutral regime check (sign of mean daily excess, down-month corre
 - Day books: short3x x2/x3 and four-ETF x3 become regime-robust; their earlier "regimes not robust" came from the size dependence.
 
 Status: proposed rule changes, not adopted until Toluwani's yes.
+
+## Protocol note: review changes 4, 7 and 8 (Dec 12 2026, Toluwani's "adopt all")
+
+- Change 4, family trial count: docs/trial_families.json counts the trials each idea family has used; the Lab shows it
+  beside the ledger count (display only). The noise-band day rule has used 31 trials across 14 batches.
+- Change 7, fetch pre-flight: before a fetch step the runner calls the script's `preflight` step when it has one
+  ({"calls": n, "per_minute": r}) and fails the batch before fetching if the estimate passes 80% of the 3-hour step
+  limit. fetch_quotes.py --dry-run leaves that plan in fetch_quotes.PLAN. One place to claim ledger counts: queue
+  entries carry "trials", and `python scripts/batch_runner.py next-count` prints the next free count.
+- Change 8, standing: no more noise-band variants. The day-desk books keep running on dry-run paper.

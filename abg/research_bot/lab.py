@@ -367,6 +367,19 @@ def ledger_files() -> list[Path]:
     return [p for p in dict.fromkeys([here, Path.home() / "abg-next" / "docs" / "ledger.csv"]) if p.exists()]
 
 
+def family_trials() -> list[dict]:
+    """Trials per idea family (docs/trial_families.json), counting only batches with a ledger row; display only."""
+    f = Path(__file__).resolve().parents[2] / "docs" / "trial_families.json"
+    if not f.exists():
+        return []
+    ran = {r.get("name") for r in _ledger_rows()}
+    out = []
+    for fam, per in json.loads(f.read_text()).get("families", {}).items():
+        done = {b: n for b, n in per.items() if b in ran}
+        out.append({"family": fam, "trials": sum(done.values()), "batches": len(done)})
+    return out
+
+
 def ledger_count() -> int | None:
     """The highest trials_after in any ledger file found (read only); None when there is none."""
     import csv

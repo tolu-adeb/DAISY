@@ -605,7 +605,7 @@ function newItem(i, seenAt, op) {
 function newBox(o) {
   const seenAt = lastSeen(), op = opened(), items = o.items.filter((i) => (NEW.kind === "all" || i.kind === NEW.kind) && (!NEW.unseen || unseen(i, seenAt, op))), g = o.now.groups || {};
   const fresh = o.items.filter((i) => unseen(i, seenAt, op)).length;
-  const tiles = [["Trials in the ledger", nd(o.now.trials, String), `evidence bar ${nd(o.now.bar, (v) => num(v, 2))}`], ["Proven on the back-test", g.proven ?? 0, "cleared every bar, no warning"],
+  const tiles = [["Trials in the ledger", nd(o.now.trials, String), `evidence bar ${nd(o.now.bar, (v) => num(v, 2))}${(o.now.families || []).map((f) => `; ${f.trials} on the ${esc(f.family)}`).join("")}`], ["Proven on the back-test", g.proven ?? 0, "cleared every bar, no warning"],
     ["Passed with hindsight", g.hindsight ?? 0, "not counted as a pass"], ["Worth watching", g.promising ?? 0, "short of a bar"], ["Failed", g.failed ?? 0, "closed"]];
   let day = "", list = "";
   for (const i of items) {

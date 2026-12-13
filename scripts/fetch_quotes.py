@@ -171,6 +171,9 @@ def pick_days(start: date, end: date, per_month: int) -> list[date]:
     return sorted(out)
 
 
+PLAN: dict = {}
+
+
 def main(argv=None, fetchers=None, settings=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", choices=sorted(FETCHERS), default="alpaca")
@@ -215,7 +218,8 @@ def main(argv=None, fetchers=None, settings=None) -> int:
         jobs = [(t, d) for t in sorted(universe) for d in days if not day_stage_path(root, t, d).exists()]
         log.info("%d tickers x %d days = %d ticker-days to fetch (%d already staged)", len(universe), len(days),
                  len(jobs), len(universe) * len(days) - len(jobs))
-        if args.dry_run:
+        if args.dry_run:      # PLAN feeds a batch script's runner preflight: ticker-days (a floor on calls), calls a minute
+            PLAN.update(calls=len(jobs), per_minute=args.rate or (190 if args.source == "alpaca" else None))
             return 0
         if settings is None:
             from abg.config import Settings

@@ -1,0 +1,7 @@
+{
+ "note": "Trials per family (review change 4, Dec 12 2026): how many of the ledger's trials went to one idea. Per batch, only the trials that belong to the family are counted. Shown beside the ledger count; display only, no rule uses it.",
+ "families": {
+  "noise-band day rule": {"batch27": 2, "batch29": 5, "batch51": 3, "batch61": 2, "batch174": 3, "batch178": 2, "batch180": 2,
+                          "batch182": 1, "batch186": 1, "batch190": 1, "batch192": 2, "batch194": 1, "batch196": 5, "batch198": 1}
+ }
+}

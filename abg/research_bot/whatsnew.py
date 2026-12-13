@@ -159,5 +159,5 @@ def view(data_dir: Path, days: int = 14) -> dict:
     return {"since": since, "days": days, "items": items,
             "kinds": {k: sum(1 for i in items if i["kind"] == k) for k in ("batch", "build", "exam", "paper", "report", "data")},
             "now": {"trials": s.get("ledger_trials"), "bar": LB.bar_at(s["ledger_trials"]) if s.get("ledger_trials") else None,
-                    "groups": {k: len(v) for k, v in lab["groups"].items()}, "goal": GOAL, "line": lab["plain"]["line"]},
+                    "groups": {k: len(v) for k, v in lab["groups"].items()}, "families": LB.family_trials(), "goal": GOAL, "line": lab["plain"]["line"]},
             "note": "Read from what each batch, exam, paper account and report already wrote. Nothing here changes a result or a rule."}

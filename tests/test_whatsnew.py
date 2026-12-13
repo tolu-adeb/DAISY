@@ -29,3 +29,10 @@ def test_batches_exams_newest_first(tmp_path, monkeypatch):
     ex = next(i for i in v["items"] if i["kind"] == "exam")
     assert ex["tone"] == "pass" and ex["checks"] == {"costs_ok": True, "halves_ok": False}
     assert v["kinds"]["batch"] == 2 and v["now"]["trials"] == 241
+
+
+def test_family_trial_count_reads_only_batches_that_ran(monkeypatch):
+    from abg.research_bot import lab as LB
+    monkeypatch.setattr(LB, "_ledger_rows", lambda: [{"name": "batch27"}, {"name": "batch196"}, {"name": "batch999"}])
+    fam = {f["family"]: f for f in LB.family_trials()}["noise-band day rule"]
+    assert fam == {"family": "noise-band day rule", "trials": 7, "batches": 2}

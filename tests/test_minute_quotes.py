@@ -156,3 +156,11 @@ def test_edges_hours_fetch_two_windows_and_keep_only_them(tmp_path):
     with pytest.raises(SystemExit):                                       # one hours mode per store
         mod.main([*argv[:-6], "--hours", "all", "--out", str(tmp_path), "--rate", "0"],
                  fetchers={"alpaca": fake}, settings=settings)
+
+
+def test_dry_run_leaves_a_plan_for_the_runner_preflight(tmp_path):
+    mod = _load_script()
+    argv = ["--source", "alpaca", "--tickers", "AAA,BBB", "--no-etfs", "--start", "2024-01-02", "--end", "2024-01-03",
+            "--out", str(tmp_path), "--dry-run"]
+    assert mod.main(argv) == 0
+    assert mod.PLAN == {"calls": 4, "per_minute": 190}

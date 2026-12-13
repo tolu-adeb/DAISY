@@ -14,9 +14,14 @@ It never places an order, never reads or writes the live site's folder, never op
 call the steps ``fetch`` and ``run`` of a script under ``scripts/``), and never changes a rule.
 
 Queue entry: {"name": "batch25", "script": "scripts/sec_filing_lag_batch25.py", "fingerprint": "2eb3...", "ledger_before": 216,
-              "steps": ["fetch", "run"], "not_before": "2026-12-05T17:05"}   (not_before is optional, New York time)
+              "steps": ["fetch", "run"], "not_before": "2026-12-05T17:05", "trials": 3}
+(not_before is optional, New York time; trials is the count the batch adds, its claim on the ledger, read by next-count)
 
-    python scripts/batch_runner.py tick | status | pause "<why>" | resume
+Fetch pre-flight (review change 7, Dec 12 2026): before a fetch step the runner calls the script's ``preflight`` step
+when the script has one. It prints {"calls": n, "per_minute": r}; if n / r minutes passes 80% of the step limit the
+batch fails before fetching, so no time is lost on a run that would be cut off (batch 188 hit the 3-hour cap).
+
+    python scripts/batch_runner.py tick | status | next-count | pause "<why>" | resume
 """
 from __future__ import annotations
 
@@ -107,6 +112,8 @@ def valid_entry(e) -> str | None:
             dt.datetime.fromisoformat(str(e["not_before"]))
         except ValueError:
             return "not_before must be a date and time like 2026-12-05T17:05"
+    if e.get("trials") is not None and not (isinstance(e["trials"], int) and e["trials"] >= 0):
+        return "trials must be a whole number of 0 or more"
     steps = e.get("steps", ["run"])
     if not isinstance(steps, list) or not steps or any(s not in STEPS for s in steps):
         return "steps may only be fetch and run"
@@ -137,6 +144,35 @@ def _git(*args: str) -> subprocess.CompletedProcess:
 def ledger_trials() -> int:
     import run_guard as RG
     return RG.trials(ROOT / "docs" / "ledger.csv")
+
+
+def next_count(queue: list[dict] | None = None, have: int | None = None) -> int:
+    """The one place to claim a ledger count: the committed count or, if higher, the end of the last queued claim."""
+    q = load_queue() if queue is None else queue
+    have = ledger_trials() if have is None else have
+    return max([have] + [e["ledger_before"] + e["trials"] for e in q if isinstance(e.get("trials"), int)
+                         and isinstance(e.get("ledger_before"), int)])
+
+
+def preflight(script: str, extra: list[str], log) -> str | None:
+    """None if the fetch fits the step limit or the script has no preflight step; else why it would not."""
+    if "preflight" not in (ROOT / script).read_text():
+        log.write("\npreflight: the script has none; fetch runs unchecked\n")
+        return None
+    r = subprocess.run([sys.executable, "-W", "ignore", script, "preflight", *extra], cwd=ROOT, capture_output=True, text=True, timeout=600)
+    log.write(f"\n$ {script} preflight\n{r.stdout[-2000:]}{r.stderr[-2000:]}")
+    try:
+        plan = json.loads(r.stdout.strip().splitlines()[-1])
+        if plan.get("per_minute") is None:
+            log.write("preflight: no rate limit known; fetch runs unchecked\n")
+            return None
+        minutes = float(plan["calls"]) / float(plan["per_minute"])
+    except (ValueError, KeyError, IndexError, ZeroDivisionError, TypeError):
+        return "preflight did not print {\"calls\": n, \"per_minute\": r}; nothing was fetched"
+    if minutes > 0.8 * STEP_TIMEOUT / 60:
+        return f"preflight: {plan['calls']} calls at {plan['per_minute']}/min is about {minutes:.0f} minutes, past 80% of the {STEP_TIMEOUT // 60}-minute step limit; nothing was fetched"
+    log.write(f"preflight: about {minutes:.0f} minutes, inside the limit\n")
+    return None
 
 
 def new_ledger_rows() -> list[str]:
@@ -294,6 +330,11 @@ def _run_batch(rd: Path, e: dict, now: dt.datetime) -> dict:
             st.update(status="failed", why="the script does not print the registered fingerprint; nothing was run")
         else:
             for step in e.get("steps", ["run"]):
+                if step == "fetch":
+                    why = preflight(e["script"], extra, log)
+                    if why:
+                        st.update(status="failed", why=why)
+                        break
                 code = _run([py, "-W", "ignore", e["script"], step, *extra], log)
                 if code != 0:
                     st.update(status="failed", why=f"step {step} ended with code {code}; see the log")
@@ -317,6 +358,8 @@ def main(argv: list[str]) -> None:
             b.pop("log_head", None)
             b["log_tail"] = b.get("log_tail", "")[-600:]
         print(json.dumps(s, indent=1))
+    elif cmd == "next-count":
+        print(next_count())
     elif cmd == "pause":
         ny = lambda x: dt.datetime.fromisoformat(x).replace(tzinfo=NY).isoformat(timespec="minutes")     # noqa: E731
         until, start = (ny(argv[2]) if len(argv) > 2 else None), (ny(argv[3]) if len(argv) > 3 else None)
@@ -329,7 +372,7 @@ def main(argv: list[str]) -> None:
             f.unlink()
         print("resumed")
     else:
-        sys.exit('usage: python scripts/batch_runner.py tick | status | pause "<why>" [until YYYY-MM-DDTHH:MM] [from YYYY-MM-DDTHH:MM] | resume')
+        sys.exit('usage: python scripts/batch_runner.py tick | status | next-count | pause "<why>" [until YYYY-MM-DDTHH:MM] [from YYYY-MM-DDTHH:MM] | resume')
 
 
 if __name__ == "__main__":
