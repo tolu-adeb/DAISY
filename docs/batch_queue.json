@@ -1636,5 +1636,15 @@
   "steps": [
    "run"
   ]
+ },
+ {
+  "name": "batch200",
+  "script": "scripts/day4_orders_batch200.py",
+  "fingerprint": "272bd4f0056fa102",
+  "ledger_before": 596,
+  "steps": [
+   "run"
+  ],
+  "trials": 3
  }
 ]

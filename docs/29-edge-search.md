@@ -8405,3 +8405,20 @@ Past trials that were pure size-ups: batch94 2, batch96 1, batch140 2, batch192 
 Hedged or blended size variants (batches 88, 100, 102, 106-118, 154) stay trials: they change the rule.
 Before: 596 trials, evidence bar t 3.933. After: 587 trials, bar t 3.929. Unchecked here (results are on the server):
 whether any book's t lies between 3.929 and 3.933. Status: needs Toluwani's yes.
+
+## Batch 200: order and exit ingredients on the four-ETF day book (registered Dec 12 2026, 9:25 PM ET)
+
+Toluwani's card "Yes, all 3 trials" on the order-types doc (https://claude.ai/artifact/CSaEpGWQKBxTrSENmrEuAm).
+Base: batch 190's noise_day4_both, rule, sleeves and costs unchanged; re-scored as day4_ref (no trial). Three trials
+(ledger 596 to 599), script scripts/day4_orders_batch200.py:
+- day4_mktlimit: marketable limit at the 3x ETF's signal-bar close +-2 bp; filled only if the next bar trades through
+  (at the better of its open and the limit), else that entry is skipped. Expectation: within +-0.05, under 3% missed.
+- day4_atrtrail: exit at 1.5 x the 14-bar 5-minute ATR of the signal ETF from its best close since entry, checked on
+  every 5-minute close, in place of the band/VWAP exit. Expectation: within +-0.15.
+- day4_daystop: whole book flat for the day once its day P&L, marked on 5-minute closes after costs paid, reaches -1.0%
+  (scales with size). Expectation: Sharpe within +-0.10; worst drop at 3x since 2020 shallower than -20.2%.
+Beats the rule = since-2020 Sharpe >= ref + 0.20 and both halves higher. 2x / 3x reported free (change 2).
+Bars 2016-01-04 to 2025-06-30, scored from 2016-07-01; the later window is spent (exam_day4). Every book is a
+hindsight variant. Limit fills are scored from 5-minute bars, which overstates fills.
+
+Batch 200 fingerprint: `272bd4f0056fa102`
