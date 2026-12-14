@@ -270,3 +270,14 @@ def test_snapshot_keeps_first_written_days_and_the_desk_shows_rewrites(tmp_path)
     assert json.loads((paper / "snapshots" / "first_seen.json").read_text())["zz_mix"]["2026-12-01"] == -0.002
     z = next(r for r in PD.view(root)["lessons"]["books"] if r["id"] == "zz_mix")
     assert z["revised_days"] == 1 and abs(z["revised_by"] + 0.002) < 1e-9
+
+
+def test_market_adjusted_takes_out_beta_times_the_market_move():
+    m = [0.01, -0.02, 0.005, -0.01, 0.015, 0.0]
+    curve, eq = [], 100000.0
+    for i, x in enumerate(m):
+        eq *= 1 + x
+        curve.append([f"2026-12-{i + 1:02d}", eq])
+    beta, adj = PD.market_adjusted([2 * x + 0.001 for x in m], curve)
+    assert abs(beta - 2.0) < 0.01 and abs(adj - 0.006) < 1e-4
+    assert PD.market_adjusted([0.01] * 4, curve[:4]) == (None, None)            # too few days to say

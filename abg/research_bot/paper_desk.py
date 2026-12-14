@@ -597,6 +597,25 @@ def _csv_rets(f: Path) -> dict[str, float]:
         return {}
 
 
+MIN_BETA_SESSIONS = 5
+
+
+def market_adjusted(rets: list[float], bench_curve: list) -> tuple[float | None, float | None]:
+    """Beta to the benchmark on the same days (SPY; NQ for futures books) and the return left after taking out
+    beta x the benchmark's daily move, summed over the record. (None, None) under MIN_BETA_SESSIONS days or without a
+    benchmark close for every day. A few weeks of beta is itself noisy: display only (his ask, Dec 14 2026)."""
+    if len(rets) < MIN_BETA_SESSIONS or len(bench_curve) != len(rets):
+        return None, None
+    eq = [100_000.0] + [float(v) for _, v in bench_curve]
+    m = [eq[i] / eq[i - 1] - 1 for i in range(1, len(eq))]
+    mm, mr = statistics.mean(m), statistics.mean(rets)
+    var = sum((x - mm) ** 2 for x in m)
+    if var <= 0:
+        return None, None
+    beta = sum((x - mm) * (y - mr) for x, y in zip(m, rets)) / var
+    return round(beta, 2), round(sum(y - beta * x for x, y in zip(m, rets)), 5)
+
+
 def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
     """What paper is showing so far (his ask, Dec 9 2026; recomputed on every load from the nightly files): each book's
     paper return against its back-test pace over the same number of sessions, the usual range (one standard deviation
@@ -619,6 +638,8 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
             z = (sum(rets) - n * m) / rng if rng > 0 else None
         verdict = ("not in data: no back-test file" if z is None else "inside its usual range" if abs(z) <= 2
                    else "ahead of its usual range" if z > 0 else "behind its usual range: worth a look, never a retune")
+        bench = "NQ" if b.get("nq_curve") else "SPY"
+        beta, adj = market_adjusted(rets, b.get("nq_curve") or b.get("spy_curve") or [])
         f0 = first.get(b["id"]) or {}
         cur = _csv_rets(Path(data_dir) / "research" / "paper" / f"{b['id']}.csv") if f0 else {}      # the file, not the stop-adjusted curve
         moved = {d: cur[d] - f0[d] for d in cur if d in f0 and abs(cur[d] - f0[d]) > 1e-5}
@@ -626,6 +647,7 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
                      "id": b["id"], "name": b["name"], "family": family(b["id"]), "sessions": n, "paper": b.get("total_return"),
                      "pace": None if pace is None else round(pace, 5), "range": None if rng is None else round(rng, 5),
                      "z": None if z is None else round(z, 2), "verdict": verdict, "spy": b.get("spy_return"),
+                     "beta": beta, "adjusted": adj, "beta_vs": bench if beta is not None else None,
                      "same_as": None if same == b["id"] else same})
     med = lambda xs: None if not xs else round(statistics.median(xs), 5)      # noqa: E731
     fams = []
@@ -636,7 +658,8 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
                      "sessions": max(r["sessions"] for r in rows if r["family"] == f), "paper": med([r["paper"] for r in u if r["paper"] is not None]),
                      "pace": med([r["pace"] for r in u if r["pace"] is not None]), "range": med([r["range"] for r in u if r["range"] is not None]),
                      "spy": med([r["spy"] for r in vs]), "beat_spy": sum(r["paper"] > r["spy"] for r in vs), "vs_spy_n": len(vs),
-                     "outside": sum(r["z"] is not None and abs(r["z"]) > 2 for r in u)})
+                     "outside": sum(r["z"] is not None and abs(r["z"]) > 2 for r in u),
+                     "adjusted": med([r["adjusted"] for r in u if r["adjusted"] is not None]), "beta": med([r["beta"] for r in u if r["beta"] is not None])})
     if not rows:
         return {"available": False, "why": "not in data yet: no paper sessions"}
     u = [r for r in rows if not r["same_as"]]
