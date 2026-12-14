@@ -63,6 +63,14 @@ here. Learn (a) where live differs from the back-test (real costs, slippage, mis
 test harness for every future batch; (b) which families hold up live and which fade, to steer which families get trials.
 NEVER retune a book's rules or settings from its own paper results (that bends it to the recent past and spends the only
 untouched test). Paper started Dec 7-8 2026; first entry due after about three weeks (late Dec 2026).
+- Dec 14 2026 (10 sessions, model fills; paper-lessons thread, data in project files research/paper-lessons/): no stock
+  family outside its back-test range (shorts median -0.4% vs +1.1% pace, mixes +2.3% vs +2.1%, blends -1.2% vs +0.7%).
+  All stock books beat SPY (-4.8%) mostly through the short lean (mixes +1.1% on SPY down days, -0.7% on up days): judge
+  on market-adjusted return, which is about flat. Futures: 09:45/10:00 entries -4.7% to -7.2% (3 outside range), 10:30
+  follow and scale-in +1.5% to +3.1%: only the 10:30 follow-through holds. HARNESS FIX FOR THE RESTART: the nightly rebuild
+  rewrote past days of the 8-K share-sale shorts, always worse (repeat -1.7 pts, burn -0.9, sale -0.4) = late 8-K items in
+  the back-test store; grade 8-K families on each filing's acceptance time (first_seen.json snapshots live from Dec 14;
+  acceptance times in research/filing_time/). Too few sessions to judge any book.
 
 ## Milestones
 - Dec 8 2026: hungry_union20_short_x15_hfit = first pre-registered book at Sharpe 2.0 to pass its exam (b118 + exam_uhfit);
