@@ -8701,3 +8701,39 @@ Taught us: the one cell the states scan kept is a small, steady pre-market drift
 sample that found it. Next adapts: no variants (other half hours, sizes, the mirror) until forward paper has a few
 months; measure the 07:00 spread from the 1-second or quote data before any talk of real size.
 Chart: research/futures/batch206-0700.png (project files).
+
+## Batch 208: three daily stock signals traded as option debit spreads across 57 names (registered Dec 15 2026, 5:45 PM ET)
+
+Asked for by Toluwani on Dec 15 2026: test options across many stocks, not just 2-3 index ETFs, "archive and test
+tonight, then continue running testing every day". His words lift the stock-batch pause for options work only. The
+borrow-fee restart stays at about Jan 5.
+
+Background: the report-only check scripts/options_feasibility.py showed that same-day at-the-money options on the day
+rule's SPY/QQQ legs lose to time value. Profit factor was 0.85 against 1.16 for the UPRO/TQQQ trade, and the spread
+was only about 2% of the premium.
+
+Three counted trials (ledger 600 to 603), script scripts/options_wide_batch208.py, run on the 57 names that the
+nightly archive now holds (options_chains.WIDE):
+- **opt_brk20_spread:** a 20-day breakout or breakdown, filtered by the 50-day average, held 10 sessions.
+- **opt_rsi2_spread:** Connors RSI(2) below 5 above the 200-day average (buy), or above 95 below it (sell), held 5
+  sessions.
+- **opt_xsmom_spread:** each Friday, buy the 5 names with the best 20-day return relative to SPY and sell the worst 5,
+  held 5 sessions.
+
+Every trade is a monthly debit spread at least 25 days out. It buys the at-the-money option and sells the strike about
+5% further out. Positions exit at +50% or -50% of cost on a session close, otherwise at the end of the hold.
+
+Prices are Alpaca daily option VWAPs of trade prints, not quotes. Each leg pays half its name's archive spread on entry
+and exit, with a 2x stress run too. The book puts 1% of capital into each trade's cost.
+
+Written first, how it will be read:
+- Option history starts Feb 2024, so about 2.8 years of data. Nothing can clear the evidence bar on that, so the best
+  verdict is "promising (options)".
+- **The mark:** per-trade PF at least 1.3 at 1x spread and at least 1.0 at 2x; mean trade t of 2.0 or more; book
+  Sharpe above SPY's on the same days; and per-trade PF above the same signal's stock trades.
+- **Expected:** brk20 and xsmom near zero, the rsi2 buy side positive, and the sell sides negative.
+- A signal that meets the mark goes to the nightly forward options log, never to money.
+- The archive has only one day of spreads when this runs (Dec 15). Any name that was not measured pays the median,
+  labelled ASSUMED.
+
+Batch 208 fingerprint: `f7e812fb1f8aba82`

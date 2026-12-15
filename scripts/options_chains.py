@@ -3,7 +3,7 @@
 Writes <data>/stocks/options/SYM.json: {"symbol", "day", "at", "source", "contracts": [{"occ", "type", "expiry",
 "strike", "bid", "ask", "iv", "delta"}]}, only expiries 2 to 16 weeks out and strikes within 25% of the price.
 The station's options alternative reads these files (station.options_play). Options are untested: this only lets a
-thesis name a real contract and its quoted price. SPY, QQQ and IWM are always fetched too, every expiry from today, and
+thesis name a real contract and its quoted price. SPY, QQQ and IWM are always fetched too, every expiry from today (and the WIDE names, 0-112 days), and
 every chain is also kept as <data>/stocks/options/history/DAY/SYM.json.gz: our own options history for future back-tests. Keys come from .env and are never printed; errors print their type.
 
   cd ~/abg-next && .venv/bin/python scripts/options_chains.py [--limit N]
@@ -24,6 +24,11 @@ NY = ZoneInfo("America/New_York")
 URL = "https://data.alpaca.markets/v1beta1/options/snapshots/{sym}"
 PACE_S = 0.4
 ARCHIVE = ("SPY", "QQQ", "IWM")   # index ETFs archived nightly for options back-tests, down to 0 days so held spreads can be marked
+# Dec 15 2026 (Toluwani: options across many stocks, archive + test tonight): liquid optionable names archived too
+WIDE = ("AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL", "TSLA", "AMD", "NFLX", "AVGO", "PLTR", "COIN", "SMCI", "INTC", "MU",
+        "BAC", "JPM", "C", "WFC", "GS", "XOM", "CVX", "BA", "DIS", "NKE", "UBER", "PYPL", "ORCL", "CRM", "ADBE", "QCOM", "COST",
+        "WMT", "TGT", "HD", "UNH", "LLY", "PFE", "F", "GM", "T", "VZ", "CSCO", "KO", "PEP", "MRK", "ABBV", "CAT", "V", "MA",
+        "XLF", "XLE", "XLK", "SMH", "GLD", "TLT", "EEM")
 
 
 def parse_occ(occ: str) -> dict | None:
@@ -92,7 +97,7 @@ async def main() -> None:
         todo = list(dict.fromkeys(b["symbol"] for b in briefs))
         if a.limit:
             todo = todo[:a.limit]
-        todo = list(dict.fromkeys(todo + list(ARCHIVE)))
+        todo = list(dict.fromkeys(todo + list(ARCHIVE) + list(WIDE)))
         out_dir = d.dir / "options"
         out_dir.mkdir(parents=True, exist_ok=True)
         rep = {"names": len(todo), "with_chain": 0, "contracts": 0, "calls": 0, "errors": {}}
@@ -104,7 +109,7 @@ async def main() -> None:
                 except Exception:
                     rep["errors"][sym] = "no price"
                     continue
-                rows, n, err = fetch(client, sym, px, h, today, 0 if sym in ARCHIVE else 14)
+                rows, n, err = fetch(client, sym, px, h, today, 0 if sym in ARCHIVE or sym in WIDE else 14)
                 rep["calls"] += n
                 if err:
                     rep["errors"][sym] = err

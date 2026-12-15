@@ -1692,5 +1692,18 @@
   ],
   "asset": "futures",
   "trials": 1
+ },
+ {
+  "name": "batch208",
+  "script": "scripts/options_wide_batch208.py",
+  "fingerprint": "f7e812fb1f8aba82",
+  "ledger_before": 600,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "options",
+  "trials": 3,
+  "not_before": "2026-12-15T18:15"
  }
 ]
