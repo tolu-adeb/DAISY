@@ -1,23 +1,24 @@
 {
- "checked": "2026-12-15T18:20:01-05:00",
- "summary": "running batch208 (None)",
+ "checked": "2026-12-15T18:25:09-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-15T18:14:02-05:00",
+  "at": "2026-12-15T18:24:55-05:00",
   "did": "nothing",
-  "why": "batch208 is set not to start before 2026-12-15T18:15 New York time"
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "batch208",
+    "ledger": "pushed",
+    "results": "pushed"
+   }
+  ]
  },
- "running": [
-  {
-   "name": "batch208",
-   "step": null,
-   "started": "2026-12-15T18:16:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-15T18:20:01-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on fef6a50",
+  "at": "2026-12-15T18:25:09-05:00",
+  "step": "synced",
+  "words": "Live updated to bbf8113 (Ledger: batch208 row, trials 603 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-15-1825; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
