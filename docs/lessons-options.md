@@ -21,3 +21,14 @@ are the exam.
    is paid for time (selling premium) under the -20% drop guard.
 4. Measure each name's spread from the archive before trusting a structure; spreads beyond about 5% of the debit
    eat a multi-day edge.
+
+## Auto-keep rule (Toluwani, Dec 15 2026 5:40 PM ET; written before batch 208's result)
+"auto recommend (if goals not met) which ones to still keep and auto keep them and move to paper". An options book
+that misses the pass mark or the monthly goals (main 1.5x a month, stretch 2x a month; report goals, not pass rules)
+is still kept and moved to the forward options paper log, labelled "kept below bar (his auto-keep rule)", if ALL of
+these hold on its own batch's numbers:
+- per-trade profit factor >= 1.10 at 1x spread and >= 1.00 at 2x spread;
+- mean trade t >= 1.0, and at least 100 priced trades;
+- per-trade PF above the same signal's stock trades (otherwise trade the stock);
+- book Sharpe (1% risk per trade) above 0, and worst drop no worse than -30%.
+No real money for any kept book. Each keep is told to him with one line on why. Changing this rule needs his yes.
