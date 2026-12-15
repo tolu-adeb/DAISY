@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-15T17:25:03-05:00",
- "summary": "runner nothing: git pull failed: paper run in progress, pull skipped until it ends",
+ "checked": "2026-12-15T17:30:03-05:00",
+ "summary": "runner nothing: batch208 is set not to start before 2026-12-15T18:15 New York time",
  "runner_last_tick": {
-  "at": "2026-12-15T17:24:02-05:00",
+  "at": "2026-12-15T17:30:02-05:00",
   "did": "nothing",
-  "why": "git pull failed: paper run in progress, pull skipped until it ends"
+  "why": "batch208 is set not to start before 2026-12-15T18:15 New York time"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-15T17:25:03-05:00",
+  "at": "2026-12-15T17:30:03-05:00",
   "step": "synced",
-  "words": "Live updated to 1be4ffe (options_feasibility: debit vertical spread variants (0DTE $2/$5 wide, 7DTE $5), still repo); no restart needed; rollback tag pre-sync-2026-12-15-1725; GitHub main pushed.",
+  "words": "Live updated to 386bdd2 (batch 208 registered + queued: daily stock signals as option debit spreads on 57 names (3 ); no restart needed; rollback tag pre-sync-2026-12-15-1730; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
