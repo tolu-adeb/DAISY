@@ -1,15 +1,21 @@
 {
- "checked": "2026-12-15T17:50:03-05:00",
- "summary": "runner nothing: batch208 is set not to start before 2026-12-15T18:15 New York time",
+ "checked": "2026-12-15T18:20:01-05:00",
+ "summary": "running batch208 (None)",
  "runner_last_tick": {
-  "at": "2026-12-15T17:50:02-05:00",
+  "at": "2026-12-15T18:14:02-05:00",
   "did": "nothing",
   "why": "batch208 is set not to start before 2026-12-15T18:15 New York time"
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch208",
+   "step": null,
+   "started": "2026-12-15T18:16:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-15T17:50:03-05:00",
+  "at": "2026-12-15T18:20:01-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on fef6a50",
   "light": "success"
