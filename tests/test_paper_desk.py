@@ -281,3 +281,22 @@ def test_market_adjusted_takes_out_beta_times_the_market_move():
     beta, adj = PD.market_adjusted([2 * x + 0.001 for x in m], curve)
     assert abs(beta - 2.0) < 0.01 and abs(adj - 0.006) < 1e-4
     assert PD.market_adjusted([0.01] * 4, curve[:4]) == (None, None)            # too few days to say
+
+
+def test_futures_pass_runs_databento_books_then_mixes_then_snapshot(tmp_path, monkeypatch):
+    import sys
+    import types
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import pandas as pd
+    import paper_track as PT
+    calls = []
+    def boom():
+        calls.append("tb")
+        raise RuntimeError("422 not yet published")                              # one step failing never stops the rest
+    monkeypatch.setitem(sys.modules, "paper_tb_validated", types.SimpleNamespace(main=boom))
+    monkeypatch.setitem(sys.modules, "paper_fut_first60", types.SimpleNamespace(main=lambda: calls.append("fut")))
+    monkeypatch.setattr(PT, "cross_mixes", lambda d: calls.append("mix") or {})
+    monkeypatch.setattr(PT, "snapshot", lambda f, day: calls.append(f"snap {day}") or {})
+    PT.futures_pass(tmp_path, pd.Timestamp("2026-12-15"))
+    assert calls == ["tb", "fut", "mix", "snap 2026-12-15"]

@@ -19,6 +19,9 @@ the holdout's result stays sealed. Every run rebuilds the record from Alpaca bar
 
   cd ~/abg-next && .venv/bin/python scripts/paper_track.py            # all books (first run downloads the stock pool)
   cd ~/abg-next && .venv/bin/python scripts/paper_track.py --light    # the three ETF books only
+  cd ~/abg-next && .venv/bin/python scripts/paper_track.py --futures  # Databento books + mixes + snapshot only (cron 19:30 ET;
+                                                                      # at 17:15 Databento had not published the day: 422)
+  with --skip-futures the main run leaves those steps to the --futures pass
 
 If the stock bars cannot be fetched, the three ETF books still write and the three stock-pool records read
 "data fetch failed" (failed batches are counted by HTTP status). blend_v6 and its two stock books did not hold up on
@@ -1025,6 +1028,30 @@ def hold_paper_lock(root: Path = ROOT):
     return fh
 
 
+
+def futures_pass(data: Path, today: pd.Timestamp) -> None:
+    """The Databento steps, then the mixes and the snapshot that read their files. Run alone with --futures later in the
+    evening (Databento answered 422 for the day at 17:15 ET, so NQ books landed a day late); never blocks the run."""
+    try:                                   # TB-ICT validated signals: forward paper exam (his card, Dec 7 2026); never blocks the run
+        import paper_tb_validated
+        paper_tb_validated.main()
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"tb_validated": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # NQ first-hour follow (batch 84): forward paper, his yes Dec 7 2026; never blocks the run
+        import paper_fut_first60
+        paper_fut_first60.main()
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"fut_first60_follow": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # batch 112's stock + futures mixes, after both sides wrote their files; never blocks the run
+        print(json.dumps({"cross_mixes": cross_mixes(data)}))
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"cross_mixes": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # tonight's records as first written, after every writer above; never blocks the run
+        print(json.dumps({"snapshot": snapshot(data / "research" / "paper", str(today.date()))}))
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"snapshot": f"not written ({type(e).__name__}: {str(e)[:160]})"}))
+
+
 def main() -> None:
     _lock = hold_paper_lock()                              # noqa: F841  kept open until the process ends
     sys.path.insert(0, str(ROOT))
@@ -1035,6 +1062,9 @@ def main() -> None:
     data = Path(s.data_dir).expanduser().resolve()
     if data.name == "abg-data":
         sys.exit(f"refusing to run against the live data directory ({data}); run from ~/abg-next")
+    if "--futures" in sys.argv:
+        futures_pass(data, pd.Timestamp(dt.datetime.now(ZoneInfo("America/New_York")).date()))
+        return
     ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
     today = pd.Timestamp(dt.date.today())
     with httpx.Client(timeout=60.0) as cl:
@@ -1541,24 +1571,8 @@ def main() -> None:
         paper_tb_ict.main()
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"tb_ict": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
-    try:                                   # TB-ICT validated signals: forward paper exam (his card, Dec 7 2026); never blocks the run
-        import paper_tb_validated
-        paper_tb_validated.main()
-    except Exception as e:                 # noqa: BLE001
-        print(json.dumps({"tb_validated": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
-    try:                                   # NQ first-hour follow (batch 84): forward paper, his yes Dec 7 2026; never blocks the run
-        import paper_fut_first60
-        paper_fut_first60.main()
-    except Exception as e:                 # noqa: BLE001
-        print(json.dumps({"fut_first60_follow": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
-    try:                                   # batch 112's stock + futures mixes, after both sides wrote their files; never blocks the run
-        print(json.dumps({"cross_mixes": cross_mixes(data)}))
-    except Exception as e:                 # noqa: BLE001
-        print(json.dumps({"cross_mixes": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
-    try:                                   # tonight's records as first written, after every writer above; never blocks the run
-        print(json.dumps({"snapshot": snapshot(data / "research" / "paper", str(today.date()))}))
-    except Exception as e:                 # noqa: BLE001
-        print(json.dumps({"snapshot": f"not written ({type(e).__name__}: {str(e)[:160]})"}))
+    if "--skip-futures" not in sys.argv:
+        futures_pass(data, today)
     try:                                   # closes of every name a decided_* book holds, so the Lab order log can price them; never blocks the run
         print(json.dumps({"pool_closes": pool_closes(pool_C, data / "research" / "paper")}))
     except Exception as e:                 # noqa: BLE001
