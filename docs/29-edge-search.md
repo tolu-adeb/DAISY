@@ -8737,3 +8737,28 @@ Written first, how it will be read:
   labelled ASSUMED.
 
 Batch 208 fingerprint: `f7e812fb1f8aba82`
+
+### Batch 208 result (runner, Dec 15 2026 6:25 PM ET; ledger 603, row by the runner)
+
+56 names priced (SMH had no stock price). 4,259 signals; 82-86% found option prints. The median half-spread was 7.2% of
+mid, from the only archive snapshot (Dec 15, taken after hours on the free indicative feed).
+
+| signal | spread trades | PF 1x / 2x spread | avg trade | t | stock trade PF (same signals) | single ATM option PF | book Sharpe / worst drop | tier |
+|---|---|---|---|---|---|---|---|---|
+| opt_brk20_spread | 1,966 | 0.13 / 0.03 | -41.6% | -30.5 | 0.91 | 0.58 | -15.0 / -100% | fails |
+| opt_rsi2_spread | 781 | 0.06 / 0.02 | -41.6% | -32.8 | 1.30 (t 2.47) | 0.51 | -11.3 / -96% | fails |
+| opt_xsmom_spread | 801 | 0.07 / 0.01 | -44.0% | -32.9 | 0.95 | 0.55 | -10.5 / -97% | fails |
+
+- All three fail. Every year (2024, 2025, 2026) and both sides lose. SPY's Sharpe on the same days was 0.91.
+- **Monthly multiple** (his options goals: main 1.5x, stretch 2x): far below 1x for all three. No flags.
+- **Auto-keep rule** (docs/lessons-options.md): none qualifies. Every one fails PF >= 1.10 and the -30% drop limit.
+- **Drop-zone before/after** (his -25% to -30% ask, not adopted): no change, since all three are below -95%.
+- **The cost assumption drives most of it.** A spread pays four half-spreads in and out: at 7% each, that's roughly
+  30% of the debit. The single after-hours snapshot probably overstates real in-session spreads. A report-only re-price
+  (`costs` step; same trades, verdict unchanged) runs once in-session snapshots exist.
+- The stock trade on RSI(2) works (PF 1.30, t 2.47 on the priced events, 1.33 on all). The same signal as a spread
+  turns it into a heavy loss.
+
+Taught us: on the free data, buying spreads costs more in bid-ask than these daily signals earn. Next adapts: measure
+in-session spreads first (3:50 PM archive from Dec 16), re-price this batch's trades as a report, then test premium
+selling (credit spreads) on the RSI(2) names, where the stock trade has an edge.

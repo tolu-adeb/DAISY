@@ -32,3 +32,10 @@ these hold on its own batch's numbers:
 - per-trade PF above the same signal's stock trades (otherwise trade the stock);
 - book Sharpe (1% risk per trade) above 0, and worst drop no worse than -30%.
 No real money for any kept book. Each keep is told to him with one line on why. Changing this rule needs his yes.
+
+## Batch 208 (Dec 15 2026): debit spreads on daily stock signals, 57 names
+5. Breakout, RSI(2) and weekly relative-strength signals as monthly debit spreads all lose heavily (PF 0.06-0.13,
+   about -42% a trade). The spread assumption (7% half-spread from one after-hours indicative snapshot; four
+   half-spreads a trade) explains most of it. Single ATM options lose less (0.51-0.58) but still lose.
+6. RSI(2) as a stock trade works (PF 1.30). Options with daily signals need in-session spread data before any
+   structure can be judged: no more debit-spread batches until the archive holds a week of 3:50 PM snapshots.

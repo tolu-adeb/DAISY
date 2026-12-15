@@ -290,11 +290,13 @@ def to_frames(raw: dict) -> dict[str, pd.DataFrame]:
 
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in ("fetch", "fingerprint", "preflight", "run", "selftest"):
+    if not argv or argv[0] not in ("fetch", "fingerprint", "preflight", "run", "costs", "selftest"):
         sys.exit("usage: python scripts/options_wide_batch208.py fingerprint | preflight | fetch | run | selftest")
     if argv[0] == "selftest":
         return selftest()
     import run_guard as RG
+    if argv[0] == "costs":
+        return costs_report()
     if argv[0] == "fingerprint":
         print(json.dumps({"batch": SPEC["batch"], "fingerprint": fingerprint(), "registered": registered(), "ledger_trials_now": RG.trials()}))
         return
@@ -383,6 +385,34 @@ def main(argv=None) -> None:
                     where="server", provenance=prov, result_file=res_file, note="docs/29 batch 208: three daily stock signals as option debit spreads across 57 names (asset options)")
     print("RESULT " + json.dumps(res, default=str))
     print(json.dumps({"ledger_row": row}))
+
+
+def costs_report() -> None:
+    """Report only, after the run (no trial, verdict unchanged): the same trades re-priced at 0x, 0.25x, 0.5x and 1x of
+    the archive spreads measured NOW, to show how much of the loss is the spread assumption. Dec 15 2026: the run's only
+    spread snapshot was taken after hours on the free indicative feed (median half-spread 7.2% of mid)."""
+    from abg.config import Settings
+    s = Settings()
+    data = Path(s.data_dir).expanduser().resolve()
+    if data.name == "abg-data":
+        sys.exit("refusing to run against the live data directory")
+    closes, spy, _ = load_daily(s)
+    E = events(signals(closes, spy), closes, SPEC["since"])
+    E = E[E["entry_day"] <= pd.Timestamp("2026-12-15")]                # the run's events only
+    bars = pickle.loads((data / "research" / "options_wide" / "bars.pkl").read_bytes())
+    hist = data / "stocks" / "options" / "history"
+    hs = spreads_by_name(hist)
+    med = float(np.median(list(hs.values()))) if hs else math.nan
+    out = {"archive_days": len([p for p in hist.iterdir() if p.is_dir()]), "half_spread_median_pct": round(med * 100, 2),
+           "half_spread_by_name_pct": {k: round(v * 100, 1) for k, v in sorted(hs.items())}, "signals": {}}
+    for name in NAMES:
+        e_ = E[E["signal"] == name]
+        row = {}
+        for k in (0.0, 0.25, 0.5, 1.0):
+            r = pd.Series([trade(e, bars, hs.get(e["sym"], med) * k, 1).get("ret") for _, e in e_.iterrows()], dtype=float)
+            row[f"x{k}"] = stats(r)
+        out["signals"][name] = row
+    print("COSTS " + json.dumps(out, default=str))
 
 
 # ---------------------------------------------------------------- self-check
