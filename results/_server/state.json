@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-15T07:00:03-05:00",
+ "checked": "2026-12-15T12:45:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-15T07:00:02-05:00",
+  "at": "2026-12-15T12:44:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-15T07:00:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on cfd7599",
+  "at": "2026-12-15T12:45:03-05:00",
+  "step": "synced",
+  "words": "Live updated to baacbce (paper_track: --futures pass for the Databento books, mixes and snapshot; --skip-futures fo); no restart needed; rollback tag pre-sync-2026-12-15-1245; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
