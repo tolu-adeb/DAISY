@@ -14,6 +14,10 @@ Toluwani (Dec 15): "could we run a mini backtest in the meantime to see that it'
             priced from Alpaca 1-minute option bars (trade prints, free feed), paying half the measured archive spread
             on each side (2x spread stress too). Exits: the rule's own exit; +50% / -40% on premium or the rule's exit;
             60 minutes or the rule's exit.
+  debit     (Dec 15, his "start the debit spread test") the same legs as debit vertical spreads, rule exit: buy the ATM
+            option, sell the one $2 or $5 further out (0 days), $5 out (~7 days); both legs pay half the measured
+            spread. Expectation written before the run: spreads lose less than single options (less time value paid)
+            but stay below the UPRO/TQQQ trade's profit factor 1.16.
 
   cd ~/abg-next && .venv/bin/python scripts/options_feasibility.py run
   python scripts/options_feasibility.py selftest
@@ -186,8 +190,20 @@ def half_spread(spreads: dict, sym: str, bucket: int) -> tuple[float, str]:
     return (v["half_spread_usd"], "archive") if v else (ASSUMED_HS[bucket], "ASSUMED")
 
 
-VARIANTS = {"0dte_rule_exit": (0, None, None, None), "0dte_target_stop": (0, TP, SL, None),
-            "0dte_60min": (0, None, None, TIME_MIN), "7dte_rule_exit": (7, None, None, None)}
+VARIANTS = {"0dte_rule_exit": (0, None, None, None, None), "0dte_target_stop": (0, TP, SL, None, None),
+            "0dte_60min": (0, None, None, TIME_MIN, None), "7dte_rule_exit": (7, None, None, None, None),
+            "0dte_debit2": (0, None, None, None, 2), "0dte_debit5": (0, None, None, None, 5), "7dte_debit5": (7, None, None, None, 5)}
+
+
+def leg_codes(sym: str, day: date, side: int, s_in: float) -> set[str]:
+    kind, K = ("call" if side > 0 else "put"), float(round(s_in))
+    out = set()
+    for dte, *_, width in VARIANTS.values():
+        exp = expiry_for(day, dte)
+        out.add(occ(sym, exp, kind, K))
+        if width:
+            out.add(occ(sym, exp, kind, K + side * width))
+    return out
 
 
 def score_legs(L: pd.DataFrame, bars: dict, spreads: dict) -> tuple[pd.DataFrame, dict]:
@@ -203,13 +219,33 @@ def score_legs(L: pd.DataFrame, bars: dict, spreads: dict) -> tuple[pd.DataFrame
         u = lg["side"] * (lg["s_out"] / lg["s_in"] - 1)
         base = {"day": day.date(), "sym": lg["sym"], "side": int(lg["side"]), "t_in": t_in.strftime("%H:%M"), "t_out": t_out.strftime("%H:%M"),
                 "under_ret": u, "etf3x_ret": 3 * u - ETF_COST}
-        for vname, (dte, tp, sl, tmin) in VARIANTS.items():
+        for vname, (dte, tp, sl, tmin, width) in VARIANTS.items():
             exp = expiry_for(day.date(), dte)
             K = float(round(lg["s_in"]))
             code = occ(lg["sym"], exp, kind, K)
             b = bars.get(code)
             ein, stale = fill_at(b, t_in)
             row = {**base, "variant": vname, "occ": code}
+            if width:                                                         # debit vertical, rule exit only
+                b2 = bars.get(occ(lg["sym"], exp, kind, K + lg["side"] * width))
+                s_in2, _ = fill_at(b2, t_in)
+                lo_out, _ = fill_at(b, t_out, close_exit)
+                sh_out, _ = fill_at(b2, t_out, close_exit)
+                if None in (ein, s_in2, lo_out, sh_out):
+                    rows.append({**row, "status": "no print"})
+                    continue
+                hs, src = half_spread(spreads, lg["sym"], dte)
+                net_in = min(max(ein - s_in2, 0.0), width)
+                net_out = min(max(lo_out - sh_out, 0.0), width)
+                if net_in <= 0:
+                    rows.append({**row, "status": "no print"})
+                    continue
+                for m in (1, 2):
+                    paid, got = net_in + 2 * m * hs + 2 * FEES_PER_SHARE, max(net_out - 2 * m * hs - 2 * FEES_PER_SHARE, 0.0)
+                    row[f"opt_ret_{m}x"], row[f"opt_usd_{m}x"] = got / paid - 1, got - paid
+                rows.append({**row, "status": "ok", "exit_why": "rule", "entry_px": net_in, "exit_px": net_out, "entry_stale_min": stale,
+                             "half_spread": 2 * hs, "spread_src": src, "delta0": math.nan, "delta_usd": math.nan})
+                continue
             if ein is None or ein <= 0:
                 rows.append({**row, "status": "no print"})
                 continue
@@ -243,8 +279,8 @@ def score_legs(L: pd.DataFrame, bars: dict, spreads: dict) -> tuple[pd.DataFrame
             rec["exits"] = ok["exit_why"].value_counts().to_dict()
             rec["median_entry_px"] = round(float(ok["entry_px"].median()), 2)
             rec["median_spread_pct_of_entry"] = round(float((2 * ok["half_spread"] / ok["entry_px"]).median() * 100), 1)
-            dsum = float(ok["delta_usd"].sum())
-            rec["edge_kept_vs_delta_stock"] = round(float(ok["opt_usd_1x"].sum()) / dsum, 2) if dsum > 0 else "stock leg lost (n/a)"
+            dsum = float(ok["delta_usd"].sum(min_count=1)) if ok["delta_usd"].notna().any() else math.nan
+            rec["edge_kept_vs_delta_stock"] = round(float(ok["opt_usd_1x"].sum()) / dsum, 2) if dsum > 0 else "n/a"
             rec["by_year_1x"] = {str(y): summarize(g["opt_ret_1x"]) for y, g in ok.groupby(pd.to_datetime(ok["day"]).dt.year)}
             rec["calls_vs_puts_1x"] = {("calls" if s > 0 else "puts"): summarize(g["opt_ret_1x"]) for s, g in ok.groupby("side")}
         out[vname] = rec
@@ -314,8 +350,7 @@ def run() -> None:
     bars, errs = {}, {}
     with httpx.Client(timeout=30.0) as client:
         for day, g in L.groupby("day"):
-            codes = sorted({occ(r["sym"], expiry_for(day.date(), dte), "call" if r["side"] > 0 else "put", float(round(r["s_in"])))
-                            for _, r in g.iterrows() for dte in (0, 7)})
+            codes = sorted(set().union(*(leg_codes(r["sym"], day.date(), r["side"], r["s_in"]) for _, r in g.iterrows())))
             got, err = fetch_bars(client, h, day.date(), codes)
             if err:
                 errs[err] = errs.get(err, 0) + 1
@@ -355,6 +390,7 @@ def selftest() -> None:
     assert path_exit(b, idx[0], idx[3], 1.0, None, None, False)[1] == "rule"
     assert occ("SPY", date(2024, 3, 1), "put", 512.0) == "SPY240301P00512000"
     assert expiry_for(date(2024, 3, 1), 7) == date(2024, 3, 8) and expiry_for(date(2024, 3, 2), 0) == date(2024, 3, 4)
+    assert leg_codes("SPY", date(2024, 3, 1), -1, 512.2) >= {"SPY240301P00512000", "SPY240301P00510000", "SPY240301P00507000", "SPY240308P00507000"}
     print(json.dumps({"selftest": "ok", "legs": len(lg), "max_gap_vs_batch180": gap}))
 
 
