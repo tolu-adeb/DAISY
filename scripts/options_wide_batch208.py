@@ -212,12 +212,20 @@ def max_dd(x: pd.Series) -> float:
     return round(float((eq / eq.cummax() - 1).min() * 100), 1)
 
 
-def spreads_by_name(hist: Path) -> dict:
+def in_session(at: str | None) -> bool:
+    """A snapshot taken 09:35-15:59 New York time (the 'at' field is NY local)."""
+    hm = str(at or "")[11:16]
+    return "09:35" <= hm <= "15:59"
+
+
+def spreads_by_name(hist: Path, session_only: bool = False) -> dict:
     lo, hi = SPEC["costs"]["archive_dte"]
     rows = []
     for dd in sorted(p for p in hist.iterdir() if p.is_dir()) if hist.exists() else []:
         for f in dd.glob("*.json.gz"):
             j = json.loads(gzip.decompress(f.read_bytes()))
+            if session_only and not in_session(j.get("at")):
+                continue
             ref, day = j.get("price_ref"), date.fromisoformat(j["day"])
             for c in j.get("contracts") or []:
                 b, a = c.get("bid"), c.get("ask")
@@ -401,8 +409,10 @@ def costs_report() -> None:
     E = E[E["entry_day"] <= pd.Timestamp("2026-12-15")]                # the run's events only
     bars = pickle.loads((data / "research" / "options_wide" / "bars.pkl").read_bytes())
     hist = data / "stocks" / "options" / "history"
-    hs = spreads_by_name(hist)
-    med = float(np.median(list(hs.values()))) if hs else math.nan
+    hs = spreads_by_name(hist, session_only=True)                          # in-session snapshots only (Dec 15's was after hours)
+    if not hs:
+        sys.exit("no in-session archive snapshot yet (the timer runs 3:50 PM ET weekdays)")
+    med = float(np.median(list(hs.values())))
     out = {"archive_days": len([p for p in hist.iterdir() if p.is_dir()]), "half_spread_median_pct": round(med * 100, 2),
            "half_spread_by_name_pct": {k: round(v * 100, 1) for k, v in sorted(hs.items())}, "signals": {}}
     for name in NAMES:
@@ -439,6 +449,7 @@ def selftest() -> None:
     bars = {lc: pd.DataFrame({"vw": np.linspace(2.0, 3.2, len(d))}, index=d), sc: pd.DataFrame({"vw": np.linspace(1.0, 1.4, len(d))}, index=d)}
     t = trade(e, bars, 0.0, 1)
     assert t["status"] == "ok" and t["exit_why"] == "target" and 0.5 <= t["ret"] < 0.6, t
+    assert in_session("2026-12-16T15:50:12-05:00") and not in_session("2026-12-15T17:44:03-05:00")
     print(json.dumps({"selftest": "ok", "events": len(E), "by_signal": E["signal"].value_counts().to_dict(), "fingerprint": fingerprint()}))
 
 
