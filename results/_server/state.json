@@ -1,15 +1,15 @@
 {
- "checked": "2026-12-17T16:20:03-05:00",
+ "checked": "2026-12-17T16:45:03-05:00",
  "summary": "runner nothing: quiet hours: the live site's daily pass (16:20 to 17:05 New York time)",
  "runner_last_tick": {
-  "at": "2026-12-17T16:20:02-05:00",
+  "at": "2026-12-17T16:44:02-05:00",
   "did": "nothing",
   "why": "quiet hours: the live site's daily pass (16:20 to 17:05 New York time)"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-17T16:20:03-05:00",
+  "at": "2026-12-17T16:45:03-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on 5f3cda0",
   "light": "success"
@@ -35,7 +35,15 @@
   }
  ],
  "maint": {
-  "issues": [],
+  "issues": [
+   {
+    "id": "3c6c3950f5",
+    "kind": "freshness",
+    "[hidden]
+    "words": "the desk's daily pass last wrote Wed Dec 16, 05:02 PM ET",
+    "first_seen": "2026-12-17T16:30:03-05:00"
+   }
+  ],
   "decisions": {
    "3": {
     "decision": "approve",
