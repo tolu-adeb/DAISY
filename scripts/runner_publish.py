@@ -132,11 +132,27 @@ def _results_checkout() -> None:
                                              "status, grade, log head and tail (secrets scrubbed). Never edited by hand.\n")
 
 
+def _scrubbed(o, k: str = ""):
+    """Secrets out of every string value, keeping valid JSON: scrubbing the dumped text cut `"key": "abg-next",` (a
+    maint issue's field) down to `"[hidden]`, so state.json stopped parsing. A value hidden only because of its field
+    name (token, secret, key, password, webhook) becomes "[hidden]" whole."""
+    from abg.research_bot.ops import scrub
+    if isinstance(o, dict):
+        return {(scrub(kk) if isinstance(kk, str) else kk): _scrubbed(v, str(kk)) for kk, v in o.items()}
+    if isinstance(o, list):
+        return [_scrubbed(v, k) for v in o]
+    if isinstance(o, str) or (isinstance(o, (int, float)) and not isinstance(o, bool)):
+        s = str(o)
+        if scrub(s) != s:
+            return scrub(s)
+        return "[hidden]" if scrub(f'{k}": "{s}') != f'{k}": "{s}' else o
+    return o
+
+
 def publish_state(payload: dict, key: dict, cache: Path) -> str:
     """The server's state (runner, live sync, ops) as results/_server/state.json on runner-results, so the research
     threads can see what the runner is doing without a paste. Written only when ``key`` (the parts that matter, no
     clock times) changed since the last push. Scrubbed of secrets."""
-    from abg.research_bot.ops import scrub
     k = json.dumps(key, sort_keys=True)
     if cache.exists() and cache.read_text() == k:
         return "unchanged"
@@ -147,7 +163,7 @@ def publish_state(payload: dict, key: dict, cache: Path) -> str:
         _results_checkout()
         out = _pub_dir() / "results" / "_server"
         out.mkdir(parents=True, exist_ok=True)
-        (out / "state.json").write_text(scrub(json.dumps(payload, indent=1)) + "\n")
+        (out / "state.json").write_text(json.dumps(_scrubbed(payload), indent=1) + "\n")
         _g("add", "-A", check=True)
         if _g("diff", "--cached", "--quiet").returncode != 0:
             _g("commit", "-q", "-m", "server state: " + str(payload.get("summary", ""))[:120], check=True)

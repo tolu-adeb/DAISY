@@ -110,3 +110,21 @@ def test_older_published_batches_are_not_pushed_again(remote, tmp_path):
     (rd / "batch31.grade.json").write_text(json.dumps({"graded": "2026-12-06T10:00:00-05:00", "rows": []}))
     (rd / "batch31.json").write_text(json.dumps({"status": "done", "published": {"ledger": "pushed", "at": "2999-01-01T00:00:00+00:00"}}))
     assert RP.publish_pending(rd) == []
+
+
+def test_server_state_stays_valid_json_with_secrets_hidden(remote, tmp_path):
+    """Dec 21: a maint issue's `"key": "abg-next"` field was scrubbed out of the dumped text and state.json no longer
+    parsed. Each value is scrubbed now: the file parses and secrets stay hidden."""
+    import runner_publish as RP
+    hook = "https://discord.com/api/webhooks/123/" + "a" * 30
+    payload = {"summary": "s", "maint": {"issues": [{"id": "46d6842559", "kind": "server_error", "key": "abg-next",
+                                                      "words": f"abg-next: 1 tracebacks. Last: posting to {hook}"}]},
+               "token": "abc123", "n": 3, "ok": True, "x": None}
+    assert RP.publish_state(payload, {"k": 1}, tmp_path / "key") == "pushed"
+    txt = _show(remote, "runner-results", "results/_server/state.json")
+    got = json.loads(txt)
+    issue = got["maint"]["issues"][0]
+    assert issue["id"] == "46d6842559" and issue["kind"] == "server_error" and issue["key"] == "[hidden]"
+    assert issue["words"].startswith("abg-next: 1 tracebacks. Last: posting to [hidden]")
+    assert got["token"] == "[hidden]" and got["n"] == 3 and got["ok"] is True and got["x"] is None
+    assert "abc123" not in txt and "webhooks" not in txt
