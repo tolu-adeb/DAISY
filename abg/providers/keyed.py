@@ -327,8 +327,17 @@ class TiingoProvider(Provider):
         return symbol.replace(".", "-").lower()
 
     async def _get(self, path: str, **params):
-        return await self.http.get_json(f"{self.URL}{path}", provider=self.name, params=params,
-                                        headers={"Authorization": f"Token {self.api_key}"})
+        d = await self.http.get_json(f"{self.URL}{path}", provider=self.name, params=params,
+                                     headers={"Authorization": f"Token {self.api_key}"})
+        # rows come as a list and metadata as an object with a ticker; any other object is a message, not data
+        if isinstance(d, dict) and d and "ticker" not in d:
+            msg = str(d.get("detail") or "unexpected reply")[:160]
+            if "allocation" in msg.lower() or "limit" in msg.lower():
+                raise RateLimited(msg, provider=self.name, retry_after=60)
+            if "not found" in msg.lower():
+                raise NoDataError(msg, provider=self.name)
+            raise ProviderError(msg, provider=self.name)
+        return d
 
     async def get_history(self, symbol, start, end, interval="1d"):
         freq = {"1d": "daily", "1wk": "weekly", "1mo": "monthly"}[interval]
