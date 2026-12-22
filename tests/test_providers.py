@@ -194,6 +194,19 @@ async def test_tiingo_uses_split_adjusted_prices_and_iex_fallback():
     assert q.price == 336.28 and q.prev_close == 337.02 and q.timestamp is not None
 
 
+async def test_tiingo_message_instead_of_prices_is_a_clean_provider_error():
+    # HTTP 200 with an object where rows belong: pandas raised "If using all scalar values, you must pass an index"
+    for body, err in (({"detail": "Error: You have run over your hourly request allocation."}, RateLimited),
+                      ({"detail": "Error: Ticker 'SPY' not found"}, NoDataError),
+                      ({"detail": "Error: something else"}, ProviderError), ({"status": "busy"}, ProviderError)):
+        t = TiingoProvider(S, client({"api.tiingo.com": body}))
+        for call in (t.get_history("SPY", D0, D1), t.get_quote("SPY"), t.get_fundamentals("SPY")):
+            with pytest.raises(err):
+                await call
+    meta = {"ticker": "SPY", "name": "SPDR S&P 500", "detail": "a normal metadata object still parses"}
+    assert (await TiingoProvider(S, client({"/tiingo/daily/": meta})).get_fundamentals("SPY")).name == "SPDR S&P 500"
+
+
 async def test_tiingo_news_disabled_by_default_and_404_mapping():
     from abg.models import Capability
     t = TiingoProvider(S, client({"/prices": (404, '{"detail":"Error: Ticker \'ZZZZZZ\' not found"}')}))
