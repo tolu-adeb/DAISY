@@ -1,15 +1,15 @@
 {
- "checked": "2026-12-21T19:35:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-22T06:30:03-05:00",
+ "summary": "runner nothing: quiet hours: the live site's morning catch-up",
  "runner_last_tick": {
-  "at": "2026-12-21T19:34:02-05:00",
+  "at": "2026-12-22T06:30:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "quiet hours: the live site's morning catch-up"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-21T19:35:03-05:00",
+  "at": "2026-12-22T06:30:03-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on 5f3cda0",
   "light": "success"
@@ -40,7 +40,7 @@
     "id": "46d6842559",
     "kind": "server_error",
     "[hidden]
-    "words": "abg-next: 1 tracebacks and 0 server errors in its last 100 log lines. Last: Dec 21 16:03:37 vps-29a39fe0 abg[1674000]:                              ValueError: If using all scalar values, you must",
+    "words": "abg-next: 1 tracebacks and 0 server errors in its last 100 log lines. Last: Dec 22 02:01:14 vps-29a39fe0 abg[1674000]:                              error: NotImplementedError: No usable",
     "first_seen": "2026-12-21T16:10:03-05:00"
    }
   ],
