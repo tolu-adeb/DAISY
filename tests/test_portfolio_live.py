@@ -399,3 +399,28 @@ def test_portfolio_api_and_sse(monkeypatch, tmp_path):
         assert len(tx) == 2
         # the monitor/status endpoint works while stopped
         assert c.get("/api/monitor").json()["running"] is False
+
+
+def test_desktop_notifier_stays_quiet_without_a_desktop(monkeypatch):
+    """The test site (headless Linux) logged 'NotImplementedError: No usable implementation found!' and a plyer
+    traceback on every signal. No desktop session -> the channel is off; a missing backend -> skipped, once."""
+    import sys
+    import types
+
+    from abg.live import DesktopNotifier
+    calls = []
+
+    def notify(**kw):
+        calls.append(kw)
+        raise NotImplementedError("No usable implementation found!")
+    monkeypatch.setitem(sys.modules, "plyer", types.SimpleNamespace(notification=types.SimpleNamespace(notify=notify)))
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    assert not DesktopNotifier().available
+    monkeypatch.setenv("DISPLAY", ":0")
+    d = DesktopNotifier()
+    assert d.available
+    sig = Signal("A", "k", "1", "warning", "neutral", "warn sig", "m")
+    assert asyncio.run(d.send(sig)).startswith("skipped: no desktop")
+    assert not d.available and asyncio.run(d.send(sig)).startswith("skipped") and len(calls) == 1

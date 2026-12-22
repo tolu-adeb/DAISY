@@ -18,8 +18,10 @@ from __future__ import annotations
 import asyncio
 import html
 import logging
+import os
 import smtplib
 import ssl
+import sys
 import time
 from email.message import EmailMessage
 from typing import Protocol
@@ -76,6 +78,9 @@ class DesktopNotifier:
             self._n = notification
         except Exception:
             self._n = None
+        # a headless Linux server has no desktop to pop up on: plyer would print a traceback and raise on every signal
+        if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            self._n = None
 
     @property
     def available(self) -> bool:
@@ -84,8 +89,12 @@ class DesktopNotifier:
     async def send(self, sig: Signal) -> str:
         if self._n is None:
             return "skipped: pip install plyer"
-        await asyncio.to_thread(self._n.notify, title=sig.title[:63], message=sig.message[:250],
-                                app_name="ABG Terminal", timeout=10)
+        try:
+            await asyncio.to_thread(self._n.notify, title=sig.title[:63], message=sig.message[:250],
+                                    app_name="ABG Terminal", timeout=10)
+        except NotImplementedError:          # plyer has no backend on this machine: stop trying, once
+            self._n = None
+            return "skipped: no desktop notifications on this machine"
         return "ok"
 
     async def aclose(self) -> None:
@@ -245,7 +254,7 @@ class NotificationHub:
         names = {c.name for c in self.channels}
         if "desktop" not in names:
             out.append({"name": "desktop", "configured": False,
-                        "hint": "pip install plyer" if self.s.notify_desktop else "ABG_NOTIFY_DESKTOP=false"})
+                        "hint": "pip install plyer (needs a desktop session)" if self.s.notify_desktop else "ABG_NOTIFY_DESKTOP=false"})
         if "discord" not in names:
             out.append({"name": "discord", "configured": False, "hint": "set ABG_DISCORD_WEBHOOK_URL"})
         if "email" not in names:
