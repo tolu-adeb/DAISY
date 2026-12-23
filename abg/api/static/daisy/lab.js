@@ -526,7 +526,7 @@ const etNow = () => new Date().toLocaleTimeString("en-US", { hour: "numeric", mi
 function fresh(d) {
   const ran = d.tests.map((t) => String(t.ran || "")).filter(Boolean).sort().pop();
   const paper = d.tests.map((t) => (t.card.paper || {}).as_of || (t.card.under_test || {}).as_of).filter(Boolean).sort().pop();
-  return `<span class="live-dot"></span> Checked ${etNow()} ET, and again every minute while this page is open. Newest test result: ${esc(ran ? ran.slice(0, 10) : "not in data")}. Last paper close: ${esc(paper || "not in data")} (paper accounts update after the 10:40 PM ET run on weekdays).`;
+  return `<span class="live-dot"></span> Checked ${etNow()} ET, and again every minute while this page is open. Newest test result: ${esc(ran ? ran.slice(0, 10) : "not in data")}. Last paper close: ${esc(paper || "not in data")} (paper accounts update after the 5:15 PM ET run on weekdays).`;
 }
 // admin writes from cards, the full page and the tracker: one log line each, then a reload
 async function act(e, after) {

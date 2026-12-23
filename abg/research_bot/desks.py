@@ -452,7 +452,7 @@ def board(data_dir: Path, desk: str, lab_view: dict, paper_view: dict, day_files
         light = "pass" if ahead else "watch"
         line = (f"{n} paper account{'' if n == 1 else 's'} running, {len(ahead)} ahead of SPY. Best so far: {best['name']} at {_pc(best['total_return'])} "
                 f"against SPY {_pc(best['spy_return'])} over {best['sessions']} session{'' if best['sessions'] == 1 else 's'}. Not armed: no order is placed. {tally}")
-    nxt = ["Every weekday at 10:40 PM ET the paper accounts are marked with that day's closing prices."]
+    nxt = ["Every weekday at 5:15 PM ET the paper accounts are marked with that day's closing prices."]
     plan = (paper_view.get("alpaca") or {}).get("plan") if desk == "swing" else None
     if plan and plan.get("trade_close"):
         nxt.append(f"Alpaca paper plan: decided on the {plan.get('decided_on_close') or 'not in data'} close, trades at the {plan['trade_close']} close"

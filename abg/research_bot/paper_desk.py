@@ -96,15 +96,15 @@ def tracked_books() -> list[str]:
 
 
 def _next_run() -> str:
-    """When the nightly paper run next goes: 10:40 PM ET on weekdays."""
+    """When the nightly paper run next goes: 5:15 PM ET on weekdays."""
     now = datetime.now(NY)
-    if now.weekday() < 5 and (now.hour, now.minute) < (22, 40):
-        return "tonight's paper run (10:40 PM ET)"
+    if now.weekday() < 5 and (now.hour, now.minute) < (17, 15):
+        return "tonight's paper run (5:15 PM ET)"
     from datetime import timedelta
     d = now + timedelta(days=1)
     while d.weekday() >= 5:
         d += timedelta(days=1)
-    return f"the paper run on {d.strftime('%A')} at 10:40 PM ET"
+    return f"the paper run on {d.strftime('%A')} at 5:15 PM ET"
 
 
 SIGNAL_BOOKS = ("tb_validated", "tb_runaway")      # one csv row per signal, scored in R and NQ points (no daily account)
@@ -392,7 +392,7 @@ def view(data_dir: Path) -> dict:
     _about_and_trades(data_dir, paper, books)
     lessons = paper_lessons(data_dir, books, al["mode"])
     return {"lessons": lessons, "label": "Research, not a signal. Research, not advice.", "note": NOTE, "available": bool(books),
-            "why": None if running else "not in data yet: the paper accounts fill in after the next nightly paper run (10:40 PM ET on weekdays)",
+            "why": None if running else "not in data yet: the paper accounts fill in after the next nightly paper run (5:15 PM ET on weekdays)",
             "books": books, "alpaca": al, "spy_in_data": bool(spy)}
 
 
@@ -616,6 +616,14 @@ def market_adjusted(rets: list[float], bench_curve: list) -> tuple[float | None,
     return round(beta, 2), round(sum(y - beta * x for x, y in zip(m, rets)), 5)
 
 
+DATA_NOTES = (     # the Dec 23 2026 paper review, shown under the lessons; add a line when a fault is found or fixed
+    "Dec 23: a share split was read as a loss of about 24% in the name-change short, and mixes 132a, 132b, 156a, 156b and 158b hold that book. Prices are now rescaled when a stock splits; the first nightly run after the fix reloads all price history, so past days move slightly.",
+    "Dec 23: a mix now ends on the last day all its parts have. Before, a futures day that had not arrived counted as 0%.",
+    "Dec 23: futures prices reach us about 8 hours late, so a futures day shows the next morning at the earliest.",
+    "Dec 23 read, 17 sessions: no family's market-adjusted gain stood out from luck, and the day-trade books' whole gain came from Dec 10, 17 and 18.",
+)
+
+
 def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
     """What paper is showing so far (his ask, Dec 9 2026; recomputed on every load from the nightly files): each book's
     paper return against its back-test pace over the same number of sessions, the usual range (one standard deviation
@@ -624,6 +632,11 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
     first = _load(Path(data_dir) / "research" / "paper" / "snapshots" / "first_seen.json", {}) or {}   # scripts/paper_track.snapshot
     for b in books:
         c = b.get("curve") or []
+        if b.get("stopped"):                               # a stopped book is judged on the days it ran, not on its frozen ones
+            last = str(b["stopped"]["last_session_in"])
+            cut = lambda xs: [x for x in xs or [] if str(x[0])[:10] <= last]      # noqa: E731
+            c, sc = cut(c), cut(b.get("spy_curve"))
+            b = {**b, "spy_curve": sc, "nq_curve": cut(b.get("nq_curve")) or None, "spy_return": round(sc[-1][1] / 100_000.0 - 1, 5) if sc else None}
         if b.get("waiting") or not c:
             continue
         eq = [100_000.0] + [float(v) for _, v in c]
@@ -638,6 +651,8 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
             z = (sum(rets) - n * m) / rng if rng > 0 else None
         verdict = ("not in data: no back-test file" if z is None else "inside its usual range" if abs(z) <= 2
                    else "ahead of its usual range" if z > 0 else "behind its usual range: worth a look, never a retune")
+        if b.get("stopped"):
+            verdict = f"stopped from the site after {last}: judged on the days it ran"
         bench = "NQ" if b.get("nq_curve") else "SPY"
         beta, adj = market_adjusted(rets, b.get("nq_curve") or b.get("spy_curve") or [])
         f0 = first.get(b["id"]) or {}
@@ -677,6 +692,7 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
             "fills": ("Alpaca paper fills exist for the three ETF books: the reconciliation below compares them with the books."
                       if alpaca_mode == "sending" else
                       "Real costs and slippage: not measurable yet. Nothing has been sent to Alpaca, so every paper return is a model fill at the close with the back-test's own costs."),
+            "notes": list(DATA_NOTES),
             "rule": "No book is retuned from its own paper results (standing rule): paper only steers which families get new trials.",
             "families": fams, "books": rows}
 

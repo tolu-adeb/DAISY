@@ -192,7 +192,7 @@ def view(data_dir: Path) -> dict:
         books[bid]["orders"] += 1
     rows.sort(key=lambda r: (str(r.get("day") or ""), str(r.get("time") or "")), reverse=True)
     return {"label": "Research, not a signal. Research, not advice.", "rows": rows, "books": sorted(books.values(), key=lambda b: b["name"]),
-            "count": len(rows), "why": None if rows else "not in data yet: the order files fill in after the nightly paper run (10:40 PM ET on weekdays)",
+            "count": len(rows), "why": None if rows else "not in data yet: the order files fill in after the nightly paper run (5:15 PM ET on weekdays)",
             "note": ("Every paper order of every strategy on paper. Swing books fill at that day's close inside DAISY, as their back-tests trade; "
                      "the three mirrored books also show what went to Alpaca's paper account. Day-desk rows come from the intraday watcher. "
                      "No real money; nothing here places an order.")}

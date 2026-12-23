@@ -355,7 +355,7 @@ def test_desk_board_reads_the_lab_and_the_paper_accounts_by_style(tmp_path, monk
     assert sw["counts"]["tested"] == 1 and dy["counts"]["tested"] == 1 and [p["id"] for p in sw["paper"]] == ["zz_s"] and dy["paper"] == []
     assert sw["light"] == "pass" and sw["line"].startswith("1 paper account running, 1 ahead of SPY") and sw["paper"][0]["last_day_change"] == 0.01
     assert dy["light"] == "none" and dy["line"].startswith("Nothing is on paper on this desk yet") and len(sw["how"]) == 5 and "Sharpe" in sw["words"]
-    assert sw["caution"] and any("10:40 PM ET" in x for x in sw["next"])
+    assert sw["caution"] and any("5:15 PM ET" in x for x in sw["next"])
 
 
 def test_profit_x_growth_multiple():

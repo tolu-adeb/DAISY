@@ -300,3 +300,14 @@ def test_futures_pass_runs_databento_books_then_mixes_then_snapshot(tmp_path, mo
     monkeypatch.setattr(PT, "snapshot", lambda f, day: calls.append(f"snap {day}") or {})
     PT.futures_pass(tmp_path, pd.Timestamp("2026-12-15"))
     assert calls == ["tb", "fut", "mix", "snap 2026-12-15"]
+
+
+def test_a_stopped_book_is_judged_only_on_the_days_it_ran(tmp_path):
+    book = lambda **k: {"id": "zz", "name": "ZZ", "total_return": 0.01, "spy_return": 0.05,  # noqa: E731
+                        "curve": [["2026-12-01", 101000.0], ["2026-12-02", 101000.0], ["2026-12-03", 101000.0]],
+                        "spy_curve": [["2026-12-01", 99000.0], ["2026-12-02", 102000.0], ["2026-12-03", 105000.0]], **k}
+    run = PD.paper_lessons(tmp_path, [book()], "dry run")["books"][0]
+    off = PD.paper_lessons(tmp_path, [book(stopped={"last_session_in": "2026-12-01"})], "dry run")
+    assert run["sessions"] == 3 and run["spy"] == 0.05
+    assert off["books"][0]["sessions"] == 1 and off["books"][0]["spy"] == -0.01 and off["books"][0]["verdict"].startswith("stopped")
+    assert off["notes"]
