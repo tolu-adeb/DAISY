@@ -620,6 +620,7 @@ DATA_NOTES = (     # the Dec 23 2026 paper review, shown under the lessons; add 
     "Dec 23: a share split was read as a loss of about 24% in the name-change short, and mixes 132a, 132b, 156a, 156b and 158b hold that book. Prices are now rescaled when a stock splits; the first nightly run after the fix reloads all price history, so past days move slightly.",
     "Dec 23: a mix now ends on the last day all its parts have. Before, a futures day that had not arrived counted as 0%.",
     "Dec 23: futures prices reach us about 8 hours late, so a futures day shows the next morning at the earliest.",
+    "Dec 23: the weekly reversal and monthly momentum stock books logged their new picks one session after the close their score trades at. From the Dec 24 run the picks are logged the night they are set. Their scores do not change.",
     "Dec 23 read, 17 sessions: no family's market-adjusted gain stood out from luck, and the day-trade books' whole gain came from Dec 10, 17 and 18.",
 )
 
