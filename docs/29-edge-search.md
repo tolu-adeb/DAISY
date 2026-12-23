@@ -8762,3 +8762,22 @@ mid, from the only archive snapshot (Dec 15, taken after hours on the free indic
 Taught us: on the free data, buying spreads costs more in bid-ask than these daily signals earn. Next adapts: measure
 in-session spreads first (3:50 PM archive from Dec 16), re-price this batch's trades as a report, then test premium
 selling (credit spreads) on the RSI(2) names, where the stock trade has an edge.
+
+## Paper record: weekly and monthly stock picks came out one session late (fixed Dec 23 2026; 0 trials)
+
+resid_rev_weekly_x and resid_mom_monthly_x (and their _clean twins) are scored as rule-written: picks set on the period's
+last close, traded at the next close. The nightly run never counted the newest bar as a period end, so the decision log
+showed the new picks one session after that trade. Rebuilt from the order log for the clean reversal, Dec 1 to 22, before
+costs: +6.0% traded at Monday's close (as scored), -1.1% a session later (as logged). paper_track.v6_books now takes the
+exchange calendar's next session, so the picks are logged on the night they are set. Rules and scored returns are
+unchanged (tested on made-up prices; first server run Dec 24). The late decision rows before that stay as logged.
+
+## Batch 210 registration (Dec 23 2026; stocks; three versions of the weekly reversal; 3 trials, ledger 603 -> 606)
+
+Toluwani's yes on the card (Dec 23 2026, "Yes, fix it and queue the tests"). scripts/reversal_batch210.py; the rules, the
+costs and the expectations are in its docstring, written before any run. HELD: stock batches are paused until about
+Jan 5 2027, and the borrow-fee test goes first. It is not in docs/batch_queue.json yet, because a held entry stops every
+batch behind it and the Lab's builds; until then docs/batch_design.json shows it as waiting. If the ledger count has moved
+by then, only the count and this fingerprint change. All three are variants of published ideas: a pass asks before paper.
+
+Batch 210 fingerprint: `afc4583ca031f2af`

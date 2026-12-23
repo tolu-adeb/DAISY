@@ -179,7 +179,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "resid_rev_weekly_x": {"tier": "failed its exam", "words": "Buys last week's sector laggards and shorts the leaders; old pool."},
     "resid_mom_monthly_x": {"tier": "failed its exam", "words": "Buys stocks beating their sector over the past year and shorts the laggards; old pool."},
     "blend_v6": {"tier": "failed its exam", "words": "The five-part mix on the old stock pool; lost on its one exam."},
-    "resid_rev_weekly_x_clean": {"tier": "part of a kept mix", "words": "Buys last week's sector laggards and shorts the leaders, real companies only."},
+    "resid_rev_weekly_x_clean": {"tier": "part of a kept mix", "words": "Buys last week's sector laggards and shorts the leaders, real companies only. Picks are set on the week's last close and traded at the next close."},
     "resid_mom_monthly_x_clean": {"tier": "part of a kept mix", "words": "Buys stocks beating their sector over the past year and shorts the laggards, real companies only."},
     "late_filer20_short": {"tier": "close to goal (watch)", "words": "Bets against companies that tell the SEC their yearly or quarterly report will be late, for 20 days, hedged with SPY."},
     "blend_v23": {"tier": "kept (watch)", "words": "SPY, the two month-end bond-flow trades and the late-filer short, sized by recent risk; not a pass."},

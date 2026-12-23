@@ -57,7 +57,7 @@ function chips(o) {
 function upNext(o) {
   const w = o.waiting || [], ds = o.designing || [];
   const plan = ds.length ? `<ul class="rn-next rn-plan">${ds.map((d) => `<li><span class="rn-n">✎</span><div><b>${esc(d.name)}</b> <span class="pill">being designed</span>${fut(d)}${d.topic ? ` <span class="small">${esc(d.topic)}</span>` : ""}
-      <p class="small muted">${d.started ? `Since ${esc(hm(d.started))}. ` : ""}${d.waiting_on ? `Waiting on: ${esc(d.waiting_on)}. ` : ""}Not registered yet, so it cannot run.</p></div></li>`).join("")}</ul>` : "";
+      <p class="small muted">${d.started ? `Since ${esc(hm(d.started))}. ` : ""}${d.waiting_on ? `Waiting on: ${esc(d.waiting_on)}. ` : ""}Not in the queue yet, so it cannot run.</p></div></li>`).join("")}</ul>` : "";
   if (!w.length && plan) return plan;
   if (!w.length) return `<p class="muted small">Nothing is waiting. The search adds the next batch after each result.</p>`;
   return `<ol class="rn-next">${w.map((r, i) => `<li><span class="rn-n">${i + 1}</span><div><b>${esc(r.name)}</b> <span class="pill">${esc(r.kind)}</span>${fut(r)}${r.title ? ` <span class="small">${esc(r.title)}</span>` : ""}

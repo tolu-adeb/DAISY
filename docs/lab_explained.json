@@ -551,18 +551,19 @@
     "blend_v6",
     "batch4",
     "batch6",
-    "batch21"
+    "batch21",
+    "batch210"
    ],
    "by": "strategy search",
-   "updated": "2026-12-07",
+   "updated": "2026-12-23",
    "untested": false,
    "what": "Each week or month, long the stocks whose residual return (after market and sector) was lowest or highest and short the opposite side, equal weights, on the wide pool.",
    "why": "Short-term reversal and intermediate momentum in the part of a stock's move not explained by the market are documented effects with a liquidity-provision story.",
    "rules": [
-    "Residual return from a rolling regression on SPY and the sector ETF; rank; top and bottom decile long-short; weekly or monthly rebalance.",
-    "10 bps a side, 5% borrow on shorts; the clean pool (common stocks only, delisting returns applied) from batch 21."
+    "Each stock's return less its beta times the matched sector ETF's return; rank; long one end tenth, short the other; weekly or monthly.",
+    "Picks are set on the last close of the week or month and traded at the next close. 5 bps a side, 0.5% a year borrow, 1.5% a year on gross above 1x; the clean pool (common stocks only, delisting returns applied) from batch 21."
    ],
-   "result": "Batch 4 and 6: resid_rev_weekly 0.54, resid_mom_monthly 0.41 (t under 2); resid_mom held on fresh 2017-19 years (0.77), resid_rev failed (0.06). blend_v6 1.29 from 2018, then its holdout 2025-07 to 2026-11 scored -0.13 against SPY 0.73. Batch 21 on the clean pool: blend_v6 1.34 (alpha t 2.94, under the bar), composite long-only 0.15, nothing passes.",
+   "result": "Batch 4 and 6: resid_rev_weekly 0.54, resid_mom_monthly 0.41 (t under 2); resid_mom held on fresh 2017-19 years (0.77), resid_rev failed (0.06). blend_v6 1.29 from 2018, then its holdout 2025-07 to 2026-11 scored -0.13 against SPY 0.73. Batch 21 on the clean pool: blend_v6 1.34 (alpha t 2.94, under the bar), composite long-only 0.15, nothing passes. On paper Dec 1 to 23 2026 the weekly reversal is up 7.3%, most of it from one week. Until Dec 23 the decision log showed its picks one session late; the paper score was not affected.",
    "watch": [
     "A holdout that fails is final: the numbers can never be used to re-weight.",
     "200% gross stock books move fast on hot tapes (+4% in three sessions was real, not bad data).",
@@ -573,7 +574,8 @@
    "summary": [
     "Ranking stocks by their price move after taking out the market and sector (residual reversal weekly, residual momentum monthly) gave Sharpe 0.4 to 0.8 in sample and the mix with it, blend_v6, hit 1.29.",
     "Its one out-of-sample look failed (-0.13), the weekly reversal did not hold on fresh years (0.06), and rebuilding on the clean pool changed nothing.",
-    "Take away: stock long-short on free daily prices is closed; the composite and stock books never beat SPY after costs."
+    "Take away: stock long-short on free daily prices is closed; the composite and stock books never beat SPY after costs.",
+    "Next, untested: batch 210 tries three versions of the weekly reversal (skip stocks that just reported earnings; balance the market exposure; hold two weeks). It waits for stock testing to restart around Jan 5."
    ],
    "variants": {
     "stock4": "batch 21: four-book stock mix on the clean pool, below.",
