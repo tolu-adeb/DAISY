@@ -113,3 +113,25 @@ def test_send_goes_only_to_the_paper_host_and_every_guard_holds_it_back(tmp_path
     slices, rows = PA.reconcile(api, tmp_path, {}, res)
     assert slices == PA.dry_fill({}, p) and all(r["filled"] == r["asked"] for r in rows)
     assert PA.reconcile(api, tmp_path, slices, res) == (slices, [])        # settled once
+
+
+def test_the_mix_may_buy_its_full_bond_weight_and_the_nightly_match_reads_the_traded_close():
+    close, rf, ctx, res = _world("2026-12-23")
+    ahead = PA.ahead_weights(close, rf, ctx)
+    ahead["weights"]["blend_flow_long"] = {"SPY": -0.24, "TLT": 1.65}                       # the real Dec 23 mix: over the old 1.25 limit
+    p = PA.plan(ahead, res, {}, 0.25)
+    row = next(r for r in p["books"]["blend_flow_long"]["rows"] if r["symbol"] == "TLT")
+    assert row["order_shares"] == row["target_shares"] > 0 and not any("held back" in f for f in p["flags"])
+    ahead["weights"]["blend_flow_long"]["TLT"] = 2.6                                         # past what the mix may ever hold
+    assert any("held back" in f for f in PA.plan(ahead, res, {}, 0.25)["flags"])
+    # plan the evening before, fill at the close, then compare with the books at that same close
+    c0, rf, ctx0, r0 = _world("2026-12-22")
+    p0 = PA.plan(PA.ahead_weights(c0, rf, ctx0), r0, {}, 0.25)
+    want = {b: {x["symbol"]: int(x["shares"] * 0.25) for x in res[b]["positions"]} for b in PO.BOOKS}
+    p0["trade_close"] = res["blend_flow_long"]["as_of"]
+    assert PA.match(want, res, 0.25, p0)["ok"] is True
+    off = {**want, "tlt_month_end": {"TLT": 0}}
+    assert PA.match(off, res, 0.25, p0)["ok"] is (not want["tlt_month_end"].get("TLT"))
+    off = {**want, "rebal_flow_ls": {"SPY": 90}}
+    assert PA.match(off, res, 0.25, p0)["ok"] is False
+    assert PA.match(want, res, 0.25, {"trade_close": "2026-12-04"})["ok"] is None            # a stale plan proves nothing

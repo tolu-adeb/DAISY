@@ -319,12 +319,15 @@ in as a market-on-close order, whole shares. One paper account holds all books: 
 book's shares per symbol, one net order per symbol is sent, and a fill is shared back to the books that asked for it.
 A slice is the book's internal account times `--scale` (default 0.25 for a $100,000 paper account; scale 1 needs about
 $400,000). Before any send: kill switch file `ALPACA_STOP`, account active, day loss above -3%, a book down more than
-8% only reduces, no order above 1.25 times its slice, Alpaca's positions equal the slices, the buys fit the buying
+8% only reduces, no order above 1.25 times the most its book may hold (1x its slice; 2x for the mix), Alpaca's positions equal the slices, the buys fit the buying
 power. Sent orders carry `daisy-<close>-<symbol>` ids so a rerun never sends twice. The next run looks up each sent
 order, updates the slices from the fill and records Alpaca's fill price against the internal fill in
 `alpaca_reconcile.json`. A dry run writes `alpaca_plan.json` and keeps `alpaca_slices_dry.json` as if each plan had
-filled, with `tracking_gap` (the slice against the internal shares, as a share of the slice). The limits are settings,
-untested as rules. Test site only; the live site and the fund's real holdings are not involved. Research, not advice.
+filled, with `tracking_gap` (the slice against the internal shares, as a share of the slice). Since Dec 23 2026
+`paper_orders.py` makes the dry plan every night (unless `ABG_PAPER_SEND=yes`), and each plan first compares the slices with
+the internal books at the close just traded (`match`, one line per close in `alpaca_match.jsonl`; a share plus 3% of the slice
+is allowed). When the net position must cross from long to short, only the close to flat goes that day and the rest a day
+later, so that night reads as a mismatch. The limits are settings, untested as rules. Test site only; the live site and the fund's real holdings are not involved. Research, not advice.
 
 ### Voiding a decision line (Dec 4)
 

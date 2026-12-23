@@ -20,7 +20,7 @@ Safety, in the order they are checked before a send:
   paper key       the key id must start with "PK"; the account must be ACTIVE and not blocked
   day loss        no send when the Alpaca account is down more than 3% on the day
   book loss       a book down more than 8% since its start only reduces: its targets go to zero
-  order size      no single order above 1.25 times its book's slice
+  order size      no single order above 1.25 times the most its book may hold (the mix may hold 2x its slice)
   reconcile       Alpaca's positions must equal the slices, or nothing is sent
   buying power    the buys must fit
 
@@ -47,7 +47,7 @@ import paper_orders as PO  # noqa: E402
 from etf_books_batch import SPEC as B3, month_pos  # noqa: E402
 
 PAPER = "https://paper-api.alpaca.markets"        # the only host orders ever go to
-LIMITS = {"book_loss": -0.08, "day_loss": -0.03, "max_order_share": 1.25, "min_order": PO.MIN_ORDER}
+LIMITS = {"book_loss": -0.08, "day_loss": -0.03, "max_order_share": {"tlt_month_end": 1.25, "rebal_flow_ls": 1.25, "blend_flow_long": 1.25 * B3["blend"]["gross_cap"]}, "min_order": PO.MIN_ORDER}
 SYMS = ("SPY", "TLT")
 STOP_FILE = "ALPACA_STOP"
 
@@ -94,9 +94,9 @@ def plan(ahead: dict, accounts: dict, slices: dict, scale: float, stopped: froze
             have = int((slices.get(book) or {}).get(c, 0))
             gap = want - have
             small = abs(gap * px) <= LIMITS["min_order"] * eq and want != 0     # drift is left alone; a full exit always goes
-            too_big = abs(gap * px) > LIMITS["max_order_share"] * eq
+            too_big = abs(gap * px) > LIMITS["max_order_share"][book] * eq
             if too_big:
-                flags.append(f"{book} {c}: an order of {abs(gap)} shares is above {LIMITS['max_order_share']} times its slice and is held back")
+                flags.append(f"{book} {c}: an order of {abs(gap)} shares is above {LIMITS['max_order_share'][book]} times its slice and is held back")
             send = 0 if (small or too_big) else gap
             net[c] += send
             rows.append({"symbol": c, "weight": round(want_w, 6), "target_shares": want, "slice_shares": have, "order_shares": send,
@@ -262,6 +262,23 @@ def tracking(slices: dict, accounts: dict, scale: float) -> dict:
     return out
 
 
+def match(slices: dict, accounts: dict, scale: float, last_plan: dict) -> dict:
+    """Do the slices (after the last planned close, before tonight's plan) hold what the internal books hold? Whole shares
+    sized on the close before allow one share plus 3% of the slice. Only a plan for the books' own last close compares."""
+    as_of = accounts["blend_flow_long"]["as_of"]
+    if last_plan.get("trade_close") != as_of:
+        return {"close": as_of, "ok": None, "note": f"not compared: the last plan was for {last_plan.get('trade_close') or 'no close'}"}
+    rows = []
+    for b in PO.BOOKS:
+        inside = {p["symbol"]: p for p in accounts[b].get("positions") or []}
+        for c in SYMS:
+            px = (inside.get(c) or {}).get("price") or last_plan["closes"][c]
+            want, have = (inside.get(c) or {}).get("shares", 0.0) * scale, int((slices.get(b) or {}).get(c, 0))
+            rows.append({"book": b, "symbol": c, "book_shares": round(want, 2), "slice_shares": have,
+                         "ok": abs(have - want) * px <= px + 0.03 * float(accounts[b]["equity"]) * scale})
+    return {"close": as_of, "ok": all(r["ok"] for r in rows), "rows": rows}
+
+
 def _json(p: Path, default):
     try:
         return json.loads(p.read_text())
@@ -320,6 +337,7 @@ def main(argv=None) -> None:
         from abg.research_bot.paper_desk import stopped as _stopped
         p = plan(ahead, accounts, slices, scale, set(_stopped(data)))
         already = _json(folder / "alpaca_plan.json", {})
+        m = match(slices, accounts, scale, already)
         if not want_send and already.get("trade_close") == p["trade_close"] and already.get("mode") == "dry run":
             p = {**already, "note_rerun": "this close was already planned in an earlier dry run; nothing changed"}
         elif want_send:
@@ -340,10 +358,16 @@ def main(argv=None) -> None:
                     why = [str(e)]
         else:
             (folder / name).write_text(json.dumps(dry_fill(slices, p), indent=1))
+        if already.get("trade_close") != p["trade_close"]:                  # once per close; a rerun keeps the first comparison
+            p["match"] = m
+            with (folder / "alpaca_match.jsonl").open("a") as f:
+                f.write(json.dumps({"at": now.isoformat(timespec="seconds"), "send": want_send, **m}) + "\n")
+        elif "match" in already:
+            p["match"] = already["match"]
         p = {**p, "mode": "sent to Alpaca paper" if want_send and not why else "held back" if want_send else "dry run", "not_sent_because": why, "sent": sent,
              "tracking_gap": tracking(_json(folder / name, {}), accounts, scale), "written": now.isoformat(timespec="seconds")}
         (folder / "alpaca_plan.json").write_text(json.dumps(p, indent=1))
-        print(json.dumps({k: p[k] for k in ("mode", "trade_close", "for_session", "scale", "orders", "flags", "not_sent_because", "tracking_gap")}
+        print(json.dumps({k: p[k] for k in ("mode", "trade_close", "for_session", "scale", "orders", "flags", "not_sent_because", "tracking_gap")} | {"match": p.get("match")}
                          | {"sent": [{k: r[k] for k in ("event", "http", "symbol", "side", "qty", "message")} for r in sent], "reconciled": recon}))
 
 

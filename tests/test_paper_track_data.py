@@ -1,0 +1,67 @@
+"""The paper record's own data joins: a split inside the top-up week, and a futures day that has not landed."""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import paper_track as PT  # noqa: E402
+
+
+def test_a_split_inside_the_topup_week_makes_no_jump(tmp_path, monkeypatch):
+    idx = pd.bdate_range("2026-11-02", "2026-12-18")
+    raw = pd.DataFrame({"AAA": np.linspace(10, 11, len(idx)), "BBB": np.linspace(50, 55, len(idx))}, index=idx)
+    vol = pd.DataFrame(1000.0, index=idx, columns=raw.columns)
+    asked = []
+
+    def pool(split):
+        def fetch(s, start, end):
+            asked.append(start)
+            c, v = raw.loc[start:end].copy(), vol.loc[start:end].copy()
+            if split:                                       # 1-for-13 reverse split: every bar comes back restated
+                c["AAA"], v["AAA"] = c["AAA"] * 13, v["AAA"] / 13
+            c["NEW"], v["NEW"] = 5.0, 10.0                  # a listing the cache has never seen
+            return c, v, {"failed_batches_by_http": {}}
+        return fetch
+    monkeypatch.setattr(PT, "fetch_pool", pool(False))
+    PT.stock_bars(None, tmp_path, idx[-2])
+    monkeypatch.setattr(PT, "fetch_pool", pool(True))
+    C, V, rep = PT.stock_bars(None, tmp_path, idx[-1])
+    assert asked[0] == PT.SIZE_FROM and asked[1] > "2026-12-01"
+    assert C["AAA"].pct_change().abs().max() < 0.01 and np.allclose(C["AAA"], raw["AAA"] * 13) and np.allclose(V["AAA"], 1000 / 13)
+    assert np.allclose(C["BBB"], raw["BBB"]) and rep["rescaled"] == {"AAA": 13.0}
+
+
+def test_an_incomplete_full_reload_is_not_cached(tmp_path, monkeypatch):
+    df = pd.DataFrame({"AAA": [1.0]}, index=[pd.Timestamp("2026-12-01")])
+    monkeypatch.setattr(PT, "fetch_pool", lambda *a: (df, df, {"failed_batches_by_http": {"500": 1}}))
+    with pytest.raises(RuntimeError, match="incomplete"):
+        PT.stock_bars(None, tmp_path, pd.Timestamp("2026-12-01"))
+    assert not list(tmp_path.glob("*.pkl"))
+
+
+def test_a_mix_ends_on_the_last_day_every_part_has(tmp_path):
+    import cross_mix_batch112 as B112
+    folder = tmp_path / "research" / "paper"
+    folder.mkdir(parents=True)
+    days = pd.bdate_range("2026-12-14", "2026-12-18")
+    name, w = next(iter(B112.SPEC["mixes"].items()))
+
+    # every other mix's parts exist too
+    import cross_mix_batch114 as B114, cross_mix_batch120 as B120, cross_mix_batch132 as B132  # noqa: E401
+    import cross_mix_batch154 as B154, cross_mix_batch156 as B156, cross_mix_batch158 as B158  # noqa: E401
+    parts = {B112.ANCHOR, B120.ANCHOR, B132.ANCHOR, "namechg20_short_xs"}
+    for m in (B112, B114, B120, B132):
+        parts |= {p for x in m.SPEC["mixes"].values() for p in x}
+    for m in (B154, B156, B158):
+        parts |= {x["anchor"] for x in m.SPEC["mixes"].values()} | {p for x in m.SPEC["mixes"].values() for p in x["w"]}
+    for p in parts:
+        d = days[:-1] if p in w else days                   # the futures parts have not landed for the last day
+        pd.Series(0.01, index=d, name="ret").rename_axis("day").to_csv(folder / f"{p}.csv")
+    PT.cross_mixes(tmp_path)
+    rec = json.loads((folder / f"{name}.json").read_text())
+    assert rec["as_of"] == "2026-12-17" and rec["sessions"] == 4
+    assert np.allclose(pd.read_csv(folder / f"{name}.csv")["ret"], 0.01 * (1 + sum(w.values())))

@@ -39,6 +39,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -453,6 +454,12 @@ def main() -> None:
     print(json.dumps({n: {"as_of": r["as_of"], "equity": r["equity"], "orders": len(r["orders"]), "positions": r["positions"],
                           "last_orders": r["orders"][-3:], "flags": r.get("flags"), "loss_test": {k: r["loss_test"].get(k) for k in
                           ("status", "peak", "limit", "catches_if_true_sharpe_0", "catches_if_true_sharpe_minus_half")}} for n, r in res.items()}))
+    if os.environ.get("ABG_PAPER_SEND") != "yes":           # nightly Alpaca plan and its match against these books: a dry run, it cannot send
+        try:
+            import paper_alpaca
+            paper_alpaca.main(["run"])
+        except (Exception, SystemExit) as e:              # noqa: BLE001  never blocks the books or their post
+            print(json.dumps({"alpaca_dry_plan": f"not made ({type(e).__name__}: {str(e)[:160]})"}))
     if "--no-post" not in sys.argv and now.time() >= dt.time(16, 20):     # only a finished session is announced
         print(json.dumps({"discord": post_summary(s, res, str(close.dropna(how="any").index[-1].date()))}))
         from abg.research_bot import live_signals as LS     # the stocks signal channel (its own switch, off by default)

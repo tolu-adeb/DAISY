@@ -32,7 +32,7 @@ def main() -> None:
     if data.name == "abg-data":
         sys.exit("refusing to run against the live data directory")
     cache = data / "research" / "paper"
-    C, V = pd.read_pickle(cache / "stock_close.pkl"), pd.read_pickle(cache / "stock_volume.pkl")
+    C, V = pd.read_pickle(cache / "stock_close_v2.pkl"), pd.read_pickle(cache / "stock_volume_v2.pkl")
     ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
     with httpx.Client(timeout=60.0) as cl:
         px = PT.bars(cl, ah, ["SPY", "TLT"] + SECTORS, PT.SIZE_FROM)

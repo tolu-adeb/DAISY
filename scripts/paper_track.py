@@ -327,10 +327,27 @@ def pool_closes(C: pd.DataFrame | None, folder: Path, sessions: int = 260) -> in
     return len(out)
 
 
+def rescale_cache(C: pd.DataFrame, V: pd.DataFrame, Cn: pd.DataFrame, Vn: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Put the cached history on the new bars' scale. Bars come adjusted as of the day they are asked for, so a split or
+    dividend inside the top-up week rescales the new rows only, and the join would read as a price jump (Dec 2026: a
+    reverse split showed as a -24% day). Each name is scaled by new / cached on its first day in both; the third value
+    names every move above 20%, so the log says which stock split."""
+    days, cols = C.index.intersection(Cn.index), C.columns.intersection(Cn.columns)
+    ratio = (Cn.loc[days, cols] / C.loc[days, cols]).replace([np.inf, 0.0], np.nan).bfill()
+    if not len(ratio):
+        return C, V, {}
+    rp = ratio.iloc[0].fillna(1.0)
+    big = (rp - 1).abs() > 0.02                            # split-sized: volume is restated too (a cash dividend leaves it alone)
+    rv = (Vn.loc[days, cols] / V.loc[days, cols]).replace([np.inf, 0.0], np.nan).bfill().iloc[0].where(big).fillna(1.0)
+    return (C.mul(rp.reindex(C.columns).fillna(1.0)), V.mul(rv.reindex(V.columns).fillna(1.0)),
+            {c: round(float(x), 4) for c, x in rp.items() if abs(x - 1) > 0.2})
+
+
 def stock_bars(s, cache: Path, last_session: pd.Timestamp) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """The pool from SIZE_FROM, cached and topped up on each run up to the last finished session (asking for today's
-    bars on SIP is refused on the free data plan). A failed top-up keeps the cache; no cache and no bars raises."""
-    cf, vf = cache / "stock_close.pkl", cache / "stock_volume.pkl"
+    bars on SIP is refused on the free data plan). A failed top-up keeps the cache; no cache and no bars raises.
+    The v2 files (Dec 23 2026) replace a cache joined without rescaling, so the first run reloads the whole history."""
+    cf, vf = cache / "stock_close_v2.pkl", cache / "stock_volume_v2.pkl"
     C = pd.read_pickle(cf) if cf.exists() and vf.exists() else None
     if C is not None and len(C) and C.shape[1]:            # an empty cache (left by an earlier failed run) counts as none
         V = pd.read_pickle(vf)
@@ -338,7 +355,10 @@ def stock_bars(s, cache: Path, last_session: pd.Timestamp) -> tuple[pd.DataFrame
     else:
         C, V, start = None, None, SIZE_FROM
     Cn, Vn, rep = fetch_pool(s, start, last_session.date().isoformat())
+    if C is None and rep.get("failed_batches_by_http"):      # never cache a history with names missing: the next run tries again
+        raise RuntimeError(f"full reload incomplete, not cached: {json.dumps(rep['failed_batches_by_http'])}")
     if C is not None and len(Cn):
+        C, V, rep["rescaled"] = rescale_cache(C, V, Cn, Vn)
         C = pd.concat([C[C.index < Cn.index[0]], Cn]).sort_index()
         V = pd.concat([V[V.index < Vn.index[0]], Vn]).sort_index()
     elif C is None:
@@ -908,7 +928,8 @@ def namechg_paper(s, data: Path, kept: set, end: pd.Timestamp) -> pd.DataFrame:
 def cross_mixes(data: Path) -> dict:
     """Batch 112's two mixes on paper (Lab "Approve for paper", Dec 8 2026): the 2.0 short book's paper return plus 0.5 x
     each futures paper book's return (those are already over cash: 0 on a flat day). Reads the files written earlier in
-    this run; a missing part raises, so the mix is skipped, never half-built."""
+    this run; a missing part raises, so the mix is skipped, never half-built. Futures land later than stocks, so a mix ends
+    on the last day every part has: a day a part has not reported is not in data, never a 0% day."""
     import cross_mix_batch112 as B112
     import cross_mix_batch114 as B114                    # mix_v114b: owner's card Dec 8 2026 ("Yes, on paper (veto)"), same overlay rule
     folder = data / "research" / "paper"
@@ -929,7 +950,8 @@ def cross_mixes(data: Path) -> dict:
         anchor = rd(an).dropna()
         r = anchor.copy()
         for k, wk in w.items():
-            r = r + wk * rd(k).reindex(anchor.index).fillna(0.0)
+            p = rd(k).dropna()
+            r = (r + wk * p.reindex(anchor.index).fillna(0.0)).loc[:p.index[-1]]     # 0 only before a part's first day or on a day it sat out
         rec = {"book": name, "paper_only": True, "sent_to_broker": False, "track_from": str(r.index[0].date()) if len(r) else TRACK_FROM,
                "as_of": str(r.index[-1].date()) if len(r) else None, "sessions": len(r),
                "total_return": round(float((1 + r).prod() - 1), 6) if len(r) else None, "parts": {an: 1.0, **w},
