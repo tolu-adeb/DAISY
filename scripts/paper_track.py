@@ -373,15 +373,18 @@ def stock_bars(s, cache: Path, last_session: pd.Timestamp) -> tuple[pd.DataFrame
 
 
 def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, rf_daily: pd.Series,
-             keep: dict | None = None) -> pd.DataFrame:
+             keep: dict | None = None, next_session: pd.Timestamp | None = None) -> pd.DataFrame:
     """batch 6's two stock books and blend_v6, rules frozen, up to the last bar. ``keep`` (optional) receives the stock
-    books' daily targets and the blend's parts, for the holdings files."""
+    books' daily targets and the blend's parts, for the holdings files. ``next_session`` (the exchange calendar's) lets the
+    last bar count as the end of its week or month tonight; without it the picks came out one session after the trade."""
     import copy
     import stock_ls_batch as S4
     import stock_ls_batch6 as S6
     from etf_books_batch import SECTORS, drift_book
     last = bk.index[-1]
     C = C[(C.index <= last)]
+    if next_session is not None and len(C) and C.index[-1] == last:
+        C = C.reindex(C.index.append(pd.DatetimeIndex([next_session])))    # an empty bar: read only for its date
     V = V.reindex_like(C)
     E, spy = etf[SECTORS].reindex(C.index), etf["SPY"].reindex(C.index)
     s4 = copy.deepcopy(S4.SPEC)
@@ -1121,14 +1124,15 @@ def main() -> None:
             pool_C = C
             print(json.dumps({"pool": {k: (len(v) if k == "not_clean" else v) for k, v in pool_rep.items()}}), flush=True)
             keep_old, keep_new = {}, {}
-            extra, bl6 = v6_books(bk, px, C, V, rf, keep_old)
+            nxt = next(iter(close.index[close.index > bk.index[-1]]), None)
+            extra, bl6 = v6_books(bk, px, C, V, rf, keep_old, nxt)
             bk = bk.join(extra)
             excl = set(pool_rep.get("not_clean") or [])                     # batch 21's clean pool: companies only
             rf_ = data / "research" / "wide_clean" / "removed.csv"
             if rf_.exists():
                 excl |= set(pd.read_csv(rf_)["symbol"].astype(str))
             pool_rep["not_clean_count"] = len(excl)
-            extra_c, bl6c = v6_books(bk[["SPY", "tlt_month_end", "rebal_flow_ls"]], px, C[[c for c in C.columns if c not in excl]], V, rf, keep_new)
+            extra_c, bl6c = v6_books(bk[["SPY", "tlt_month_end", "rebal_flow_ls"]], px, C[[c for c in C.columns if c not in excl]], V, rf, keep_new, nxt)
             bk = bk.join(extra_c.add_suffix("_clean"))
             try:                                                   # batch 22's late-filer short, rules frozen
                 Cc = C[[c for c in C.columns if c not in excl]]

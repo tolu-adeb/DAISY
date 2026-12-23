@@ -65,3 +65,34 @@ def test_a_mix_ends_on_the_last_day_every_part_has(tmp_path):
     rec = json.loads((folder / f"{name}.json").read_text())
     assert rec["as_of"] == "2026-12-17" and rec["sessions"] == 4
     assert np.allclose(pd.read_csv(folder / f"{name}.csv")["ret"], 0.01 * (1 + sum(w.values())))
+
+
+def test_picks_come_out_on_the_close_that_decides_them():
+    """Friday's (and month end's) run logs the picks for the next close, and the scored returns do not change."""
+    from etf_books_batch import SECTORS
+    cal = pd.bdate_range("2025-01-01", "2026-12-31")
+    rng = np.random.default_rng(3)
+    walk = lambda cols: pd.DataFrame(50 * np.exp(np.cumsum(rng.normal(0, 0.01, (len(cal), len(cols))), axis=0)), index=cal, columns=cols)  # noqa: E731
+    stocks, etf = walk([f"S{i}" for i in range(110)]), walk(["SPY", "TLT", *SECTORS])
+    vol, rf = pd.DataFrame(1e6, index=cal, columns=stocks.columns), pd.Series(0.0, index=cal)
+    parts = pd.DataFrame(rng.normal(0, 0.005, (len(cal), 3)), index=cal, columns=["SPY", "tlt_month_end", "rebal_flow_ls"])
+
+    def run(day, pad=True):
+        keep, seen = {}, cal[cal <= day]
+        nxt = cal[cal > day][0] if pad else None
+        ret, _ = PT.v6_books(parts.loc[seen], etf.loc[seen], stocks.loc[seen], vol.loc[seen], rf, keep, nxt)
+        W = pd.DataFrame(0.0, index=cal, columns=["SPY", "TLT"])
+        return ret, *PT.holdings(keep, etf.reindex(cal), W, rf, "")
+    fri, mon = pd.Timestamp("2026-11-13"), pd.Timestamp("2026-11-16")
+    rev = "resid_rev_weekly_x"
+    _, held_f, dec_f = run(fri)
+    ret, held_m, dec_m = run(mon)
+    old, _, dec_old = run(fri, pad=False)
+    assert dec_f["decided_on_close"] == "2026-11-13" and dec_f["trade_close"] == "2026-11-16"
+    assert dec_f["weights"][rev] == held_m[rev]["weights"] == dec_m["weights"][rev]       # Friday's picks are what Monday's close trades
+    assert dec_f["weights"][rev] != held_f[rev]["weights"] and dec_old["weights"][rev] == held_f[rev]["weights"]
+    pd.testing.assert_frame_equal(ret, run(mon, pad=False)[0])                            # the score itself does not move
+    assert ret.index[-1] == mon
+    mom = "resid_mom_monthly_x"
+    _, _, dec_me = run(pd.Timestamp("2026-10-30"))
+    assert dec_me["weights"][mom] == run(pd.Timestamp("2026-11-02"))[1][mom]["weights"]
