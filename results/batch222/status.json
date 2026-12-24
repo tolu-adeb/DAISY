@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "89c6ea4ae603179d",
+ "started": "2026-12-23T22:26:02-05:00",
+ "ledger_before": 616,
+ "commit": "cbe13df",
+ "ledger_rows": [
+  "batch222,scripts/season_batch222.py,89c6ea4ae603179d,2,618,server,46c9bccfba7e374d,d245244b170934dd81f3a7318b140e4e3a826e99bdbd95d77244ad95e4718b82,2026-12-24T03:27:42Z,\"docs/29 batch222: same-calendar-month seasonality (published (Heston and Sadka 2008); Dec 24 second round, liquid names, real costs)\""
+ ],
+ "ended": "2026-12-23T22:27:42-05:00"
+}
