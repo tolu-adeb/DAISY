@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "28871caadb35d385",
+ "started": "2026-12-23T21:32:51-05:00",
+ "ledger_before": 607,
+ "commit": "4874ce1",
+ "ledger_rows": [
+  "batch216,scripts/liqshock_batch216.py,28871caadb35d385,1,608,server,acb1a72d1e11f6e5,591bc6e51ef144991fdc72cc5f19fc89014f764d5da2ee31d352c9ba777786bb,2026-12-24T02:34:15Z,\"docs/29 batch 216: liquidity-shock long (AR spread jump + fall; Dec 24 round, real costs)\""
+ ],
+ "ended": "2026-12-23T21:34:15-05:00"
+}
