@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-23T23:00:01-05:00",
+ "checked": "2026-12-23T23:05:01-05:00",
  "summary": "running batch244 (None)",
  "runner_last_tick": {
   "at": "2026-12-23T22:54:53-05:00",
@@ -22,9 +22,9 @@
  ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T23:00:01-05:00",
-  "step": "synced",
-  "words": "Live updated to 3cf5301 (Batch 246 registered and queued: insider open-market purchases from SEC Form 4 data sets (); no restart needed; rollback tag pre-sync-2026-12-23-2300; GitHub main pushed.",
+  "at": "2026-12-23T23:05:01-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on 3cf5301",
   "light": "success"
  },
  "ops_latest": [
