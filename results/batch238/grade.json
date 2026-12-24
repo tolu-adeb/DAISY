@@ -1,0 +1,27 @@
+{
+ "batch": "batch238",
+ "graded": "2026-12-23T22:45:09-05:00",
+ "rows": [
+  {
+   "id": "batch238:results/cyc_def_spy",
+   "name": "cyc def spy",
+   "test": "cyc_def_spy",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.515,
+   "cagr": 0.0836,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.1876,
+   "pf_monthly": 1.826,
+   "pf_goal_met": false,
+   "evidence_t": 0.72,
+   "bar": 3.94,
+   "dsr": 0.39112435136096907,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.52 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch238: 1 results; cyc def spy failed (0.52)"
+}
