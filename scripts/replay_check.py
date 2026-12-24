@@ -53,10 +53,12 @@ def store(path: Path, day: str, rec: dict) -> dict:
 def check(s, data: Path, day: str) -> dict:
     import httpx
     ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
+    # SIP on our plan refuses the last 15 minutes (403), so never ask past now - 16 min (as paper_track.fetch_pool)
+    end = min(pd.Timestamp(day + "T23:59:59Z"), pd.Timestamp.now(tz="UTC") - pd.Timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ")
     a, minutes = str((pd.Timestamp(day) - pd.Timedelta(days=45)).date()), {}
     with httpx.Client(timeout=120.0) as cl:
         for sym in L.symbols():
-            parts = [L.rth(pd.DataFrame(bars.get(sym) or [])) for bars in L._pages(cl, ah, {"symbols": sym, "timeframe": "1Min", "start": a, "end": day + "T23:59:59Z"}, "raw")]
+            parts = [L.rth(pd.DataFrame(bars.get(sym) or [])) for bars in L._pages(cl, ah, {"symbols": sym, "timeframe": "1Min", "start": a, "end": end}, "raw")]
             minutes[sym] = L.grid(pd.concat(parts).sort_index())
             if str(minutes[sym].index[-1].date()) != day:
                 return {"skipped": f"{sym}: no minutes for {day} yet"}

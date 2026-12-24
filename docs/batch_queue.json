@@ -1995,5 +1995,16 @@
    "run"
   ],
   "trials": 0
+ },
+ {
+  "name": "price_filter_report",
+  "script": "scripts/price_filter_report.py",
+  "fingerprint": "c7a6217e2d621dfd",
+  "ledger_before": 640,
+  "steps": [
+   "selftest",
+   "run"
+  ],
+  "trials": 0
  }
 ]

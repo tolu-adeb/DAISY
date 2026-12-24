@@ -9310,3 +9310,14 @@ the leg's value: 0% PF 1.39 (Sharpe 1.25); 0.25% PF 1.16 (0.63); 0.5% PF 1.00 (0
 Break-even is about 0.5% a leg. Real OPRA spreads on near-money monthly options of these names are roughly 0.5-2% of
 the premium (a $0.05-0.10 market on a $5 option; not measured), so the edge is at best thin. Measuring real quotes is
 the only way to settle it.
+
+## Price filter report registration (Dec 24 2026; REPORT ONLY, 0 trials)
+
+docs/30 named a leak and never measured it for the filing shorts: the $2 filter reads prices restated for later reverse
+splits, so a stock quoted at $0.50 that reverse-splits later is let into the past. Losers reverse-split, so this should
+flatter shorts. It showed up on paper on Dec 24: reloading the price history raised past December days of the late-filer and
+hungry shorts by 1.1 points. scripts/price_filter_report.py reruns six filing shorts with the filter on the price quoted
+that day (batch 212's raw bars), everything else unchanged. Expectation, written before the run: every book loses some
+Sharpe, 0.1 to 0.4 since 2020. No grade or rule changes from this report; a changed filter needs Toluwani's yes.
+
+Price filter report fingerprint: `c7a6217e2d621dfd`
