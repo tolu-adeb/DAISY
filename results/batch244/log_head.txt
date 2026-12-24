@@ -1,0 +1,26 @@
+$ scripts/shortvol_batch244.py fingerprint
+{"batch": "batch244", "fingerprint": "943a218f3f7641cf", "registered": "943a218f3f7641cf", "ledger_trials_now": 634}
+
+preflight: the script has none; fetch runs unchecked
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/shortvol_batch244.py fetch
+{"shvol_days": 1, "of": 2094, "missing": 0, "seconds": 0}
+{"shvol_days": 201, "of": 2094, "missing": 0, "seconds": 56}
+{"shvol_days": 401, "of": 2094, "missing": 0, "seconds": 112}
+{"shvol_days": 601, "of": 2094, "missing": 0, "seconds": 169}
+{"shvol_days": 801, "of": 2094, "missing": 0, "seconds": 226}
+{"shvol_days": 1001, "of": 2094, "missing": 0, "seconds": 284}
+{"shvol_days": 1201, "of": 2094, "missing": 0, "seconds": 342}
+{"shvol_days": 1401, "of": 2094, "missing": 0, "seconds": 400}
+{"shvol_days": 1601, "of": 2094, "missing": 0, "seconds": 459}
+{"shvol_days": 1801, "of": 2094, "missing": 0, "seconds": 517}
+{"shvol_days": 2001, "of": 2094, "missing": 0, "seconds": 577}
+{"fetch": {"shvol": "fetched", "sessions": 2094, "symbols": 4993, "missing_sessions": 0, "first": "2018-08-01", "last": "2026-11-30"}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/shortvol_batch244.py run
+STATES {"weeks": 426, "long_events": 21300, "short_events": 21300, "shvol_sessions": 2094, "shvol_symbols_in_pool": 4993}
+INFO {"shortvol_low_long5": {"events_used": 21246, "names": 1064, "avg_gross": 0.746, "events_selected": 21300, "names_selected": 1067}}
+{"name": "shortvol_low_long5", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -2.18, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -1.946, "recent_cagr": -0.1771, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.217, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0157, "month_median_recent": -0.0153, "recent_max_dd": -0.7446, "dd_boot_median": -0.7476, "dd_boot_p95": -0.8282, "dd_tier": "outside", "alpha_t": -6.532320310271149, "ledger_t_bar": 3.949, "dsr": 1.5074480927069772e-17, "beta": 0.018150443999882058, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.269, "cost_text": "book: 1x Sharpe -1.95, 2x Sharpe -3.27, 3x Sharpe -4.15; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -0.979, "recent_cagr": -0.0671, "tier_v33": "below"}, "real_cost": {"spread_median_bps_side": 2.0}}
+{"name": "shortvol_ls5", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -4.086, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -3.724, "recent_cagr": -0.1848, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.049, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0167, "month_median_recent": -0.016, "recent_max_dd": -0.7587, "dd_boot_median": -0.7583, "dd_boot_p95": -0.8068, "dd_tier": "outside", "alpha_t": -12.243049700979649, "ledger_t_bar": 3.949, "dsr": 1.1814223159865586e-52, "beta": -0.0031585478430059843, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.055, "cost_text": "book: 1x Sharpe -3.72, 2x Sharpe -5.08, 3x Sharpe -5.60; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -2.098, "recent_cagr": -0.0727, "tier_v33": "below"}, "real_cost": {"break_even_fee": 0.0, "fee_day": "2026-12-23", "names": 1021, "names_with_fee": 938, "fee_median_pct": 0.32, "fee_mean_pct": 0.66, "holds_at_todays_fees": false, "sharpe_recent_at_median_fee_reference": -3.673}}
+REFERENCE {"hungry_union20_short_recent_sharpe": 1.792}
+{"ledger_row": {"name": "batch244", "script": "scripts/shortvol_batch244.py", "spec_fingerprint": "943a218f3f7641cf", "trials_added": 2, "trials_after": 636, "where": "server", "provenance": "0353cc9995f099ac", "result_sha256": "[hidden]", "ran_at": "2026-12-24T04:08:25Z", "note": "docs/29 batch 244: FINRA daily short volume, weekly, liquid names (published; non-price round)"}}
