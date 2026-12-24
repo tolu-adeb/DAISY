@@ -1,0 +1,27 @@
+{
+ "batch": "batch236",
+ "graded": "2026-12-23T22:45:01-05:00",
+ "rows": [
+  {
+   "id": "batch236:results/us_lead_countries",
+   "name": "us lead countries",
+   "test": "us_lead_countries",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.031,
+   "cagr": -0.0606,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.5228,
+   "pf_monthly": 0.556,
+   "pf_goal_met": false,
+   "evidence_t": -3.07,
+   "bar": 3.94,
+   "dsr": 1.9004410243988884e-08,
+   "hindsight": false,
+   "why": "Its Sharpe of -1.03 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch236: 1 results; us lead countries failed (-1.03)"
+}
