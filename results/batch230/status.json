@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch230,scripts/nearhigh_batch230.py,9104c9ebb988a723,1,623,server,3814251b1d5a0ee8,9d4141e075bbcc9c3b82f7541f953b0d4d580823a261633ec5a27f1dc140e9d1,2026-12-24T03:35:10Z,\"docs/29 batch230: 52-week-high closeness (published (George and Hwang 2004); Dec 24 second round, liquid names, real costs)\""
  ],
- "ended": "2026-12-23T22:35:10-05:00"
+ "ended": "2026-12-23T22:35:10-05:00",
+ "published": {
+  "batch": "batch230",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-24T03:36:08+00:00",
+  "graded": null
+ }
 }

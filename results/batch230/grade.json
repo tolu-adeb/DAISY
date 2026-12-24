@@ -1,0 +1,27 @@
+{
+ "batch": "batch230",
+ "graded": "2026-12-23T22:40:03-05:00",
+ "rows": [
+  {
+   "id": "batch230:results/near_high_long",
+   "name": "near high long",
+   "test": "near_high_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.69,
+   "cagr": -0.0762,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.5844,
+   "pf_monthly": 0.621,
+   "pf_goal_met": false,
+   "evidence_t": -1.86,
+   "bar": 3.94,
+   "dsr": 9.634226123748142e-07,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.69 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch230: 1 results; near high long failed (-0.69)"
+}
