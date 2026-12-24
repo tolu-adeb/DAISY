@@ -9238,3 +9238,31 @@ no grade, no rule change; a good-looking intercept earns only a new registered, 
 pool trails SPY by 5-10% a year, top-1,000 by 2-5%; most long books' intercepts move to near zero.
 
 Hedge gap report fingerprint: `4d2db9b165c5193f`
+
+## Batch 248: selling credit spreads on the RSI(2) dip signal (registered Dec 23 2026, 11:40 PM ET)
+
+Toluwani's "go" (Dec 24 2026, 4:24 UTC) answered the search thread's proposal for a quick options mini test using
+Sriram's Eurodesk code. Sriram wrote Eurodesk for the fund's quant team, and its Black-Scholes formulas are the ones
+DAISY's abg/analysis/options.py uses. Buying options lost in every Dec 15 test, so this batch sells premium. It uses
+the one signal whose stock trade made money in batch 208: RSI(2), with stock PF 1.30 and t 2.47.
+
+One counted trial (ledger 639 to 640), script scripts/options_credit_batch248.py, rules in its docstring:
+- **Buy-side signals:** sell the at-the-money put and buy the put about 5% lower.
+- **Sell-side signals:** sell the at-the-money call and buy the call about 5% higher.
+- **Expiry and exits:** monthly expiry at least 25 days out. Close at half the credit (target) or twice the credit
+  (stop), otherwise after 5 sessions. Return is measured on the most the trade can lose.
+
+The batch has two parts:
+1. **Screen** (2016 on, report only, labelled "model prices, untested"): Black-Scholes at 20-day realized volatility,
+   with 3% of each leg's value as cost (2x stress too).
+2. **Real prices** (Feb 2024 on, decides): Alpaca daily option VWAPs, each leg paying half its name's in-session
+   archive spread.
+
+Written first, how it will be read:
+- **The mark** (as batch 208): per-trade PF at least 1.3 at 1x spread and at least 1.0 at 2x; t of 2.0 or more; book
+  Sharpe above SPY's; PF above the stock trade. Meeting it earns "promising (options)".
+- **Otherwise** his auto-keep rule decides. The monthly multiple is shown against his options goals (1.5x / 2x).
+- **Expected:** the screen is positive before costs, and the real-price result is near break-even after four
+  half-spreads.
+
+Batch 248 fingerprint: `bbf5914c2449500c`

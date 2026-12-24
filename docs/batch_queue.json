@@ -1952,5 +1952,17 @@
    "run"
   ],
   "trials": 0
+ },
+ {
+  "name": "batch248",
+  "script": "scripts/options_credit_batch248.py",
+  "fingerprint": "bbf5914c2449500c",
+  "ledger_before": 639,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "options",
+  "trials": 1
  }
 ]
