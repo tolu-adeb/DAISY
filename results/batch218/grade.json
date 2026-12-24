@@ -1,0 +1,46 @@
+{
+ "batch": "batch218",
+ "graded": "2026-12-23T21:40:01-05:00",
+ "rows": [
+  {
+   "id": "batch218:results/squeeze_up20_long",
+   "name": "squeeze up20 long",
+   "test": "squeeze_up20_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.303,
+   "cagr": -0.0532,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.489,
+   "pf_monthly": 0.507,
+   "pf_goal_met": false,
+   "evidence_t": -4.65,
+   "bar": 3.93,
+   "dsr": 1.0849333118795115e-12,
+   "hindsight": false,
+   "why": "Its Sharpe of -1.30 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch218:results/squeeze_down20_short",
+   "name": "squeeze down20 short",
+   "test": "squeeze_down20_short",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.558,
+   "cagr": -0.0768,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.5341,
+   "pf_monthly": 0.419,
+   "pf_goal_met": false,
+   "evidence_t": -4.53,
+   "bar": 3.93,
+   "dsr": 2.432265869683021e-13,
+   "hindsight": false,
+   "why": "Its Sharpe of -1.56 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch218: 2 results; squeeze up20 long failed (-1.30), squeeze down20 short failed (-1.56)"
+}

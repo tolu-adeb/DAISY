@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch218,scripts/squeeze_batch218.py,134eb0b19a619948,2,610,server,6f2bb6f48baa4d4b,2a17f9b02413c4b3ca8828538c6e91749343aa87b5d569f6faa82969ec8f1238,2026-12-24T02:36:26Z,\"docs/29 batch 218: Bollinger squeeze breakouts (published technical rule; Dec 24 round, real costs)\""
  ],
- "ended": "2026-12-23T21:36:26-05:00"
+ "ended": "2026-12-23T21:36:26-05:00",
+ "published": {
+  "batch": "batch218",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-24T02:36:35+00:00",
+  "graded": null
+ }
 }
