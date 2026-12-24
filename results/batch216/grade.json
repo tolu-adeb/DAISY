@@ -1,0 +1,27 @@
+{
+ "batch": "batch216",
+ "graded": "2026-12-23T21:35:11-05:00",
+ "rows": [
+  {
+   "id": "batch216:results/liqshock20_long",
+   "name": "liqshock20 long",
+   "test": "liqshock20_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -2.147,
+   "cagr": -0.1691,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.8233,
+   "pf_monthly": 0.236,
+   "pf_goal_met": false,
+   "evidence_t": -7.56,
+   "bar": 3.93,
+   "dsr": 4.134869169724936e-19,
+   "hindsight": false,
+   "why": "Its Sharpe of -2.15 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch216: 1 results; liqshock20 long failed (-2.15)"
+}
