@@ -5,5 +5,12 @@
  "ledger_before": 603,
  "commit": "f9f5967",
  "ledger_rows": [],
- "ended": "2026-12-23T20:34:57-05:00"
+ "ended": "2026-12-23T20:34:57-05:00",
+ "published": {
+  "batch": "live_entry_report_b",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-24T01:35:00+00:00",
+  "graded": null
+ }
 }
