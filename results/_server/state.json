@@ -1,17 +1,24 @@
 {
- "checked": "2026-12-24T18:40:04-05:00",
+ "checked": "2026-12-24T18:45:11-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-24T18:40:02-05:00",
+  "at": "2026-12-24T18:44:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "paper_run_check_1224b",
+    "ledger": "no ledger row",
+    "results": "pushed"
+   }
+  ]
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-24T18:40:04-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on b3020fa",
+  "at": "2026-12-24T18:45:11-05:00",
+  "step": "synced",
+  "words": "Live updated to fc49394 (Paper run check: mask every capitalised word in failure messages); no restart needed; rollback tag pre-sync-2026-12-24-1845; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
