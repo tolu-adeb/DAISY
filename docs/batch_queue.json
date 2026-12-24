@@ -1717,9 +1717,9 @@
   ]
  },
  {
-  "name": "live_entry_report",
+  "name": "live_entry_report_b",
   "script": "scripts/live_entry_report.py",
-  "fingerprint": "5be425e1b9976cad",
+  "fingerprint": "e2bf114310bd57d3",
   "ledger_before": 603,
   "steps": [
    "fetch",
