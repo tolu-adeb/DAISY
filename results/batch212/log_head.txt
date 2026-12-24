@@ -1,0 +1,20 @@
+$ scripts/auditor_switch_batch212.py fingerprint
+{"batch": "batch212", "fingerprint": "5325e339f398e31c", "registered": "5325e339f398e31c", "ledger_trials_now": 603}
+
+preflight: the script has none; fetch runs unchecked
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/auditor_switch_batch212.py fetch
+{"ohlc_symbols": 100, "of": 4999, "failed": 0, "seconds": 12}
+{"ohlc_symbols": 1100, "of": 4999, "failed": 0, "seconds": 122}
+{"ohlc_symbols": 2100, "of": 4999, "failed": 0, "seconds": 232}
+{"ohlc_symbols": 3100, "of": 4999, "failed": 0, "seconds": 345}
+{"ohlc_symbols": 4100, "of": 4999, "failed": 0, "seconds": 455}
+{"fetch": {"ohlc": "fetched", "symbols": 4997, "failed_batches": 0, "first": "2016-01-04", "last": "2026-11-30"}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/auditor_switch_batch212.py run
+STATES {"switches_seen": 9816, "small->big": 1891, "big->small": 1991}
+INFO {"auditor_upgrade20_long": {"events_used": 1690, "names": 565, "avg_gross": 0.148, "events_selected": 1881, "names_selected": 706}, "auditor_downgrade20_short": {"events_used": 1757, "names": 522, "avg_gross": 0.129, "events_selected": 1990, "names_selected": 700}}
+{"name": "auditor_upgrade20_long", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -1.52, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -1.351, "recent_cagr": -0.0358, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.486, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0029, "month_median_recent": -0.0008, "recent_max_dd": -0.2322, "dd_boot_median": -0.2399, "dd_boot_p95": -0.3831, "dd_tier": "inside", "alpha_t": -4.374760087971086, "ledger_t_bar": 3.937, "dsr": 5.850507259409321e-11, "beta": 0.023094698933639, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.102, "cost_text": "book: 1x Sharpe -1.35, 2x Sharpe -1.88, 3x Sharpe -2.37; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -1.074, "recent_cagr": -0.0172, "tier_v33": "below"}, "real_cost": {"spread_median_bps_side": 19.9}}
+{"name": "auditor_downgrade20_short", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.672, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -0.574, "recent_cagr": 0.0038, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 1.103, "spy_pf_monthly_recent": 1.887, "month_mean_recent": 0.0004, "month_median_recent": 0.0015, "recent_max_dd": -0.0864, "dd_boot_median": -0.1032, "dd_boot_p95": -0.1896, "dd_tier": "inside", "alpha_t": -1.7219190678543737, "ledger_t_bar": 3.937, "dsr": 1.970586418960794e-05, "beta": 0.0011098598482946456, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": 0.135, "cost_text": "book: 1x Sharpe -0.57, 2x Sharpe -1.04, 3x Sharpe -1.48; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -0.336, "recent_cagr": 0.0161, "tier_v33": "below"}, "real_cost": {"spread_median_bps_side": 13.5, "break_even_fee": 0.0, "fee_day": "2026-12-23", "names": 700, "names_with_fee": 698, "fee_median_pct": 0.42, "fee_mean_pct": 12.4, "holds_at_todays_fees": false}}
+REFERENCE {"hungry_union20_short_recent_sharpe": 1.792}
+{"ledger_row": {"name": "batch212", "script": "scripts/auditor_switch_batch212.py", "spec_fingerprint": "5325e339f398e31c", "trials_added": 2, "trials_after": 605, "where": "server", "provenance": "c2b90536f9363868", "result_sha256": "[hidden]", "ran_at": "2026-12-24T02:30:57Z", "note": "docs/29 batch 212: auditor switches by direction (Form AP small<->big; Dec 24 round, real costs)"}}

@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "5325e339f398e31c",
+ "started": "2026-12-23T21:20:02-05:00",
+ "ledger_before": 603,
+ "commit": "6b87ad3",
+ "ledger_rows": [
+  "batch212,scripts/auditor_switch_batch212.py,5325e339f398e31c,2,605,server,c2b90536f9363868,8d8dd017020ffad47e0c7efa4ab4588b7ec4d76919810347e00f87bfdc01a297,2026-12-24T02:30:57Z,\"docs/29 batch 212: auditor switches by direction (Form AP small<->big; Dec 24 round, real costs)\""
+ ],
+ "ended": "2026-12-23T21:30:57-05:00"
+}
