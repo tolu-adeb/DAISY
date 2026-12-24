@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "594cb7d8ab6da9d0",
+ "started": "2026-12-23T22:36:01-05:00",
+ "ledger_before": 623,
+ "commit": "489eb06",
+ "ledger_rows": [
+  "batch232,scripts/indlaggard_batch232.py,594cb7d8ab6da9d0,1,624,server,9e3beb981f941a73,5e5597f90bc7a61972bcca71d100e56454a834b359f00b6f4d12ac57f95cf1d9,2026-12-24T03:37:14Z,\"docs/29 batch232: within-industry laggards (published (Hameed and Mian 2015, industry-relative reversal); Dec 24 second round, liquid names, real costs)\""
+ ],
+ "ended": "2026-12-23T22:37:14-05:00"
+}
