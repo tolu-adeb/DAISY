@@ -8794,6 +8794,30 @@ unchanged. Second fingerprint: 0fbbb9ff790028e6.
 
 Batch 210 fingerprint: `8bba235051201cf6`
 
+### Batch 210 result (runner, Dec 23 2026 9:40 PM ET; ledger 616; log on runner-results)
+
+All four are below, at every cost level. Sharpe since 2020 (SPY 0.63), rebuilt base matches its stored series (corr 1.0):
+
+| book | flat 5 bps a side | own estimated spread (the grade) | worst drop since 2020, flat | tier |
+|---|---|---|---|---|
+| base (reference) | 0.22 | -1.66 | -44% | below |
+| rev_noearn | 0.23 | -1.57 | -54% | below |
+| rev_neutral | -0.01 | -2.32 | -45% | below |
+| rev_2wk | -0.05 | -1.34 | -37% | below |
+| rev_open (hindsight) | 0.10 | -3.28 (open at 2x) | -49% | below |
+
+- **Real costs:** none holds. Break-even borrow fee 0% at own spreads; today's IBKR fee on these names is 0.33% median, 1.12%
+  mean, so spreads decide it, not borrow. Full-period excess return is gone at about 1.5x the flat cost for the base (some
+  7.5 bps a side) and 1.7x for rev_noearn (8.5 bps).
+- **The own-spread column is too harsh here, by an unknown amount.** The median estimate is 2 bps a side (the floor), but the
+  results imply a mean near 36 bps. On made-up liquid stocks with a true half-spread of 1 bp and 2-3% daily moves, the
+  21-day Abdi-Ranaldo estimate averages 22-34 bps, because negative estimates are cut at zero and positive noise is kept.
+  So the verdict rests on the flat 5 bps column, where all four also fail. The same bias touches every batch graded with
+  round212.half_frame on heavily traded names. No grading rule is changed here.
+- **Against the expectations:** worse. Flat reads were expected at 0.4-0.9 (0.3-0.5 for rev_open). The base's 0.55 since 2020
+  (to June 2025, batch 21) is 0.22 with bars to Nov 2026. The next-open gain seen on the old pool did not repeat.
+- The rule is closed: no more weekly-reversal trials. The paper book keeps running as a record only.
+
 ## Trade score report registration (Dec 23 2026; REPORT ONLY, 0 trials; Toluwani's ask)
 
 His words: score the books "based on trade and not on the day", and "how can we be sure that these [costs] are accurate".

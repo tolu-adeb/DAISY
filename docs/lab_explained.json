@@ -575,7 +575,7 @@
     "Ranking stocks by their price move after taking out the market and sector (residual reversal weekly, residual momentum monthly) gave Sharpe 0.4 to 0.8 in sample and the mix with it, blend_v6, hit 1.29.",
     "Its one out-of-sample look failed (-0.13), the weekly reversal did not hold on fresh years (0.06), and rebuilding on the clean pool changed nothing.",
     "Take away: stock long-short on free daily prices is closed; the composite and stock books never beat SPY after costs.",
-    "Next, untested: batch 210 tries four versions of the weekly reversal (skip stocks that just reported earnings; balance the market exposure; hold two weeks; trade at the next open, a hindsight pick). It runs right after batches 212 to 220."
+    "Batch 210 (Dec 23) tried four versions of the weekly reversal (skip stocks that just reported earnings; balance the market exposure; hold two weeks; trade at the next open). All failed: the best scored Sharpe 0.23 since 2020 against SPY's 0.63, even at a cheap flat cost. No more tests of this rule; its paper book stays as a record."
    ],
    "variants": {
     "stock4": "batch 21: four-book stock mix on the clean pool, below.",
