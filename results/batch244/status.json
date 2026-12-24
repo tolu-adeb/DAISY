@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch244,scripts/shortvol_batch244.py,943a218f3f7641cf,2,636,server,0353cc9995f099ac,6d5f34f929672d01a2c680b20daeca9a6b3e3cfea061c826185f18426afd7627,2026-12-24T04:08:25Z,\"docs/29 batch 244: FINRA daily short volume, weekly, liquid names (published; non-price round)\""
  ],
- "ended": "2026-12-23T23:08:25-05:00"
+ "ended": "2026-12-23T23:08:25-05:00",
+ "published": {
+  "batch": "batch244",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-24T04:08:30+00:00",
+  "graded": null
+ }
 }

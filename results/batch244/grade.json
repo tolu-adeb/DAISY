@@ -1,0 +1,46 @@
+{
+ "batch": "batch244",
+ "graded": "2026-12-23T23:10:01-05:00",
+ "rows": [
+  {
+   "id": "batch244:results/shortvol_low_long5",
+   "name": "shortvol low long5",
+   "test": "shortvol_low_long5",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -2.18,
+   "cagr": -0.1771,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.7864,
+   "pf_monthly": 0.217,
+   "pf_goal_met": false,
+   "evidence_t": -6.53,
+   "bar": 3.94,
+   "dsr": 1.5074480927069772e-17,
+   "hindsight": false,
+   "why": "Its Sharpe of -2.18 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch244:results/shortvol_ls5",
+   "name": "shortvol ls5",
+   "test": "shortvol_ls5",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -4.086,
+   "cagr": -0.1848,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.809,
+   "pf_monthly": null,
+   "pf_goal_met": false,
+   "evidence_t": -12.24,
+   "bar": 3.94,
+   "dsr": 1.1814223159865586e-52,
+   "hindsight": false,
+   "why": "Its Sharpe of -4.09 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch244: 2 results; shortvol low long5 failed (-2.18), shortvol ls5 failed (-4.09)"
+}
