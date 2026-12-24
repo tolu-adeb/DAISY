@@ -1725,5 +1725,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "drop_limit_report",
+  "script": "scripts/drop_limit_report.py",
+  "fingerprint": "8e3509b3e2eddb38",
+  "ledger_before": 603,
+  "steps": [
+   "run"
+  ],
+  "trials": 0
  }
 ]

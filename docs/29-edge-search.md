@@ -8852,3 +8852,19 @@ The Abdi-Ranaldo estimate is a poor stand-in for real quotes: mean 69 against 18
 correlation 0.12 (1,033 pairs). The Dec 8 grading rule rests on it; changing that needs a before/after and Toluwani's yes.
 Day-trade ETFs: the quote at the logged second was worse than the logged price by 2.5 (SOXL), 3.8 (TQQQ), 10.4 (TECL) and
 15.1 bps (UPRO) on average over 7 to 22 fills, against about 1 to 2.5 bps charged. This mixes delay with spread and is noisy.
+
+## Drop limit report: -25% and -35% before/after (report only, 0 trials)
+Toluwani's yes to the forecaster plan (Dec 23 2026): regrade the existing books with the drop limit at -25% and at -35%
+instead of -20%, show which change tier and the return, typical drop and bootstrap drop at the size each limit allows;
+he decides the rule after seeing it. No rule changes from this report. scripts/drop_limit_report.py re-derives every
+stored result's pass (batch json with tier_v33) at -20% (today), -25% and -35%, moving every drop guard together (2020-on
+worst drop, 2008/2020/2022 crash windows, bootstrap median >= L, bootstrap worst 5% >= L - 10 points; results stored
+before the bootstrap rule are graded on historical drops). Every other mark unchanged. For each result that passes at
+some limit, its stored 2020-on daily series is scaled on excess return (k from 0.25 to 6 by 0.25) and the largest k inside
+each limit's drop marks is reported with return a year, average and median month, Sharpe and the three drops (same 500
+bootstrap draws for every k). Leverage financing above the T-bill and extra borrow are not modelled (upper bound).
+Expectations, written first: -25% adds the soft-drop books (about 8, mostly hindsight mixes and hedged short size-ups) as
+full passes; -35% adds a few more, chiefly 2x-3x variants; allowed size roughly 1.2-1.4x at -25% and 1.7-2x at -35% for
+the clean anchors, with return a year rising about in proportion and Sharpe unchanged.
+
+Drop limit fingerprint: `8e3509b3e2eddb38`
