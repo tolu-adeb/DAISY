@@ -1964,5 +1964,16 @@
   ],
   "asset": "options",
   "trials": 1
+ },
+ {
+  "name": "options_breakeven_report",
+  "script": "scripts/options_breakeven_report.py",
+  "fingerprint": "553a4aaf1333e577",
+  "ledger_before": 640,
+  "steps": [
+   "run"
+  ],
+  "asset": "options",
+  "trials": 0
  }
 ]

@@ -9280,3 +9280,27 @@ costs, not the hedge). Expectation check: gap sizes as expected (5-10% and 2-5%)
 usefully positive. Conclusion: the hedge gap explains part of the long books' losses but hides no winner; no retest is
 registered. Design rule kept for future long books: hedge small-name longs with a small-cap or equal-weight proxy, or
 report this attribution beside the grade.
+
+### Batch 248 result (runner, Dec 23 2026 11:32 PM ET; ledger 640, row by the runner)
+
+| part | trades | PF | avg trade (on risk) | t | book Sharpe (1% risk) | worst drop | monthly multiple |
+|---|---|---|---|---|---|---|---|
+| screen, model prices, untested, before costs (2016 on) | 3,434 | 1.10 | +1.0% | 2.18 | 0.47 | -18.8% | 1.002 |
+| screen, 3% a leg | 3,432 | 0.41 | -9.9% | -20.0 | -4.06 | -96.8% | 0.974 |
+| real prices, no spread (Feb 2024 on, report) | 798 | 1.42 | +4.0% | 2.28 | 1.31 | -5.9% | 1.009 |
+| **real prices, archive spreads (7.1% median, decides)** | 801 | **0.11** | -25.6% | -21.6 | -8.62 | -87.3% | 0.943 |
+| real prices, 2x spreads | 735 | 0.03 | -37.8% | -30.9 | -10.6 | -93.9% | 0.923 |
+| stock trade, same priced events | 801 | 1.38 | +0.6% | 3.08 | | | |
+
+- Tier: **fails** (SPY Sharpe 0.91-1.03 on the same days). The auto-keep rule doesn't apply (PF 0.11). No goal flags
+  (monthly multiple 0.94 vs 1.5x / 2x).
+- **Before spreads, selling premium on this signal works on real prices:** PF 1.42, t 2.28, Sharpe 1.31, worst drop
+  -5.9%. The model screen agrees on direction (PF 1.10 before costs, 2016 on) but is weaker, because realized
+  volatility understates the premium sellers actually collect.
+- **The whole verdict turns on the spread.** The archive's in-session median half-spread is 7.1% of mid on the free
+  indicative feed (64 names), which is likely far wider than real OPRA quotes on these liquid names. A report-only
+  re-price at fixed half-spreads (scripts/options_breakeven_report.py, 0 trials) shows where it breaks even.
+
+Taught us: the signal carries into sold spreads before costs (first options result with a positive edge on real
+prices). The open question is the real bid-ask, which the free feed can't answer. Next adapts: break-even report, then
+real quotes (OPRA, e.g. Alpaca's paid plan or a one-month vendor pull) on these names before any further options batch.

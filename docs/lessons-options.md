@@ -39,3 +39,11 @@ No real money for any kept book. Each keep is told to him with one line on why. 
    half-spreads a trade) explains most of it. Single ATM options lose less (0.51-0.58) but still lose.
 6. RSI(2) as a stock trade works (PF 1.30). Options with daily signals need in-session spread data before any
    structure can be judged: no more debit-spread batches until the archive holds a week of 3:50 PM snapshots.
+
+## Batch 248 (Dec 24 2026): RSI(2) as credit spreads (selling premium)
+7. Selling spreads on the RSI(2) signal earns before costs on real Alpaca prices (PF 1.42, t 2.28, Sharpe 1.31,
+   drop -5.9%, Feb 2024 on). It is the first options structure with a real-price edge. At the free feed's 7% half-spread
+   it loses badly (PF 0.11). The model screen (Black-Scholes at realized volatility, 2016 on) is weaker (PF 1.10 before
+   costs), since realized vol understates what sellers collect.
+8. The free indicative feed's quotes can't settle spread costs. Every options verdict so far turned on them. Real
+   quotes (OPRA) are the next data need, not more structures.
