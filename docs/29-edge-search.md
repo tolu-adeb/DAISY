@@ -9144,3 +9144,17 @@ events among liquid names is reported, no trial. Expectation, written first: 1-3
 to 0.5, short books correlated 0.1-0.4 with the hungry union; a pass would surprise me.
 
 Batch 242 fingerprint: `892ba5f1c931cb4f`
+
+## Batch 244 registration (Dec 24 2026; stocks; FINRA daily short volume on liquid names; 2 trials, ledger 634 -> 636)
+
+Item 6 of the non-price round. FINRA Consolidated NMS daily short sale volume files (free, from 2018-08-01; off-exchange
+trades only). Score = -(short share of volume over 5 sessions minus the same share over the 60 sessions before). Each
+week's last session, among the 500 most traded names: `shortvol_low_long5` longs the 50 with unusually light shorting for
+5 sessions; `shortvol_ls5` also shorts the 50 with unusually heavy shorting. "Published" (Diether, Lee, Werner 2009;
+Boehmer, Jones, Zhang 2008). Graded by round212; decided on the close after the signal date; the long-short reports its
+break-even fee and Sharpe at today's median fee as a reference. Expectation, written first: Sharpe 0-0.6 real, lower at
+the flat rule (weekly turnover); correlation with the union near 0; below is the most likely result because the effect
+lasts days and our entry is a session late. Short interest (twice a month) is not in this batch: the free files give
+no clean history before 2021 without a per-date crawl; it follows only if this batch shows signal.
+
+Batch 244 fingerprint: `943a218f3f7641cf`

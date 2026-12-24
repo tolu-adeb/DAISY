@@ -1920,5 +1920,16 @@
    "run"
   ],
   "trials": 5
+ },
+ {
+  "name": "batch244",
+  "script": "scripts/shortvol_batch244.py",
+  "fingerprint": "943a218f3f7641cf",
+  "ledger_before": 634,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 2
  }
 ]

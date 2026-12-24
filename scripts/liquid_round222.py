@@ -311,9 +311,9 @@ def build(name: str, ctx: dict):
 LEGS: dict = {}                                            # long-short book -> (long leg books, short leg books, short events)
 
 
-def _ls(top: pd.DataFrame, bot: pd.DataFrame, ctx: dict, book: str):
+def _ls(top: pd.DataFrame, bot: pd.DataFrame, ctx: dict, book: str, leg_l: dict = LEG_L, leg_s: dict = LEG_S):
     def f(built):
-        bl, bs = R.books(top, LEG_L, ctx), R.books(bot, LEG_S, ctx)
+        bl, bs = R.books(top, leg_l, ctx), R.books(bot, leg_s, ctx)
         LEGS[book] = (bl, bs, bot)
         rf = ctx["rf"]
         return (R.combine([bl["real"][0], bs["real"][0]], rf), R.combine([bl["flat"][0], bs["flat"][0]], rf),
