@@ -1975,5 +1975,15 @@
   ],
   "asset": "options",
   "trials": 0
+ },
+ {
+  "name": "paper_run_check_1224",
+  "script": "scripts/paper_run_check.py",
+  "fingerprint": "3fc80470313eafa4",
+  "ledger_before": 640,
+  "steps": [
+   "run"
+  ],
+  "trials": 0
  }
 ]
