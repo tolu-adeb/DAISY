@@ -9266,3 +9266,17 @@ Written first, how it will be read:
   half-spreads.
 
 Batch 248 fingerprint: `bbf5914c2449500c`
+
+### Hedge gap report result (runner, Dec 23 2026 11:20 PM ET; report only, 0 trials)
+Since 2020-01-02, return a year: SPY 14.3%; equal-weight pool (median 2,904 names) 7.8%; equal-weight 1,000 most traded
+11.7%; 500 most traded 12.9%. Gap to SPY: -6.4%, -2.6%, -1.4% a year (pool by year: +10.4% in 2020, then -4% to -16%
+every year 2021-2026). So a SPY-hedged long book of average pool names starts about 6 points a year behind.
+With that gap taken out (OLS on pool-minus-SPY and top-1,000-minus-SPY, stored real-cost series, plain t), no book of
+batches 212-246 has a positive intercept worth a retest: insider_buy60_long -2.2% a year (t -1.1), cluster -1.5% (-0.4),
+liquid insider -2.0% (-0.8), resid_mom_long +1.8% (0.2), frog -4.4% (-0.6), tug of war -3.5% (-0.9), quarter-end losers
+-2.1% (-0.6). cyc_def_spy +6.3% (t 1.5) is SPY timing, not stock picking, and stays below SPY's own Sharpe. The strongly
+negative ones stay negative (liquidity shock -18%, t -10; round-level holds -14%, t -12.6; short volume -21%, t -7.7:
+costs, not the hedge). Expectation check: gap sizes as expected (5-10% and 2-5%); intercepts moved toward zero, none turned
+usefully positive. Conclusion: the hedge gap explains part of the long books' losses but hides no winner; no retest is
+registered. Design rule kept for future long books: hedge small-name longs with a small-cap or equal-weight proxy, or
+report this attribution beside the grade.

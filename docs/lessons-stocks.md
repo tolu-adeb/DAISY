@@ -68,6 +68,18 @@ Every new stock batch is designed from this list plus real-world evidence, and e
 - The Abdi-Ranaldo spread overstates the mean cost of heavily traded names (reversal thread, batch 210): read flat costs too.
 - Next: non-price data only (borrow-fee jumps Jan 5; filing fields on liquid names).
 
+## Non-price round, Dec 24 (batches 242-246 + hedge gap report)
+- Filing events on the 1,000 most traded names: nothing (Form D 0.11 on 191 events). The filing edge exists only where
+  names are small, slowly repriced and costly to borrow: the edge and the cost problem are the same thing.
+- FINRA short volume as a weekly liquid book: dead on turnover (it also repeated batch 42's closed "short share" idea).
+- Insider open-market purchases (Form 4 data sets, new): below against SPY, and still about -2% a year (t -1) after the
+  size gap is removed. Closed.
+- Since 2020 the equal-weight pool trails SPY by 6.4% a year (top 1,000: 2.6%; top 500: 1.4%). Hedge small-name longs with
+  a small-cap or equal-weight proxy, or report the attribution beside the grade.
+- Of 12 free non-price sources, 10 are tested: only SEC filings (small names) and the short-volume burst gave leads.
+  Waiting on data: borrow fees (Jan 5), options archive, news history (about April 2027). Untested: FINRA short interest.
+- Process: grep docs/29 before calling a source untested; memory notes on data status go stale.
+
 ## Mix ingredients (both desks)
 Rule (Toluwani, Dec 7 9:38 PM ET): when designing a mix, first check this list for earlier books (stock or futures, kept
 or closed) that have low correlation with the mix or earn in its bad months. Reused parts are hindsight; every mix is a
