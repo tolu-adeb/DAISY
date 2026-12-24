@@ -1,17 +1,23 @@
 {
- "checked": "2026-12-23T23:15:11-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-23T23:20:03-05:00",
+ "summary": "running hedge_gap_report (None)",
  "runner_last_tick": {
-  "at": "2026-12-23T23:14:02-05:00",
+  "at": "2026-12-23T23:18:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "hedge_gap_report",
+   "step": null,
+   "started": "2026-12-23T23:20:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T23:15:13-05:00",
+  "at": "2026-12-23T23:20:03-05:00",
   "step": "synced",
-  "words": "Live updated to a87582b (Ledger: batch246 row, trials 639 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-23-2315; GitHub main pushed.",
+  "words": "Live updated to b99556f (Hedge gap report registered and queued (0 trials); correction: which free data types were ); no restart needed; rollback tag pre-sync-2026-12-23-2320; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
