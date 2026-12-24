@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "bbf5914c2449500c",
+ "started": "2026-12-23T23:28:02-05:00",
+ "ledger_before": 639,
+ "commit": "3d5cd8d",
+ "ledger_rows": [
+  "batch248,scripts/options_credit_batch248.py,bbf5914c2449500c,1,640,server,9b64e610ea40e611,2d915eab2c64ebc10bcd978316789c37416253ecb87a597e7f8d208c97793838,2026-12-24T04:32:05Z,\"docs/29 batch 248: RSI(2) dip signal as credit spreads, model screen + real prices (asset options)\""
+ ],
+ "ended": "2026-12-23T23:32:06-05:00"
+}
