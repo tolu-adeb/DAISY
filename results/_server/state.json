@@ -1,17 +1,30 @@
 {
- "checked": "2026-12-23T22:50:12-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-23T23:00:01-05:00",
+ "summary": "running batch244 (None)",
  "runner_last_tick": {
-  "at": "2026-12-23T22:50:02-05:00",
+  "at": "2026-12-23T22:54:53-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "batch242",
+    "ledger": "pushed",
+    "results": "pushed"
+   }
+  ]
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch244",
+   "step": null,
+   "started": "2026-12-23T22:56:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T22:50:12-05:00",
+  "at": "2026-12-23T23:00:01-05:00",
   "step": "synced",
-  "words": "Live updated to 8fee3f2 (docs/29 + lessons: Dec 24 second round result (batches 222-240 all below)); no restart needed; rollback tag pre-sync-2026-12-23-2250; GitHub main pushed.",
+  "words": "Live updated to 3cf5301 (Batch 246 registered and queued: insider open-market purchases from SEC Form 4 data sets (); no restart needed; rollback tag pre-sync-2026-12-23-2300; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
