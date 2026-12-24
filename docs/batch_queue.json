@@ -1910,5 +1910,15 @@
    "run"
   ],
   "trials": 1
+ },
+ {
+  "name": "batch242",
+  "script": "scripts/liquid_filings_batch242.py",
+  "fingerprint": "892ba5f1c931cb4f",
+  "ledger_before": 629,
+  "steps": [
+   "run"
+  ],
+  "trials": 5
  }
 ]

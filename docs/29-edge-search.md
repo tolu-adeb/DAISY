@@ -9124,3 +9124,23 @@ books and residual momentum) were the top three, all far short. What it taught:
 (4) Two rounds, 22 books, both universes: price-and-volume signals alone, published or ours, do not carry an edge here.
     The project's edges have all come from information outside prices (SEC filings, auditor data). Next batches should
     go back to non-price data: the borrow-fee archive test (Jan 5) and untested filing fields on liquid names.
+
+## Non-price round (Toluwani, Dec 23 2026 10:49 PM ET: "do all the first 12 in the best order")
+
+After two price-only rounds found nothing (22 books), he asked for every free non-price data type to be tested. Order, by
+what is on the server first and how long each download takes: (a) SEC filing events on liquid names (batch 242, data on the
+server); (b) FINRA daily short volume, short interest and SEC failed deliveries; (c) insider trades (Form 4 data sets);
+(d) earnings-release timing (8-K item 2.02); (e) XBRL financials; (f) Alpaca news headlines; (g) borrow fees on Jan 5 when
+four weeks of archive exist; (h) options: the archive starts Dec 15 2026, too short for any test before spring.
+Same protocol: registered first, counted, real costs, drop limit -35%, liquid universe where the data allows.
+
+## Batch 242 registration (Dec 24 2026; stocks; SEC filing events on the 1,000 most traded names; 5 trials, ledger 629 -> 634)
+
+The original event lists of batches 22 / 24 / 30 (Form D, 8-K 3.02, shelf takedown, late filer, 13D), unchanged rules
+(short 20 sessions, 2% an event, cap 50%; 13D long, cap 100%), kept only when the name was among the 1,000 most traded
+pool names at the last month end before the filing. Graded by round212 (real per-event spread, 5% borrow, break-even fee
+against today's IBKR fees). Under 200 events used = "not in data", trial counted. Auditor data: a count of small-auditor
+events among liquid names is reported, no trial. Expectation, written first: 1-3 books "not in data"; the rest Sharpe -0.3
+to 0.5, short books correlated 0.1-0.4 with the hungry union; a pass would surprise me.
+
+Batch 242 fingerprint: `892ba5f1c931cb4f`
