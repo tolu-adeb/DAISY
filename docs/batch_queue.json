@@ -1931,5 +1931,16 @@
    "run"
   ],
   "trials": 2
+ },
+ {
+  "name": "batch246",
+  "script": "scripts/insider_buys_batch246.py",
+  "fingerprint": "a1cd7c442bbdc156",
+  "ledger_before": 636,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 3
  }
 ]

@@ -9172,3 +9172,18 @@ names is possible; it would be a hindsight-labelled trial after seeing this, and
 Expectation check: I expected 1-3 "not in data" (2) and Sharpe -0.3 to 0.5 for the rest (two were worse). Lesson: the
 filing shorts work because small, cash-hungry issuers are slow to be repriced; in names with analysts and cheap borrow the
 same filings carry nothing. The edge and the cost problem are the same thing: both come from the names being small.
+
+## Batch 246 registration (Dec 24 2026; stocks; insider open-market purchases, SEC Form 4 data sets; 3 trials, ledger 636 -> 639)
+
+Item 9 of the non-price round. Batch 32 counted Form 4 filings with no direction (dead: mostly option exercises). The SEC's
+Insider Transactions Data Sets (free quarterly zips from 2006; 2016q1-2026q3 used) carry transaction codes, so open-market
+purchases (code P, acquired) by officers and directors can be isolated. No person's name is read or stored.
+`insider_buy60_long`: a filing with purchases worth $25,000+, 30-day dedupe, long 60 sessions, 2% an event, cap 100%, SPY
+hedged. `insider_cluster60_long`: three or more different officers or directors buying within 30 days (event on the filing
+that makes three, 90-day dedupe). `liq_insider_buy60_long`: the first book on the 1,000 most traded names only. Event date
+= filing date; decided on the next session's close; graded by round212 at real spreads. "Published" (Lakonishok and Lee
+2001; Jeng, Metrick, Zeckhauser 2003). Expectation, written first: buy book 0.2-0.8 flat, 0.3-0.6 lower at real spreads;
+cluster 0.2-0.9 with few events; liquid near 0; correlation with the union -0.1 to -0.4. Most likely "below"; the cluster
+book is the best chance of "close to goal". Limit: Q4 2026 filings are not in data (the quarter's file is not posted).
+
+Batch 246 fingerprint: `a1cd7c442bbdc156`
