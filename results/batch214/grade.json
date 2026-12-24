@@ -1,0 +1,46 @@
+{
+ "batch": "batch214",
+ "graded": "2026-12-23T21:35:10-05:00",
+ "rows": [
+  {
+   "id": "batch214:results/onmom_long21",
+   "name": "onmom long21",
+   "test": "onmom_long21",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.091,
+   "cagr": -0.0343,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.6111,
+   "pf_monthly": 0.998,
+   "pf_goal_met": false,
+   "evidence_t": -1.52,
+   "bar": 3.93,
+   "dsr": 0.0018109990899651694,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.09 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch214:results/onmom_ls21",
+   "name": "onmom ls21",
+   "test": "onmom_ls21",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.305,
+   "cagr": -0.0345,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.4663,
+   "pf_monthly": null,
+   "pf_goal_met": false,
+   "evidence_t": -2.06,
+   "bar": 3.93,
+   "dsr": 6.335357186674732e-05,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.30 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch214: 2 results; onmom long21 failed (-0.09), onmom ls21 failed (-0.30)"
+}
