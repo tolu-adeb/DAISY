@@ -1,25 +1,32 @@
 {
- "checked": "2026-12-23T19:40:02-05:00",
- "summary": "running live_entry_report (None)",
+ "checked": "2026-12-23T19:45:01-05:00",
+ "summary": "running drop_limit_report (None)",
  "runner_last_tick": {
-  "at": "2026-12-23T19:12:02-05:00",
+  "at": "2026-12-23T19:22:28-05:00",
   "did": "ran",
-  "batch": "trade_score_report",
-  "status": "done",
-  "why": null
+  "batch": "live_entry_report",
+  "status": "failed",
+  "why": "step run ended with code 1; see the log",
+  "published": [
+   {
+    "batch": "trade_score_report",
+    "ledger": "no ledger row",
+    "results": "pushed"
+   }
+  ]
  },
  "running": [
   {
-   "name": "live_entry_report",
+   "name": "drop_limit_report",
    "step": null,
-   "started": "2026-12-23T19:22:28-05:00"
+   "started": "2026-12-23T19:44:18-05:00"
   }
  ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T19:40:02-05:00",
+  "at": "2026-12-23T19:45:01-05:00",
   "step": "waiting",
-  "words": "test site has served f268a30 for 0 of 10 minutes",
+  "words": "test site has served c69aaaf for 0 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
