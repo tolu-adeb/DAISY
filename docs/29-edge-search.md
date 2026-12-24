@@ -8772,7 +8772,7 @@ costs: +6.0% traded at Monday's close (as scored), -1.1% a session later (as log
 exchange calendar's next session, so the picks are logged on the night they are set. Rules and scored returns are
 unchanged (tested on made-up prices; first server run Dec 24). The late decision rows before that stay as logged.
 
-## Batch 210 registration (Dec 23 2026; stocks; three versions of the weekly reversal; 3 trials, ledger 603 -> 606)
+## Batch 210 registration (Dec 23 2026; stocks; four versions of the weekly reversal; 4 trials, ledger 612 -> 616)
 
 Toluwani's yes on the card (Dec 23 2026, "Yes, fix it and queue the tests"). scripts/reversal_batch210.py; the rules, the
 costs and the expectations are in its docstring, written before any run. HELD: stock batches are paused until about
@@ -8787,7 +8787,12 @@ each stock's own half-spread, an assumption, because quotes at the open are not 
 trial. Expectation, written first: 0.3 to 0.5 at flat 5 bps and below the base at twice its own spread. 4 trials,
 ledger 603 -> 607. First fingerprint: afc4583ca031f2af.
 
-Batch 210 fingerprint: `0fbbb9ff790028e6`
+Registered again Dec 23 2026, about 9:25 PM ET (nothing had run): Toluwani's ask for new batches (9:09 PM ET) restarted
+stock testing, so this queues behind batches 212-220. Changed: the count (612 -> 616), the price store (round212's, no
+fetch of its own), the -35% drop limit, and a break-even borrow fee set against today's fees. The four rules are
+unchanged. Second fingerprint: 0fbbb9ff790028e6.
+
+Batch 210 fingerprint: `8bba235051201cf6`
 
 ## Trade score report registration (Dec 23 2026; REPORT ONLY, 0 trials; Toluwani's ask)
 

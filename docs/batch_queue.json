@@ -1790,5 +1790,15 @@
    "run"
   ],
   "trials": 2
+ },
+ {
+  "name": "batch210",
+  "script": "scripts/reversal_batch210.py",
+  "fingerprint": "8bba235051201cf6",
+  "ledger_before": 612,
+  "steps": [
+   "run"
+  ],
+  "trials": 4
  }
 ]

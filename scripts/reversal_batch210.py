@@ -1,6 +1,7 @@
 """Batch 210: four versions of the weekly stock reversal (server, protocol v3.4, stocks). Toluwani's yes on the
 card of Dec 23 2026 ("Yes, fix it and queue the tests"); rev_open added by his yes on the live entry card the same
-night ("Yes, all three"). Four trials. HELD until stock batches restart (about Jan 5 2027).
+night ("Yes, all three"). Four trials. Queued behind batches 212-220, whose request (Dec 23 9:09 PM ET, "run about five new
+batches now") restarted stock testing early.
 
 Base: resid_rev_weekly_x_clean (batches 4, 6, 21), rules unchanged: top 500 by dollar volume, last week's return less the
 matched sector ETF's, long the lowest tenth, short the highest tenth, picks on the week's last close, traded at the next
@@ -15,19 +16,22 @@ close. Its back-test Sharpe is 0.45 and its holdout is spent. Each trial changes
                 The open is charged TWICE each stock's own half-spread (an assumption: quotes at the open are not in
                 data); references at 1x and 3x, no trial. A day with no opening bar trades at the close before it,
                 counted in INFO.
-Costs: each stock's own Abdi-Ranaldo half-spread over the 21 sessions to the trade, floored at 0.02% a side (the rule of
-Dec 8 2026 for short books); a day with too few bars pays that day's median, counted in INFO as assumed. Borrow 0.5% a
-year and 1.5% a year on gross above 1x, as the base. References, no trial: the base at own spreads, and every book at
-the base's flat 5 bps, because the estimator reads high on very liquid stocks (negative estimates are cut at zero).
+Costs: each stock's own Abdi-Ranaldo half-spread over the 21 sessions to the trade (round212.half_frame, floored at 0.02% a
+side); a day with too few bars pays that day's median, share counted in INFO. Borrow 0.5% a year and 1.5% a year on gross
+above 1x, as the base: these are the 500 most traded stocks, not the filing shorts' small caps. Whether that borrow is fair
+is reported, not assumed: the break-even borrow fee against the fee IBKR charges today for the shorted names. References, no
+trial: the base at own spreads, and every book at the base's flat 5 bps, because the estimator reads high on very liquid
+stocks (negative estimates are cut at zero). Drop limit -35% (his card, Dec 23 8:07 PM ET), via laptop_batch19.score.
 Labels: the first three ideas are PUBLISHED (reversal without news; within-industry reversal; slower trading to save costs), and
 rev_neutral was also prompted by the beta swings of the paper record, so every result is a VARIANT: a pass asks
 Toluwani before paper, never auto. No sealed window is left, so new paper days are the only clean proof.
 Expectations, written first: own-spread costs are 10-25% a year at 3.5x weekly turnover, so rev_noearn and rev_neutral
 should read below 0.5 since 2020 and rev_2wk loses least to costs; at flat 5 bps each should read 0.4 to 0.9. A pass
-would be a surprise. rev_open: 0.3 to 0.5 at flat 5 bps on this pool and below the base at twice its own spread. What we learn either way: whether the gross edge sits in the no-news names.
+would be a surprise. rev_open: 0.3 to 0.5 at flat 5 bps on this pool and below the base at twice its own spread. What we learn
+either way: whether the gross edge sits in the no-news names, and whether the first overnight survives its own costs.
 
-  cd ~/abg-next && .venv/bin/python scripts/reversal_batch210.py fingerprint | fetch | run | selftest
-fetch writes research/reversal210/ohlc.pkl; run writes research/books/batch210.json and batch210_<book>.csv.
+  cd ~/abg-next && .venv/bin/python scripts/reversal_batch210.py fingerprint | run | selftest
+Reads research/ohlc_pool (batch 212's fetch). Writes research/books/batch210.json and batch210_<book>.csv.
 Research, not advice.
 """
 from __future__ import annotations
@@ -37,7 +41,6 @@ import hashlib
 import json
 import re
 import sys
-import time
 from pathlib import Path
 from statistics import NormalDist
 
@@ -48,6 +51,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import cost_stress as CS  # noqa: E402
 import edge_stats as ES  # noqa: E402
+import round212 as R212  # noqa: E402
 import run_guard as RG  # noqa: E402
 import sample26 as S26  # noqa: E402
 import stock_ls_batch as S4  # noqa: E402
@@ -61,11 +65,11 @@ SPEC = {
     "base": {"book": "resid_rev_weekly_x", "rule": RULE, "spec": S6.SPEC["batch4_spec"]},
     "books": {"rev_noearn": {"drop_8k_item": "2.02", "sessions_before": 1}, "rev_neutral": {"sic_digits": 2, "min_group": 5, "zero": ["dollars", "beta_m"]},
               "rev_2wk": {"average_of_weeks": 2}, "rev_open": {"trade": "next open", "open_cost_mult": 2.0, "reference_mults": [1.0, 3.0]}},
-    "spread": {"estimator": "abdi_ranaldo_2017", "window": 21, "min_pairs": 5, "half_floor": 0.0002, "missing": "median of the day"},
+    "spread": {**R212.COMMON["spread"], "missing": "median of the day"}, "ohlc": R212.COMMON["ohlc"], "drop_limit": -0.35,
     "parity": {"file": "clean21_stock6_book_resid_rev_weekly_x.csv", "min_corr": 0.99},
     "variants": ["rev_noearn", "rev_neutral", "rev_2wk", "rev_open"],
     "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219, "score_from": "2017-01-01",
-    "ledger": {"before": 603, "this_batch": 4, "alpha": 0.05},
+    "ledger": {"before": 612, "this_batch": 4, "alpha": 0.05},
 }
 
 
@@ -87,15 +91,6 @@ def s4_spec() -> dict:
     sp = copy.deepcopy(S4.SPEC)
     sp["books"] = {"resid_rev_weekly": copy.deepcopy(RULE)}
     return sp
-
-
-def half_spreads(h: pd.DataFrame, l: pd.DataFrame, c: pd.DataFrame) -> pd.DataFrame:
-    """borrow_cost_report.ar_spread / 2 for every name and day, from the window of bars that ends that day."""
-    sp = SPEC["spread"]
-    m, lc = (np.log(h) + np.log(l)) / 2, np.log(c)
-    pair = ((lc - m) * (lc - m.shift(-1))).shift(1)            # the pair (t-1, t) is known on day t
-    mean = pair.rolling(sp["window"] - 1, min_periods=sp["min_pairs"]).mean()
-    return (np.sqrt((4 * mean).clip(lower=0.0)) / 2).clip(lower=sp["half_floor"])
 
 
 def neutral(w: np.ndarray, beta: np.ndarray, gross: float) -> np.ndarray:
@@ -204,47 +199,7 @@ def load(data: Path) -> tuple:
     return C, V, E, S4.month_maps(C, V, E[SECTORS], E["SPY"], s4_spec())
 
 
-def fetch(s, data: Path) -> dict:
-    """Daily open, high, low and close of every name the pool ever holds (spread estimates; the open for rev_open)."""
-    import httpx
-    out = data / "research" / "reversal210" / "ohlc.pkl"
-    if out.exists() and "o" in pd.read_pickle(out):
-        return {"ohlc": "cached"}
-    maps = load(data)[3]
-    syms = sorted({x for m in maps.values() for x in m["names"]})
-    ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
-    got: dict = {k: {} for k in "ohlc"}
-    with httpx.Client(timeout=120.0) as cl:
-        for i in range(0, len(syms), 100):
-            token = None
-            while True:
-                prm = {"symbols": ",".join(syms[i:i + 100]), "timeframe": "1Day", "start": "2016-01-01", "end": S26.SAMPLE_END + "T23:59:59Z",
-                       "adjustment": "all", "feed": "sip", "limit": 10000, **({"page_token": token} if token else {})}
-                for wait in (0.35, 2, 5, 15):
-                    time.sleep(wait)
-                    r = cl.get("https://data.alpaca.markets/v2/stocks/bars", params=prm, headers=ah)
-                    if r.status_code == 200:
-                        break
-                r.raise_for_status()                           # an incomplete store is never written
-                j = r.json()
-                for sym, rows in (j.get("bars") or {}).items():
-                    for b in rows or []:
-                        for k in "ohlc":
-                            got[k].setdefault(sym, {})[b["t"][:10]] = b[k]
-                token = j.get("next_page_token")
-                if not token:
-                    break
-    dfs = {}
-    for k, v in got.items():
-        dfs[k] = pd.DataFrame(v).sort_index()
-        dfs[k].index = pd.to_datetime(dfs[k].index)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    pd.to_pickle(dfs, out)
-    return {"symbols_asked": len(syms), "symbols_with_bars": int(dfs["c"].shape[1])}
-
-
 def selftest() -> None:
-    import borrow_cost_report as BC
     rng = np.random.default_rng(7)
     idx = pd.bdate_range("2020-01-01", periods=620)
     cols = [f"S{i:03d}" for i in range(120)]
@@ -288,19 +243,13 @@ def selftest() -> None:
     t5, z5 = pd.DataFrame({"A": [np.nan, np.nan, 1.0, np.nan, np.nan]}, index=d5), pd.DataFrame(0.0, index=d5, columns=["A"])
     got = open_book(o5, c5, t5, pd.Series(0.0, index=d5), z5, 0.0, 0.0, 1.0)["ret"]
     assert abs(got.iloc[3] - (110 / 105 - 1)) < 1e-12 and got.iloc[4] == 0
-    H, L = C * (1 + rng.uniform(0, 0.02, C.shape)), C * (1 - rng.uniform(0, 0.02, C.shape))
-    hs = half_spreads(H, L, C)
-    i = 300
-    for s in cols[:20]:
-        one = BC.ar_spread(H[s].iloc[i - 20:i + 1], L[s].iloc[i - 20:i + 1], C[s].iloc[i - 20:i + 1]) / 2
-        assert abs(one - hs[s].iloc[i]) < 1e-12
     print("selftest ok")
 
 
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in ("fingerprint", "fetch", "run", "selftest"):
-        sys.exit("usage: python scripts/reversal_batch210.py fingerprint | fetch | run | selftest")
+    if not argv or argv[0] not in ("fingerprint", "run", "selftest"):
+        sys.exit("usage: python scripts/reversal_batch210.py fingerprint | run | selftest")
     if argv[0] == "selftest":
         selftest()
         return
@@ -317,9 +266,6 @@ def main(argv=None) -> None:
         sys.exit(f"refusing to run against the live data directory ({data}); run from ~/abg-next")
     if registered() != fingerprint():
         sys.exit(f"not registered: write 'Batch 210 fingerprint: `{fingerprint()}`' in docs/29 and commit it first")
-    if argv[0] == "fetch":
-        print(json.dumps(fetch(s, data)))
-        return
     RG.require_clean()
     RG.assert_not_run(name="batch210", spec_fingerprint=fingerprint())
     if RG.trials() != SPEC["ledger"]["before"]:
@@ -329,7 +275,7 @@ def main(argv=None) -> None:
     if res_file.exists():
         sys.exit("batch 210 already ran; a rerun would be a new trial. Register a new batch instead")
     clean, k8 = data / "research" / S26.POOL, data / "research" / "sec_8k" / "cik"
-    par, ohlc = folder / SPEC["parity"]["file"], data / "research" / "reversal210" / "ohlc.pkl"
+    par, ohlc = folder / SPEC["parity"]["file"], data / R212.COMMON["ohlc"]["store"]
     need = [clean / "close.pkl", clean / "volume.pkl", clean / "sic.json", data / "research" / S26.ETF / "alp_close.pkl", data / "research" / "dtb3.csv", par, ohlc]
     missing = [str(p) for p in need if not p.exists()] + ([] if any(k8.glob("*.json")) else [str(k8)])
     if missing:
@@ -345,11 +291,11 @@ def main(argv=None) -> None:
     cols = tg["base"].columns
     info.update({"names_ever": len(cols), "names_with_earnings_dates": sum(c in earn for c in cols), "names_with_sic": sum(c in codes for c in cols)})
     O = pd.read_pickle(ohlc)
-    own = half_spreads(*(O[k].reindex(index=C.index, columns=cols) for k in "hlc"))
+    own = R212.half_frame(*(O[k].reindex(index=C.index, columns=cols) for k in ("high", "low", "close"))).astype(float)
     traded = tg["base"].shift(1).fillna(0.0) != 0
     info["spread_missing_share"] = round(float(own.isna().to_numpy()[traded.to_numpy()].mean()), 4)
     info["half_spread_bps_median"] = round(float(np.nanmedian(own.to_numpy()[traded.to_numpy()])) * 1e4, 2)
-    own = own.T.fillna(own.median(axis=1)).T.fillna(SPEC["spread"]["half_floor"])
+    own = own.T.fillna(own.median(axis=1)).T.fillna(SPEC["spread"]["floor"] / 2)
     rf = tbill(data / "research" / "dtb3.csv").reindex(C.index).ffill().fillna(0.0) / 252
     spy_ret = E["SPY"].ffill().pct_change(fill_method=None)
     R = C[cols].pct_change(fill_method=None)
@@ -357,15 +303,15 @@ def main(argv=None) -> None:
     flat, zero = pd.DataFrame(sp["bps"] / 1e4, index=C.index, columns=cols), pd.DataFrame(0.0, index=C.index, columns=cols)
 
     ro = SPEC["books"]["rev_open"]
-    oc = (O["o"] / O["c"]).reindex(index=C.index, columns=cols)        # the open as a share of the close: free of adjustment scale
+    oc = (O["open"] / O["close"]).reindex(index=C.index, columns=cols)        # the open as a share of the close: free of adjustment scale
     info["open_missing_share"] = round(float(oc.isna().to_numpy()[traded.to_numpy()].mean()), 4)
     Op = (C[cols] * oc).fillna(C[cols].shift(1))
     assert RULE["lag"] == 1
 
-    def build(k: str, half: pd.DataFrame, mult: float = ro["open_cost_mult"]) -> pd.DataFrame:
+    def build(k: str, half: pd.DataFrame, mult: float = ro["open_cost_mult"], borrow: float = sp["borrow_pa"]) -> pd.DataFrame:
         if k == "rev_open":
-            return open_book(Op, C[cols], tg[k], rf, half, sp["borrow_pa"], sp["spread_pa"], mult)
-        return own_cost_book(R, tg[k], rf, half, sp["borrow_pa"], sp["spread_pa"], RULE["lag"])
+            return open_book(Op, C[cols], tg[k], rf, half, borrow, sp["spread_pa"], mult)
+        return own_cost_book(R, tg[k], rf, half, borrow, sp["spread_pa"], RULE["lag"])
 
     at_flat = {k: build(k, flat)["ret"] for k in tg}
     x = pd.concat([at_flat["base"], pd.read_csv(par, index_col=0, parse_dates=True)["ret"]], axis=1, join="inner").dropna()
@@ -375,7 +321,7 @@ def main(argv=None) -> None:
     info["parity_corr"] = round(corr, 5)
     bar, n_tr = ledger_bar(), SPEC["ledger"]["before"] + SPEC["ledger"]["this_batch"]
     res = {"batch": SPEC["batch"], "fingerprint": fingerprint(), "trials_after": n_tr, "ledger_t_bar": bar, "last_bar": str(C.index[-1].date()),
-           "info": info, "results": {}, "references": {}, "regimes": {}}
+           "info": info, "results": {}, "references": {}, "regimes": {}, "real_cost": {}}
 
     def score_one(k: str, r: pd.Series, r0: pd.Series, trial: bool) -> dict:
         r = r[r.index >= pd.Timestamp(SPEC["score_from"])].dropna()
@@ -398,6 +344,11 @@ def main(argv=None) -> None:
         b, b0 = build(k, own), build(k, zero)["ret"]
         info[f"{k}_turnover_a_week"] = round(float(b["turnover"][b["turnover"] > 0].mean()), 2)
         series[k] = b["ret"]
+        shorts = tg[k][tg[k].index >= S26.RECENT_FROM].lt(0).any()
+        fee = R212.fee_today(pd.DataFrame({"symbol": shorts.index[shorts]}), data)
+        be = R212.break_even_fee(*(build(k, own, borrow=x)["ret"].dropna() for x in (0.0, 1.0)), rf)
+        fm = fee.get("fee_mean_pct")
+        res["real_cost"][k] = {**fee, "break_even_fee": be, "holds_at_todays_fees": None if fm is None or be is None else bool(be * 100 > fm)}
         res["results" if k != "base" else "references"][k] = score_one(k, b["ret"], b0, k != "base")
         res["references"][f"{k}_flat5"] = score_one(f"{k}_flat5", at_flat[k], b0, False)
     for m in ro["reference_mults"]:
@@ -415,6 +366,7 @@ def main(argv=None) -> None:
     for part, tag in (("results", ""), ("references", "REFERENCE ")):
         for k, v in res[part].items():
             print(tag + json.dumps({"name": k, **{x: v.get(x) for x in keys}}, default=str))
+    print("REAL_COST " + json.dumps(res["real_cost"], default=str))
     print("REGIMES " + json.dumps({k: {x: v.get(x) for x in ("pos_share", "stress_pos_share", "down_beta", "robust")} for k, v in res["regimes"].items()}, default=str))
     print(json.dumps({"ledger_row": row}))
 
