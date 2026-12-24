@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch210,scripts/reversal_batch210.py,8bba235051201cf6,4,616,server,66d2cd82e6b7e789,4b030bc9e047b9e423bccb53c2b78f72b8e9ea360b2ebd60e69f4246512aee93,2026-12-24T02:40:10Z,\"docs/29 batch 210: weekly stock reversal without earnings names, neutral, two-week hold, traded at the next open\""
  ],
- "ended": "2026-12-23T21:40:11-05:00"
+ "ended": "2026-12-23T21:40:11-05:00",
+ "published": {
+  "batch": "batch210",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-24T02:40:15+00:00",
+  "graded": null
+ }
 }
