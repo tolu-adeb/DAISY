@@ -8819,3 +8819,36 @@ Found while building it (fixed in the same commit, tests added): on a half day t
 size from the last full session, not from the half day as the tested rule does.
 
 Live entry report fingerprint: `5be425e1b9976cad`
+
+### Trade score report result (runner, Dec 23 2026 7:22 PM ET; report only, 0 trials; ledger 603 unchanged)
+
+Paper Dec 8 to 23 (11 sessions in the decision files). Returns are hedged and before costs.
+
+| book | paper trades (closed) | average trade | back-test, same ages | mean rank | z vs back-test windows | months to tell the edge from zero |
+|---|---|---|---|---|---|---|
+| hungry_union20_short | 17 (12) | -0.72% | +1.64% | 0.47 | -0.56 | 13 |
+| hungry_union20_short_smallaud | 10 (7) | -1.57% | +2.66% | 0.45 | -0.59 | 13 |
+| formd20_short | 15 (10) | -0.52% | +1.39% | 0.49 | -0.39 | 25 |
+| late_filer20_short | 19 (17) | -0.88% | +0.56% | 0.43 | -0.49 | 32 |
+| unreg_sale20_short | 68 (31) | +2.75% | +1.19% | 0.51 | +0.41 | 16 |
+| dilution20_short | 166 (86) | +2.22% | +0.52% | 0.54 | +0.52 | 21 |
+
+| book | quoted half-spread, median / size-weighted (assumed 10 bps) | borrow fee a year, median / mean (assumed 5%) | easy to borrow | break-even fee at the quoted spread | net a trade, assumed -> measured |
+|---|---|---|---|---|---|
+| hungry_union20_short | 39 / 86 bps | 9.4% / 174% | 35% | 51% | +5.1% -> -9.8% |
+| hungry_union20_short_smallaud | 97 / 128 bps | 89% / 286% | 11% | 93% | +9.4% -> -15.3% |
+| formd20_short | 10 / 67 bps | 0.8% / 131% | 52% | 47% | +4.5% -> -6.7% |
+| late_filer20_short | 25 / 36 bps | 1.3% / 73% | 63% | 27% | +2.2% -> -3.7% |
+| unreg_sale20_short | 9 / 34 bps | 0.5% / 43% | 65% | 34% | +2.8% -> -0.8% |
+| dilution20_short | 5 / 19 bps | 0.4% / 25% | 79% | 14% | +0.9% -> -0.9% |
+
+What it says: trade by trade, no book differs from its back-test (z within 0.6), and 63 sessions will not settle any of
+these edges. Spreads are not the main problem: at the quoted spread and a 5% fee all six stay positive. The mean borrow fee
+exceeds every break-even fee, driven by a minority of names (medians are far lower). Limits: this month's fees on this
+month's names are charged to every back-test trade since the start; 12 archive days; fees are averaged a name-day each, not
+by size; few hungry and Form D orders (9 to 18). The expectation written before the run held for books inside their windows,
+and failed on ranks (0.43 to 0.54) and on day fills.
+The Abdi-Ranaldo estimate is a poor stand-in for real quotes: mean 69 against 18 bps, median 15 against 5, rank
+correlation 0.12 (1,033 pairs). The Dec 8 grading rule rests on it; changing that needs a before/after and Toluwani's yes.
+Day-trade ETFs: the quote at the logged second was worse than the logged price by 2.5 (SOXL), 3.8 (TQQQ), 10.4 (TECL) and
+15.1 bps (UPRO) on average over 7 to 22 fills, against about 1 to 2.5 bps charged. This mixes delay with spread and is noisy.
