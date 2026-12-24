@@ -1,24 +1,17 @@
 {
- "checked": "2026-12-23T20:35:09-05:00",
+ "checked": "2026-12-23T20:40:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-23T20:34:57-05:00",
+  "at": "2026-12-23T20:40:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "live_entry_report_b",
-    "ledger": "no ledger row",
-    "results": "pushed"
-   }
-  ]
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T20:35:09-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on f9f5967",
+  "at": "2026-12-23T20:40:03-05:00",
+  "step": "synced",
+  "words": "Live updated to 0caa1e1 (docs/29 + lessons: live entry report result); no restart needed; rollback tag pre-sync-2026-12-23-2040; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
