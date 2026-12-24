@@ -1,0 +1,46 @@
+{
+ "batch": "batch212",
+ "graded": "2026-12-23T21:35:01-05:00",
+ "rows": [
+  {
+   "id": "batch212:results/auditor_downgrade20_short",
+   "name": "auditor downgrade20 short",
+   "test": "auditor_downgrade20_short",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.672,
+   "cagr": 0.0038,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.0864,
+   "pf_monthly": 1.103,
+   "pf_goal_met": false,
+   "evidence_t": -1.72,
+   "bar": 3.93,
+   "dsr": 1.970586418960794e-05,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.67 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch212:results/auditor_upgrade20_long",
+   "name": "auditor upgrade20 long",
+   "test": "auditor_upgrade20_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.52,
+   "cagr": -0.0358,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.2627,
+   "pf_monthly": 0.486,
+   "pf_goal_met": false,
+   "evidence_t": -4.37,
+   "bar": 3.93,
+   "dsr": 5.850507259409321e-11,
+   "hindsight": false,
+   "why": "Its Sharpe of -1.52 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch212: 2 results; auditor downgrade20 short failed (-0.67), auditor upgrade20 long failed (-1.52)"
+}
