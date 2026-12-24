@@ -5,5 +5,12 @@
  "ledger_before": 639,
  "commit": "b99556f",
  "ledger_rows": [],
- "ended": "2026-12-23T23:20:26-05:00"
+ "ended": "2026-12-23T23:20:26-05:00",
+ "published": {
+  "batch": "hedge_gap_report",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-24T04:22:04+00:00",
+  "graded": null
+ }
 }
