@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch242,scripts/liquid_filings_batch242.py,892ba5f1c931cb4f,5,634,server,fc8d02eedc50b7e2,a71750374613b27c5ef9f7840ccdce1c585c238661431e8c0491c0dd2f795b61,2026-12-24T03:54:52Z,\"docs/29 batch 242: SEC filing events on the 1,000 most traded names (non-price round, real costs)\""
  ],
- "ended": "2026-12-23T22:54:52-05:00"
+ "ended": "2026-12-23T22:54:52-05:00",
+ "published": {
+  "batch": "batch242",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-24T03:54:57+00:00",
+  "graded": null
+ }
 }
