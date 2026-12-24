@@ -8795,3 +8795,27 @@ Expectation, written before the run: mean rank 0.40 to 0.50; no book outside its
 several times the assumed 10 bps; ETF fills within 2 bps of the quote.
 
 Trade score report fingerprint: `6c5358087b1fc86d`
+
+## Live entry report registration (Dec 23 2026; REPORT ONLY, 0 trials; Toluwani's ask)
+
+His words: the tests "should just feel like a fully sped up version of the day where it would still make its decisions the
+way it would but under a live like simulation", and "find or retest some strategies with better live data entries".
+scripts/live_entry_report.py does four things, none of which changes a rule, a tier or a book:
+- replay: the live watcher itself (abg/research_bot/noise_live.py, the code cron runs every minute) is fed stored 1-minute
+  bars one minute at a time from Sept 1 to Dec 23 2026, seeing only bars that had finished, filled at the first price of
+  the next minute (and one minute later). Its trades are set beside the nightly paper score and the live signal log.
+- day: the three day books with every fill 0 to 25 minutes after the half-hour check, 2020 to Nov 2026.
+- futures: four morning NQ rules with the entry 0 to 5 minutes late, and the price move in the first 60 seconds.
+- daily: three filing shorts and two ETF books traded whole sessions late; the two stock-pool books at the same close,
+  next open, next close (as scored), the open after and the close after.
+Reading rule, written first: an edge is "robust to entry" if its since-2020 Sharpe at the slowest realistic fill (2 minutes
+for day and futures rules, the next session for daily books) keeps at least 70% of its zero-delay value and stays above
+zero. Every window here has been read before; a version picked from these tables is hindsight and needs its own batch.
+Expectation, written before the run: the replay matches the back-test engine to within 1 bp a day outside half days; day
+books lose under a fifth of their Sharpe at 2 minutes; futures entries lose 1 to 3 points a trade per minute; filing
+shorts lose little from one session; the weekly reversal is far better at the next open than at the next close.
+Found while building it (fixed in the same commit, tests added): on a half day the live watcher kept checking after the
+1:00 PM close and logged entries nobody could trade, and on the sessions after a half day it took its prior close and its
+size from the last full session, not from the half day as the tested rule does.
+
+Live entry report fingerprint: `5be425e1b9976cad`

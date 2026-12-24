@@ -86,8 +86,10 @@ def stats(day: str, days: dict[str, dict[str, tuple]]) -> dict | None:
     for ck in SPEC["checks"]:
         moves = [abs(_close_at(days[d], _bar_key(ck)) / days[d]["09:30"][0] - 1) for d in last]
         sigma[ck] = fmean(moves)
-    closes = [days[d][max(days[d])][3] for d in prior[-(n + 1):]]
-    rets = [closes[i] / closes[i - 1] - 1 for i in range(1, len(closes))]
+    every = sorted(d for d in days if d < day and days[d])     # half days too: the tested rule reads their close as a prior close
+    cl = {d: days[d][max(days[d])][3] for d in every}
+    rets = [cl[d] / cl[every[every.index(d) - 1]] - 1 for d in last]
+    closes = [cl[every[-1]]]
     vol = stdev(rets)
     w = min(SPEC["max_w"], SPEC["vol_target_day"] / vol / SPEC["lev_factor"]) if vol > 0 else None
     y = days[prior[-1]].values()                               # yesterday's range: display context only (day_context)
@@ -169,6 +171,8 @@ class Watcher:
             ss = st["syms"].setdefault(sym, {"pos": 0, "done": [], "headsup": [], "trade": None, "n": 0})
             if not sstat or not sstat.get("weight") or "09:30" not in bars:
                 ss["why"] = "not in data (needs 15 earlier sessions and today's open)"
+                continue
+            if st["closed_day"]:                                # a half day's later checks have no market behind them
                 continue
             out["events"] += self._symbol(now, day, sym, ex, sstat, bars, latest, ss)
         if self.orders and "15:40" <= hm < "15:50":                 # the rule exits at the close: market-on-close sell

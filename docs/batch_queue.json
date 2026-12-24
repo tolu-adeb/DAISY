@@ -1715,5 +1715,15 @@
    "fetch",
    "run"
   ]
+ },
+ {
+  "name": "live_entry_report",
+  "script": "scripts/live_entry_report.py",
+  "fingerprint": "5be425e1b9976cad",
+  "ledger_before": 603,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
