@@ -1942,5 +1942,15 @@
    "run"
   ],
   "trials": 3
+ },
+ {
+  "name": "hedge_gap_report",
+  "script": "scripts/hedge_gap_report.py",
+  "fingerprint": "4d2db9b165c5193f",
+  "ledger_before": 639,
+  "steps": [
+   "run"
+  ],
+  "trials": 0
  }
 ]

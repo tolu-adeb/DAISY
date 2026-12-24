@@ -9212,3 +9212,29 @@ stock by several percent a year. The second round's lesson (2) said such books s
 stock, and this batch did not do that. So "insider buys lose against SPY" is established; "insider buys carry no stock
 selection edge" is NOT. The next batch reports, as a 0-trial benchmark fact, how far the equal-weight pool and the
 equal-weight 1,000 most traded names trailed SPY since 2020, so the size of that headwind is known before any retest.
+
+## Correction to the non-price round plan (Dec 24 2026, ~11:25 PM ET Dec 23)
+
+The plan above listed FINRA short volume, failed deliveries, XBRL financials, earnings 8-Ks and news as "not downloaded
+yet". That was wrong: it came from the Dec 6 data-sources note, written before batches 40-56 ran. What this file shows:
+- Failed deliveries: batch 40 (Dec 6), no edge either way. Closed. Not re-run.
+- FINRA daily short volume: batches 42 / 47 / 56 (Dec 6-7). The share of volume sold short "says nothing" (closed); the
+  dollar-burst short sv_spike20_short is kept at 1.31 (drop -44%, evidence bar not met). Tonight's batch 244 is a weekly
+  liquid-name variant of the closed share idea: 2 trials that mostly repeated a known null. Twice-monthly short INTEREST
+  is still untested.
+- XBRL financials: batch 43 (at filing) and batch 53 (monthly ranks), nothing. Closed.
+- Earnings 8-K item 2.02: batches 8 and 13 (S&P core), dead after 2015. Closed.
+- News: batch 45 + probe: Alpaca serves this account no stories before April 2026, so news history is "not in data" on
+  the free route; the forward archive can be tested from about April 2027. Parked.
+- Insider trades: batch 32 (filing counts, no direction) and tonight's batch 246 (open-market purchases): below vs SPY.
+So of the 12 free types, 10 are now tested and 2 wait on data (borrow fees Jan 5; options archive). No further download
+batches are queued. Lesson for the process: check this file, not memory notes, before calling a source untested.
+
+## Hedge gap report registration (Dec 24 2026; report only, 0 trials)
+
+scripts/hedge_gap_report.py: how far the equal-weight pool, top-1,000 and top-500 trailed SPY since 2020, and an OLS
+attribution of every stored series of batches 212-246 on (pool - SPY) and (top1000 - SPY). A diagnosis of stored results;
+no grade, no rule change; a good-looking intercept earns only a new registered, hindsight-labelled trial. Expectation:
+pool trails SPY by 5-10% a year, top-1,000 by 2-5%; most long books' intercepts move to near zero.
+
+Hedge gap report fingerprint: `4d2db9b165c5193f`
