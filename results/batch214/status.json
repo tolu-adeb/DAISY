@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "4597db8672e318dd",
+ "started": "2026-12-23T21:30:58-05:00",
+ "ledger_before": 605,
+ "commit": "7f6af3b",
+ "ledger_rows": [
+  "batch214,scripts/onmom_batch214.py,4597db8672e318dd,2,607,server,0c5a9e42ac70eba2,caea2c04edbda815d3091283a5c4a8d4517a2371907ea3b864796039e58c974c,2026-12-24T02:32:50Z,\"docs/29 batch 214: overnight-return momentum (published; Dec 24 round, real costs)\""
+ ],
+ "ended": "2026-12-23T21:32:50-05:00"
+}

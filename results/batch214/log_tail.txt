@@ -1,0 +1,15 @@
+$ scripts/onmom_batch214.py fingerprint
+{"batch": "batch214", "fingerprint": "4597db8672e318dd", "registered": "4597db8672e318dd", "ledger_trials_now": 605}
+
+preflight: the script has none; fetch runs unchecked
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/onmom_batch214.py fetch
+{"fetch": {"ohlc": "cached", "symbols": 4997}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/onmom_batch214.py run
+STATES {"months": 122, "long_events": 12200, "short_events": 12200}
+INFO {"onmom_long21": {"events_used": 12070, "names": 1334, "avg_gross": 0.901, "events_selected": 12200, "names_selected": 1342}}
+{"name": "onmom_long21", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.091, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -0.22, "recent_cagr": -0.0343, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.998, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0001, "month_median_recent": 0.0065, "recent_max_dd": -0.6111, "dd_boot_median": -0.5914, "dd_boot_p95": -0.8451, "dd_tier": "outside", "alpha_t": -1.5211966743510243, "ledger_t_bar": 3.937, "dsr": 0.0018109990899651694, "beta": 0.4057282087831511, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.396, "cost_text": "book: 1x Sharpe -0.22, 2x Sharpe -0.41, 3x Sharpe -0.60; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": 0.052, "recent_cagr": 0.0049, "tier_v33": "below"}, "real_cost": {"spread_median_bps_side": 2.0}}
+{"name": "onmom_ls21", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.305, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -0.498, "recent_cagr": -0.0345, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.879, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.002, "month_median_recent": -0.0005, "recent_max_dd": -0.398, "dd_boot_median": -0.4304, "dd_boot_p95": -0.6678, "dd_tier": "outside", "alpha_t": -2.0593959182423616, "ledger_t_bar": 3.937, "dsr": 6.335357186674732e-05, "beta": 0.11502056882075079, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.178, "cost_text": "book: 1x Sharpe -0.50, 2x Sharpe -0.79, 3x Sharpe -1.06; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -0.095, "recent_cagr": -0.0004, "tier_v33": "below"}, "real_cost": null}
+REFERENCE {"hungry_union20_short_recent_sharpe": 1.792}
+{"ledger_row": {"name": "batch214", "script": "scripts/onmom_batch214.py", "spec_fingerprint": "4597db8672e318dd", "trials_added": 2, "trials_after": 607, "where": "server", "provenance": "0c5a9e42ac70eba2", "result_sha256": "[hidden]", "ran_at": "2026-12-24T02:32:50Z", "note": "docs/29 batch 214: overnight-return momentum (published; Dec 24 round, real costs)"}}
