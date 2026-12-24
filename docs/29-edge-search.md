@@ -9304,3 +9304,9 @@ report this attribution beside the grade.
 Taught us: the signal carries into sold spreads before costs (first options result with a positive edge on real
 prices). The open question is the real bid-ask, which the free feed can't answer. Next adapts: break-even report, then
 real quotes (OPRA, e.g. Alpaca's paid plan or a one-month vendor pull) on these names before any further options batch.
+
+Batch 248 break-even report (runner, Dec 24 2026 12:10 AM ET; 0 trials; verdict unchanged), half-spread a leg as a share of
+the leg's value: 0% PF 1.39 (Sharpe 1.25); 0.25% PF 1.16 (0.63); 0.5% PF 1.00 (0.01); 1% PF 0.75; 2% 0.46; 5% 0.16.
+Break-even is about 0.5% a leg. Real OPRA spreads on near-money monthly options of these names are roughly 0.5-2% of
+the premium (a $0.05-0.10 market on a $5 option; not measured), so the edge is at best thin. Measuring real quotes is
+the only way to settle it.
