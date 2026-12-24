@@ -1985,5 +1985,15 @@
    "run"
   ],
   "trials": 0
+ },
+ {
+  "name": "paper_run_check_1224b",
+  "script": "scripts/paper_run_check.py",
+  "fingerprint": "60182752c752a254",
+  "ledger_before": 640,
+  "steps": [
+   "run"
+  ],
+  "trials": 0
  }
 ]
