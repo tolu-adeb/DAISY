@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-23T21:50:03-05:00",
+ "checked": "2026-12-23T22:05:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-23T21:50:02-05:00",
+  "at": "2026-12-23T22:04:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T21:50:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 83e54e9",
+  "at": "2026-12-23T22:05:03-05:00",
+  "step": "synced",
+  "words": "Live updated to 7fac995 (docs/29 + lessons: Dec 24 round result (batches 212-220 all below at real costs)); no restart needed; rollback tag pre-sync-2026-12-23-2205; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
