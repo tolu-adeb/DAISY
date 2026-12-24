@@ -8927,3 +8927,37 @@ bootstrap worst 5% at -45%. The soft band moves with it (-40% / -40% / -50%). Th
 Unchanged: Sharpe 1.2, significance bar, DSR, PF rule, regime and cost-stress rules, the live brake (half size at -15%
 from peak), and no real money for a soft-drop book until paper confirms. Old grades and registered exam scripts keep
 their stored marks; nothing on paper is resized by this. Every new result also says whether it holds at real costs.
+
+## Live entry report result (Dec 23 2026, 8:35 PM ET; report only, 0 trials, ledger stays 603)
+
+Sharpe since 2020 unless said. Day books 2020 to Nov 2026 (so below their registered values, which stop before the failed
+exam window); futures 2020 to Mar 2026 at 1 point a side; daily books at their registered flat costs.
+
+| Part | Finding |
+|---|---|
+| Replay vs the back-test engine (80 sessions, Sept 1 to Dec 23) | the long-and-short and four-ETF books match on every day; the long-only book is within 0.035% on its worst day |
+| Replay vs the nightly paper score (17 sessions) | the same after the T-bill line the nightly score adds (2.19% vs 2.48% on DAY-LS) |
+| Replay vs the live signal log | live acts 7 seconds after the check. Entries in both: 11 of 12 (long), 13 of 14 (long and short), 21 of 26 (four ETFs); the misses are on Dec 11, 14 and 22. Live logged prices 12 to 15 bps better than the next minute's first SIP price (median, n 11 to 21) |
+| Day books, fill late by 0 / 1 / 2 / 3 / 5 / 10 / 15 / 25 min | long 1.16 / 1.04 / 0.96 / 0.88 / 0.95 / 1.13 / 1.10 / 0.64; long and short 1.21 / 1.14 / 1.02 / 0.90 / 1.02 / 1.18 / 1.20 / 0.76; four ETFs 1.26 / 1.19 / 1.13 / 1.00 / 1.10 / 1.21 / 1.21 / 0.91 |
+| Futures, entry late by 0 / 1 / 2 / 3 / 5 min | 10:30 follow 0.87 / 0.82 / 0.71 / 0.68 / 0.63; 09:45 follow 0.65 / 0.68 / 0.74 / 0.75 / 0.55; band break (CPR) 0.79 / 0.75 / 0.65 / 0.37 / 0.52; 07:00 scan book 1.80 / 1.54 / 1.29 / 0.97 / 0.61 |
+| Futures, first seconds | the follow rules give up about 0.9 points in the first second and nothing more by 60 seconds; the band break 2.2 points in the first second (n 424) |
+| Filing shorts, 0 / 1 / 2 / 3 / 5 sessions late | hungry union 1.79 / 1.70 / 1.71 / 1.72 / 1.60; small-auditor union 1.84 / 1.74 / 1.74 / 1.59 / 1.56; Form D 1.52 / 1.28 / 1.37 / 1.39 / 1.41 |
+| ETF books, 0 / 1 / 2 sessions late | tlt_month_end 0.36 / 0.33 / 0.32; rebal_flow_ls 0.64 / 0.10 / -0.31 |
+| Weekly reversal (old pool, flat 5 bps) | same close 0.24, next open 0.43, next close (as scored) 0.22, open after 0.13, close after -0.18. Opens missing for 16% of name-days (counted as no overnight move) |
+| Monthly momentum | 0.62 / 0.62 / 0.56 / 0.55 / 0.55: timing does not matter |
+| EDGAR list freshness | read at 7:35 PM ET on Dec 23, the full index ended at Dec 22 |
+
+By the reading rule: robust to entry = the three day books (83 to 90% kept at 2 minutes), the 10:30 and 09:45 follows, the band
+break (82%, but 47% at 3 minutes), the filing shorts (84 to 95% one session late), tlt_month_end and momentum. The 07:00
+scan book keeps 72% at 2 minutes and a third at 5: it only exists with a fast fill. rebal_flow_ls and the weekly reversal
+are not robust: a session late removes them.
+
+Taught us: (1) the live day code makes the tested decisions; what differs live is the feed (IEX bars against SIP: about one
+entry in ten lands on another check or is missed) and the logged price (the latest IEX print, which reads better than
+the next SIP price, so the live log flatters fills by roughly 10 to 15 bps on 3x ETFs; n is small). (2) The day edge is
+not a race: a fill 10 to 15 minutes late scores like an instant one, and the dip at 3 minutes is unexplained. (3) The
+nightly paper run reads a filing list that ends the business day before, so the decision log enters filing shorts one
+session after the scored record; that costs 5 to 16% of the Sharpe, and it is why past days get rewritten. (4) The weekly
+reversal earns in the first overnight after the picks: next open beats next close two to one, at costs not yet measured
+at the open. Next adapts: nothing is picked from these tables without a registered batch; the next-open reversal is a
+hindsight variant for batch 210's restart, and the filing-list timing is a plumbing fix that needs Toluwani's yes.
