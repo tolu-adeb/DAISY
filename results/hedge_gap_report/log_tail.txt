@@ -1,0 +1,32 @@
+$ scripts/hedge_gap_report.py fingerprint
+{"report": "hedge_gap_report", "fingerprint": "4d2db9b165c5193f", "registered": "4d2db9b165c5193f", "report_only": true}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/hedge_gap_report.py run
+BENCH {"return_pa": {"SPY": 0.1425, "pool": 0.0781, "top1000": 0.117, "top500": 0.1287}, "gap_to_spy_pa": {"pool": -0.0644, "top1000": -0.0255, "top500": -0.0138}, "gap_by_year": {"pool": {"2020": 0.1044, "2021": -0.0974, "2022": -0.0441, "2023": -0.1119, "2024": -0.1555, "2025": -0.0968, "2026": -0.0476}, "top1000": {"2020": 0.0949, "2021": -0.1169, "2022": -0.0057, "2023": -0.0641, "2024": -0.1046, "2025": -0.0131, "2026": 0.0234}, "top500": {"2020": 0.1264, "2021": -0.1133, "2022": -0.0121, "2023": -0.0284, "2024": -0.0746, "2025": 0.0142, "2026": -0.0076}}, "names_median": {"pool": 2904}}
+BOOK {"book": "212_auditor_downgrade20_short", "sessions": 1737, "alpha_pa": -0.03, "alpha_t_plain": -2.37, "load_pool_minus_spy": -0.134, "load_top1000_minus_spy": 0.027}
+BOOK {"book": "212_auditor_upgrade20_long", "sessions": 1737, "alpha_pa": -0.0584, "alpha_t_plain": -4.09, "load_pool_minus_spy": 0.112, "load_top1000_minus_spy": 0.069}
+BOOK {"book": "214_onmom_long21", "sessions": 1737, "alpha_pa": -0.0064, "alpha_t_plain": -0.07, "load_pool_minus_spy": -0.152, "load_top1000_minus_spy": 1.789}
+BOOK {"book": "216_liqshock20_long", "sessions": 1737, "alpha_pa": -0.1806, "alpha_t_plain": -10.05, "load_pool_minus_spy": 0.597, "load_top1000_minus_spy": 0.124}
+BOOK {"book": "218_squeeze_down20_short", "sessions": 1737, "alpha_pa": -0.1253, "alpha_t_plain": -7.55, "load_pool_minus_spy": -0.424, "load_top1000_minus_spy": 0.009}
+BOOK {"book": "218_squeeze_up20_long", "sessions": 1737, "alpha_pa": -0.0626, "alpha_t_plain": -3.73, "load_pool_minus_spy": 0.489, "load_top1000_minus_spy": -0.214}
+BOOK {"book": "220_round_break10_short", "sessions": 1737, "alpha_pa": -0.1761, "alpha_t_plain": -6.24, "load_pool_minus_spy": -0.414, "load_top1000_minus_spy": -0.312}
+BOOK {"book": "220_round_hold10_long", "sessions": 1737, "alpha_pa": -0.1422, "alpha_t_plain": -12.58, "load_pool_minus_spy": 0.405, "load_top1000_minus_spy": 0.207}
+BOOK {"book": "222_season_long", "sessions": 1737, "alpha_pa": -0.1073, "alpha_t_plain": -1.62, "load_pool_minus_spy": -0.357, "load_top1000_minus_spy": 1.814}
+BOOK {"book": "224_frog_long", "sessions": 1737, "alpha_pa": -0.0436, "alpha_t_plain": -0.57, "load_pool_minus_spy": -1.145, "load_top1000_minus_spy": 2.064}
+BOOK {"book": "226_tugwar_long", "sessions": 1737, "alpha_pa": -0.0346, "alpha_t_plain": -0.94, "load_pool_minus_spy": -0.15, "load_top1000_minus_spy": 0.974}
+BOOK {"book": "228_max_high_short", "sessions": 1737, "alpha_pa": -0.2046, "alpha_t_plain": -2.02, "load_pool_minus_spy": 0.229, "load_top1000_minus_spy": -2.586}
+BOOK {"book": "230_near_high_long", "sessions": 1737, "alpha_pa": -0.1063, "alpha_t_plain": -1.97, "load_pool_minus_spy": -0.28, "load_top1000_minus_spy": 0.303}
+BOOK {"book": "232_ind_laggard_long", "sessions": 1737, "alpha_pa": -0.1142, "alpha_t_plain": -2.62, "load_pool_minus_spy": 0.005, "load_top1000_minus_spy": 0.853}
+BOOK {"book": "234_resid_mom_long", "sessions": 1737, "alpha_pa": 0.0176, "alpha_t_plain": 0.23, "load_pool_minus_spy": -0.986, "load_top1000_minus_spy": 2.018}
+BOOK {"book": "236_us_lead_countries", "sessions": 1737, "alpha_pa": -0.0837, "alpha_t_plain": -2.72, "load_pool_minus_spy": -0.007, "load_top1000_minus_spy": 0.307}
+BOOK {"book": "238_cyc_def_spy", "sessions": 1737, "alpha_pa": 0.0627, "alpha_t_plain": 1.48, "load_pool_minus_spy": 0.082, "load_top1000_minus_spy": 0.084}
+BOOK {"book": "240_qend_loser_long", "sessions": 1737, "alpha_pa": -0.0207, "alpha_t_plain": -0.58, "load_pool_minus_spy": -0.061, "load_top1000_minus_spy": 0.3}
+BOOK {"book": "242_liq_activist20_long", "sessions": 1737, "alpha_pa": -0.0266, "alpha_t_plain": -2.81, "load_pool_minus_spy": 0.021, "load_top1000_minus_spy": 0.101}
+BOOK {"book": "242_liq_formd20_short", "sessions": 1737, "alpha_pa": 0.002, "alpha_t_plain": 0.26, "load_pool_minus_spy": 0.023, "load_top1000_minus_spy": -0.097}
+BOOK {"book": "242_liq_late20_short", "sessions": 1737, "alpha_pa": -0.0073, "alpha_t_plain": -0.94, "load_pool_minus_spy": -0.009, "load_top1000_minus_spy": -0.065}
+BOOK {"book": "242_liq_takedown20_short", "sessions": 1737, "alpha_pa": -0.067, "alpha_t_plain": -3.44, "load_pool_minus_spy": -0.109, "load_top1000_minus_spy": -0.231}
+BOOK {"book": "242_liq_unreg20_short", "sessions": 1737, "alpha_pa": -0.0155, "alpha_t_plain": -0.45, "load_pool_minus_spy": 0.035, "load_top1000_minus_spy": -0.584}
+BOOK {"book": "244_shortvol_low_long5", "sessions": 1737, "alpha_pa": -0.2141, "alpha_t_plain": -7.67, "load_pool_minus_spy": -0.229, "load_top1000_minus_spy": 1.04}
+BOOK {"book": "246_insider_buy60_long", "sessions": 1737, "alpha_pa": -0.0216, "alpha_t_plain": -1.06, "load_pool_minus_spy": 1.412, "load_top1000_minus_spy": -0.273}
+BOOK {"book": "246_insider_cluster60_long", "sessions": 1737, "alpha_pa": -0.0145, "alpha_t_plain": -0.43, "load_pool_minus_spy": 1.749, "load_top1000_minus_spy": -0.596}
+BOOK {"book": "246_liq_insider_buy60_long", "sessions": 1737, "alpha_pa": -0.02, "alpha_t_plain": -0.77, "load_pool_minus_spy": 0.319, "load_top1000_minus_spy": 0.875}
