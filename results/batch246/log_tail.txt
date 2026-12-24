@@ -1,0 +1,59 @@
+$ scripts/insider_buys_batch246.py fingerprint
+{"batch": "batch246", "fingerprint": "a1cd7c442bbdc156", "registered": "a1cd7c442bbdc156", "ledger_trials_now": 636}
+
+preflight: the script has none; fetch runs unchecked
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/insider_buys_batch246.py fetch
+{"quarter": "2016q1", "purchase_filings": 5477, "seconds": 2}
+{"quarter": "2016q2", "purchase_filings": 4236, "seconds": 3}
+{"quarter": "2016q3", "purchase_filings": 3757, "seconds": 4}
+{"quarter": "2016q4", "purchase_filings": 4007, "seconds": 5}
+{"quarter": "2017q1", "purchase_filings": 3437, "seconds": 7}
+{"quarter": "2017q2", "purchase_filings": 4046, "seconds": 8}
+{"quarter": "2017q3", "purchase_filings": 3734, "seconds": 9}
+{"quarter": "2017q4", "purchase_filings": 3760, "seconds": 10}
+{"quarter": "2018q1", "purchase_filings": 3662, "seconds": 11}
+{"quarter": "2018q2", "purchase_filings": 3755, "seconds": 13}
+{"quarter": "2018q3", "purchase_filings": 3996, "seconds": 14}
+{"quarter": "2018q4", "purchase_filings": 7590, "seconds": 15}
+{"quarter": "2019q1", "purchase_filings": 4242, "seconds": 16}
+{"quarter": "2019q2", "purchase_filings": 4978, "seconds": 17}
+{"quarter": "2019q3", "purchase_filings": 4513, "seconds": 19}
+{"quarter": "2019q4", "purchase_filings": 3449, "seconds": 20}
+{"quarter": "2020q1", "purchase_filings": 7013, "seconds": 21}
+{"quarter": "2020q2", "purchase_filings": 4182, "seconds": 22}
+{"quarter": "2020q3", "purchase_filings": 3881, "seconds": 23}
+{"quarter": "2020q4", "purchase_filings": 3315, "seconds": 25}
+{"quarter": "2021q1", "purchase_filings": 3007, "seconds": 26}
+{"quarter": "2021q2", "purchase_filings": 3209, "seconds": 27}
+{"quarter": "2021q3", "purchase_filings": 3833, "seconds": 29}
+{"quarter": "2021q4", "purchase_filings": 4325, "seconds": 30}
+{"quarter": "2022q1", "purchase_filings": 3996, "seconds": 31}
+{"quarter": "2022q2", "purchase_filings": 5097, "seconds": 33}
+{"quarter": "2022q3", "purchase_filings": 3839, "seconds": 34}
+{"quarter": "2022q4", "purchase_filings": 4013, "seconds": 35}
+{"quarter": "2023q1", "purchase_filings": 3422, "seconds": 36}
+{"quarter": "2023q2", "purchase_filings": 4609, "seconds": 37}
+{"quarter": "2023q3", "purchase_filings": 3433, "seconds": 39}
+{"quarter": "2023q4", "purchase_filings": 3780, "seconds": 40}
+{"quarter": "2024q1", "purchase_filings": 2922, "seconds": 41}
+{"quarter": "2024q2", "purchase_filings": 3256, "seconds": 42}
+{"quarter": "2024q3", "purchase_filings": 2930, "seconds": 43}
+{"quarter": "2024q4", "purchase_filings": 2989, "seconds": 44}
+{"quarter": "2025q1", "purchase_filings": 2938, "seconds": 46}
+{"quarter": "2025q2", "purchase_filings": 3319, "seconds": 47}
+{"quarter": "2025q3", "purchase_filings": 2749, "seconds": 48}
+{"quarter": "2025q4", "purchase_filings": 3140, "seconds": 49}
+{"quarter": "2026q1", "purchase_filings": 2946, "seconds": 51}
+{"quarter": "2026q2", "purchase_filings": 3255, "seconds": 53}
+{"quarter": "2026q3", "purchase_filings": 3113, "seconds": 55}
+{"fetch": {"insider": "fetched", "quarters": 43, "missing": [], "purchase_filings": 167150, "first": "2016-01-04", "last": "2026-09-30"}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/insider_buys_batch246.py run
+STATES {"insider_buy60_long": {"events": 19893, "names": 3172}, "insider_cluster60_long": {"events": 4671, "names": 1753}, "liq_insider_buy60_long": {"events": 4806, "names": 1063}, "purchase_filings_read": 167150}
+INFO {"insider_buy60_long": {"events_used": 15590, "names": 2817, "avg_gross": 0.992, "events_selected": 19893, "names_selected": 3172}, "insider_cluster60_long": {"events_used": 3110, "names": 1329, "avg_gross": 0.948, "events_selected": 4671, "names_selected": 1753}, "liq_insider_buy60_long": {"events_used": 4806, "names": 1063, "avg_gross": 0.979, "events_selected": 4806, "names_selected": 1063}}
+{"name": "insider_buy60_long", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.495, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -0.467, "recent_cagr": -0.0638, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.743, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0046, "month_median_recent": -0.0053, "recent_max_dd": -0.4826, "dd_boot_median": -0.504, "dd_boot_p95": -0.7256, "dd_tier": "outside", "alpha_t": -2.0877758948106204, "ledger_t_bar": 3.95, "dsr": 0.00011540794357310913, "beta": 0.17527584395123486, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.341, "cost_text": "book: 1x Sharpe -0.47, 2x Sharpe -0.79, 3x Sharpe -1.11; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -0.254, "recent_cagr": -0.0259, "tier_v33": "below"}, "real_cost": {"spread_median_bps_side": 22.0}}
+{"name": "insider_cluster60_long", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.438, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -0.392, "recent_cagr": -0.0719, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.787, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0049, "month_median_recent": -0.005, "recent_max_dd": -0.5038, "dd_boot_median": -0.5692, "dd_boot_p95": -0.7803, "dd_tier": "outside", "alpha_t": -1.718554349931251, "ledger_t_bar": 3.95, "dsr": 0.00027530862234246596, "beta": 0.1797844588996396, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.318, "cost_text": "book: 1x Sharpe -0.39, 2x Sharpe -0.70, 3x Sharpe -1.01; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -0.192, "recent_cagr": -0.0264, "tier_v33": "below"}, "real_cost": {"spread_median_bps_side": 27.0}}
+{"name": "liq_insider_buy60_long", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.346, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -0.477, "recent_cagr": -0.0268, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.867, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0017, "month_median_recent": -0.0021, "recent_max_dd": -0.2549, "dd_boot_median": -0.3566, "dd_boot_p95": -0.5975, "dd_tier": "outside", "alpha_t": -2.3394664361409356, "ledger_t_bar": 3.95, "dsr": 9.904050245062649e-05, "beta": 0.17709880663889743, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.286, "cost_text": "book: 1x Sharpe -0.48, 2x Sharpe -0.80, 3x Sharpe -1.12; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -0.125, "recent_cagr": 0.0029, "tier_v33": "below"}, "real_cost": {"spread_median_bps_side": 2.0}}
+REFERENCE {"hungry_union20_short_recent_sharpe": 1.792}
+{"ledger_row": {"name": "batch246", "script": "scripts/insider_buys_batch246.py", "spec_fingerprint": "a1cd7c442bbdc156", "trials_added": 3, "trials_after": 639, "where": "server", "provenance": "501ec93efdea7b81", "result_sha256": "[hidden]", "ran_at": "2026-12-24T04:11:04Z", "note": "docs/29 batch 246: insider open-market purchases, SEC Form 4 data sets (published; non-price round)"}}
