@@ -8961,3 +8961,28 @@ session after the scored record; that costs 5 to 16% of the Sharpe, and it is wh
 reversal earns in the first overnight after the picks: next open beats next close two to one, at costs not yet measured
 at the open. Next adapts: nothing is picked from these tables without a registered batch; the next-open reversal is a
 hindsight variant for batch 210's restart, and the filing-list timing is a plumbing fix that needs Toluwani's yes.
+
+## Dec 24 round: batches 212-220, five new families graded at real costs (registered first; 9 trials, 603 -> 612)
+Toluwani, Dec 23 9:09 PM ET: "run about five new batches now looking for new strategies also looking across things we may
+have already looked at under these new rules". This restarts new stock batches early (the Jan 5 pause is lifted by his
+ask). Aim (his yes to the forecaster plan): new families with low correlation to the hungry-union shorts.
+Shared rules (scripts/round212.py, fixed before any result): graded on each event's own Abdi-Ranaldo half-spread (the
+Dec 8 rule, applied to long books too) from a raw Alpaca OHLC fetch of the pool; shorts at 5% borrow plus their
+break-even fee and today's IBKR fee (mean and median) for their names, so each result says whether it holds at today's
+fees; the flat 10 bp book beside; drop limit -35%; daily correlation with hungry_union20_short reported (aim |corr| <= 0.3).
+Literature labels are in each script's header. Expectations are written in each script before the run; in short, most
+likely nothing passes (several are published rules that faded), and the round is mainly a search for low correlation.
+- Batch 212 (2 trials, 603 -> 605): auditor_upgrade20_long, auditor_downgrade20_short (Form AP small <-> big firm switch).
+- Batch 214 (2 trials, 605 -> 607): onmom_long21, onmom_ls21 (overnight-return momentum, monthly; published).
+- Batch 216 (1 trial, 607 -> 608): liqshock20_long (spread jumps 3x while the price falls 10%; liquidity provision).
+- Batch 218 (2 trials, 608 -> 610): squeeze_up20_long, squeeze_down20_short (Bollinger squeeze breakouts; his Dec 11 ask).
+- Batch 220 (2 trials, 610 -> 612): round_hold10_long, round_break10_short (round-number levels on raw prices; Osler).
+Regrade of earlier results under the new rules: the drop limit report above already regraded all 564 stored results at
+-35%; the only new passes are size-ups of the hungry short family, which lose money per trade at today's real fees
+(trade score report). No new run needed for that part.
+
+Batch 212 fingerprint: `5325e339f398e31c`
+Batch 214 fingerprint: `4597db8672e318dd`
+Batch 216 fingerprint: `28871caadb35d385`
+Batch 218 fingerprint: `134eb0b19a619948`
+Batch 220 fingerprint: `72c9355b2173bdb1`

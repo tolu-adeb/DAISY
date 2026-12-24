@@ -1735,5 +1735,60 @@
    "run"
   ],
   "trials": 0
+ },
+ {
+  "name": "batch212",
+  "script": "scripts/auditor_switch_batch212.py",
+  "fingerprint": "5325e339f398e31c",
+  "ledger_before": 603,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 2
+ },
+ {
+  "name": "batch214",
+  "script": "scripts/onmom_batch214.py",
+  "fingerprint": "4597db8672e318dd",
+  "ledger_before": 605,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 2
+ },
+ {
+  "name": "batch216",
+  "script": "scripts/liqshock_batch216.py",
+  "fingerprint": "28871caadb35d385",
+  "ledger_before": 607,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 1
+ },
+ {
+  "name": "batch218",
+  "script": "scripts/squeeze_batch218.py",
+  "fingerprint": "134eb0b19a619948",
+  "ledger_before": 608,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 2
+ },
+ {
+  "name": "batch220",
+  "script": "scripts/round_levels_batch220.py",
+  "fingerprint": "72c9355b2173bdb1",
+  "ledger_before": 610,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 2
  }
 ]
