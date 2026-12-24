@@ -434,6 +434,16 @@ def edgar_index(s, data: Path, last: pd.Timestamp) -> tuple[pd.DataFrame, dict]:
                 frames.append(df)
                 if p < q:
                     df.to_csv(f, index=False)
+        # the full index runs "through the previous business day"; the SEC posts each day's own list from about 10 PM ET.
+        # Without it a filing is first seen after the close the tested rule trades it on (live entry report, Dec 23 2026).
+        have = max((pd.to_datetime(f["date"]).max() for f in frames if len(f)), default=pd.Timestamp(last) - pd.offsets.BDay(1))
+        topped = []
+        for d in pd.bdate_range(have + pd.offsets.BDay(1), pd.Timestamp(last)):
+            r = cl.get(f"https://www.sec.gov/Archives/edgar/daily-index/{d.year}/QTR{d.quarter}/form.{d:%Y%m%d}.idx", headers=edgar_headers(s))
+            if r.status_code == 200:
+                frames.append(B22.parse_index(r.text, PAPER_FORMS))
+                topped.append(str(d.date()))
+        print(json.dumps({"edgar_index": {"full_index_through": str(have.date()), "daily_lists_added": topped, "wanted_through": str(pd.Timestamp(last).date())}}), flush=True)
         tick = cl.get("https://www.sec.gov/files/company_tickers.json", headers=edgar_headers(s)).json()
     sym_of = {}
     for v in tick.values():
@@ -1092,9 +1102,10 @@ def main() -> None:
     data = Path(s.data_dir).expanduser().resolve()
     if data.name == "abg-data":
         sys.exit(f"refusing to run against the live data directory ({data}); run from ~/abg-next")
-    if "--futures" in sys.argv:
-        futures_pass(data, pd.Timestamp(dt.datetime.now(ZoneInfo("America/New_York")).date()))
-        return
+    late_pass = "--futures" in sys.argv
+    if late_pass:                                          # overnight: futures first, then the stock books once more, now that the
+        futures_pass(data, pd.Timestamp(dt.datetime.now(ZoneInfo("America/New_York")).date()))   # SEC's list for the day is out
+        print(json.dumps({"late_pass": "stock books again with the day's SEC list; a decision whose names changed is revised before its close"}), flush=True)
     ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
     today = pd.Timestamp(dt.date.today())
     with httpx.Client(timeout=60.0) as cl:
@@ -1602,7 +1613,13 @@ def main() -> None:
         paper_tb_ict.main()
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"tb_ict": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
-    if "--skip-futures" not in sys.argv:
+    if not late_pass and "--light" not in sys.argv and len(px) and px.index[-1] == today:
+        try:                               # today's minutes through the live day watcher, beside the live log (his yes, Dec 23 2026); never blocks the run
+            import replay_check
+            print(json.dumps({"replay_check": replay_check.check(s, data, str(today.date()))}), flush=True)
+        except Exception as e:             # noqa: BLE001
+            print(json.dumps({"replay_check": f"not updated ({type(e).__name__}: {str(e)[:160]})"}), flush=True)
+    if "--skip-futures" not in sys.argv and not late_pass:
         futures_pass(data, today)
     try:                                   # closes of every name a decided_* book holds, so the Lab order log can price them; never blocks the run
         print(json.dumps({"pool_closes": pool_closes(pool_C, data / "research" / "paper")}))

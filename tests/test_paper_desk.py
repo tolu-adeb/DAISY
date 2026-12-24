@@ -342,3 +342,16 @@ def test_fast_books_are_scored_by_the_trade(tmp_path):
     assert (fu["trades"], fu["avg_r"], fu["win_rate"]) == (2, 0.5, 0.5) and "-0.40%" in fu["unit"], fu       # +2R and -1R; the flat day is no trade
     assert PD.trade_stats([])["trades"] == 0 and PD.trade_stats([1.0, 1.0, -0.5, 1.5])["need"] == 6           # (2 x 0.866 / 0.75)^2 = 5.3, rounded up
     assert rows and PD.is_fast("noise_lev_long") and not PD.is_fast("fut_trend_50d")
+
+
+def test_the_replay_check_line_counts_matches_and_names_the_last_difference(tmp_path):
+    assert PD.replay_check(tmp_path) is None
+    f = tmp_path / "research" / "paper" / "replay_check.json"
+    f.parent.mkdir(parents=True)
+    ok = {"live": 2, "replay": 2, "same": 2, "only_live": [], "only_replay": []}
+    f.write_text(json.dumps({"days": {"2026-12-28": {"noise_day4_both": {**ok, "same": 1, "only_live": [["SOXX", "10:00", "long"]], "only_replay": [["SOXX", "10:30", "long"]]}},
+                                      "2026-12-29": {"noise_lev_long": ok, "noise_day4_both": ok}}}))
+    line = PD.replay_check(tmp_path)
+    assert "2026-12-29" in line and "took 4 entries" in line and "logged 4" in line and "1 had a difference" in line and "2026-12-28 in noise_day4_both" in line
+    f.write_text(json.dumps({"days": {"2026-12-30": {"skipped": "SPY: no minutes for 2026-12-30 yet"}}}))
+    assert "not in data" in PD.replay_check(tmp_path)

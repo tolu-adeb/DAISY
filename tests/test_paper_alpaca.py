@@ -135,3 +135,32 @@ def test_the_mix_may_buy_its_full_bond_weight_and_the_nightly_match_reads_the_tr
     off = {**want, "rebal_flow_ls": {"SPY": 90}}
     assert PA.match(off, res, 0.25, p0)["ok"] is False
     assert PA.match(want, res, 0.25, {"trade_close": "2026-12-04"})["ok"] is None            # a stale plan proves nothing
+
+
+def test_a_stock_list_decision_is_revised_once_before_its_close_and_never_after(tmp_path):
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    et = ZoneInfo("America/New_York")
+    log = tmp_path / "decisions.jsonl"
+    base = {"decided_on_close": "2026-12-28", "trade_close": "2026-12-29", "for_session": "2026-12-30", "closes": {}}
+    first = {**base, "books": {"late_filer20_short": {"holdings_sha256": "a", "names": 3, "gross": 0.12}, "tlt_month_end": {"TLT": 1.0}}}
+    assert PO.append_log(log, first, dt.datetime(2026, 12, 28, 17, 15, tzinfo=et), "c1") == 2
+    same = {**base, "books": {"late_filer20_short": {"holdings_sha256": "restated bars", "names": 3, "gross": 0.12}, "tlt_month_end": {"TLT": 0.0}}}
+    assert PO.append_log(log, same, dt.datetime(2026, 12, 29, 2, 30, tzinfo=et), "c2") == 0          # same names: nothing written
+    more = {**base, "books": {"late_filer20_short": {"holdings_sha256": "b", "names": 4, "gross": 0.16}}}
+    assert PO.append_log(log, more, dt.datetime(2026, 12, 29, 16, 1, tzinfo=et), "c3") == 0          # after the close: too late
+    assert PO.append_log(log, more, dt.datetime(2026, 12, 29, 2, 30, tzinfo=et), "c4") == 1          # overnight, before the close
+    rows, whole = PO.read_log(log)
+    assert whole and len(rows) == 4 and sum(1 for r in rows if r.get("void")) == 1
+    stand = {r["book"]: r for r in PO.effective(rows)}
+    assert stand["late_filer20_short"]["decision"]["names"] == 4 and not stand["late_filer20_short"]["late"]
+    assert stand["tlt_month_end"]["decision"] == {"TLT": 1.0}
+
+
+def test_the_sec_daily_list_parses_like_the_quarter_index():
+    import sec_events_batch22 as B22
+    daily = ("Form Type   Company Name                 CIK         Date Filed  File Name\n" + "-" * 80 + "\n"
+             "NT 10-K     LATE CO INC                  1234567     20261223    edgar/data/1234567/0001234567-26-000001.txt\n"
+             "10-K        ON TIME CO                   7654321     20261223    edgar/data/7654321/0007654321-26-000002.txt\n")
+    df = B22.parse_index(daily, {"NT 10-K"})
+    assert df.to_dict("records") == [{"form": "NT 10-K", "company": "LATE CO INC", "cik": 1234567, "date": "2026-12-23"}]

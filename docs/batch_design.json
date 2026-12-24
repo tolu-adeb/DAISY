@@ -1,7 +1,7 @@
 [
  {
   "name": "batch210",
-  "topic": "Weekly stock reversal, three versions: skip stocks that just reported earnings, balance market exposure, hold two weeks",
+  "topic": "Weekly stock reversal, four versions: skip stocks that just reported earnings, balance market exposure, hold two weeks, trade at the next open",
   "waiting_on": "stock testing restarts around Jan 5; the borrow-fee test goes first",
   "by": "weekly reversal thread",
   "asset": "stocks"

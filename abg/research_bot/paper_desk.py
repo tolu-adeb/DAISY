@@ -437,13 +437,15 @@ def decisions(paper: Path, n: int = 15) -> dict[str, list[dict]]:
     written by the nightly run before the trade) and how that differs from the decision before it (names added, dropped,
     resized by 0.5% of the account or more). The hash-chained decisions.jsonl line adds when it was logged and whether late.
     Why a single name was picked (its filing or signal) is not stored: "not in data"."""
-    logged = {}
+    logged, lines = {}, []
     for line in (paper / "decisions.jsonl").read_text().splitlines() if (paper / "decisions.jsonl").exists() else []:
         try:
-            r = json.loads(line)
+            lines.append(json.loads(line))
         except ValueError:
             continue
-        if not r.get("void"):
+    gone = {r.get("voids_hash") for r in lines if r.get("void")}          # a revised decision: the line that stands is shown
+    for r in lines:
+        if not r.get("void") and r.get("hash") not in gone:
             logged.setdefault((r.get("book"), r.get("for_session")), r)
     files: dict[str, list[tuple[str, Path]]] = {}
     for f in paper.glob("decided_*_*.json"):
@@ -625,8 +627,29 @@ DATA_NOTES = (     # the Dec 23 2026 paper review, shown under the lessons; add 
     "Dec 23: futures prices reach us about 8 hours late, so a futures day shows the next morning at the earliest.",
     "Dec 23: the weekly reversal and monthly momentum stock books logged their new picks one session after the close their score trades at. From the Dec 24 run the picks are logged the night they are set. Their scores do not change.",
     "Dec 23 read, 17 sessions: no family's market-adjusted gain stood out from luck, and the day-trade books' whole gain came from Dec 10, 17 and 18.",
+    "Dec 23: the filing shorts' decisions were logged one session late, because the SEC's list for a day is only out late that evening. An overnight pass now reads it and revises the logged decision before its close; a revised line is kept, marked void, in the log. Their scores do not change.",
+    "Dec 23: on half days the live day-trade loop kept checking after the 1 PM close and logged entries nobody could trade. Fixed.",
     "Dec 23: the filing shorts' paper returns are too kind. They charge 0.10% a side and 5% a year to borrow. Real closing quotes and borrow fees since Dec 8 were higher on average for six of these books, enough to wipe out the average back-test trade. The typical stock is cheap to borrow; a minority is very expensive.",
 )
+
+
+def replay_check(data_dir: Path) -> str | None:
+    """One line on scripts/replay_check.py's file: did the live day loop take the entries a replay of the same day takes?"""
+    days = (_load(data_dir / "research" / "paper" / "replay_check.json", None) or {}).get("days") or {}
+    if not days:
+        return None
+    day = max(days)
+    tot = lambda rec, k: sum(b.get(k, 0) for b in rec.values() if isinstance(b, dict))  # noqa: E731
+    off = lambda rec: [n for n, b in rec.items() if isinstance(b, dict) and (b.get("only_live") or b.get("only_replay"))]  # noqa: E731
+    now = days[day]
+    if "skipped" in now:
+        return f"Replay check, {day}: not in data ({now['skipped']})."
+    bad = [(d, off(r)) for d, r in sorted(days.items()) if "skipped" not in r and off(r)]
+    line = (f"Replay check, {day}: the day's prices were fed minute by minute through the live day-trade code. It took {tot(now, 'replay')} "
+            f"entries, the live loop logged {tot(now, 'live')}, and {tot(now, 'same')} are the same ETF, check time and side. ")
+    line += (f"Over the last {len(days)} checked sessions, {len(bad)} had a difference; the latest was {bad[-1][0]} in {', '.join(bad[-1][1])}."
+             if bad else f"No difference in the last {len(days)} checked sessions.")
+    return line + " A difference is a thing to look at, not a verdict."
 
 
 def real_costs(data_dir: Path) -> dict | None:
@@ -706,7 +729,7 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
                       if alpaca_mode == "sending" else
                       "Real costs and slippage: not measurable yet. Nothing has been sent to Alpaca, so every paper return is a model fill at the close with the back-test's own costs."),
             "notes": list(DATA_NOTES),
-            "real_costs": real_costs(Path(data_dir)),
+            "real_costs": real_costs(Path(data_dir)), "replay_check": replay_check(Path(data_dir)),
             "rule": "No book is retuned from its own paper results (standing rule): paper only steers which families get new trials.",
             "families": fams, "books": rows}
 

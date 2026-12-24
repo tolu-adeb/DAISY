@@ -1,5 +1,6 @@
-"""Batch 210: three cleaner versions of the weekly stock reversal (server, protocol v3.4, stocks). Toluwani's yes on the
-card of Dec 23 2026 ("Yes, fix it and queue the tests"). Three trials. HELD until stock batches restart (about Jan 5 2027).
+"""Batch 210: four versions of the weekly stock reversal (server, protocol v3.4, stocks). Toluwani's yes on the
+card of Dec 23 2026 ("Yes, fix it and queue the tests"); rev_open added by his yes on the live entry card the same
+night ("Yes, all three"). Four trials. HELD until stock batches restart (about Jan 5 2027).
 
 Base: resid_rev_weekly_x_clean (batches 4, 6, 21), rules unchanged: top 500 by dollar volume, last week's return less the
 matched sector ETF's, long the lowest tenth, short the highest tenth, picks on the week's last close, traded at the next
@@ -9,16 +10,21 @@ close. Its back-test Sharpe is 0.45 and its holdout is spent. Each trial changes
   rev_neutral   the score is also taken net of its two-digit SIC group (groups of 5+), and the picks' weights get the
                 smallest change that makes both dollars and SPY beta zero, then go back to 2x gross.
   rev_2wk       holds the average of this week's and last week's picks: half the book turns over each week.
+  rev_open      the base's picks, traded at the next session's OPEN instead of its close. HINDSIGHT: the live entry
+                report (0 trials, old pool, flat 5 bps) read 0.43 at the next open against 0.22 at the next close.
+                The open is charged TWICE each stock's own half-spread (an assumption: quotes at the open are not in
+                data); references at 1x and 3x, no trial. A day with no opening bar trades at the close before it,
+                counted in INFO.
 Costs: each stock's own Abdi-Ranaldo half-spread over the 21 sessions to the trade, floored at 0.02% a side (the rule of
 Dec 8 2026 for short books); a day with too few bars pays that day's median, counted in INFO as assumed. Borrow 0.5% a
 year and 1.5% a year on gross above 1x, as the base. References, no trial: the base at own spreads, and every book at
 the base's flat 5 bps, because the estimator reads high on very liquid stocks (negative estimates are cut at zero).
-Labels: all three ideas are PUBLISHED (reversal without news; within-industry reversal; slower trading to save costs), and
+Labels: the first three ideas are PUBLISHED (reversal without news; within-industry reversal; slower trading to save costs), and
 rev_neutral was also prompted by the beta swings of the paper record, so every result is a VARIANT: a pass asks
 Toluwani before paper, never auto. No sealed window is left, so new paper days are the only clean proof.
 Expectations, written first: own-spread costs are 10-25% a year at 3.5x weekly turnover, so rev_noearn and rev_neutral
 should read below 0.5 since 2020 and rev_2wk loses least to costs; at flat 5 bps each should read 0.4 to 0.9. A pass
-would be a surprise. What we learn either way: whether the gross edge sits in the no-news names.
+would be a surprise. rev_open: 0.3 to 0.5 at flat 5 bps on this pool and below the base at twice its own spread. What we learn either way: whether the gross edge sits in the no-news names.
 
   cd ~/abg-next && .venv/bin/python scripts/reversal_batch210.py fingerprint | fetch | run | selftest
 fetch writes research/reversal210/ohlc.pkl; run writes research/books/batch210.json and batch210_<book>.csv.
@@ -54,12 +60,12 @@ SPEC = {
     "batch": "batch210", "protocol": "v3.4", "sample_end": S26.SAMPLE_END, "pool": S26.POOL, "etf": S26.ETF,
     "base": {"book": "resid_rev_weekly_x", "rule": RULE, "spec": S6.SPEC["batch4_spec"]},
     "books": {"rev_noearn": {"drop_8k_item": "2.02", "sessions_before": 1}, "rev_neutral": {"sic_digits": 2, "min_group": 5, "zero": ["dollars", "beta_m"]},
-              "rev_2wk": {"average_of_weeks": 2}},
+              "rev_2wk": {"average_of_weeks": 2}, "rev_open": {"trade": "next open", "open_cost_mult": 2.0, "reference_mults": [1.0, 3.0]}},
     "spread": {"estimator": "abdi_ranaldo_2017", "window": 21, "min_pairs": 5, "half_floor": 0.0002, "missing": "median of the day"},
     "parity": {"file": "clean21_stock6_book_resid_rev_weekly_x.csv", "min_corr": 0.99},
-    "variants": ["rev_noearn", "rev_neutral", "rev_2wk"],
+    "variants": ["rev_noearn", "rev_neutral", "rev_2wk", "rev_open"],
     "dsr_min": 0.95, "trial_sharpe_sd_pa": 0.219, "score_from": "2017-01-01",
-    "ledger": {"before": 603, "this_batch": 3, "alpha": 0.05},
+    "ledger": {"before": 603, "this_batch": 4, "alpha": 0.05},
 }
 
 
@@ -134,6 +140,7 @@ def targets(C: pd.DataFrame, E: pd.DataFrame, maps: dict, earn: dict[str, np.nda
         tg["rev_neutral"].iloc[i] = neutral(wn, mp["beta_m"].reindex(ever).fillna(0.0).to_numpy(), float(np.abs(wn).sum()))
         tg["rev_2wk"].iloc[i] = w if prev is None else (w + prev) / 2
         prev = w
+    tg["rev_open"] = tg["base"]                                # the same picks; only the trade moves (open_book)
     return tg, {"weeks": len(dropped), "earnings_names_left_out_per_week": round(float(np.mean(dropped)), 1) if dropped else None}
 
 
@@ -156,6 +163,20 @@ def own_cost_book(R: pd.DataFrame, tgt: pd.DataFrame, rf: pd.Series, half: pd.Da
             out[i] = (out[i] if started else rfa[i]) - float(tr @ hs[i])
             turn[i], w, started = tr.sum(), new, True
     return pd.DataFrame({"ret": out, "turnover": turn}, index=R.index)
+
+
+def open_book(O: pd.DataFrame, C: pd.DataFrame, tgt: pd.DataFrame, rf: pd.Series, half: pd.DataFrame, borrow: float, spread_pa: float,
+              mult: float) -> pd.DataFrame:
+    """own_cost_book on a grid of opens and closes: a pick made at a close trades at the next open, where a side costs
+    ``mult`` times the half-spread known the night before."""
+    n = len(C)
+    P, T, H = np.empty((2 * n, C.shape[1])), np.full((2 * n, C.shape[1]), np.nan), np.repeat(half.to_numpy(), 2, axis=0)
+    P[0::2], P[1::2], T[1::2] = O.to_numpy(), C.to_numpy(), tgt.to_numpy()
+    H[0::2] = half.shift(1).fillna(half).to_numpy() * mult
+    b = own_cost_book(pd.DataFrame(P).pct_change(fill_method=None), pd.DataFrame(T), pd.Series(np.repeat(rf.reindex(C.index).fillna(0.0).to_numpy() / 2, 2)),
+                      pd.DataFrame(H), borrow / 2, spread_pa / 2, 1)
+    x = b["ret"].to_numpy().reshape(-1, 2)
+    return pd.DataFrame({"ret": (1 + x[:, 0]) * (1 + x[:, 1]) - 1, "turnover": b["turnover"].to_numpy().reshape(-1, 2).sum(axis=1)}, index=C.index)
 
 
 def earnings(data: Path, sic: dict, kept: set) -> dict[str, np.ndarray]:
@@ -184,15 +205,15 @@ def load(data: Path) -> tuple:
 
 
 def fetch(s, data: Path) -> dict:
-    """Daily high, low and close of every name the pool ever holds (spread estimates only)."""
+    """Daily open, high, low and close of every name the pool ever holds (spread estimates; the open for rev_open)."""
     import httpx
     out = data / "research" / "reversal210" / "ohlc.pkl"
-    if out.exists():
+    if out.exists() and "o" in pd.read_pickle(out):
         return {"ohlc": "cached"}
     maps = load(data)[3]
     syms = sorted({x for m in maps.values() for x in m["names"]})
     ah = {"APCA-API-KEY-ID": s.alpaca_key_id or "", "APCA-API-SECRET-KEY": s.alpaca_secret_key or ""}
-    got: dict = {k: {} for k in "hlc"}
+    got: dict = {k: {} for k in "ohlc"}
     with httpx.Client(timeout=120.0) as cl:
         for i in range(0, len(syms), 100):
             token = None
@@ -208,7 +229,7 @@ def fetch(s, data: Path) -> dict:
                 j = r.json()
                 for sym, rows in (j.get("bars") or {}).items():
                     for b in rows or []:
-                        for k in "hlc":
+                        for k in "ohlc":
                             got[k].setdefault(sym, {})[b["t"][:10]] = b[k]
                 token = j.get("next_page_token")
                 if not token:
@@ -257,6 +278,16 @@ def selftest() -> None:
     mine = own_cost_book(R, tg["base"], rf, flat, sp["borrow_pa"], sp["spread_pa"], 1)
     old = drift_book(R, tg["base"], rf, {c: 5.0 for c in R}, {"default": sp["borrow_pa"]}, sp["spread_pa"], 1)
     pd.testing.assert_frame_equal(mine, old[["ret", "turnover"]])
+    Cb, cost = C[R.columns], float(mine["turnover"].sum()) * 5e-4
+    op = open_book(Cb, Cb, tg["base"], rf, flat, sp["borrow_pa"], sp["spread_pa"], 1.0)     # open = that day's close: the base's own trade
+    assert np.allclose(op["ret"].dropna(), mine["ret"].dropna(), atol=1e-4) and np.allclose(op["turnover"], mine["turnover"], atol=1e-6)   # half a day's financing apart
+    twice = open_book(Cb, Cb, tg["base"], rf, flat, sp["borrow_pa"], sp["spread_pa"], 2.0)
+    assert abs(float((op["ret"] - twice["ret"]).sum()) - cost) < 1e-3 * cost                # the open pays twice the spread
+    d5 = pd.bdate_range("2021-01-04", periods=5)                                              # picked at the third close, bought at the next open
+    c5, o5 = pd.DataFrame({"A": [100.0, 100, 100, 110, 110]}, index=d5), pd.DataFrame({"A": [100.0, 100, 100, 105, 110]}, index=d5)
+    t5, z5 = pd.DataFrame({"A": [np.nan, np.nan, 1.0, np.nan, np.nan]}, index=d5), pd.DataFrame(0.0, index=d5, columns=["A"])
+    got = open_book(o5, c5, t5, pd.Series(0.0, index=d5), z5, 0.0, 0.0, 1.0)["ret"]
+    assert abs(got.iloc[3] - (110 / 105 - 1)) < 1e-12 and got.iloc[4] == 0
     H, L = C * (1 + rng.uniform(0, 0.02, C.shape)), C * (1 - rng.uniform(0, 0.02, C.shape))
     hs = half_spreads(H, L, C)
     i = 300
@@ -325,7 +356,15 @@ def main(argv=None) -> None:
     sp = s4_spec()
     flat, zero = pd.DataFrame(sp["bps"] / 1e4, index=C.index, columns=cols), pd.DataFrame(0.0, index=C.index, columns=cols)
 
-    def build(k: str, half: pd.DataFrame) -> pd.DataFrame:
+    ro = SPEC["books"]["rev_open"]
+    oc = (O["o"] / O["c"]).reindex(index=C.index, columns=cols)        # the open as a share of the close: free of adjustment scale
+    info["open_missing_share"] = round(float(oc.isna().to_numpy()[traded.to_numpy()].mean()), 4)
+    Op = (C[cols] * oc).fillna(C[cols].shift(1))
+    assert RULE["lag"] == 1
+
+    def build(k: str, half: pd.DataFrame, mult: float = ro["open_cost_mult"]) -> pd.DataFrame:
+        if k == "rev_open":
+            return open_book(Op, C[cols], tg[k], rf, half, sp["borrow_pa"], sp["spread_pa"], mult)
         return own_cost_book(R, tg[k], rf, half, sp["borrow_pa"], sp["spread_pa"], RULE["lag"])
 
     at_flat = {k: build(k, flat)["ret"] for k in tg}
@@ -361,12 +400,14 @@ def main(argv=None) -> None:
         series[k] = b["ret"]
         res["results" if k != "base" else "references"][k] = score_one(k, b["ret"], b0, k != "base")
         res["references"][f"{k}_flat5"] = score_one(f"{k}_flat5", at_flat[k], b0, False)
+    for m in ro["reference_mults"]:
+        res["references"][f"rev_open_cost{m:g}x"] = score_one(f"rev_open_cost{m:g}x", build("rev_open", own, m)["ret"], build("rev_open", zero)["ret"], False)
     res["provenance"] = prov
     res_file.write_text(json.dumps(res, default=str, indent=1))
     for k in SPEC["books"]:
         series[k].dropna().rename("ret").to_csv(folder / f"batch210_{k}.csv", header=True)
     row = RG.record(name="batch210", script=Path(__file__), spec_fingerprint=fingerprint(), trials_added=SPEC["ledger"]["this_batch"], where="server",
-                    provenance=prov, result_file=res_file, note="docs/29 batch 210: weekly stock reversal without earnings names, neutral, two-week hold")
+                    provenance=prov, result_file=res_file, note="docs/29 batch 210: weekly stock reversal without earnings names, neutral, two-week hold, traded at the next open")
     print(json.dumps({k: res[k] for k in ("trials_after", "ledger_t_bar", "last_bar")}))
     print("INFO " + json.dumps(info, default=str))
     keys = ("from", "to", "recent_wf_sharpe", "recent_wf_se", "spy_recent_sharpe", "recent_cagr", "spy_recent_cagr", "month_mean_recent", "pf_monthly_recent",

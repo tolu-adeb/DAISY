@@ -244,18 +244,28 @@ def decide(close: pd.DataFrame, rf: pd.Series, ctx: dict) -> dict | None:
 
 
 def append_log(path: Path, dec: dict | None, now: dt.datetime, commit: str | None) -> int:
-    """Append one line per book for the decision, unless that book already has a line for the session. Never rewrites."""
+    """Append one line per book for the decision, unless that book already has a line for the session. Nothing is
+    rewritten. One revision is allowed: before the trade's close, a stock-list decision whose number of names or gross
+    changed (the overnight pass saw the day's SEC filings) gets a chained void line and then the new line."""
     if dec is None:
         return 0
     rows, _ = read_log(path)
-    have = {(r.get("book"), r.get("for_session")) for r in effective(rows)}
+    have = {(r.get("book"), r.get("for_session")): r for r in effective(rows)}
     prev = str(rows[-1].get("hash", "")) if rows else ""
     close_et = dt.datetime.combine(dt.date.fromisoformat(dec["trade_close"]), dt.time(16, 0), tzinfo=now.tzinfo)
     n = 0
     with path.open("a") as f:
         for book, what in dec["books"].items():
-            if (book, dec["for_session"]) in have:
-                continue
+            old = have.get((book, dec["for_session"]))
+            if old is not None:
+                was = old.get("decision") or {}
+                if now >= close_et or "holdings_sha256" not in what or (was.get("names"), was.get("gross")) == (what.get("names"), what.get("gross")):
+                    continue
+                v = {"ts": now.astimezone(dt.timezone.utc).isoformat(timespec="seconds"), "void": True, "voids_hash": old.get("hash"),
+                     "book": book, "for_session": dec["for_session"], "reason": "revised before the close: the day's SEC list arrived",
+                     "commit": commit, "prev": prev}
+                prev = chain(prev, v)
+                f.write(json.dumps({**v, "hash": prev}, sort_keys=True) + "\n")
             body = {"ts": now.astimezone(dt.timezone.utc).isoformat(timespec="seconds"), "book": book,
                     "decided_on_close": dec["decided_on_close"], "trade_close": dec["trade_close"], "for_session": dec["for_session"],
                     "decision": what, "closes": dec["closes"], "commit": commit, "late": bool(now >= close_et), "prev": prev}

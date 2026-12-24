@@ -8780,7 +8780,14 @@ Jan 5 2027, and the borrow-fee test goes first. It is not in docs/batch_queue.js
 batch behind it and the Lab's builds; until then docs/batch_design.json shows it as waiting. If the ledger count has moved
 by then, only the count and this fingerprint change. All three are variants of published ideas: a pass asks before paper.
 
-Batch 210 fingerprint: `afc4583ca031f2af`
+Amended Dec 23 2026, 9:12 PM ET (his yes on the live entry card, "Yes, all three"; nothing had run): a fourth trial,
+rev_open, trades the base's picks at the next session's open instead of its close. It is HINDSIGHT: the live entry report
+below read 0.43 at the next open against 0.22 at the next close on the old pool at flat 5 bps. The open is charged twice
+each stock's own half-spread, an assumption, because quotes at the open are not in data; references at 1x and 3x, no
+trial. Expectation, written first: 0.3 to 0.5 at flat 5 bps and below the base at twice its own spread. 4 trials,
+ledger 603 -> 607. First fingerprint: afc4583ca031f2af.
+
+Batch 210 fingerprint: `0fbbb9ff790028e6`
 
 ## Trade score report registration (Dec 23 2026; REPORT ONLY, 0 trials; Toluwani's ask)
 
@@ -8986,3 +8993,17 @@ Batch 214 fingerprint: `4597db8672e318dd`
 Batch 216 fingerprint: `28871caadb35d385`
 Batch 218 fingerprint: `134eb0b19a619948`
 Batch 220 fingerprint: `72c9355b2173bdb1`
+
+### Live entry follow-ups (Dec 23 2026, 9:12 PM ET; his card answer "Yes, all three"; no rule change, 0 trials run)
+
+1. Filing shorts. The tested rule trades a filing dated d at the close of the next session. The 5:15 PM run could not see
+   d's filings (the SEC's full index runs through the previous business day, and each day's own list is out from about
+   10 PM ET), so its logged decision was one session late. paper_track.edgar_index now adds the SEC daily lists after the
+   full index's last date, and the overnight --futures pass (2:30 AM ET) runs the stock books once more with them.
+   paper_orders.append_log revises a stock-list decision whose number of names or gross changed, before its trade close
+   only: a chained void line, then the new line. Scores do not change (an event enters the score a session after its
+   filing either way). Not checked on the server yet; the log line `edgar_index` names the daily lists it added.
+   Limit: the 5:15 PM Discord post of blend_v25a, when that channel is on, still shows the list before the revision.
+2. Weekly reversal at the next open: rev_open, a fourth trial of batch 210 (registration amended above). Held to Jan 5.
+3. Nightly replay check: scripts/replay_check.py feeds the day's minutes through the live day watcher after the close
+   and sets its entries beside the live log; one line on the Paper tab. Report only, nothing scored.
