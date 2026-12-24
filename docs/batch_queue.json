@@ -1800,5 +1800,115 @@
    "run"
   ],
   "trials": 4
+ },
+ {
+  "name": "batch222",
+  "script": "scripts/season_batch222.py",
+  "fingerprint": "89c6ea4ae603179d",
+  "ledger_before": 616,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 2
+ },
+ {
+  "name": "batch224",
+  "script": "scripts/frog_batch224.py",
+  "fingerprint": "f600e038a52f5d41",
+  "ledger_before": 618,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 1
+ },
+ {
+  "name": "batch226",
+  "script": "scripts/tugwar_batch226.py",
+  "fingerprint": "eeb5753ea4574e44",
+  "ledger_before": 619,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 1
+ },
+ {
+  "name": "batch228",
+  "script": "scripts/maxlottery_batch228.py",
+  "fingerprint": "2fe794ec7ebc800e",
+  "ledger_before": 620,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 2
+ },
+ {
+  "name": "batch230",
+  "script": "scripts/nearhigh_batch230.py",
+  "fingerprint": "9104c9ebb988a723",
+  "ledger_before": 622,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 1
+ },
+ {
+  "name": "batch232",
+  "script": "scripts/indlaggard_batch232.py",
+  "fingerprint": "594cb7d8ab6da9d0",
+  "ledger_before": 623,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 1
+ },
+ {
+  "name": "batch234",
+  "script": "scripts/residmom_batch234.py",
+  "fingerprint": "104668db453d952b",
+  "ledger_before": 624,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 2
+ },
+ {
+  "name": "batch236",
+  "script": "scripts/uslead_batch236.py",
+  "fingerprint": "5fafd43cc5ba0fca",
+  "ledger_before": 626,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 1
+ },
+ {
+  "name": "batch238",
+  "script": "scripts/cycdef_batch238.py",
+  "fingerprint": "59a13d2bf5c3a7ca",
+  "ledger_before": 627,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 1
+ },
+ {
+  "name": "batch240",
+  "script": "scripts/qendloser_batch240.py",
+  "fingerprint": "ee20ed37849ad592",
+  "ledger_before": 628,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "trials": 1
  }
 ]

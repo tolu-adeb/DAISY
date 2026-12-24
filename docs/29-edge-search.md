@@ -9028,3 +9028,46 @@ rarely or in cheap names. (2) Several books have strongly negative signs (upgrad
 buying an auditor upgrade or a round-number touch has lost money. Flipping them now would be hindsight: a new trial with
 the sign chosen after seeing it, and only on a fresh test window. (3) Low correlation is easy to find (five books at
 -0.3 to -0.44); positive edge with low correlation is the hard part.
+
+## Dec 24 second round registration: batches 222-240 (liquid names and ETFs; 13 trials, ledger 616 -> 629)
+
+Toluwani, Dec 23 10:12 PM ET: "try 10 more batches searching for new insights, trends that not many notice that still hold
+up, and this large cheap to trade stocks as well as stocks and etfs across the market". The first round's lesson was that
+real spreads sink any rule trading thousands of small names, so this round trades only the 500 most traded pool names
+(re-picked each month end, close >= $5; batch 214's top 1,000 had a median real half-spread of 2 bps a side) and ETFs of
+the batch 3 set. All rules, sizes and grading are in scripts/liquid_round222.py, fixed before any number is read:
+50 names a side for 21 sessions, SPY hedged, decided on the close after the signal date, graded at per-event real
+spreads and 5% borrow, drop limit -35%, correlation with the hungry union reported. Long-short books also report (as a
+reference, not the grade) their break-even borrow fee and their Sharpe at today's median IBKR fee, because 5% overstates
+what large names cost to borrow. Every signal is a PUBLISHED, lesser-traded effect, labelled so; a pass is a replication on
+years after the paper, not a discovery. Checked against earlier batches: batch 166 already scanned volume-spike and
+52-week-high EVENT patterns on the whole pool (nothing), so the high-volume idea was dropped for the tug-of-war signal and
+batch 230 is a monthly cross-section among liquid names, not that event. Weekly reversal is left to its own thread.
+
+- **Batch 222** (same-calendar-month seasonality; published (Heston and Sadka 2008); ledger 616 -> 618): rank by the stock's mean return in the coming calendar month over up to 10 past years (3 needed). Books: `season_long` (long), `season_ls` (ls). Expectation, written first: Sharpe 0.2-0.7; corr with union near 0.
+- **Batch 224** (frog-in-the-pan momentum; published (Da, Gurun and Warachka 2014); ledger 618 -> 619): of the top fifth by 12-1 month return, the 50 whose gains came most smoothly (information discreteness). Books: `frog_long` (long). Expectation, written first: Sharpe 0.2-0.6; corr with union -0.2 to 0.
+- **Batch 226** (overnight-vs-daytime tug of war; published (Akbas, Boehmer, Jiang and Koch 2022); ledger 619 -> 620): share of the past 21 sessions with an up overnight gap then a down day, minus its own prior-year share: the 50 highest. Books: `tugwar_long` (long). Expectation, written first: Sharpe 0-0.5; the least-known signal of the round, so the widest guess.
+- **Batch 228** (lottery (MAX) stocks among large caps; published (Bali, Cakici and Whitelaw 2011); ledger 620 -> 622): rank by the largest one-day return of the past 21 sessions: long the 50 lowest, short the 50 highest. Books: `max_ls` (ls), `max_high_short` (short). Expectation, written first: Sharpe 0-0.5; short leg corr with union +0.1 to +0.3.
+- **Batch 230** (52-week-high closeness; published (George and Hwang 2004); ledger 622 -> 623): the 50 names whose close is nearest their 252-session high. Books: `near_high_long` (long). Expectation, written first: Sharpe 0.1-0.5.
+- **Batch 232** (within-industry laggards; published (Hameed and Mian 2015, industry-relative reversal); ledger 623 -> 624): in SIC-2 industries with 6+ universe names whose peers rose over 21 sessions, the 50 furthest behind their peers. Books: `ind_laggard_long` (long). Expectation, written first: Sharpe 0.2-0.6.
+- **Batch 234** (residual momentum; published (Blitz, Huij and Martens 2011); ledger 624 -> 626): 12-1 month sum of returns net of SPY beta (252-session beta), divided by their volatility. Books: `resid_mom_long` (long), `resid_mom_ls` (ls). Expectation, written first: Sharpe 0.2-0.7 (ls), lower long.
+- **Batch 236** (the US market leads other countries (ETF); published (Rapach, Strauss and Zhou 2013), our rule; ledger 626 -> 627): when SPY beat the equal-weight basket of 18 country funds over the past 21 sessions, long the basket and short SPY; else T-bills. Books: `us_lead_countries` (etf). Expectation, written first: Sharpe -0.2 to 0.4; corr with union near 0.
+- **Batch 238** (cyclical vs defensive sectors lead the market (ETF); published idea (industries lead the market, Hong, Torous and Valkanov 2007), our rule; ledger 627 -> 628): hold SPY when XLY, XLK, XLI (mean) beat XLU, XLP (mean) over the past 20 sessions, else T-bills. Books: `cyc_def_spy` (etf). Expectation, written first: Sharpe 0.4-0.8.
+- **Batch 240** (quarter-end losers rebound (window dressing); published (Lakonishok et al. 1991; Ng and Wang 2004); ledger 628 -> 629): on the third-last session of each quarter, the 50 worst 63-session performers; held 8 sessions. Books: `qend_loser_long` (long). Expectation, written first: Sharpe 0-0.5 (4 entries a year).
+
+Overall expectation, written first: published price signals among large names have mostly faded; I expect 0 or 1 of the 13
+books to reach "close to goal" (0.8) and none to pass at 1.2. The most likely survivors are the two SPY timing books
+(they sit in T-bills part of the time, which helps the drop marks but rarely beats SPY's return) and residual momentum.
+Limits: prices from 2016 only, so seasonality has 3-10 past years per name; SIC-2 industries are coarse; the tug-of-war
+rule is our reading of the paper's abstract-level definition (untested against the authors' series).
+
+Batch 222 fingerprint: `89c6ea4ae603179d`
+Batch 224 fingerprint: `f600e038a52f5d41`
+Batch 226 fingerprint: `eeb5753ea4574e44`
+Batch 228 fingerprint: `2fe794ec7ebc800e`
+Batch 230 fingerprint: `9104c9ebb988a723`
+Batch 232 fingerprint: `594cb7d8ab6da9d0`
+Batch 234 fingerprint: `104668db453d952b`
+Batch 236 fingerprint: `5fafd43cc5ba0fca`
+Batch 238 fingerprint: `59a13d2bf5c3a7ca`
+Batch 240 fingerprint: `ee20ed37849ad592`
