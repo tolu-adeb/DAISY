@@ -97,7 +97,7 @@ def failures(lines: list[str]) -> dict:
     out = {}
     for x in lines:
         if "not updated (" in x or '"failed"' in x or "data fetch failed" in x or '"edgar_index"' in x or '"replay_check"' in x:
-            out[x.split('"')[1]] = re.sub(r"\b[A-Z][A-Z.]{1,5}\b", "#", x)[:420]
+            out[x.split('"')[1]] = re.sub(r"\b[A-Z][A-Z.]+\b", "#", x)[:420]
     return out
 
 
