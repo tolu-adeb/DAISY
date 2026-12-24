@@ -1067,6 +1067,11 @@ def futures_pass(data: Path, today: pd.Timestamp) -> None:
         paper_fut_first60.main()
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"fut_first60_follow": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # fast sleeve test (his yes, Dec 23 2026): reads the two files above; never blocks the run
+        import paper_fast_sleeve
+        paper_fast_sleeve.main()
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"fast_sleeve_r05": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
     try:                                   # batch 112's stock + futures mixes, after both sides wrote their files; never blocks the run
         print(json.dumps({"cross_mixes": cross_mixes(data)}))
     except Exception as e:                 # noqa: BLE001

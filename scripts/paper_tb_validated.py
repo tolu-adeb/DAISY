@@ -17,6 +17,12 @@ ts_utc/embeds) in <data>/research_bot/lab_uploads (and live's, read-only). Only 
 the key in ~/.databento_key (never printed); every pull is priced first and refused past $1 a run or $3 a month.
 Bars are cached in ~/minute-data/futures_paper/. Writes <data>/research/paper/tb_validated.json and .csv.
 
+Took or skipped (his yes, Dec 23 2026; report only): when his own fill log is among the Lab uploads (a CSV whose header
+starts date,time,ticker,side), each signal inside the log's dates is marked "took" (a fill on the same side within 6
+minutes of the post) or "skipped", and the summary scores the two groups apart. Every signal is still scored by the
+same rule above, never by his fills, so the split asks one thing: does his choice of signals pick the better ones.
+The window and the rule were fixed before any split was read on forward signals.
+
   python scripts/paper_tb_validated.py run        # from ~/abg-next after 16:20 ET (paper_track calls it)
   python scripts/paper_tb_validated.py selftest   # synthetic, no network
 Research, not advice.
@@ -43,6 +49,7 @@ BOOKS = {
                            "already past its entry; never back-tested"},
 }
 TICK, COST = 0.25, 1.0
+FILLS_HEAD, TOOK_MIN = "date,time,ticker,side", 6
 RUN_CAP, MONTH_CAP = 1.0, 3.0
 BARS = Path("~/minute-data/futures_paper").expanduser()
 KEY = Path("~/.databento_key").expanduser()
@@ -115,10 +122,35 @@ def signals(texts: list[str], kind: str = "validated") -> pd.DataFrame:
     return x.loc[keep].reset_index(drop=True)
 
 
+def fills(texts: list[str]) -> pd.DataFrame:
+    """His own fill logs (date,time,ticker,side,...; ET; one row per signal per route): when and which side."""
+    import csv
+    rows = []
+    for text in texts:
+        for r in csv.DictReader(text.lstrip("\ufeff").splitlines()):
+            ts = pd.to_datetime(f"{r.get('date')} {r.get('time')}", errors="coerce")
+            side = {"long": 1, "buy": 1, "short": -1, "sell": -1}.get(str(r.get("side") or "").strip().lower())
+            if pd.notna(ts) and side:
+                rows.append({"ts": ts, "side": side})
+    return pd.DataFrame(rows, columns=["ts", "side"])
+
+
+def mark_took(sig: pd.DataFrame, f: pd.DataFrame) -> pd.DataFrame:
+    """Adds "took": "took" / "skipped" for signals on days the fill log covers (its first to its last day), else ""."""
+    sig = sig.copy()
+    if f.empty or sig.empty:
+        return sig.assign(took="")
+    lo, hi, w = f["ts"].min().normalize(), f["ts"].max().normalize() + pd.Timedelta(days=1), pd.Timedelta(minutes=TOOK_MIN)
+    sig["took"] = ["" if not lo <= r["ts"] < hi else
+                   "took" if ((f["side"] == r["side"]) & ((f["ts"] - r["ts"].floor("min")).abs() <= w)).any() else "skipped"
+                   for _, r in sig.iterrows()]
+    return sig
+
+
 # --------------------------------------------------------------------------- scoring
 def score(sig: pd.Series, b: pd.DataFrame, rule_fixed: str = RULE_FIXED) -> dict:
     """b: one session's 1-minute bars (index = ET minute start, open/high/low/close), 09:30-15:59."""
-    rec = {"ts": str(sig["ts"]), "day": str(sig["ts"].date()), "side": int(sig["side"]), "stop": sig["stop"], "t1": sig["t1"]}
+    rec = {"ts": str(sig["ts"]), "day": str(sig["ts"].date()), "side": int(sig["side"]), "stop": sig["stop"], "t1": sig["t1"], "took": sig.get("took", "")}
     k0 = b.index.searchsorted(sig["ts"].floor("min") + pd.Timedelta(minutes=1))
     if len(b) < 300 or k0 >= len(b):
         return {**rec, "status": "no bars"}
@@ -148,7 +180,8 @@ def score(sig: pd.Series, b: pd.DataFrame, rule_fixed: str = RULE_FIXED) -> dict
 def summary(rows: list[dict]) -> dict:
     ok = [r for r in rows if r.get("status") == "ok"]
     out = {"signals": len(rows), "scored": len(ok)}
-    for label, xs in (("all", ok), ("after_rule_fixed", [r for r in ok if r["after_rule_fixed"]])):
+    for label, xs in (("all", ok), ("after_rule_fixed", [r for r in ok if r["after_rule_fixed"]]),
+                      ("took", [r for r in ok if r.get("took") == "took"]), ("skipped", [r for r in ok if r.get("took") == "skipped"])):
         if xs:
             r = pd.Series([x["r_net"] for x in xs])
             out[label] = {"trades": len(xs), "avg_r_net": round(float(r.mean()), 3), "win_rate": round(float((r > 0).mean()), 3),
@@ -196,12 +229,17 @@ def main() -> dict:
     data = Path(Settings().data_dir).expanduser().resolve()
     if data.name == "abg-data":
         sys.exit(f"refusing to run against the live data directory ({data}); run from ~/abg-next")
-    texts = []
-    for folder in filter(None, [data / "research_bot" / "lab_uploads", (live_dir(data) or data) / "research_bot" / "lab_uploads"]):
+    texts, logs = [], []
+    for folder in dict.fromkeys([data / "research_bot" / "lab_uploads", (live_dir(data) or data) / "research_bot" / "lab_uploads"]):
         for p in sorted(folder.glob("*.json*")) if folder.is_dir() else []:
             t = p.read_text(encoding="utf-8", errors="replace")
             if "SIGNAL VALIDATED" in t.upper():
                 texts.append(t)
+        for p in sorted(folder.glob("*.csv")) if folder.is_dir() else []:
+            t = p.read_text(encoding="utf-8", errors="replace")
+            if t.lstrip("\ufeff").lower().startswith(FILLS_HEAD):
+                logs.append(t)
+    mine = fills(logs)
     now = pd.Timestamp.now(tz="America/New_York").tz_localize(None)
     last = now.normalize() if (now.hour, now.minute) >= (16, 20) else now.normalize() - pd.Timedelta(days=1)
     spent_f = BARS / "spent.json"
@@ -213,7 +251,7 @@ def main() -> dict:
     with httpx.Client(timeout=120.0) as cl:
         for book, cfg in BOOKS.items():
             sig = signals(texts, cfg["kind"])
-            sig = sig[(sig["ts"] >= cfg["track_from"]) & (sig["ts"].dt.normalize() <= last)]
+            sig = mark_took(sig[(sig["ts"] >= cfg["track_from"]) & (sig["ts"].dt.normalize() <= last)], mine)
             rows, note = [], None
             for day, g in sig.groupby(sig["ts"].dt.date):
                 try:
@@ -221,10 +259,10 @@ def main() -> dict:
                 except Exception as e:  # noqa: BLE001  (cap or network: keep what is scored, say why)
                     note = f"{type(e).__name__}: {str(e)[:160]}"
                     b = None
-                rows += [score(r, b, cfg["rule_fixed"]) if b is not None else {"ts": str(r["ts"]), "day": str(day), "status": "no bars"}
+                rows += [score(r, b, cfg["rule_fixed"]) if b is not None else {"ts": str(r["ts"]), "day": str(day), "took": r["took"], "status": "no bars"}
                          for _, r in g.iterrows()]
             rec = {"book": book, "name": cfg["name"], "track_from": cfg["track_from"], "rule_fixed": cfg["rule_fixed"], "tier": cfg["tier"],
-                   "paper_only": True, "sent_to_broker": False, "as_of": str(last.date()), "uploads_read": len(texts),
+                   "paper_only": True, "sent_to_broker": False, "as_of": str(last.date()), "uploads_read": len(texts), "fill_logs_read": len(logs),
                    "note": note or ("no Databento key" if not key else None), **summary(rows)}
             (folder / f"{book}.json").write_text(json.dumps(rec, indent=1, default=str))
             pd.DataFrame(rows).to_csv(folder / f"{book}.csv", index=False)
@@ -265,6 +303,12 @@ def selftest() -> None:
     ru = signals([json.dumps({"messages": [{"timestamp": "2026-11-02T15:00:30+00:00", "embeds": [idea, risky, emb]}]})], "runaway")
     assert len(ru) == 1 and ru["side"].iat[0] == -1 and ru["stop"].iat[0] == 105 and ru["t1"].iat[0] == 85, ru
     assert len(signals([json.dumps({"messages": [{"timestamp": "2026-11-02T15:00:30+00:00", "embeds": [idea]}]})])) == 0
+    log = "date,time,ticker,side,entry,exit,points,stop_points,r,route\n2026-11-02,10:03,NQ,long,100,108,8,10,0.8,market\n2026-11-02,10:03,NQ,long,100,108,8,10,0.8,limit\n"
+    two = pd.DataFrame({"ts": pd.to_datetime(["2026-11-02 10:00:30", "2026-11-02 11:00:00", "2026-11-03 10:00:00"]), "side": [1, 1, 1]})
+    assert list(mark_took(two, fills([log]))["took"]) == ["took", "skipped", ""], mark_took(two, fills([log]))       # in 6 min; too late; day not covered
+    assert list(mark_took(two, fills([]))["took"]) == ["", "", ""] and len(fills(["date,time,ticker,side\nbad,bad,NQ,long\n"])) == 0
+    sm = summary([{**score(mark_took(s, fills([log])).iloc[0], up)}, {**score(s.iloc[0], both), "took": "skipped"}])
+    assert sm["took"]["trades"] == 1 and sm["skipped"]["trades"] == 1 and sm["took"]["avg_r_net"] == 0.8, sm
     print("selftest ok")
 
 

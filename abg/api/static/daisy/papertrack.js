@@ -161,6 +161,15 @@ function lessonsTip(host, e) {
 
 const PSORTS = { default: "Suggested order", ret: "Since start", px: "Profit x so far", vs: "Ahead of SPY", sessions: "Most sessions" };
 const PKEY = { ret: (x) => x.total_return, px: (x) => x.profit_x, vs: (x) => x.vs_spy, sessions: (x) => (x.waiting ? null : x.sessions) };
+// the fast books scored by the trade (paper_desk.per_trade, computed in Python on every load). Display only.
+function fastBox(f) {
+  if (!f || !f.available) return "";
+  const na = `<span class="muted small">not in data</span>`, sg = (v, d) => `${v > 0 ? "+" : ""}${num(v, d)}`;
+  const rows = f.rows.map((r) => [`<button type="button" class="lab-pick" data-pt="${esc(r.id)}">${esc(r.name)}</button>${r.why ? ` <span class="muted small">(${esc(r.why)})</span>` : ""}`,
+    String(r.trades), r.avg_r == null ? na : `${sg(r.avg_r, 2)}R`, r.win_rate == null ? na : `${Math.round(r.win_rate * 100)}%`, r.worst_run == null ? na : String(r.worst_run),
+    r.t == null ? na : sg(r.t, 1), r.trades && r.more != null ? String(r.more) : r.trades ? "–" : na, r.unit ? esc(r.unit) : na]);
+  return `<h3>Fast books, scored by the trade</h3>${table("Day rules, futures rules and signal books", ["Book", "Trades", "Average per trade", "Winners", "Longest losing run", "t", "Trades still needed", "What 1R is"], rows, { numeric: [1, 2, 3, 4, 5, 6] })}<p class="small muted">${esc(f.note)}</p>`;
+}
 let psort = (() => { try { return localStorage.getItem("paper-sort") || "default"; } catch (e) { return "default"; } })();
 const sorted = (bs) => { const k = PKEY[psort]; return k ? [...bs].sort((a, b) => { const x = k(a), y = k(b); return x == null ? 1 : y == null ? -1 : y - x; }) : bs; };
 function render(d) {
@@ -187,6 +196,7 @@ function render(d) {
   return `<p class="small">${esc(d.note)}</p>${tiles}
     <h3>Every paper account against SPY</h3>${allChart(d)}
     ${lessonsBox(d.lessons)}
+    ${fastBox(d.per_trade)}
     <label class="lab-sort small">Sort <select id="pt-sort">${Object.entries(PSORTS).map(([k, v]) => `<option value="${k}"${psort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>${psort !== "default" ? ` <span class="small muted">Books without that number go last.</span>` : ""}
     <div class="table-wrap"><table><caption>Paper accounts</caption><thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>
     <p class="small muted">Tap a book's row to open what it does, its chart, holdings and trade log; tap again to close. "Value now" marks each account's holdings to live prices (${esc(L && L.source ? L.source : "Alpaca IEX")}${L && L.as_of ? `, ${esc(L.as_of)} ET` : ""}), refreshed every minute; the accounts themselves trade only at the close. "Net P&amp;L" is the account's value minus its $100,000 start, after the costs each book's record already takes off: live in market hours, else at the last paper close.</p>

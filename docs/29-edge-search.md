@@ -8878,3 +8878,26 @@ weight stays in cash; an open position is kept until the book closes it. Rules f
 copies. Their forward record starts Dec 24 2026; Dec 8 to 23 is rebuilt and does not count. No grade, score or book changes.
 Expectation, written first: real costs take more from the hungry and Form D books than from the dilution book, and the
 copies keep well under half of the small-auditor book's positions. A copy needs its own test before any claim of an edge.
+
+## Fast sleeve forward paper test: sizing by risk per trade (registered before any result, 0 trials, untested)
+Toluwani's yes (Dec 23 2026, as tests only). Three things ship together and none changes a pass rule, a tier or any size
+in an existing book:
+1. Paper tab, "Fast books, scored by the trade": trades, average R, winners, longest losing run, t and trades still
+   needed for a t of 2, for books that open and close inside a session. 1R is the posted stop (signal books), the rule's
+   exit level at entry as the live watcher logs it (day rules) or, for futures rules with no stop, the average losing day
+   of the book's own 2020-on back-test. Display only.
+2. Signal books: each signal inside the dates of his own fill log is marked took (a fill on the same side within 6
+   minutes) or skipped, and the two groups are scored apart by the same replay rule. Report only.
+3. Book `fast_sleeve_r05` (scripts/paper_fast_sleeve.py), from the Dec 24 2026 session: NQ 10:30 follow
+   (fut_first60_follow), the Day desk's long rule (noise_lev_long, watcher's logged R) and the bot's validated signals
+   (tb_validated, replay R), each trade risking 0.5% of the account; a day's return is 0.005 x the sum of its R. The NQ
+   unit is frozen on the first run. Paper only, nothing sent to a broker.
+
+Why it is not a back-test: the three parts were chosen with hindsight, the day rule failed its sealed exam (Dec 12), and
+the signal source has no clean history. So there is no trial and no ledger row; it measures one question forward: does
+sizing by the trade, at this pace, earn per trade what the fill log suggested (+0.28R on 54 trades, noisy).
+
+Reading, written first: looked at once, when the sleeve has 100 trades (about four to five months at the pace expected).
+Average at least +0.10R, t at least 2 and worst drop no deeper than -10% earns a before/after back-test of a sizing
+rule put to Toluwani. Anything less closes the idea. It is never a pass by itself, and no size is raised from it.
+Expectation: the average lands between 0 and +0.15R and 100 trades will not reach t of 2.

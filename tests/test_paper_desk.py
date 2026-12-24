@@ -311,3 +311,34 @@ def test_a_stopped_book_is_judged_only_on_the_days_it_ran(tmp_path):
     assert run["sessions"] == 3 and run["spy"] == 0.05
     assert off["books"][0]["sessions"] == 1 and off["books"][0]["spy"] == -0.01 and off["books"][0]["verdict"].startswith("stopped")
     assert off["notes"]
+
+
+def test_fast_books_are_scored_by_the_trade(tmp_path):
+    """Per-trade table (display only): signal books in R with took/skipped apart, the sleeve from its trade file, a
+    futures rule against its back-test's average losing day, and "not in data" where nothing sets 1R."""
+    data = make(tmp_path)
+    paper, books = data / "research" / "paper", data / "research" / "books"
+    books.mkdir()
+    (paper / "tb_validated.json").write_text(json.dumps({"book": "tb_validated", "track_from": "2026-12-01"}))
+    (paper / "tb_validated.csv").write_text("ts,day,side,status,r_net,took\n2026-12-01 10:00,2026-12-01,1,ok,1.0,took\n"
+                                            "2026-12-02 10:00,2026-12-02,1,ok,-1.0,skipped\n2026-12-03 10:00,2026-12-03,1,ok,0.5,took\n"
+                                            "2026-12-04 10:00,2026-12-04,1,no bars,,\n")
+    (paper / "fast_sleeve_r05.json").write_text(json.dumps({"book": "fast_sleeve_r05", "track_from": "2026-12-01"}))
+    (paper / "fast_sleeve_r05.csv").write_text("day,ret\n2026-12-01,0.005\n2026-12-02,-0.005\n")
+    (paper / "fast_sleeve_r05_trades.csv").write_text("day,part,r\n2026-12-01,nq_1030,1.0\n2026-12-02,day_rule,-1.0\n2026-12-02,nq_1030,bad\n")
+    for b in ("fut_first60_follow", "fut_first30_mix"):
+        (paper / f"{b}.json").write_text(json.dumps({"book": b, "track_from": "2026-12-01"}))
+        (paper / f"{b}.csv").write_text("day,ret\n2026-12-01,0.008\n2026-12-02,0\n2026-12-03,-0.004\n")
+    (books / "batch84_fut_first60_follow.csv").write_text("day,ret\n" + "".join(f"2021-{m:02d}-{d:02d},{'-0.004' if d % 2 else '0.006'}\n" for m in (1, 3, 5) for d in range(1, 29)))
+    pt = PD.view(data)["per_trade"]
+    rows = {r["name"]: r for r in pt["rows"]}
+    ids = [r["id"] for r in pt["rows"]]
+    assert pt["available"] and "zz_mix" not in ids and "fut_first30_mix" not in ids and "tlt_month_end" not in ids
+    sig = [r for r in pt["rows"] if r["id"] == "tb_validated"]
+    assert [(r["trades"], r["avg_r"]) for r in sig] == [(3, 0.167), (2, 0.75), (1, -1.0)] and sig[1]["name"].endswith("(signals you took)")
+    sl = next(r for r in pt["rows"] if r["id"] == "fast_sleeve_r05")
+    assert (sl["trades"], sl["avg_r"], sl["worst_run"]) == (2, 0.0, 1)
+    fu = next(r for r in pt["rows"] if r["id"] == "fut_first60_follow")
+    assert (fu["trades"], fu["avg_r"], fu["win_rate"]) == (2, 0.5, 0.5) and "-0.40%" in fu["unit"], fu       # +2R and -1R; the flat day is no trade
+    assert PD.trade_stats([])["trades"] == 0 and PD.trade_stats([1.0, 1.0, -0.5, 1.5])["need"] == 6           # (2 x 0.866 / 0.75)^2 = 5.3, rounded up
+    assert rows and PD.is_fast("noise_lev_long") and not PD.is_fast("fut_trend_50d")

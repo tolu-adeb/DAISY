@@ -188,7 +188,7 @@ def view(data_dir: Path) -> dict:
                      "for_session": r.get("day"), "symbol": r["symbol"], "side": ("buy" if opening else "sell") if r.get("side", "long") == "long" else ("sell short" if opening else "buy to cover"),
                      "shares": None, "weight": r.get("weight") if opening else None, "price": r.get("entry") if opening else r.get("exit"), "notional": None, "cost_est": None,
                      "reason": ("opens: " if opening else "closes: ") + why, "fill": "at the check's price (paper)", "status": "filled (paper)" if opening else f"closed, {r.get('r'):+.2f}R after costs" if isinstance(r.get("r"), (int, float)) else "closed (paper)",
-                     "alpaca": None})
+                     "alpaca": None, "r": None if opening else r.get("r")})
         books[bid]["orders"] += 1
     rows.sort(key=lambda r: (str(r.get("day") or ""), str(r.get("time") or "")), reverse=True)
     return {"label": "Research, not a signal. Research, not advice.", "rows": rows, "books": sorted(books.values(), key=lambda b: b["name"]),

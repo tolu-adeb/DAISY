@@ -48,6 +48,7 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "resid_mom_monthly_x_clean": "Monthly momentum, real companies",
          "tb_ict": "TB-ICT (on paper by Toluwani's choice; not tested)",
          "tb_validated": "TB-ICT validated signals (forward paper exam)",
+         "fast_sleeve_r05": "Fast sleeve test: NQ 10:30 follow, the day rule and the bot's validated signals, each trade risking 0.5% of the account (untested forward paper, not a pass)",
          "tb_runaway": "The bot's runaway trade ideas (price already past its entry), entered at market when posted, posted stop, all out at Target 1. Untested.",
          "formd_fastburn20_short_x3": "Form D short, fast cash burners, 3x size", "formd_fastburn20_short_x3_bfit": "Form D short, fast burners 3x + rolling-beta hedge",
          "formd_fastburn20_short_x3_dfit": "Form D short, fast burners 3x + down-month hedge (36 months)",
@@ -69,7 +70,7 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
 # books put on paper outside scripts/paper_track.py (an owner's choice; their own tracker writes the files)
 EXTRA_BOOKS = ("mix_v112a", "mix_v112b", "mix_v114a", "mix_v114b", "mix_v120b", "mix_v132a", "mix_v132b", "mix_v154a", "mix_v154b", "mix_v156a", "mix_v156b", "mix_v158b", "tb_ict", "tb_validated", "tb_runaway", "fut_first60_follow", "fut_first30_mix", "fut_rates_calm_long", "fut_trend_50d", "fut_trend_50d_es",
                "fut_first30_breakeven", "fut_trend_100d", "fut_first15_follow", "fut_morning_scale_in", "fut_morning_scale_both", "fut_first60_trend_mix",
-               "fut_bandbreak_cpr", "fut_bandbreak", "fut_band_first60_trend_mix", "fut_yday_band_0700")          # tb_ict: owner veto Dec 7 2026; fut_*: his yes Dec 7 2026, futures rules that beat NQ buy and hold (scripts/paper_fut_first60.py); fut_morning_*: his card Dec 8 2026; fut_first60_trend_mix: his Lab approve Dec 8 2026
+               "fut_bandbreak_cpr", "fut_bandbreak", "fut_band_first60_trend_mix", "fut_yday_band_0700", "fast_sleeve_r05")          # tb_ict: owner veto Dec 7 2026; fut_*: his yes Dec 7 2026, futures rules that beat NQ buy and hold (scripts/paper_fut_first60.py); fut_morning_*: his card Dec 8 2026; fut_first60_trend_mix: his Lab approve Dec 8 2026
 NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill at the close inside DAISY. The three Alpaca books also "
         "go to Alpaca's paper account (paper money, never real) once sending is switched on; until then Alpaca shows a dry-run plan. "
         "SPY is the same days held from the same start.")
@@ -129,7 +130,7 @@ def signal_trades(paper: Path, bid: str) -> list[dict]:
                         "reason": f"signal posted; stop {r.get('stop') or 'not in data'}, target 1 {r.get('t1') or 'not in data'}; exit {r.get('how') or 'not in data'} at {r.get('exit') or 'not in data'}",
                         "status": (r.get("status") or "") + (f", {rn:+.2f}R" if rn is not None else "") + (f", {pn:+.2f} pts net" if pn is not None else "")
                                   + ("" if str(r.get("after_rule_fixed")).lower() in ("true", "1", "") else " (before the rule was fixed)"),
-                        "r_net": rn, "pts_net": pn})
+                        "r_net": rn, "pts_net": pn, "took": r.get("took") or None})
     return out[::-1]
 
 
@@ -391,7 +392,7 @@ def view(data_dir: Path) -> dict:
     books += [_waiting(paper, bid) for bid in tracked_books() if bid not in have]      # on paper, no account yet: listed, marked
     _about_and_trades(data_dir, paper, books)
     lessons = paper_lessons(data_dir, books, al["mode"])
-    return {"lessons": lessons, "label": "Research, not a signal. Research, not advice.", "note": NOTE, "available": bool(books),
+    return {"lessons": lessons, "per_trade": per_trade(data_dir, books), "label": "Research, not a signal. Research, not advice.", "note": NOTE, "available": bool(books),
             "why": None if running else "not in data yet: the paper accounts fill in after the next nightly paper run (5:15 PM ET on weekdays)",
             "books": books, "alpaca": al, "spy_in_data": bool(spy)}
 
@@ -538,7 +539,7 @@ def page(data_dir: Path, bid: str) -> dict | None:
                        if k in rec} if isinstance(rec, dict) else {}}
 
 
-CASH_BOOKS = ("tlt_month_end", "rebal_flow_ls", "bond_me_ief_lqd", "noise_lev_long", "noise_lev_both_short3x", "noise_lev_both_short3x_x2", "noise_lev_both_short3x_x3", "noise_day4_both", "noise_day4_both_x2", "noise_day4_both_x3", "tb_ict", "tb_validated", "tb_runaway")
+CASH_BOOKS = ("fast_sleeve_r05", "tlt_month_end", "rebal_flow_ls", "bond_me_ief_lqd", "noise_lev_long", "noise_lev_both_short3x", "noise_lev_both_short3x_x2", "noise_lev_both_short3x_x3", "noise_day4_both", "noise_day4_both_x2", "noise_day4_both_x3", "tb_ict", "tb_validated", "tb_runaway")
 JUDGE_SESSIONS = 63          # about three months: below it the section says plainly that it is too early to judge
 
 
@@ -557,8 +558,9 @@ def family(bid: str) -> str:
 
 
 @lru_cache(maxsize=512)
-def _bt_stats(f: str, mtime: float) -> tuple[float, float] | None:
-    """Mean and standard deviation of a back-test's daily return from 2020 on (day,ret csv); None under 60 days."""
+def _bt_stats(f: str, mtime: float) -> tuple[float, float, float | None] | None:
+    """Mean, standard deviation and average losing day (None under 20 losing days) of a back-test's daily return from
+    2020 on (day,ret csv); None under 60 days."""
     import csv
     xs = []
     with open(f) as fh:
@@ -568,10 +570,11 @@ def _bt_stats(f: str, mtime: float) -> tuple[float, float] | None:
                     xs.append(float(r[1]))
                 except ValueError:
                     continue
-    return (statistics.mean(xs), statistics.stdev(xs)) if len(xs) >= 60 else None
+    neg = [x for x in xs if x < 0]
+    return (statistics.mean(xs), statistics.stdev(xs), statistics.mean(neg) if len(neg) >= 20 else None) if len(xs) >= 60 else None
 
 
-def backtest_stats(data_dir: Path, bid: str) -> tuple[float, float] | None:
+def backtest_stats(data_dir: Path, bid: str) -> tuple[float, float, float | None] | None:
     """The book's own back-test record under research/books (<batch>_<book>.csv); holdout-only files are a last resort."""
     books = Path(data_dir) / "research" / "books"
     fs = sorted(books.glob(f"*_{bid}.csv")) + sorted(books.glob(f"{bid}.csv"))
@@ -656,7 +659,7 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
         same = seen.setdefault(key, b["id"])
         pace = rng = z = None
         if st:
-            m, sd = st
+            m, sd = st[:2]
             pace, rng = (1 + m) ** n - 1, sd * math.sqrt(n)
             z = (sum(rets) - n * m) / rng if rng > 0 else None
         verdict = ("not in data: no back-test file" if z is None else "inside its usual range" if abs(z) <= 2
@@ -706,6 +709,79 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
             "real_costs": real_costs(Path(data_dir)),
             "rule": "No book is retuned from its own paper results (standing rule): paper only steers which families get new trials.",
             "families": fams, "books": rows}
+
+
+SLEEVE = "fast_sleeve_r05"       # scripts/paper_fast_sleeve.py: its trades are in research/paper/<id>_trades.csv (day,part,r)
+
+
+def is_fast(bid: str) -> bool:
+    """Books that open and close inside one session: the signal books, the day rules, the sleeve, and the futures rules
+    that are flat by the close (the trend, rates and mix books hold overnight)."""
+    return (bid in SIGNAL_BOOKS or bid == SLEEVE or bid.startswith("noise_")
+            or (bid.startswith("fut_") and not any(k in bid for k in ("trend", "mix", "rates"))))
+
+
+def trade_stats(rs: list[float]) -> dict:
+    """Per-trade numbers from results in R, oldest first. "need" is how many trades a t of 2 takes at this average and
+    spread ((2 x standard deviation / average) squared); None while the average is not above zero or under 3 trades."""
+    n = len(rs)
+    if not n:
+        return {"trades": 0, "avg_r": None, "win_rate": None, "worst_run": None, "t": None, "need": None, "more": None}
+    m, sd = statistics.mean(rs), statistics.stdev(rs) if n > 2 else None
+    run = worst = 0
+    for x in rs:
+        run = run + 1 if x < 0 else 0
+        worst = max(worst, run)
+    need = math.ceil((2 * sd / m) ** 2) if sd and m > 0 else None
+    return {"trades": n, "avg_r": round(m, 3), "win_rate": round(sum(x > 0 for x in rs) / n, 3), "worst_run": worst,
+            "t": round(m / sd * math.sqrt(n), 2) if sd else None, "need": need, "more": None if need is None else max(0, need - n)}
+
+
+def per_trade(data_dir: Path, books: list[dict]) -> dict:
+    """The fast books scored by the trade, not by the day (his yes, Dec 23 2026; display only, no rule or tier reads it).
+    1R is what the trade risked: the posted stop (signal books), the rule's exit level at entry (day rules, as the live
+    watcher logs it) or, for futures rules that carry no stop, the average losing day of the book's own back-test."""
+    import csv
+    paper, rows = Path(data_dir) / "research" / "paper", []
+
+    def row(b, label, rs, unit, why=None):
+        rows.append({"id": b["id"], "name": b["name"] + label, **trade_stats(rs), "unit": unit, "why": why if not rs else None})
+    for b in books:
+        bid = b["id"]
+        if not is_fast(bid):
+            continue
+        trs = (b.get("trades") or [])[::-1]                                # the page lists newest first
+        if bid in SIGNAL_BOOKS:
+            got = [t for t in trs if t.get("r_net") is not None]
+            row(b, "", [t["r_net"] for t in got], "the posted stop", "no scored signal yet: the bot's export has not been uploaded in the Lab")
+            for k, label in (("took", " (signals you took)"), ("skipped", " (signals you skipped)")):
+                if any(t.get("took") == k for t in got):
+                    row(b, label, [t["r_net"] for t in got if t.get("took") == k], "the posted stop")
+        elif bid == SLEEVE:
+            f, rs = paper / f"{bid}_trades.csv", []
+            if f.exists():
+                with f.open() as fh:
+                    for r in csv.DictReader(fh):
+                        try:
+                            rs.append(float(r["r"]))
+                        except (KeyError, TypeError, ValueError):
+                            continue
+            row(b, "", rs, "0.5% of the account a trade", "not in data yet: no trade since it started")
+        elif bid.startswith("fut_"):
+            st = backtest_stats(data_dir, bid)
+            eq = [100_000.0] + [float(v) for _, v in b.get("curve") or []]
+            rets = [x for x in (eq[i] / eq[i - 1] - 1 for i in range(1, len(eq))) if abs(x) > 1e-9]     # 0 on a day with no position
+            if st and st[2]:
+                row(b, "", [x / -st[2] for x in rets], f"its back-test's average losing day ({st[2]:.2%})", "not in data yet: no trade day")
+            else:
+                row(b, "", [], None, "not in data: no back-test file to set 1R from")
+        else:
+            row(b, "", [t["r"] for t in trs if isinstance(t.get("r"), (int, float))], "the rule's exit level at entry",
+                "not in data: the live watcher logs no trades for this book")
+    return {"available": bool(rows), "rows": rows,
+            "note": ("One line per fast book. R is the result divided by what the trade risked; the last column says what 1R is for "
+                     "that book. \"Trades still needed\" is how many more it takes, at this average and spread, before the result "
+                     "is clearly not luck (t of 2); a dash means the average is not above zero. Display only: no rule reads it.")}
 
 
 def _day_before(day: str) -> str:
