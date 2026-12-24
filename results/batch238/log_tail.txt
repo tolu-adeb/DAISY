@@ -1,0 +1,14 @@
+$ scripts/cycdef_batch238.py fingerprint
+{"batch": "batch238", "fingerprint": "59a13d2bf5c3a7ca", "registered": "59a13d2bf5c3a7ca", "ledger_trials_now": 627}
+
+preflight: the script has none; fetch runs unchecked
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/cycdef_batch238.py fetch
+{"fetch": {"ohlc": "cached", "symbols": 4997}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/cycdef_batch238.py run
+STATES {}
+INFO {"cyc_def_spy": {"sessions_on": 1540, "switches": 276, "share_on": 0.561}}
+{"name": "cyc_def_spy", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": 0.515, "spy_recent_sharpe": 0.626, "full_wf_sharpe": 0.596, "recent_cagr": 0.0836, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 1.826, "spy_pf_monthly_recent": 1.887, "month_mean_recent": 0.0072, "month_median_recent": 0.0033, "recent_max_dd": -0.1876, "dd_boot_median": -0.1633, "dd_boot_p95": -0.2744, "dd_tier": "inside", "alpha_t": 0.7239196323063856, "ledger_t_bar": 3.946, "dsr": 0.39112435136096907, "beta": 0.3271869318482416, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": true, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.111, "cost_text": "book: 1x Sharpe 0.60, 2x Sharpe 0.47, 3x Sharpe 0.34; Sharpe halves at 3.3x costs, excess return hits zero at 5.7x", "why": null, "flat_cost": {"recent_wf_sharpe": 0.614, "recent_cagr": 0.0957, "tier_v33": "below"}, "real_cost": {"cost_bps_per_unit_turn": 5.0}}
+REFERENCE {"hungry_union20_short_recent_sharpe": 1.792}
+{"ledger_row": {"name": "batch238", "script": "scripts/cycdef_batch238.py", "spec_fingerprint": "59a13d2bf5c3a7ca", "trials_added": 1, "trials_after": 628, "where": "server", "provenance": "6ce9e935f8b249ef", "result_sha256": "[hidden]", "ran_at": "2026-12-24T03:42:56Z", "note": "docs/29 batch238: cyclical vs defensive sectors lead the market (ETF) (published idea (industries lead the market, Hong, Torous and Valkanov 2007), our rule; Dec 24 second round, liquid names, real costs)"}}

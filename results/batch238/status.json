@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "59a13d2bf5c3a7ca",
+ "started": "2026-12-23T22:42:02-05:00",
+ "ledger_before": 627,
+ "commit": "89c89a9",
+ "ledger_rows": [
+  "batch238,scripts/cycdef_batch238.py,59a13d2bf5c3a7ca,1,628,server,6ce9e935f8b249ef,fd18d6a485c040f4c380e14e7632879ffbd377fef1d12cb487463c500c5462eb,2026-12-24T03:42:56Z,\"docs/29 batch238: cyclical vs defensive sectors lead the market (ETF) (published idea (industries lead the market, Hong, Torous and Valkanov 2007), our rule; Dec 24 second round, liquid names, real costs)\""
+ ],
+ "ended": "2026-12-23T22:42:56-05:00"
+}
