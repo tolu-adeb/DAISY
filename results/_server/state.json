@@ -1,23 +1,25 @@
 {
- "checked": "2026-12-23T19:20:01-05:00",
- "summary": "running trade_score_report (None)",
+ "checked": "2026-12-23T19:25:08-05:00",
+ "summary": "running live_entry_report (None)",
  "runner_last_tick": {
-  "at": "2026-12-23T19:10:02-05:00",
-  "did": "nothing",
-  "why": "the queue is empty or finished"
+  "at": "2026-12-23T19:12:02-05:00",
+  "did": "ran",
+  "batch": "trade_score_report",
+  "status": "done",
+  "why": null
  },
  "running": [
   {
-   "name": "trade_score_report",
+   "name": "live_entry_report",
    "step": null,
-   "started": "2026-12-23T19:12:02-05:00"
+   "started": "2026-12-23T19:22:28-05:00"
   }
  ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T19:20:01-05:00",
+  "at": "2026-12-23T19:25:08-05:00",
   "step": "waiting",
-  "words": "test site has served ce51004 for 0 of 10 minutes",
+  "words": "test site has served ce51004 for 5 of 10 minutes",
   "light": "running"
  },
  "ops_latest": [
