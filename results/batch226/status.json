@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "eeb5753ea4574e44",
+ "started": "2026-12-23T22:30:02-05:00",
+ "ledger_before": 619,
+ "commit": "6a431e1",
+ "ledger_rows": [
+  "batch226,scripts/tugwar_batch226.py,eeb5753ea4574e44,1,620,server,220e6e2c0a5906e5,bb914a9d115461d3d7c838174bd8a8405bbd597f23b1c8aa807e5210751c9498,2026-12-24T03:31:11Z,\"docs/29 batch226: overnight-vs-daytime tug of war (published (Akbas, Boehmer, Jiang and Koch 2022); Dec 24 second round, liquid names, real costs)\""
+ ],
+ "ended": "2026-12-23T22:31:11-05:00"
+}

@@ -1,0 +1,14 @@
+$ scripts/tugwar_batch226.py fingerprint
+{"batch": "batch226", "fingerprint": "eeb5753ea4574e44", "registered": "eeb5753ea4574e44", "ledger_trials_now": 619}
+
+preflight: the script has none; fetch runs unchecked
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/tugwar_batch226.py fetch
+{"fetch": {"ohlc": "cached", "symbols": 4997}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/tugwar_batch226.py run
+STATES {"universe_names_ever": 1334, "month_ends": 131, "long_side_events": 6050}
+INFO {"tugwar_long": {"events_used": 5999, "names": 948, "avg_gross": 0.897, "events_selected": 6050, "names_selected": 949}}
+{"name": "tugwar_long", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -0.349, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -0.463, "recent_cagr": -0.0198, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.908, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0012, "month_median_recent": -0.005, "recent_max_dd": -0.4445, "dd_boot_median": -0.3282, "dd_boot_p95": -0.5329, "dd_tier": "outside", "alpha_t": -1.5769206195008851, "ledger_t_bar": 3.942, "dsr": 0.00011707276227045628, "beta": 0.012385907247053353, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.248, "cost_text": "book: 1x Sharpe -0.46, 2x Sharpe -0.94, 3x Sharpe -1.37; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -0.05, "recent_cagr": 0.0161, "tier_v33": "below"}, "real_cost": {"spread_median_bps_side": 5.0}}
+REFERENCE {"hungry_union20_short_recent_sharpe": 1.792}
+{"ledger_row": {"name": "batch226", "script": "scripts/tugwar_batch226.py", "spec_fingerprint": "eeb5753ea4574e44", "trials_added": 1, "trials_after": 620, "where": "server", "provenance": "220e6e2c0a5906e5", "result_sha256": "[hidden]", "ran_at": "2026-12-24T03:31:11Z", "note": "docs/29 batch226: overnight-vs-daytime tug of war (published (Akbas, Boehmer, Jiang and Koch 2022); Dec 24 second round, liquid names, real costs)"}}
