@@ -25,7 +25,7 @@ from statistics import NormalDist
 from .desks import GOAL_SHARPE, KEEP_FLOOR, KEPT, PF_NOTE, PF_RULE, PF_RULE_WORDS, WATCH_NAMES, _load, _num, fan, growth_curve, pf_goal, profit_factor, profit_x
 from . import paper_desk as PD
 
-DD_LIMIT = -0.20                      # the default worst-drop goal on the page (a view setting, not a pass bar)
+DD_LIMIT = -0.35                      # the default worst-drop goal on the page (a view setting, not a pass bar)
 HOLDOUT_PARTS = ("blend_v6", "tlt_month_end", "rebal_flow_ls", "resid_rev_weekly_x", "resid_mom_monthly_x")
 WIDE_POOL_FILES = ("composite_wide", "stock_batch4", "stock_batch6", "stock_ls")     # result files built on the wide stock pool
 POOL_CAVEAT = ("Its stock pool was registered as US common stock but also let in exchange-listed leveraged and single-stock ETFs "
@@ -886,7 +886,7 @@ def _why_not(t: dict, goal: float) -> str:
     if t.get("owner_veto"):
         miss = ([f"Sharpe {head:.2f} under the {goal:.1f} goal"] if head is not None and head < goal else []) + (
             [f"alpha t {t['t']:.2f} under the bar {t['t_bar']:.2f}"] if t["t"] is not None and t["t_bar"] and t["t"] < t["t_bar"] else []) + (
-            [f"worst drop {t['max_dd']:.0%} past -20%"] if t.get("max_dd") is not None and t["max_dd"] < -0.20 else [])
+            [f"worst drop {t['max_dd']:.0%} past {DD_LIMIT:.0%}"] if t.get("max_dd") is not None and t["max_dd"] < DD_LIMIT else [])
         return ("Shown as a pass by owner veto (Toluwani), with hindsight. By the rules it is not a pass"
                 + (": " + "; ".join(miss) if miss else "") + ". Forward paper is its exam.")
     if t["verdict"] == "passes" and t.get("hindsight"):

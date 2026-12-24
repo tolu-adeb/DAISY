@@ -44,7 +44,7 @@ SPEC = {
     "scale_in_fear_downtrend": 0.7, "neighbours": [0.5, 0.85], "risk_levels": B18.SPEC["risk_levels"], "blend": B18.SPEC["blend"],
     "score_from": "2006-01-01", "recent_from": "2020-01-01",
     "tiers": {"goal": 1.2, "kept": 1.0, "close": 0.8, "recent_t": 2.0},
-    "crash": {"max_dd": -0.20, "windows": {"crisis_2008": ["2007-10-09", "2009-03-09"], "covid_2020": ["2020-02-19", "2020-03-23"],
+    "crash": {"max_dd": -0.35, "windows": {"crisis_2008": ["2007-10-09", "2009-03-09"], "covid_2020": ["2020-02-19", "2020-03-23"],
                                             "year_2022": ["2022-01-03", "2022-12-30"]}},
     "full": {"min_sharpe": 0.4}, "adopt_margin": 0.05,
     "ledger": {"before": 174, "this_batch": 4, "alpha": 0.05},
@@ -105,8 +105,11 @@ def sharpe_se(x: pd.Series) -> tuple[float | None, float | None, float | None]:
 # Bootstrap drawdown range (review change 3; Toluwani's yes Dec 12 2026 after the before-and-after in docs/29): the
 # -20% guard also needs the median of 500 block-bootstrap paths (21-day blocks, seed 7) no deeper than -20% and the worst
 # 5% no deeper than -30%; soft band -25% / -35%.
-DD_RANGE = {"paths": 500, "block": 21, "seed": 7, "median_min": -0.20, "p95_min": -0.30, "soft_hist_min": -0.25,
-            "soft_median_min": -0.25, "soft_p95_min": -0.35}
+# DROP LIMIT -35% (Toluwani's card, Dec 23 2026 8:07 PM ET, after the drop limit report in docs/29): every drop guard
+# moves together: 2020-on worst drop, crash windows and bootstrap median >= -35%, bootstrap worst 5% >= -45%; soft band
+# -40% / -40% / -50%. Old grades are kept as stored.
+DD_RANGE = {"paths": 500, "block": 21, "seed": 7, "hist_min": -0.35, "median_min": -0.35, "p95_min": -0.45, "soft_hist_min": -0.40,
+            "soft_median_min": -0.40, "soft_p95_min": -0.50}
 
 
 def dd_range(r: pd.Series) -> dict:
@@ -119,12 +122,12 @@ def dd_range(r: pd.Series) -> dict:
     d = DD_RANGE
     bd = RR.worst_drop(RR.boot(x, 0.0, d["paths"], d["block"], np.random.default_rng(d["seed"])))
     hist, med, p95 = float(RR.worst_drop(x[None, :])[0]), float(np.median(bd)), float(np.percentile(bd, 5))
-    tier = ("inside" if hist >= -0.20 and med >= d["median_min"] and p95 >= d["p95_min"] else
+    tier = ("inside" if hist >= d["hist_min"] and med >= d["median_min"] and p95 >= d["p95_min"] else
             "soft" if hist >= d["soft_hist_min"] and med >= d["soft_median_min"] and p95 >= d["soft_p95_min"] else "outside")
     return {"dd_boot_median": round(med, 4), "dd_boot_p95": round(p95, 4), "dd_tier": tier}
 
 
-PF_RULE = {"unit": "monthly", "min": 2.0, "beat_spy_pf": True, "beat_spy_return": True, "recent_max_dd_min": -0.20, "since": "recent_from"}
+PF_RULE = {"unit": "monthly", "min": 2.0, "beat_spy_pf": True, "beat_spy_return": True, "recent_max_dd_min": -0.35, "since": "recent_from"}
 
 
 def profit_factor(r: pd.Series) -> float | None:

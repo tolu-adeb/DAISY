@@ -8917,3 +8917,13 @@ bootstrap median drop -16.9% / -20.8% / -28.4%, worst 5% -24.7% / -30.4% / -40.7
 the expectations: sizes as expected; more new passes than the ~8 guessed (29 of all tags, 7 clean), nearly all the same
 hungry-union short family at a bigger size, so no new independent edge. Upper bound: flat 10 bp costs (per-stock spreads
 cut these books' Sharpe by about a third, Dec 8 borrow report), no financing spread. No rule changed; his call.
+
+### Protocol change: drop limit -35% (Toluwani's card, Dec 23 2026 8:07 PM ET)
+After the drop limit report above, he chose "Move to -35%" on the card (my recommendation was to keep -20% until the
+easy-to-borrow paper copies show the shorts make money at real costs: real borrow fees of 25-286% a year and spreads of
+0.19-1.28% a trade were found the same evening). From now on the scorer (scripts/laptop_batch19.py) grades every drop
+guard at -35%: the 2020-on worst drop in the PF rule, the 2008/2020/2022 crash windows, and the bootstrap median; the
+bootstrap worst 5% at -45%. The soft band moves with it (-40% / -40% / -50%). The Lab's default drop goal is -35%.
+Unchanged: Sharpe 1.2, significance bar, DSR, PF rule, regime and cost-stress rules, the live brake (half size at -15%
+from peak), and no real money for a soft-drop book until paper confirms. Old grades and registered exam scripts keep
+their stored marks; nothing on paper is resized by this. Every new result also says whether it holds at real costs.
