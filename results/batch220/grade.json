@@ -1,0 +1,46 @@
+{
+ "batch": "batch220",
+ "graded": "2026-12-23T21:40:09-05:00",
+ "rows": [
+  {
+   "id": "batch220:results/round_break10_short",
+   "name": "round break10 short",
+   "test": "round_break10_short",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.416,
+   "cagr": -0.122,
+   "spy_cagr": 0.1425,
+   "max_dd": -2.9942,
+   "pf_monthly": 0.339,
+   "pf_goal_met": false,
+   "evidence_t": -1.45,
+   "bar": 3.93,
+   "dsr": 3.63219525140126e-43,
+   "hindsight": false,
+   "why": "Its Sharpe of -1.42 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch220:results/round_hold10_long",
+   "name": "round hold10 long",
+   "test": "round_hold10_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -2.19,
+   "cagr": -0.1284,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.7334,
+   "pf_monthly": 0.215,
+   "pf_goal_met": false,
+   "evidence_t": -8.16,
+   "bar": 3.93,
+   "dsr": 8.432055951157506e-20,
+   "hindsight": false,
+   "why": "Its Sharpe of -2.19 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch220: 2 results; round break10 short failed (-1.42), round hold10 long failed (-2.19)"
+}
