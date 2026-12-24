@@ -1,0 +1,27 @@
+{
+ "batch": "batch232",
+ "graded": "2026-12-23T22:40:12-05:00",
+ "rows": [
+  {
+   "id": "batch232:results/ind_laggard_long",
+   "name": "ind laggard long",
+   "test": "ind_laggard_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.917,
+   "cagr": -0.1017,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.6443,
+   "pf_monthly": 0.506,
+   "pf_goal_met": false,
+   "evidence_t": -3.76,
+   "bar": 3.94,
+   "dsr": 8.491963313312565e-08,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.92 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch232: 1 results; ind laggard long failed (-0.92)"
+}
