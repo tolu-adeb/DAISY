@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "72c9355b2173bdb1",
+ "started": "2026-12-23T21:36:27-05:00",
+ "ledger_before": 610,
+ "commit": "0024df2",
+ "ledger_rows": [
+  "batch220,scripts/round_levels_batch220.py,72c9355b2173bdb1,2,612,server,2af52dd023aee1ac,bbb12827a94703113e937280a877df897e4d513718b63ce864469f9da33ee60b,2026-12-24T02:38:34Z,\"docs/29 batch 220: round-number price levels (published; Dec 24 round, real costs)\""
+ ],
+ "ended": "2026-12-23T21:38:35-05:00"
+}
