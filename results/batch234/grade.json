@@ -1,0 +1,46 @@
+{
+ "batch": "batch234",
+ "graded": "2026-12-23T22:40:12-05:00",
+ "rows": [
+  {
+   "id": "batch234:results/resid_mom_long",
+   "name": "resid mom long",
+   "test": "resid_mom_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.15,
+   "cagr": 0.0382,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.444,
+   "pf_monthly": 1.274,
+   "pf_goal_met": false,
+   "evidence_t": -0.1,
+   "bar": 3.94,
+   "dsr": 0.025534230907624144,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.15 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch234:results/resid_mom_ls",
+   "name": "resid mom ls",
+   "test": "resid_mom_ls",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.088,
+   "cagr": -0.0024,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.3082,
+   "pf_monthly": null,
+   "pf_goal_met": false,
+   "evidence_t": -0.43,
+   "bar": 3.94,
+   "dsr": 0.004039584832398268,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.09 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch234: 2 results; resid mom long failed (0.15), resid mom ls failed (-0.09)"
+}

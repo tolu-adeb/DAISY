@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch234,scripts/residmom_batch234.py,104668db453d952b,2,626,server,6823717179520eca,94e23b91652bc8ed1455d55ce150b5bbb2e07f21106c6c503e35fa44a4bdaa8e,2026-12-24T03:39:51Z,\"docs/29 batch234: residual momentum (published (Blitz, Huij and Martens 2011); Dec 24 second round, liquid names, real costs)\""
  ],
- "ended": "2026-12-23T22:39:51-05:00"
+ "ended": "2026-12-23T22:39:51-05:00",
+ "published": {
+  "batch": "batch234",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-24T03:40:07+00:00",
+  "graded": null
+ }
 }
