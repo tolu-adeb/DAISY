@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch246,scripts/insider_buys_batch246.py,a1cd7c442bbdc156,3,639,server,501ec93efdea7b81,cb6639067f2468c46e8bd8b7bc99fa5e69c94f5850bb8451302e68a8a4269dce,2026-12-24T04:11:04Z,\"docs/29 batch 246: insider open-market purchases, SEC Form 4 data sets (published; non-price round)\""
  ],
- "ended": "2026-12-23T23:11:04-05:00"
+ "ended": "2026-12-23T23:11:04-05:00",
+ "published": {
+  "batch": "batch246",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-24T04:11:11+00:00",
+  "graded": null
+ }
 }
