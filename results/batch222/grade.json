@@ -1,0 +1,46 @@
+{
+ "batch": "batch222",
+ "graded": "2026-12-23T22:30:03-05:00",
+ "rows": [
+  {
+   "id": "batch222:results/season_long",
+   "name": "season long",
+   "test": "season_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.55,
+   "cagr": -0.1052,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.7017,
+   "pf_monthly": 0.699,
+   "pf_goal_met": false,
+   "evidence_t": -2.88,
+   "bar": 3.94,
+   "dsr": 3.870630037529456e-05,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.55 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch222:results/season_ls",
+   "name": "season ls",
+   "test": "season_ls",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -1.653,
+   "cagr": -0.14,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.696,
+   "pf_monthly": null,
+   "pf_goal_met": false,
+   "evidence_t": -5.17,
+   "bar": 3.94,
+   "dsr": 1.6257668894191385e-12,
+   "hindsight": false,
+   "why": "Its Sharpe of -1.65 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch222: 2 results; season long failed (-0.55), season ls failed (-1.65)"
+}
