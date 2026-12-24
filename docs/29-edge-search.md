@@ -9158,3 +9158,17 @@ lasts days and our entry is a session late. Short interest (twice a month) is no
 no clean history before 2021 without a per-date crawl; it follows only if this batch shows signal.
 
 Batch 244 fingerprint: `943a218f3f7641cf`
+
+### Batch 242 result (runner, Dec 23 2026 ~11:05 PM ET; ledger 634)
+The filing edges do not carry over to liquid names. Events among the 1,000 most traded names / all pool events: Form D 191
+of 4,366; 8-K 3.02 1,497 of 12,228; shelf takedown 5,823 of 17,434; late filer 151 of 3,648; 13D 701 of 5,400. Sharpe
+since 2020, real / flat, correlation with the hungry union:
+- liq_formd20_short 0.11 / 0.21, 3.1% a year, drop -3%, corr 0.30: "not in data" (under 200 events used). Break-even
+  borrow fee 9.1% against today's mean 1.2% (median 0.33%): it would hold at today's fees, but the edge is tiny.
+- liq_unreg20_short -0.09 / 0.14, corr 0.41, below. liq_takedown20_short -0.96 / -0.45 (alpha t -3.3), corr 0.26, below.
+- liq_late20_short -0.28 / -0.19, "not in data" (151 events). liq_activist20_long -1.06 / -0.85 (alpha t -3.9), below.
+1,333 of the liquid short events carry a small auditor (the <= 100 issuer-client rule), so an auditor split on liquid
+names is possible; it would be a hindsight-labelled trial after seeing this, and the base effect it would split is ~0.
+Expectation check: I expected 1-3 "not in data" (2) and Sharpe -0.3 to 0.5 for the rest (two were worse). Lesson: the
+filing shorts work because small, cash-hungry issuers are slow to be repriced; in names with analysts and cheap borrow the
+same filings carry nothing. The edge and the cost problem are the same thing: both come from the names being small.
