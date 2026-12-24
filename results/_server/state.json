@@ -1,17 +1,17 @@
 {
- "checked": "2026-12-24T18:50:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-24T18:55:03-05:00",
+ "summary": "runner nothing: queue entry price_filter_report is not valid: steps may only be fetch and run",
  "runner_last_tick": {
-  "at": "2026-12-24T18:50:02-05:00",
+  "at": "2026-12-24T18:54:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "queue entry price_filter_report is not valid: steps may only be fetch and run"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-24T18:50:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on fc49394",
+  "at": "2026-12-24T18:55:03-05:00",
+  "step": "synced",
+  "words": "Live updated to 4688a82 (Price filter report queued (0 trials): filing shorts with the $2 filter on quoted prices; ); no restart needed; rollback tag pre-sync-2026-12-24-1855; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
