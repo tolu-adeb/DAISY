@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "5fafd43cc5ba0fca",
+ "started": "2026-12-23T22:40:02-05:00",
+ "ledger_before": 626,
+ "commit": "66666ed",
+ "ledger_rows": [
+  "batch236,scripts/uslead_batch236.py,5fafd43cc5ba0fca,1,627,server,6327605ea5791150,fdc00a377dfac172f3f5c52c31982eeadff469b3af10148fed09772a0238e8cc,2026-12-24T03:40:55Z,\"docs/29 batch236: the US market leads other countries (ETF) (published (Rapach, Strauss and Zhou 2013), our rule; Dec 24 second round, liquid names, real costs)\""
+ ],
+ "ended": "2026-12-23T22:40:56-05:00"
+}

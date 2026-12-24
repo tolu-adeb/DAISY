@@ -1,0 +1,14 @@
+$ scripts/uslead_batch236.py fingerprint
+{"batch": "batch236", "fingerprint": "5fafd43cc5ba0fca", "registered": "5fafd43cc5ba0fca", "ledger_trials_now": 626}
+
+preflight: the script has none; fetch runs unchecked
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/uslead_batch236.py fetch
+{"fetch": {"ohlc": "cached", "symbols": 4997}}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/uslead_batch236.py run
+STATES {}
+INFO {"us_lead_countries": {"sessions_on": 1489, "switches": 280, "share_on": 0.543}}
+{"name": "us_lead_countries", "from": "2016-07-01", "to": "2026-11-30", "recent_wf_sharpe": -1.031, "spy_recent_sharpe": 0.626, "full_wf_sharpe": -1.01, "recent_cagr": -0.0606, "spy_recent_cagr": 0.1425, "pf_monthly_recent": 0.556, "spy_pf_monthly_recent": 1.887, "month_mean_recent": -0.0049, "month_median_recent": -0.0023, "recent_max_dd": -0.4181, "dd_boot_median": -0.3978, "dd_boot_p95": -0.5609, "dd_tier": "outside", "alpha_t": -3.073883289166675, "ledger_t_bar": 3.945, "dsr": 1.9004410243988884e-08, "beta": -0.032331856867683494, "checks": {"recent_t": false, "beats_spy_recent": false, "crash_safe": true, "full_sharpe": false, "full_t_at_bar": false, "pf_rule": false}, "v32_significant": false, "tier_v33": "below", "corr_union": -0.065, "cost_text": "book: 1x Sharpe -1.01, 2x Sharpe -1.58, 3x Sharpe -2.10; Sharpe halves at never costs, excess return hits zero at 1.0x", "why": null, "flat_cost": {"recent_wf_sharpe": -0.759, "recent_cagr": -0.0384, "tier_v33": "below"}, "real_cost": {"cost_bps_per_unit_turn": 18.0}}
+REFERENCE {"hungry_union20_short_recent_sharpe": 1.792}
+{"ledger_row": {"name": "batch236", "script": "scripts/uslead_batch236.py", "spec_fingerprint": "5fafd43cc5ba0fca", "trials_added": 1, "trials_after": 627, "where": "server", "provenance": "6327605ea5791150", "result_sha256": "[hidden]", "ran_at": "2026-12-24T03:40:55Z", "note": "docs/29 batch236: the US market leads other countries (ETF) (published (Rapach, Strauss and Zhou 2013), our rule; Dec 24 second round, liquid names, real costs)"}}
