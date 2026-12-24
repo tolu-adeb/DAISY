@@ -8901,3 +8901,14 @@ Reading, written first: looked at once, when the sleeve has 100 trades (about fo
 Average at least +0.10R, t at least 2 and worst drop no deeper than -10% earns a before/after back-test of a sizing
 rule put to Toluwani. Anything less closes the idea. It is never a pass by itself, and no size is raised from it.
 Expectation: the average lands between 0 and +0.15R and 100 trades will not reach t of 2.
+
+### Drop limit report result (runner, Dec 23 2026 7:45 PM ET; report only, 0 trials; chart drop-limit-report.png in project files)
+564 stored results. Passes at the stored size: 126 at -20% (23 clean: no hindsight/variant/reference tag), 155 at -25%
+(30 clean), 167 at -35% (32 clean). New clean passes at -25%: the hedged hungry-union size-ups (b100 x15_bfit, b110
+x2_efit, b92 x15 and the like); at -35%: b104 x2_dfit and b142 unreg_smallaud20_short. Size each limit allows, relative to
+the stored book: about 1.25x at -25% and 1.75x at -35% for the hedged anchors (the 1x small-auditor book: 2.25x / 2.75x /
+3.75x). Example, b110 hungry_union20_short_x15_efit: 46.6% / 59.4% / 87.0% a year, median month 3.0% / 3.7% / 4.7%,
+bootstrap median drop -16.9% / -20.8% / -28.4%, worst 5% -24.7% / -30.4% / -40.7%. Sharpe does not move with size. Against
+the expectations: sizes as expected; more new passes than the ~8 guessed (29 of all tags, 7 clean), nearly all the same
+hungry-union short family at a bigger size, so no new independent edge. Upper bound: flat 10 bp costs (per-stock spreads
+cut these books' Sharpe by about a third, Dec 8 borrow report), no financing spread. No rule changed; his call.
