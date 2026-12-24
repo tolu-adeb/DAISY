@@ -8781,3 +8781,17 @@ batch behind it and the Lab's builds; until then docs/batch_design.json shows it
 by then, only the count and this fingerprint change. All three are variants of published ideas: a pass asks before paper.
 
 Batch 210 fingerprint: `afc4583ca031f2af`
+
+## Trade score report registration (Dec 23 2026; REPORT ONLY, 0 trials; Toluwani's ask)
+
+His words: score the books "based on trade and not on the day", and "how can we be sure that these [costs] are accurate".
+scripts/trade_score_report.py ranks each paper trade of six filing shorts against that book's back-test trades at the same
+ages, then compares paper's return per position-day with back-test windows of the same length (trades overlap, so counting
+each as independent would overstate the evidence). It measures the quoted half-spread at every paper order's close and the
+borrow fee and easy-to-borrow flag on the days held, beside the assumed 10 bps a side and 5% a year, and checks the
+Abdi-Ranaldo estimate against real quotes. Day-trade ETF fills are checked against the quote at that second. No rule, tier
+or book changes, and nothing is retuned from paper.
+Expectation, written before the run: mean rank 0.40 to 0.50; no book outside its back-test windows; quoted half-spreads
+several times the assumed 10 bps; ETF fills within 2 bps of the quote.
+
+Trade score report fingerprint: `6c5358087b1fc86d`

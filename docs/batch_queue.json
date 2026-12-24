@@ -1705,5 +1705,15 @@
   "asset": "options",
   "trials": 3,
   "not_before": "2026-12-15T18:15"
+ },
+ {
+  "name": "trade_score_report",
+  "script": "scripts/trade_score_report.py",
+  "fingerprint": "6c5358087b1fc86d",
+  "ledger_before": 603,
+  "steps": [
+   "fetch",
+   "run"
+  ]
  }
 ]
