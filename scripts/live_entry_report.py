@@ -44,7 +44,7 @@ SPEC = {
     "report": "live_entry_report", "trials": 0, "minute_from": "2019-11-15", "score_from": "2020-01-01", "day_end": "2026-11-30",
     "signals": {"SPY": "UPRO", "QQQ": "TQQQ", "XLK": "TECL", "SOXX": "SOXL"},
     "bps_side": {"UPRO": 1.26, "TQQQ": 1.03, "TECL": 2.33, "SOXL": 2.49}, "locate_bps": 0.5,
-    "day_delays_min": [0, 1, 2, 3, 5, 10, 15, 25], "replay": {"from": "2026-09-01", "to": "2026-12-23", "fill_delay_min": [0, 1]},
+    "day_delays_min": [0, 1, 2, 3, 5, 10, 15, 25], "replay": {"from": "2026-09-01", "to": "2026-12-23", "fill_delay_min": [0, 1], "prices": "raw, as the live feed"},
     "fut_delays_min": [0, 1, 2, 3, 5], "fut_seconds": [1, 2, 5, 10, 30, 60], "filing_delays": [0, 1, 2, 3, 5],
     "pool_steps": {"same_close": 0, "next_open": 1, "next_close": 2, "open_after": 3, "close_after": 4}, "keep_share": 0.7,
 }
@@ -80,12 +80,21 @@ def stats(x: pd.Series) -> dict:
 
 # ---------------------------------------------------------------- data
 
-def _pages(cl, ah: dict, prm: dict):
+def rth(b: pd.DataFrame) -> pd.DataFrame:
+    """Alpaca bar rows -> regular-session rows on a New York clock."""
+    if not len(b):
+        return pd.DataFrame(columns=["o", "h", "l", "c", "v"], dtype="float32")
+    ts = pd.to_datetime(b["t"], utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
+    m = ts.dt.hour * 60 + ts.dt.minute
+    return b.assign(ts=ts)[(m >= 570) & (m < 960)].set_index("ts")[["o", "h", "l", "c", "v"]].astype("float32")
+
+
+def _pages(cl, ah: dict, prm: dict, adjustment: str = "all"):
     token = None
     while True:
         for wait in (PACE_S, 2, 5, 15):
             time.sleep(wait)
-            r = cl.get(URL, params={**prm, "limit": 10000, "feed": "sip", "adjustment": "all", **({"page_token": token} if token else {})}, headers=ah)
+            r = cl.get(URL, params={**prm, "limit": 10000, "feed": "sip", "adjustment": adjustment, **({"page_token": token} if token else {})}, headers=ah)
             if r.status_code == 200:
                 break
         r.raise_for_status()                                   # an incomplete file is never written
@@ -109,14 +118,15 @@ def fetch(s, data: Path) -> dict:
             if not f.exists():
                 parts = []
                 for bars in _pages(cl, ah, {"symbols": sym, "timeframe": "1Min", "start": SPEC["minute_from"], "end": end}):
-                    b = pd.DataFrame(bars.get(sym) or [])
-                    if len(b):
-                        ts = pd.to_datetime(b["t"], utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
-                        m = ts.dt.hour * 60 + ts.dt.minute
-                        parts.append(b.assign(ts=ts)[(m >= 570) & (m < 960)].set_index("ts")[["o", "h", "l", "c", "v"]].astype("float32"))
+                    parts.append(rth(pd.DataFrame(bars.get(sym) or [])))
                 pd.to_pickle(pd.concat(parts).sort_index(), f)
             rep[sym] = len(pd.read_pickle(f))
             print(json.dumps({sym: rep[sym]}), flush=True)
+            f = out / f"m1raw_{sym}.pkl"                           # the live feed is unadjusted: a dividend moves every earlier adjusted price
+            if not f.exists():
+                a = str((pd.Timestamp(SPEC["replay"]["from"]) - pd.Timedelta(days=45)).date())
+                parts = [rth(pd.DataFrame(bars.get(sym) or [])) for bars in _pages(cl, ah, {"symbols": sym, "timeframe": "1Min", "start": a, "end": end}, "raw")]
+                pd.to_pickle(pd.concat(parts).sort_index(), f)
         f = out / "pool_open_close.pkl"
         if not f.exists():
             syms = sorted({x for m in B210.load(data)[3].values() for x in m["names"]})
@@ -341,37 +351,48 @@ def daily(s, data: Path) -> dict:
     spy, sf = E["SPY"].ffill(), pd.Timestamp(SPEC["score_from"])
     cut = lambda r: stats((r - rf)[r.index >= sf])  # noqa: E731
     out: dict = {"filing_shorts": {}, "etf_books": {}, "pool_books": {}}
-    ev, _ = BCR.events(s, data)
-    for name in BCR.SPEC["anchors"][:3]:
-        e, rec = ev[name], {}
-        k = idx.searchsorted(pd.DatetimeIndex(e["date"]), side="right")
-        for lag in SPEC["filing_delays"]:
-            ok = k + lag - 1 < len(idx) - 1
-            x = pd.DataFrame({"symbol": e["symbol"].to_numpy()[ok], "date": idx[k[ok] + lag - 1] if lag else e["date"].to_numpy()[ok]})
-            rec[f"{lag}_sessions_late"] = cut(B22.event_book(x, C, V, spy, rf, B136.SHORT20, B22.SPEC["bps"], B22.SPEC["borrow_pa"])[0])
-        out["filing_shorts"][name] = rec
-    Re = E[["SPY", "TLT"]].pct_change(fill_method=None)
-    _, e_pos = month_pos(idx)
-    held = {"tlt_month_end": pd.DataFrame({"SPY": 0.0, "TLT": (e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float)}, index=idx),
-            "rebal_flow_ls": B5.flow_weights(E[["SPY", "TLT"]], B5.SPEC["books"]["rebal_flow_ls"]).reindex(columns=["SPY", "TLT"]).fillna(0.0)}
-    for name, W in held.items():
-        rec = {}
-        for lag in (0, 1, 2):
-            w = W.shift(lag).fillna(0.0)
-            cost = (w.shift(-1).fillna(0.0) - w).abs() @ np.array([0.75e-4, 2.0e-4])
-            rec[f"{lag}_sessions_late"] = cut(rf + (w * Re.sub(rf, axis=0)).sum(axis=1) - cost - (-w.clip(upper=0)).sum(axis=1) * 0.005 / 252)
-        out["etf_books"][name] = rec
-    sp = copy.deepcopy(S4.SPEC)
-    sp["books"] = copy.deepcopy(S6.SPEC["batch4_books"])
-    tg, _ = S4.build_books(C, V, E[SECTORS], E["SPY"], sp)
-    D = pd.read_pickle(data / "research" / "live_entry" / "pool_open_close.pkl")
-    for name, old in S6.SPEC["books_from_batch4"].items():
-        cols = tg[old].columns
-        gap = (D["o"].reindex(index=idx, columns=cols) / D["c"].reindex(index=idx, columns=cols)).clip(0.5, 2.0)   # today's open over today's close, on one download
-        O = C[cols] * gap.where(C[cols].notna()).fillna(1.0)
-        rec = {q: cut(half_day_book(O, C[cols], tg[old], rf, sp["bps"], sp["borrow_pa"], sp["spread_pa"], k)) for q, k in SPEC["pool_steps"].items()}
-        ref = drift_book(C[cols].pct_change(fill_method=None), tg[old], rf, {c: sp["bps"] for c in cols}, {"default": sp["borrow_pa"]}, sp["spread_pa"], sp["books"][old]["lag"])["ret"]
-        out["pool_books"][name] = {"as_scored": cut(ref), "scored_lag_sessions": sp["books"][old]["lag"], "opens_missing_share": round(float(gap[C[cols].notna()].isna().sum().sum() / max(C[cols].notna().sum().sum(), 1)), 4), **rec}
+    def filing() -> None:
+        ev, _ = BCR.events(s, data)
+        for name in BCR.SPEC["anchors"][:3]:
+            e, rec = ev[name], {}
+            k = idx.searchsorted(pd.DatetimeIndex(e["date"]), side="right")
+            for lag in SPEC["filing_delays"]:
+                ok = k + lag - 1 < len(idx) - 1
+                x = pd.DataFrame({"symbol": e["symbol"].to_numpy()[ok], "date": idx[k[ok] + lag - 1] if lag else e["date"].to_numpy()[ok]})
+                rec[f"{lag}_sessions_late"] = cut(B22.event_book(x, C, V, spy, rf, B136.SHORT20, B22.SPEC["bps"], B136.SPEC["borrow_pa"])[0])
+            out["filing_shorts"][name] = rec
+
+    def etf() -> None:
+        Re = E[["SPY", "TLT"]].pct_change(fill_method=None)
+        _, e_pos = month_pos(idx)
+        held = {"tlt_month_end": pd.DataFrame({"SPY": 0.0, "TLT": (e_pos < B3["books"]["tlt_month_end"]["last_days"]).astype(float)}, index=idx),
+                "rebal_flow_ls": B5.flow_weights(E[["SPY", "TLT"]], B5.SPEC["books"]["rebal_flow_ls"]).reindex(columns=["SPY", "TLT"]).fillna(0.0)}
+        for name, W in held.items():
+            rec = {}
+            for lag in (0, 1, 2):
+                w = W.shift(lag).fillna(0.0)
+                cost = (w.shift(-1).fillna(0.0) - w).abs() @ np.array([0.75e-4, 2.0e-4])
+                rec[f"{lag}_sessions_late"] = cut(rf + (w * Re.sub(rf, axis=0)).sum(axis=1) - cost - (-w.clip(upper=0)).sum(axis=1) * 0.005 / 252)
+            out["etf_books"][name] = rec
+
+    def pool() -> None:
+        sp = copy.deepcopy(S4.SPEC)
+        sp["books"] = copy.deepcopy(S6.SPEC["batch4_books"])
+        tg, _ = S4.build_books(C, V, E[SECTORS], E["SPY"], sp)
+        D = pd.read_pickle(data / "research" / "live_entry" / "pool_open_close.pkl")
+        for name, old in S6.SPEC["books_from_batch4"].items():
+            cols = tg[old].columns
+            gap = (D["o"].reindex(index=idx, columns=cols) / D["c"].reindex(index=idx, columns=cols)).clip(0.5, 2.0)   # today's open over today's close, on one download
+            O = C[cols] * gap.where(C[cols].notna()).fillna(1.0)
+            rec = {q: cut(half_day_book(O, C[cols], tg[old], rf, sp["bps"], sp["borrow_pa"], sp["spread_pa"], k)) for q, k in SPEC["pool_steps"].items()}
+            ref = drift_book(C[cols].pct_change(fill_method=None), tg[old], rf, {c: sp["bps"] for c in cols}, {"default": sp["borrow_pa"]}, sp["spread_pa"], sp["books"][old]["lag"])["ret"]
+            out["pool_books"][name] = {"as_scored": cut(ref), "scored_lag_sessions": sp["books"][old]["lag"], "opens_missing_share": round(float(gap[C[cols].notna()].isna().sum().sum() / max(C[cols].notna().sum().sum(), 1)), 4), **rec}
+
+    for part in (filing, etf, pool):                           # a part that fails says so; the others still report
+        try:
+            part()
+        except Exception as e:  # noqa: BLE001
+            out[f"{part.__name__}_error"] = f"{type(e).__name__}: {str(e)[:300]}"
     return out
 
 
@@ -386,7 +407,7 @@ def run(s, data: Path) -> dict:
     res = {"report": SPEC["report"], "fingerprint": fingerprint(), "trials": 0}
     a, z = SPEC["replay"]["from"], SPEC["replay"]["to"]
     days = [str(d.date()) for d in sorted(set(minutes["SPY"].index.normalize())) if a <= str(d.date()) <= z]
-    near = {x: g[g.index >= pd.Timestamp(a) - pd.Timedelta(days=45)] for x, g in minutes.items()}
+    near = {x: grid(pd.read_pickle(folder / f"m1raw_{x}.pkl")) for x in symbols()}
     from abg.research_bot import noise_live as NL
     engine, _ = day_books(near, [0])
     live = log_rows(data / "research" / "live_signals" / "signals.jsonl")
@@ -429,6 +450,14 @@ def run(s, data: Path) -> dict:
     res["daily"] = daily(s, data)
     print("DAILY " + json.dumps(res["daily"]), flush=True)
     (books / "live_entry_report.json").write_text(json.dumps(res, indent=1, default=str))
+    sh = lambda d: {k: v.get("sharpe") for k, v in d.items() if isinstance(v, dict) and "sharpe" in v}  # noqa: E731
+    print("SUMMARY " + json.dumps({                             # the runner publishes the log's tail: the short version goes last
+        "replay": {b: {k: v for k, v in r.items() if k != "sample_day"} for b, r in res["replay"].items() if isinstance(r, dict)},
+        "sample_day": [{k: x.get(k) for k in ("event", "signal_on", "side", "check", "time", "exit_time", "entry", "exit", "leg_pnl", "why") if x.get(k) is not None}
+                       for x in res["replay"][WATCH["both"]].get("sample_day", [])][:14],
+        "day": {b: sh(v["delay_min"]) for b, v in res["day"].items()},
+        "futures": {b: {"sharpe": sh(v["delay_min"]), "pts": {k: x["net_pts_a_trade"] for k, x in v["delay_min"].items()}} for b, v in res["futures"].items()},
+        "daily": {g: {b: {**sh(v), **{k: x for k, x in v.items() if not isinstance(x, dict)}} for b, v in d.items()} if isinstance(d, dict) else d for g, d in res["daily"].items()}}), flush=True)
     return res
 
 
@@ -491,7 +520,7 @@ def main(argv=None) -> None:
         print(json.dumps({"report": SPEC["report"], "fingerprint": fingerprint(), "registered": registered(), "ledger_trials_now": RG.trials()}))
         return
     if cmd == "preflight":                                       # up to 960 minute bars a day with extended hours, 10,000 a page
-        print(json.dumps({"calls": 8 * 175 + 800, "per_minute": 45}))
+        print(json.dumps({"calls": 8 * 190 + 800, "per_minute": 100}))
         return
     if cmd not in ("fetch", "run"):
         sys.exit("usage: python scripts/live_entry_report.py fingerprint | preflight | fetch | run | selftest")

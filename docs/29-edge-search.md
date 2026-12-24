@@ -8818,7 +8818,12 @@ Found while building it (fixed in the same commit, tests added): on a half day t
 1:00 PM close and logged entries nobody could trade, and on the sessions after a half day it took its prior close and its
 size from the last full session, not from the half day as the tested rule does.
 
-Live entry report fingerprint: `5be425e1b9976cad`
+First run (Dec 23 2026, 7:22 PM ET, fingerprint 5be425e1b9976cad) stopped in the daily part on a wrong borrow setting after
+the replay, day and futures parts had printed. Registered again with that fixed and one change: the replay now reads
+unadjusted minute prices, as the live feed does (a dividend on Dec 23 had shifted every earlier adjusted price, which made
+live entries look about 0.3% worse than they were). 0 trials either way.
+
+Live entry report fingerprint: `e2bf114310bd57d3`
 
 ### Trade score report result (runner, Dec 23 2026 7:22 PM ET; report only, 0 trials; ledger 603 unchanged)
 
