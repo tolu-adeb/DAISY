@@ -9012,3 +9012,19 @@ Batch 220 fingerprint: `72c9355b2173bdb1`
 2. Weekly reversal at the next open: rev_open, a fourth trial of batch 210 (registration amended above). Held to Jan 5.
 3. Nightly replay check: scripts/replay_check.py feeds the day's minutes through the live day watcher after the close
    and sets its entries beside the live log; one line on the Paper tab. Report only, nothing scored.
+
+### Dec 24 round result (runner, Dec 23 2026 9:30-9:39 PM ET; ledger 612; chart dec24-round-212-220.png in project files)
+Raw OHLC fetched for 4,997 pool names (0 failed batches). All nine books are below, at real costs and at the old flat
+costs. Sharpe since 2020, real / flat, then the correlation with hungry_union20_short:
+- 212 auditor_upgrade20_long -1.52 / -1.07 (1,891 switches, alpha t -4.37), corr -0.10; auditor_downgrade20_short -0.67 /
+  -0.34, corr +0.14, break-even borrow fee 0% vs today's mean 12.4%: does not hold.
+- 214 onmom_long21 -0.09 / +0.05, corr -0.40; onmom_ls21 -0.31 / -0.10, corr -0.18 (published effect gone since 2016).
+- 216 liqshock20_long -2.15 / -0.55 (42,720 events; median real half-spread 72 bps a side), corr -0.44.
+- 218 squeeze_up20_long -1.30 / -0.48, corr -0.29; squeeze_down20_short -1.56 / -0.70, corr +0.33.
+- 220 round_hold10_long -2.19 / -0.81 (alpha t -8.16), corr -0.42; round_break10_short -1.42 / -0.31, corr +0.03.
+Against the expectations: worse than guessed for every book (guesses were -0.3 to +0.9). What it taught: (1) at real
+per-stock spreads, any rule that trades thousands of small names loses 0.4-1.6 Sharpe to costs; new families must trade
+rarely or in cheap names. (2) Several books have strongly negative signs (upgrade long t -4.4, round-level long t -8.2):
+buying an auditor upgrade or a round-number touch has lost money. Flipping them now would be hindsight: a new trial with
+the sign chosen after seeing it, and only on a fresh test window. (3) Low correlation is easy to find (five books at
+-0.3 to -0.44); positive edge with low correlation is the hard part.

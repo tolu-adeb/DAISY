@@ -53,6 +53,12 @@ Every new stock batch is designed from this list plus real-world evidence, and e
   names), (2) weekly reversal (batch 210, other thread, re-registered after 1), (3) a non-supply family from the idea list
   (indicator/level context, options archive once it has enough history). Same protocol; nothing here changes a rule.
 
+## Dec 24 round (batches 212-220, graded at real per-stock spreads)
+- All nine books below. Real spreads cost 0.4-1.6 Sharpe on rules that trade thousands of small names: next families must
+  trade rarely or in liquid names (S&P quote spreads, median 3 bps, are cheap; pool small caps are 15-70 bps a side).
+- Negative signs worth a fresh hindsight-labelled test, not a flip in place: auditor upgrade long (t -4.4), round-number
+  touch long (t -8.2). Low correlation alone is easy (-0.3 to -0.44 for five books); it needs a positive edge.
+
 ## Mix ingredients (both desks)
 Rule (Toluwani, Dec 7 9:38 PM ET): when designing a mix, first check this list for earlier books (stock or futures, kept
 or closed) that have low correlation with the mix or earn in its bad months. Reused parts are hindsight; every mix is a
