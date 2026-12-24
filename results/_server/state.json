@@ -1,21 +1,22 @@
 {
- "checked": "2026-12-23T20:30:02-05:00",
- "summary": "running live_entry_report_b (None)",
+ "checked": "2026-12-23T20:35:09-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-23T20:20:02-05:00",
+  "at": "2026-12-23T20:34:57-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished"
+  "why": "the queue is empty or finished",
+  "published": [
+   {
+    "batch": "live_entry_report_b",
+    "ledger": "no ledger row",
+    "results": "pushed"
+   }
+  ]
  },
- "running": [
-  {
-   "name": "live_entry_report_b",
-   "step": null,
-   "started": "2026-12-23T20:22:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T20:30:02-05:00",
+  "at": "2026-12-23T20:35:09-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on f9f5967",
   "light": "success"
