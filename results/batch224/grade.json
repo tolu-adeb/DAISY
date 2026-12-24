@@ -1,0 +1,27 @@
+{
+ "batch": "batch224",
+ "graded": "2026-12-23T22:30:10-05:00",
+ "rows": [
+  {
+   "id": "batch224:results/frog_long",
+   "name": "frog long",
+   "test": "frog_long",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.1,
+   "cagr": -0.0159,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.4554,
+   "pf_monthly": 0.995,
+   "pf_goal_met": false,
+   "evidence_t": -0.93,
+   "bar": 3.94,
+   "dsr": 0.004906981730240992,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.10 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch224: 1 results; frog long failed (-0.10)"
+}
