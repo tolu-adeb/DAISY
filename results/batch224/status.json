@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "f600e038a52f5d41",
+ "started": "2026-12-23T22:28:02-05:00",
+ "ledger_before": 618,
+ "commit": "44ce819",
+ "ledger_rows": [
+  "batch224,scripts/frog_batch224.py,f600e038a52f5d41,1,619,server,f4a2e6203ec66405,b8bf5f45dca282f35a6ef9fbf80b1913e0d9a9d985e88df700ff1fd10092c19d,2026-12-24T03:29:11Z,\"docs/29 batch224: frog-in-the-pan momentum (published (Da, Gurun and Warachka 2014); Dec 24 second round, liquid names, real costs)\""
+ ],
+ "ended": "2026-12-23T22:29:12-05:00"
+}
