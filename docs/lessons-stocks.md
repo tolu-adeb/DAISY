@@ -59,6 +59,15 @@ Every new stock batch is designed from this list plus real-world evidence, and e
 - Negative signs worth a fresh hindsight-labelled test, not a flip in place: auditor upgrade long (t -4.4), round-number
   touch long (t -8.2). Low correlation alone is easy (-0.3 to -0.44 for five books); it needs a positive edge.
 
+## Dec 24 second round (batches 222-240: the 500 most traded names + ETFs, published signals)
+- All 13 books below, at flat costs too. Best: cyclical-vs-defensive SPY timing 0.52 (SPY 0.63), residual momentum long 0.15.
+- Price-only published signals (seasonality, smooth momentum, tug of war, lottery, 52-week high, industry laggards, residual
+  momentum, quarter-end losers, US-leads-countries) show nothing since 2020 in liquid names. Do not retest these families.
+- SPY-hedged long books of liquid names carry a hidden bet against the largest stocks (-5 to -10% a year since 2020): test
+  long-short, or against the equal-weight universe.
+- The Abdi-Ranaldo spread overstates the mean cost of heavily traded names (reversal thread, batch 210): read flat costs too.
+- Next: non-price data only (borrow-fee jumps Jan 5; filing fields on liquid names).
+
 ## Mix ingredients (both desks)
 Rule (Toluwani, Dec 7 9:38 PM ET): when designing a mix, first check this list for earlier books (stock or futures, kept
 or closed) that have low correlation with the mix or earn in its bad months. Reused parts are hindsight; every mix is a

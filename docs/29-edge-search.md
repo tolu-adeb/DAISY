@@ -9095,3 +9095,32 @@ Batch 234 fingerprint: `104668db453d952b`
 Batch 236 fingerprint: `5fafd43cc5ba0fca`
 Batch 238 fingerprint: `59a13d2bf5c3a7ca`
 Batch 240 fingerprint: `ee20ed37849ad592`
+
+### Dec 24 second round result (runner, Dec 23 2026 10:27-10:45 PM ET; ledger 629; chart dec24-round-222-240.png in project files)
+All 13 books are below. Sharpe since 2020 at real costs / flat costs, 2020-on return a year (SPY 14.3%, Sharpe 0.63), worst
+drop, correlation with hungry_union20_short:
+- 222 season_long -0.55 / -0.29, -10.5%, -70%, corr -0.34; season_ls -1.65 / -1.17 (alpha t -5.2), corr -0.06; at today's
+  median borrow fee (0.32%) the long-short reads -1.44 (reference).
+- 224 frog_long -0.10 / +0.04, -1.6%, -46%, corr -0.18.
+- 226 tugwar_long -0.35 / -0.05, -2.0%, -44%, corr -0.25.
+- 228 max_high_short -0.53 / -0.30, corr +0.43; max_ls -0.74 / -0.52, corr +0.39 (reference at median fee -0.63).
+- 230 near_high_long -0.69 / -0.51, -7.6%, -50%, corr +0.02.
+- 232 ind_laggard_long -0.92 / -0.60 (alpha t -3.8), -10.2%, -57%, corr -0.34.
+- 234 resid_mom_long +0.15 / +0.30, +3.8%, -44%, corr -0.26; resid_mom_ls -0.09 / +0.09, drop -31%, corr -0.05 (reference
+  at median fee +0.04; break-even fee 0.2%, today's mean 0.52%: does not hold).
+- 236 us_lead_countries -1.03 / -0.76 (alpha t -3.1), corr -0.07.
+- 238 cyc_def_spy +0.52 / +0.61, 8.4% a year, drop -18.8%, monthly PF 1.83, corr -0.11: the best of the round, but below
+  SPY's own 0.63 and 14.3%. It is SPY held 56% of the time; it gives up return for a smaller drop.
+- 240 qend_loser_long -0.23 / +0.01, corr -0.07.
+Expectation check: I expected 0 or 1 book near 0.8 and none passing; 0 came near. My "most likely survivors" (the SPY timing
+books and residual momentum) were the top three, all far short. What it taught:
+(1) Published price signals among the 500 most traded names show nothing after their papers, at flat costs too. The clean
+    tests are the long-short books (no SPY-vs-universe tilt): seasonality -1.17, lottery -0.52, residual momentum +0.09 flat.
+(2) SPY-hedged long books of liquid names lost 5-10% a year even with no signal value, because SPY (led by a few very
+    large stocks since 2020) beat the equal-weight liquid universe. A future long-only test in this universe should be
+    measured against the equal-weight universe, or run long-short; that is a design note, not a rule change.
+(3) The reversal thread's finding (batch 210) that the Abdi-Ranaldo estimate overstates the mean cost of heavily traded
+    names applies here: read the flat column. No book's verdict depends on it: none passes at flat costs either.
+(4) Two rounds, 22 books, both universes: price-and-volume signals alone, published or ours, do not carry an edge here.
+    The project's edges have all come from information outside prices (SEC filings, auditor data). Next batches should
+    go back to non-price data: the borrow-fee archive test (Jan 5) and untested filing fields on liquid names.
