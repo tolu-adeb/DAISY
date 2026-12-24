@@ -9187,3 +9187,28 @@ cluster 0.2-0.9 with few events; liquid near 0; correlation with the union -0.1 
 book is the best chance of "close to goal". Limit: Q4 2026 filings are not in data (the quarter's file is not posted).
 
 Batch 246 fingerprint: `a1cd7c442bbdc156`
+
+### Batch 244 result (runner, Dec 23 2026 11:08 PM ET; ledger 636)
+FINRA files downloaded complete (2,094 sessions from 2018-08-01, 4,993 pool symbols, none missing). Both books below.
+- shortvol_low_long5: Sharpe since 2020 -2.18 real / -0.98 flat, -17.7% / -6.7% a year, corr with the union -0.27.
+- shortvol_ls5: -4.09 real / -2.10 flat (alpha t -12.2), -18.5% / -7.3% a year, corr -0.06; reference at today's median
+  borrow fee (0.32%) -3.67.
+Reading: the weekly rule turns the whole book over 52 times a year. At the flat 10 bp rule that alone costs about 10% a
+year, so the flat loss of 7% means the signal before costs is roughly flat to slightly positive (my arithmetic from the
+turnover, not a measured zero-cost run), far too small to pay for weekly trading. The real-cost column is worse than flat
+because the Abdi-Ranaldo estimate overstates the mean spread of heavily traded names (batch 210's finding) and that error
+is paid 104 times a year here. Expectation check: I expected 0-0.6 real; it is far worse, from turnover I under-weighed.
+Lesson: a signal that lives 1-5 days cannot be traded a session late on a weekly schedule; short volume is useful, if at
+all, as a filter on books that already trade, not as its own book.
+
+### Batch 246 result (runner, Dec 23 2026 11:11 PM ET; ledger 639)
+All 43 quarterly data sets downloaded (167,150 Form 4 filings with an open-market purchase, 2016-01 to 2026-09). Below.
+- insider_buy60_long (15,590 events used): -0.50 real / -0.25 flat, -6.4% / -2.6% a year, drop -48%, corr -0.34.
+- insider_cluster60_long (3,110 used): -0.44 / -0.19, -7.2% / -2.6%, corr -0.32.
+- liq_insider_buy60_long (4,806 used): -0.35 / -0.13, -2.7% / +0.3%, drop -25%, corr -0.29.
+Expectation check: I expected 0.2-0.8 flat for the first two; they came in negative. Caveat that matters: these are long
+books of mostly small names hedged with SPY, and since 2020 SPY (led by a few very large stocks) has beaten the average
+stock by several percent a year. The second round's lesson (2) said such books should be measured against the average
+stock, and this batch did not do that. So "insider buys lose against SPY" is established; "insider buys carry no stock
+selection edge" is NOT. The next batch reports, as a 0-trial benchmark fact, how far the equal-weight pool and the
+equal-weight 1,000 most traded names trailed SPY since 2020, so the size of that headwind is known before any retest.
