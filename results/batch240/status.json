@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "ee20ed37849ad592",
+ "started": "2026-12-23T22:44:02-05:00",
+ "ledger_before": 628,
+ "commit": "3cec343",
+ "ledger_rows": [
+  "batch240,scripts/qendloser_batch240.py,ee20ed37849ad592,1,629,server,1096966e3c76a2fe,5a9e47072f6dab340beae83cda1003aacd82975011f5e7b16f375e3a96447686,2026-12-24T03:45:10Z,\"docs/29 batch240: quarter-end losers rebound (window dressing) (published (Lakonishok et al. 1991; Ng and Wang 2004); Dec 24 second round, liquid names, real costs)\""
+ ],
+ "ended": "2026-12-23T22:45:10-05:00"
+}
