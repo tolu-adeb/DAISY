@@ -1,32 +1,26 @@
 {
- "checked": "2026-12-23T22:40:13-05:00",
- "summary": "running batch236 (None)",
+ "checked": "2026-12-23T22:45:10-05:00",
+ "summary": "runner ran: batch240",
  "runner_last_tick": {
-  "at": "2026-12-23T22:38:02-05:00",
+  "at": "2026-12-23T22:44:02-05:00",
   "did": "ran",
-  "batch": "batch234",
+  "batch": "batch240",
   "status": "done",
   "why": null,
   "published": [
    {
-    "batch": "batch232",
+    "batch": "batch238",
     "ledger": "pushed",
     "results": "pushed"
    }
   ]
  },
- "running": [
-  {
-   "name": "batch236",
-   "step": null,
-   "started": "2026-12-23T22:40:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-23T22:40:13-05:00",
+  "at": "2026-12-23T22:45:10-05:00",
   "step": "synced",
-  "words": "Live updated to 66666ed (Ledger: batch234 row, trials 626 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-23-2240; GitHub main pushed.",
+  "words": "Live updated to 3cec343 (Ledger: batch238 row, trials 628 (recorded by the batch runner on the test site)); no restart needed; rollback tag pre-sync-2026-12-23-2245; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
