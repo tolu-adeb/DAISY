@@ -100,6 +100,19 @@ function alpacaBox(a, books) {
 // Interactive: hover a dot for its numbers, click a dot to open that book's account below, click a family to focus it,
 // switch the scale between plain return and "how unusual" (paper minus pace, in usual ranges), show or hide duplicates.
 let lfam = null, lview = "ret", ldup = false;
+// the filing shorts three ways (scripts/short_real_costs.py): assumed costs, real quotes and borrow fees, and only stocks Alpaca will lend easily
+function realCostsBox(c) {
+  if (!c) return `<h4>Filing shorts at real costs</h4><p class="muted small">not in data yet: written by the next nightly run.</p>`;
+  const S = [["assumed", "Assumed costs", "var(--muted)"], ["real", "Real costs", "var(--accent)"], ["borrowable", "Only stocks easy to borrow, real costs", "#3fb68b"]];
+  const v = c.rows.flatMap((r) => S.map(([k]) => r[k])), lo = Math.min(0, ...v), hi = Math.max(0, ...v), W = 640, left = 230, rowH = 42, X = (x) => left + 50 + ((x - lo) / (hi - lo || 1)) * (W - left - 100);
+  const bars = c.rows.map((r, i) => `<text x="${left - 8}" y="${i * rowH + 24}" text-anchor="end" fill="var(--text)">${esc(r.name.length > 36 ? `${r.name.slice(0, 35)}…` : r.name)}</text>` + S.map(([k, n, col], j) => { const y = i * rowH + 4 + j * 11, x = r[k];
+    return `<rect x="${Math.min(X(0), X(x))}" y="${y}" width="${Math.max(1, Math.abs(X(x) - X(0)))}" height="9" fill="${col}"><title>${esc(`${r.name}, ${n.toLowerCase()}: ${pcT(x)}`)}</title></rect><text x="${x < 0 ? X(x) - 4 : X(x) + 4}" y="${y + 8}" text-anchor="${x < 0 ? "end" : "start"}" fill="var(--text)" style="font-size:9px">${pcT(x, 1)}</text>`; }).join("")).join("");
+  return `<h4>Filing shorts at real costs</h4><p class="small">${S.map(([, n, col]) => `<span style="display:inline-block;width:10px;height:10px;background:${col}"></span> ${n}`).join(" &nbsp; ")}</p>
+    <svg viewBox="0 0 ${W} ${c.rows.length * rowH}" role="img" aria-label="Each filing short's paper return at assumed costs, at real costs, and holding only easy-to-borrow stocks" style="width:100%;max-width:${W}px;font-size:11px">${bars}</svg>
+    <p class="small muted">Same logged trades in all three, before cash interest. Real costs are the quoted spread at each order's close and that day's borrow fee. The easy-to-borrow copies count as forward paper from ${esc(c.forward_from)}; earlier days are rebuilt.</p>
+    <details><summary class="small">The numbers</summary>${table("Filing shorts at real costs", ["Book", "Sessions", "Assumed costs", "Real costs", "Spread paid", "Borrow and funding paid", "Easy to borrow only", "Easy to borrow, forward only", "Share easy to borrow", "Quotes missing"],
+      c.rows.map((r) => [esc(r.name), String(r.sessions), pc(r.assumed), pc(r.real), `${(r.spread_cost * 100).toFixed(2)}%`, `${(r.borrow_cost * 100).toFixed(2)}%`, pc(r.borrowable), r.forward_sessions ? pc(r.borrowable_forward) : `<span class="muted small">not started</span>`, r.borrowable_share == null ? "not in data" : `${Math.round(r.borrowable_share * 100)}%`, String(r.quotes_missing)]), { numeric: [1, 2, 3, 4, 5, 6, 7, 8, 9] })}</details>`;
+}
 function lessonsBox(l) {
   if (!l || !l.available) return `<h3>What paper is showing</h3><p class="muted small">${esc((l && l.why) || "not in data yet")}</p>`;
   const z = lview === "z", adj = lview === "adj", fs = l.families, W = 640, rowH = 30, top = 22, left = 230, right = 16, H = top + rowH * fs.length + 24;
@@ -131,6 +144,7 @@ function lessonsBox(l) {
     <p><b>${esc(l.headline)}</b></p>${controls}<div class="pt-lwrap" style="position:relative">${svg}<div class="pt-ltip small" hidden></div></div>
     <p class="small muted">${adj ? "Each dot is one book's return after taking out beta times the market's daily move (SPY; NQ for futures). Right of 0 means it made money beyond its market lean. With only a few weeks, beta itself is rough." : z ? "Each dot is one book: 0 means exactly on its back-test pace, and the gray bar (−2 to +2) is ordinary luck." : "Each dot is one book's paper return so far. The gray bar is its family's usual range from the back-test over the same number of days (the middle line is the back-test's pace); dots inside it are ordinary luck. The dashed line is SPY over the same days."} Hover a dot for its numbers, click it to open its account below, click a family to focus it. Recomputed from the nightly paper files every time this page loads.</p>
     <p class="small">${esc(l.honest)}</p><p class="small">${esc(l.fills)}</p>${l.revisions ? `<p class="small">${esc(l.revisions)}</p>` : ""}${(l.notes || []).length ? `<h4>Data notes</h4><ul class="small">${l.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}<p class="small muted">${esc(l.rule)}</p>
+    ${realCostsBox(l.real_costs)}
     ${t}<details${lfam ? " open" : ""}><summary class="small">${lfam ? `Every book in ${esc(lfam)}` : "Every book's line"}</summary>${per}</details></div>`;
 }
 function lessonsTip(host, e) {

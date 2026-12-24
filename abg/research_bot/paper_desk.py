@@ -626,6 +626,14 @@ DATA_NOTES = (     # the Dec 23 2026 paper review, shown under the lessons; add 
 )
 
 
+def real_costs(data_dir: Path) -> dict | None:
+    """The filing shorts at assumed costs, at real costs and holding only easy-to-borrow stocks (scripts/short_real_costs.py)."""
+    d = _load(data_dir / "research" / "paper" / "short_real_costs.json", None)
+    if not d or not d.get("rows"):
+        return None
+    return {**d, "rows": [{**{k: v for k, v in r.items() if k != "daily"}, "name": PLAIN.get(r["id"], r["id"].replace("_", " "))} for r in d["rows"]]}
+
+
 def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
     """What paper is showing so far (his ask, Dec 9 2026; recomputed on every load from the nightly files): each book's
     paper return against its back-test pace over the same number of sessions, the usual range (one standard deviation
@@ -695,6 +703,7 @@ def paper_lessons(data_dir: Path, books: list[dict], alpaca_mode: str) -> dict:
                       if alpaca_mode == "sending" else
                       "Real costs and slippage: not measurable yet. Nothing has been sent to Alpaca, so every paper return is a model fill at the close with the back-test's own costs."),
             "notes": list(DATA_NOTES),
+            "real_costs": real_costs(Path(data_dir)),
             "rule": "No book is retuned from its own paper results (standing rule): paper only steers which families get new trials.",
             "families": fams, "books": rows}
 

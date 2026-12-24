@@ -1608,6 +1608,11 @@ def main() -> None:
         print(json.dumps({"borrow_archive": borrow_archive.archive(s, data)}, default=str))
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"borrow_archive": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # the filing shorts at real costs + borrowable-only copies (his yes, Dec 23 2026); after the archive; never blocks the run
+        import short_real_costs
+        print(json.dumps({"short_real_costs": short_real_costs.update(s, data, pool_C, px["SPY"])}, default=str))
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"short_real_costs": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
 
 
 if __name__ == "__main__":

@@ -8868,3 +8868,13 @@ full passes; -35% adds a few more, chiefly 2x-3x variants; allowed size roughly 
 the clean anchors, with return a year rising about in proportion and Sharpe unchanged.
 
 Drop limit fingerprint: `8e3509b3e2eddb38`
+
+## Filing shorts at real costs, and easy-to-borrow copies (Dec 23 2026; Toluwani's yes on the card; 0 trials, no back-test)
+
+scripts/short_real_costs.py runs at the end of the nightly paper run. For the eleven 1x filing shorts it replays the logged
+weights at the assumed costs (10 bps a side, 5% a year), at real ones (quoted half-spread at each order's close, IBKR fee
+that day), and in a copy that shorts only stocks Alpaca listed easy to borrow on the evening before the trade. Skipped
+weight stays in cash; an open position is kept until the book closes it. Rules fixed before any result was seen on these
+copies. Their forward record starts Dec 24 2026; Dec 8 to 23 is rebuilt and does not count. No grade, score or book changes.
+Expectation, written first: real costs take more from the hungry and Form D books than from the dilution book, and the
+copies keep well under half of the small-auditor book's positions. A copy needs its own test before any claim of an edge.
