@@ -1,0 +1,46 @@
+{
+ "batch": "batch228",
+ "graded": "2026-12-23T22:35:08-05:00",
+ "rows": [
+  {
+   "id": "batch228:results/max_high_short",
+   "name": "max high short",
+   "test": "max_high_short",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.528,
+   "cagr": -0.1862,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.8687,
+   "pf_monthly": 0.673,
+   "pf_goal_met": false,
+   "evidence_t": -0.78,
+   "bar": 3.94,
+   "dsr": 8.600862812228516e-05,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.53 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch228:results/max_ls",
+   "name": "max ls",
+   "test": "max_ls",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.738,
+   "cagr": -0.133,
+   "spy_cagr": 0.1425,
+   "max_dd": -0.7616,
+   "pf_monthly": null,
+   "pf_goal_met": false,
+   "evidence_t": -1.37,
+   "bar": 3.94,
+   "dsr": 4.352545788159367e-06,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.74 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch228: 2 results; max high short failed (-0.53), max ls failed (-0.74)"
+}
