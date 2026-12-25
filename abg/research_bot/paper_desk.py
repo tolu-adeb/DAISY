@@ -630,6 +630,8 @@ DATA_NOTES = (     # the Dec 23 2026 paper review, shown under the lessons; add 
     "Dec 23: the filing shorts' decisions were logged one session late, because the SEC's list for a day is only out late that evening. An overnight pass now reads it and revises the logged decision before its close; a revised line is kept, marked void, in the log. Their scores do not change.",
     "Dec 23: on half days the live day-trade loop kept checking after the 1 PM close and logged entries nobody could trade. Fixed.",
     "Dec 23: the filing shorts' paper returns are too kind. They charge 0.10% a side and 5% a year to borrow. Real closing quotes and borrow fees since Dec 8 were higher on average for six of these books, enough to wipe out the average back-test trade. The typical stock is cheap to borrow; a minority is very expensive.",
+    "Dec 24: the filing shorts' back-tests are overrated. Their $2 filter read prices restated for later reverse splits, so penny stocks slipped in. With the price quoted that day, Sharpe since 2020 falls from 1.79 to 1.37 (hungry), 1.84 to 1.33 (small auditors), 1.52 to 1.34 (Form D), 1.33 to 1.22 (unregistered sale), 1.07 to 0.74 (dilution) and 1.04 to 0.56 (late filer). Grades and paces shown here are still the old ones.",
+    "Dec 24: all price history was reloaded after the split fix. Past days moved: the hungry and late-filer shorts gained about 1.1 points at 1x, the dilution short 2.4. The day-trade books do not score half days, so Dec 24 counts as flat.",
 )
 
 

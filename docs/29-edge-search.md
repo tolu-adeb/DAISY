@@ -9321,3 +9321,21 @@ that day (batch 212's raw bars), everything else unchanged. Expectation, written
 Sharpe, 0.1 to 0.4 since 2020. No grade or rule changes from this report; a changed filter needs Toluwani's yes.
 
 Price filter report fingerprint: `c7a6217e2d621dfd`
+
+### Price filter report result (runner, Dec 24 2026 7:10 PM ET; report only, 0 trials; ledger 640 unchanged)
+
+| book | Sharpe since 2020, before -> after | return a year | since mid-2016 | trades before -> after |
+|---|---|---|---|---|
+| hungry_union20_short | 1.79 -> 1.37 | 27.3% -> 18.2% | 1.54 -> 1.26 | 1,588 -> 1,267 |
+| hungry_union20_short_smallaud | 1.84 -> 1.33 | 19.7% -> 12.1% | 1.51 -> 1.13 | 584 -> 412 |
+| formd20_short | 1.52 -> 1.34 | 18.1% -> 14.4% | 1.40 -> 1.30 | 1,278 -> 1,094 |
+| late_filer20_short | 1.04 -> 0.56 | 12.5% -> 7.0% | 0.79 -> 0.41 | 1,199 -> 1,044 |
+| unreg_sale20_short | 1.33 -> 1.22 | 22.5% -> 20.0% | 1.26 -> 1.17 | 5,723 -> 5,159 |
+| dilution20_short | 1.07 -> 0.74 | 14.1% -> 10.0% | 0.85 -> 0.55 | 18,577 -> 17,342 |
+
+Before equals the stored grades (1.79, 1.84), so the rebuild is the same book. The leak is real in every book and larger than
+expected in four of six (0.42, 0.51, 0.48, 0.33). Late filer and dilution fall under the 1.0 floor. These are still at 10 bps
+and 5% borrow; real borrow fees come on top. Worst drops get smaller. Anything built on these books (hedged and sized
+versions, blends, mixes) inherits it, and other price-filtered stock books read the same restated prices: not measured.
+On paper, 3 held names crossed $2 when the history was reloaded on Dec 24, which is the likely cause of the 1.1-point jump.
+Grades stay as they are until Toluwani decides on the filter.
