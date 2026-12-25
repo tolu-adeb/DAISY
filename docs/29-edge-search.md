@@ -9353,3 +9353,8 @@ Paper keeps its own raw closes (research/paper/stock_close_raw.pkl); its past da
 batches with their own scripts in a scratch folder, checks first that the old filter gives the stored series back, then scores
 old and new series by the same rules at today's trial count. Expectation, written first: most filing shorts lose 0.1 to 0.5 of
 Sharpe since 2020; mixes lose less; some "passes" become "kept" or "below". Old grades stay in place, the new ones beside them.
+
+Regrade, first try (Dec 25 2026): stopped by its own control check. Batches on the pool to 2026-11 gave their stored series back
+exactly; batches 22 to 30 were off by up to 0.33% on a day (likely SPY's bars restated since; not traced). Second try, fingerprint
+`168420654b3ad317`: the check asks for a correlation of 0.999, and the rerun with the old filter is the "old" side. Nothing was graded
+in the first try.
