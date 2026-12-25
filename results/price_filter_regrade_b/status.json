@@ -5,5 +5,12 @@
  "ledger_before": 640,
  "commit": "2831604",
  "ledger_rows": [],
- "ended": "2026-12-25T11:40:27-05:00"
+ "ended": "2026-12-25T11:40:27-05:00",
+ "published": {
+  "batch": "price_filter_regrade_b",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-25T16:40:31+00:00",
+  "graded": null
+ }
 }
