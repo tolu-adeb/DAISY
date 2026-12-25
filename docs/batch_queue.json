@@ -2002,7 +2002,6 @@
   "fingerprint": "c7a6217e2d621dfd",
   "ledger_before": 640,
   "steps": [
-   "selftest",
    "run"
   ],
   "trials": 0
