@@ -9358,3 +9358,42 @@ Regrade, first try (Dec 25 2026): stopped by its own control check. Batches on t
 exactly; batches 22 to 30 were off by up to 0.33% on a day (likely SPY's bars restated since; not traced). Second try, fingerprint
 `168420654b3ad317`: the check asks for a correlation of 0.999, and the rerun with the old filter is the "old" side. Nothing was graded
 in the first try.
+
+**Regrade result (runner, Dec 25 2026 11:40 AM ET; 0 trials, ledger 640).** Control: 30 batches rerun with the old filter all give
+their stored series back (correlation 0.999 or more), no batch failed. 241 stored series change. Median change in Sharpe since
+2020: -0.185; 49 go up. Same rules and trial count (bar 3.95) on both sides, still at the flat 10 bps and 5% borrow:
+
+| move | series |
+|---|---|
+| passes -> passes | 65 |
+| passes -> kept | 10 |
+| kept -> close to goal / below | 9 / 12 |
+| close to goal -> below | 14 |
+| kept -> kept, below -> below | 35, 86 |
+| kept -> passes / below -> passes | 2 / 3 |
+| below -> kept / close to goal | 1 / 4 |
+
+(The counts are series, not separate ideas: the same book is stored by several batches.)
+
+| on paper | Sharpe since 2020 | grade |
+|---|---|---|
+| mix_v158b | 2.56 -> 2.12 | passes |
+| mix_v156b | 2.47 -> 2.03 | passes |
+| mix_v132a | 2.31 -> 1.87 | passes |
+| hungry_union20_short_x15_hfit | 2.01 -> 1.59 | passes |
+| blend_v29 (rebuilt as batch 184's reference) | 2.06 -> 1.89 | passes |
+| blend_v58 | 2.03 -> 1.68 | passes |
+| blend_v25a (sample to 2025-06) | 1.66 -> 1.48 | passes |
+| hungry_union20_short | 1.79 -> 1.37 | passes |
+| hungry_union20_short_smallaud, and its sized versions | 1.84 -> 1.33, 2.00 -> 1.46 | passes -> kept |
+| unreg_sale20_short | 1.33 -> 1.22 | passes -> kept |
+| namechg20_short | 1.58 -> 1.38 | kept |
+| crowd_guard63_short | 1.49 -> 0.96 | kept -> close to goal |
+| late_filer20_short | 1.04 -> 0.56 | kept -> below |
+
+Expectation (shorts -0.1 to -0.5, mixes less, some passes lost): right on the shorts and the lost passes, wrong on the mixes, which
+lose as much (0.35 to 0.45) because they hold the sized hungry books.
+**The surprise is the short-volume spike family (batches 42 and 47):** sv_spike20_short 1.31 -> 2.11 (worst drop -44% -> -27%) and
+its variants up to 2.78. The old filter had been letting in sub-$2 names, whose squeezes did the damage (reading, not checked).
+Hindsight: the family failed its exam on Dec 6, and these names may be dear to borrow (not measured). It is a lead to check at real
+borrow fees, not a pass, and nothing goes to paper from it.
