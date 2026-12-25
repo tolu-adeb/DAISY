@@ -1,0 +1,10 @@
+{
+ "status": "failed",
+ "fingerprint": "f1ef1bea7ec215fa",
+ "started": "2026-12-25T09:02:02-05:00",
+ "ledger_before": 640,
+ "commit": "5cc8303",
+ "why": "step run ended with code 1; see the log",
+ "ledger_rows": [],
+ "ended": "2026-12-25T09:12:34-05:00"
+}
