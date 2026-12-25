@@ -1,18 +1,24 @@
 {
- "checked": "2026-12-25T07:00:03-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-25T09:05:02-05:00",
+ "summary": "running price_filter_regrade (None)",
  "runner_last_tick": {
-  "at": "2026-12-25T07:00:02-05:00",
+  "at": "2026-12-25T09:00:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "price_filter_regrade",
+   "step": null,
+   "started": "2026-12-25T09:02:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-25T07:00:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on a06920a",
-  "light": "success"
+  "at": "2026-12-25T09:05:02-05:00",
+  "step": "waiting",
+  "words": "test site has served 5cc8303 for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
