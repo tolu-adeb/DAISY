@@ -1,15 +1,15 @@
 {
- "checked": "2026-12-25T16:55:03-05:00",
- "summary": "runner nothing: quiet hours: the live site's daily pass (16:20 to 17:05 New York time)",
+ "checked": "2026-12-25T17:10:02-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-25T16:54:02-05:00",
+  "at": "2026-12-25T17:10:01-05:00",
   "did": "nothing",
-  "why": "quiet hours: the live site's daily pass (16:20 to 17:05 New York time)"
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-25T16:55:03-05:00",
+  "at": "2026-12-25T17:10:02-05:00",
   "step": "level",
   "words": "live, test and GitHub main are on 49b3b01",
   "light": "success"
@@ -41,13 +41,6 @@
     "kind": "freshness",
     "key": "[hidden]",
     "words": "SPY bars end 2026-12-24, the last session was 2026-12-25",
-    "first_seen": "2026-12-25T16:40:03-05:00"
-   },
-   {
-    "id": "3c6c3950f5",
-    "kind": "freshness",
-    "key": "[hidden]",
-    "words": "the desk's daily pass last wrote Thu Dec 24, 05:03 PM ET",
     "first_seen": "2026-12-25T16:40:03-05:00"
    }
   ],
