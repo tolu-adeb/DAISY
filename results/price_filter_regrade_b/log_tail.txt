@@ -1,0 +1,161 @@
+$ scripts/price_filter_regrade.py fingerprint
+{"report": "price_filter_regrade", "fingerprint": "168420654b3ad317"}
+
+$ /home/ubuntu/abg-next/.venv/bin/python -W ignore scripts/price_filter_regrade.py run
+CONTROL {"batches": [22, 23, 24, 25, 28, 30, 32, 33, 34, 35, 36, 37, 38, 41, 42, 47, 53, 54, 55, 56, 57, 58, 62, 65, 81, 90, 92, 128, 136, 140], "failed": {}, "differ_from_stored": {}}
+SUMMARY {"changed_books": 241, "moves": {"below -> below": 86, "kept -> close to goal": 9, "close to goal -> below": 14, "kept -> kept": 35, "below -> kept": 1, "passes -> passes": 65, "passes -> kept": 10, "below -> close to goal": 4, "kept -> passes": 2, "below -> passes": 3, "kept -> below": 12}, "median_change": -0.185, "went_up": 49, "failed_batches": {}, "left_out": [], "t_bar": 3.95}
+BOOK batch22_blend_v22 recent=1.07>0.891 full=1.128>0.998 cagr=0.1307>0.11 max_dd=-0.0773>-0.0779 alpha_t=2.723244811667828>2.3556677374036403 grade=kept>close to goal
+BOOK batch22_late_filer20_short recent=0.986>0.527 full=0.7>0.359 cagr=0.1157>0.0648 max_dd=-0.1408>-0.1234 alpha_t=2.3865680036106527>1.4601704011223045 grade=close to goal>below
+BOOK batch23_blend_v23 recent=1.4>1.177 full=1.384>1.229 cagr=0.1722>0.1417 max_dd=-0.1013>-0.1 alpha_t=3.390360042948233>3.0231005772260553 grade=kept>kept
+BOOK batch23_blend_v23_distress recent=0.748>1.025 full=0.937>1.171 cagr=0.1081>0.1352 max_dd=-0.2285>-0.1685 alpha_t=1.9820126657536945>2.8215438627625358 grade=below>kept
+BOOK batch24_blend_v24 recent=1.489>1.2 full=1.437>1.208 cagr=0.1731>0.1364 max_dd=-0.1603>-0.1437 alpha_t=3.571629687930742>3.0361194483568408 grade=kept>kept
+BOOK batch24_unreg_sale20_short recent=1.097>1.101 full=1.094>1.08 cagr=0.1804>0.173 max_dd=-0.3255>-0.3169 alpha_t=3.4039078558599813>3.4976308984054505 grade=kept>kept
+BOOK batch25_blend_v25 recent=1.247>1.085 full=1.319>1.184 cagr=0.131>0.1066 max_dd=-0.1742>-0.1212 alpha_t=3.2819663872218547>2.914937741472912 grade=kept>kept
+BOOK batch25_blend_v25a recent=1.66>1.475 full=1.692>1.555 cagr=0.1994>0.172 max_dd=-0.152>-0.1518 alpha_t=4.289702000860061>3.951544698109697 grade=passes>passes
+BOOK batch28_blend_v28 recent=1.459>1.245 full=1.465>1.313 cagr=0.1845>0.1532 max_dd=-0.2324>-0.226 alpha_t=3.77978537284002>3.449509322839153 grade=kept>kept
+BOOK batch30_blend_v30 recent=1.527>1.28 full=1.579>1.395 cagr=0.1852>0.1525 max_dd=-0.2245>-0.2183 alpha_t=4.045299851979018>3.625657089141468 grade=passes>kept
+BOOK batch30_formd20_short recent=1.512>1.299 full=1.391>1.268 cagr=0.1715>0.1318 max_dd=-0.1352>-0.1038 alpha_t=3.8524004724171945>3.567451732245002 grade=kept>kept
+BOOK batch32_blend_v32 recent=1.94>1.7 full=1.955>1.791 cagr=0.2239>0.1872 max_dd=-0.1492>-0.1485 alpha_t=4.996579574921338>4.575196720711483 grade=passes>passes
+BOOK batch33_b3_20_short recent=0.683>0.861 full=0.434>0.571 cagr=0.1116>0.1234 max_dd=-0.3062>-0.1687 alpha_t=1.3710528210680164>1.80566851066722 grade=below>close to goal
+BOOK batch33_blend_v33 recent=1.914>1.754 full=1.864>1.764 cagr=0.2291>0.2024 max_dd=-0.2083>-0.1835 alpha_t=4.639588413317358>4.476195850574391 grade=passes>passes
+BOOK batch33_f_20_short recent=1.089>0.875 full=0.895>0.751 cagr=0.0945>0.0738 max_dd=-0.0813>-0.0794 alpha_t=2.6947784365033374>2.4051137068345185 grade=kept>close to goal
+BOOK batch33_resale20_short recent=1.123>1.23 full=0.835>0.919 cagr=0.1731>0.1752 max_dd=-0.2863>-0.2027 alpha_t=2.4261192239576954>2.7884204763536786 grade=kept>kept
+BOOK batch33_s1_20_short recent=1.025>1.157 full=0.849>0.944 cagr=0.1125>0.1146 max_dd=-0.1642>-0.1324 alpha_t=2.53858328594283>2.8783554289648507 grade=kept>kept
+BOOK batch34_blend_v34 recent=1.732>1.514 full=1.806>1.656 cagr=0.1812>0.1533 max_dd=-0.1407>-0.1377 alpha_t=4.59436833231687>4.197016894308377 grade=passes>passes
+BOOK batch36_formd10_short recent=1.276>1.01 full=1.242>1.045 cagr=0.1053>0.0805 max_dd=-0.0921>-0.0618 alpha_t=3.610497856076905>3.2058931746733945 grade=kept>kept
+BOOK batch36_formd40_short recent=1.186>1.272 full=1.133>1.247 cagr=0.1835>0.1743 max_dd=-0.2696>-0.1909 alpha_t=3.239032756532303>3.745805711734246 grade=kept>kept
+BOOK batch36_formd_large20_short recent=0.972>0.599 full=0.846>0.54 cagr=0.0676>0.0488 max_dd=-0.0561>-0.0509 alpha_t=2.562111905383668>1.7388337011413528 grade=close to goal>below
+BOOK batch36_formd_mid20_short recent=1.175>1.502 full=1.112>1.427 cagr=0.0887>0.0844 max_dd=-0.0545>-0.056 alpha_t=3.160114355050873>4.0345712963271865 grade=kept>kept
+BOOK batch41_formd_exhtb20_short recent=1.195>1.116 full=1.153>1.124 cagr=0.1305>0.1099 max_dd=-0.1167>-0.0884 alpha_t=3.3018568407649433>3.26480847852291 grade=kept>kept
+BOOK batch41_sec_short_union20_short recent=1.434>1.28 full=1.387>1.288 cagr=0.2233>0.1936 max_dd=-0.2929>-0.291 alpha_t=4.207470575648664>4.025268628564493 grade=passes>passes
+BOOK batch41_unreg_exhtb20_short recent=0.891>0.833 full=0.918>0.859 cagr=0.1451>0.1309 max_dd=-0.3395>-0.3276 alpha_t=3.022188434719013>2.870713388190397 grade=close to goal>below
+BOOK batch42_sv_spike20_short recent=1.31>2.114 full=1.049>1.744 cagr=0.3775>0.4714 max_dd=-0.4436>-0.2698 alpha_t=2.795345012093387>4.999090127994708 grade=kept>passes
+BOOK batch47_svspike10_short recent=0.728>2.212 full=0.581>1.769 cagr=0.1686>0.3628 max_dd=-0.3851>-0.1764 alpha_t=1.583968773857518>4.956534422802596 grade=below>passes
+BOOK batch47_svspike_exhtb20_short recent=0.785>1.82 full=0.646>1.525 cagr=0.1925>0.35 max_dd=-0.4108>-0.2167 alpha_t=1.7517178707845011>4.434189781656032 grade=below>passes
+BOOK batch47_svspike_nameguard20_short recent=0.831>2.784 full=0.627>2.194 cagr=0.1853>0.3175 max_dd=-0.3988>-0.0979 alpha_t=1.8049459844717521>5.8723347219660615 grade=below>passes
+BOOK batch47_svspike_tapeguard20_short recent=1.45>2.13 full=1.157>1.759 cagr=0.4045>0.4487 max_dd=-0.3831>-0.2283 alpha_t=3.234420759916289>5.045378491699177 grade=kept>passes
+BOOK batch54_supply6_sector_short recent=0.833>0.578 full=0.487>0.349 cagr=0.1182>0.0889 max_dd=-0.267>-0.2809 alpha_t=2.3123204722942425>1.8351211636702471 grade=close to goal>below
+BOOK batch54_supply6_short recent=0.934>0.636 full=0.606>0.426 cagr=0.1302>0.0959 max_dd=-0.25>-0.2643 alpha_t=2.6160995562389107>2.0281576615959156 grade=close to goal>below
+BOOK batch55_supply6_weighted_short recent=1.131>0.741 full=0.835>0.601 cagr=0.1541>0.1084 max_dd=-0.2524>-0.2744 alpha_t=3.3346505928184462>2.5629171617297226 grade=kept>below
+BOOK batch55_supply_decay_short recent=0.933>0.663 full=0.592>0.434 cagr=0.1301>0.0988 max_dd=-0.26>-0.279 alpha_t=2.632101516179021>2.1275510569120972 grade=close to goal>below
+BOOK batch56_burst6_short recent=1.209>0.653 full=0.863>0.761 cagr=0.1892>0.0987 max_dd=-0.3059>-0.1522 alpha_t=2.390704175727559>2.345112933628748 grade=kept>below
+BOOK batch56_burst6_weighted_short recent=1.207>0.694 full=0.847>0.795 cagr=0.1887>0.1038 max_dd=-0.3045>-0.1399 alpha_t=2.3462103570546238>2.432081944244114 grade=kept>below
+BOOK batch56_crowd_both_short recent=1.336>0.417 full=1.149>0.607 cagr=0.1947>0.0696 max_dd=-0.1671>-0.1791 alpha_t=3.525382159672649>2.065640818251004 grade=kept>below
+BOOK batch56_crowd_weighted_short recent=1.25>0.843 full=0.918>0.736 cagr=0.1677>0.1193 max_dd=-0.2941>-0.258 alpha_t=3.429051049500102>2.962821212553198 grade=kept>close to goal
+BOOK batch57_crowd_guard21_short recent=1.164>0.746 full=0.868>0.681 cagr=0.1582>0.1086 max_dd=-0.2951>-0.2836 alpha_t=3.211379332308187>2.7498133196556434 grade=kept>below
+BOOK batch57_crowd_guard63_short recent=1.487>0.957 full=1.075>0.812 cagr=0.1975>0.1332 max_dd=-0.1627>-0.2051 alpha_t=4.063692366987617>3.22525171405035 grade=kept>close to goal
+BOOK batch57_crowd_overlap12_short recent=1.02>0.626 full=0.651>0.494 cagr=0.1404>0.0911 max_dd=-0.3425>-0.2505 alpha_t=2.0289119035853944>1.8746949825210848 grade=kept>below
+BOOK batch57_crowd_overlap12_weighted_short recent=1.142>0.75 full=0.792>0.774 cagr=0.1573>0.1054 max_dd=-0.328>-0.2491 alpha_t=2.364089152011976>2.657443136733061 grade=kept>below
+BOOK batch58_blend_v32 recent=1.918>1.664 full=1.936>1.752 cagr=0.2185>0.1813 max_dd=-0.141>-0.1386 alpha_t=5.454904595401155>4.929976143497352 grade=passes>passes
+BOOK batch58_blend_v58 recent=2.03>1.68 full=1.991>1.744 cagr=0.2384>0.1907 max_dd=-0.1552>-0.1563 alpha_t=5.654673126202606>5.04122877346844 grade=passes>passes
+BOOK batch58_formd20_short recent=1.516>1.344 full=1.403>1.295 cagr=0.1812>0.1442 max_dd=-0.1353>-0.1037 alpha_t=4.3587405501950105>4.036679018690366 grade=passes>passes
+BOOK batch58_late_filer20_short recent=1.043>0.561 full=0.789>0.412 cagr=0.1249>0.0702 max_dd=-0.133>-0.1187 alpha_t=2.8508869211466465>1.797318770326074 grade=kept>below
+BOOK batch58_unreg_sale20_short recent=1.33>1.218 full=1.265>1.165 cagr=0.2254>0.1997 max_dd=-0.3193>-0.3105 alpha_t=4.338258665583919>4.215775782471999 grade=passes>kept
+BOOK batch59_cl20_short recent=0.932>0.587 full=0.536>0.387 cagr=0.1108>0.0764 max_dd=-0.252>-0.2302 alpha_t=1.948605262840534>1.6072169876484914 grade=close to goal>below
+BOOK batch62_formd20_short recent=1.516>1.344 full=1.403>1.295 cagr=0.1812>0.1442 max_dd=-0.1353>-0.1037 alpha_t=4.3587405501950105>4.036679018690366 grade=passes>passes
+BOOK batch62_formd_burn20_short recent=1.596>1.537 full=1.449>1.459 cagr=0.1579>0.1331 max_dd=-0.0895>-0.0854 alpha_t=4.628160694811636>4.6752911312303915 grade=passes>kept
+BOOK batch62_unreg_burn20_short recent=1.225>1.203 full=1.147>1.142 cagr=0.2526>0.2272 max_dd=-0.3117>-0.2487 alpha_t=3.684665528934515>3.8449382585250826 grade=kept>kept
+BOOK batch62_unreg_sale20_short recent=1.33>1.218 full=1.265>1.165 cagr=0.2254>0.1997 max_dd=-0.3193>-0.3105 alpha_t=4.338258665583919>4.215775782471999 grade=passes>kept
+BOOK batch63_crowd_burn_weighted_short recent=1.29>0.908 full=0.958>0.815 cagr=0.1747>0.1279 max_dd=-0.2999>-0.2345 alpha_t=3.3719828462265915>3.154757833127497 grade=kept>close to goal
+BOOK batch63_supply6_burn_weighted_short recent=0.982>0.673 full=0.746>0.653 cagr=0.1362>0.1 max_dd=-0.2641>-0.2623 alpha_t=2.893473740951999>2.648599029021429 grade=close to goal>below
+BOOK batch63_supply6_noburn_weighted_short recent=0.96>0.578 full=0.595>0.296 cagr=0.1361>0.0897 max_dd=-0.1866>-0.2052 alpha_t=2.596143480528354>1.6129073784374213 grade=close to goal>below
+BOOK batch65_formd_fastburn20_short recent=1.752>1.595 full=1.521>1.433 cagr=0.1448>0.1157 max_dd=-0.0625>-0.0544 alpha_t=4.695397120307019>4.481968217923305 grade=passes>kept
+BOOK batch65_late_burn20_short recent=0.839>0.418 full=0.729>0.433 cagr=0.0903>0.0506 max_dd=-0.1181>-0.1045 alpha_t=2.5048310581914577>1.620766784175907 grade=close to goal>below
+BOOK batch65_resale_burn20_short recent=0.57>0.892 full=0.528>0.797 cagr=0.1116>0.1494 max_dd=-0.368>-0.201 alpha_t=1.8820234909505047>2.8147133724719726 grade=below>close to goal
+BOOK batch65_svspike_burn20_short recent=1.132>0.549 full=0.892>0.491 cagr=0.235>0.1185 max_dd=-0.4087>-0.3259 alpha_t=2.3693772027062723>1.6374460660336971 grade=kept>below
+BOOK batch69_formd_repeat20_short recent=1.614>1.352 full=1.414>1.229 cagr=0.1267>0.0974 max_dd=-0.0808>-0.0614 alpha_t=4.251308694568103>3.754101141403494 grade=kept>kept
+BOOK batch71_formd_first20_short recent=0.816>0.785 full=0.821>0.82 cagr=0.0816>0.0741 max_dd=-0.0773>-0.0735 alpha_t=2.727468996155504>2.6964102367304155 grade=close to goal>below
+BOOK batch71_formd_repeat_fast20_short recent=1.659>1.608 full=1.403>1.382 cagr=0.0996>0.0814 max_dd=-0.0433>-0.035 alpha_t=4.119598021892822>4.1814921724841865 grade=kept>kept
+BOOK batch71_serial_raise20_short recent=1.341>0.955 full=1.113>0.774 cagr=0.1907>0.1344 max_dd=-0.2649>-0.2241 alpha_t=3.652466184237251>2.843851913452502 grade=kept>close to goal
+BOOK batch71_unreg_repeat20_short recent=1.585>1.466 full=1.398>1.314 cagr=0.3101>0.2641 max_dd=-0.2505>-0.2319 alpha_t=4.577513281597563>4.514258239196075 grade=passes>passes
+BOOK batch72_blend_v32 recent=1.918>1.664 full=1.936>1.752 cagr=0.2185>0.1813 max_dd=-0.141>-0.1386 alpha_t=5.454904595401155>4.929976143497352 grade=passes>passes
+BOOK batch72_blend_v72 recent=1.987>1.764 full=1.968>1.821 cagr=0.2287>0.1914 max_dd=-0.13>-0.1176 alpha_t=5.461917128635606>5.116157256984773 grade=passes>passes
+BOOK batch72_unreg_repeat10_short recent=1.363>1.147 full=1.177>1.0 cagr=0.2407>0.1876 max_dd=-0.2118>-0.1445 alpha_t=3.9876247963295715>3.509986036822559 grade=kept>kept
+BOOK batch72_unreg_repeat_burn20_short recent=1.385>1.369 full=1.203>1.205 cagr=0.2858>0.2475 max_dd=-0.2809>-0.2248 alpha_t=3.6855615370288>3.906831641622767 grade=kept>kept
+BOOK batch73_formd_fallen20_short recent=0.872>0.589 full=0.772>0.54 cagr=0.071>0.0507 max_dd=-0.0973>-0.086 alpha_t=2.6254543146381084>1.910775235151337 grade=close to goal>below
+BOOK batch73_formd_risen20_short recent=1.197>1.245 full=1.139>1.218 cagr=0.1144>0.1097 max_dd=-0.1165>-0.0981 alpha_t=3.4579186667534665>3.7676250929850124 grade=kept>kept
+BOOK batch73_unreg_risen20_short recent=1.29>1.32 full=1.123>1.147 cagr=0.2066>0.2034 max_dd=-0.2332>-0.1811 alpha_t=3.590502919387605>3.834382248748161 grade=kept>kept
+BOOK batch76_rsplit20_short recent=0.225>0.986 full=0.287>0.914 cagr=0.0506>0.1166 max_dd=-0.3532>-0.1481 alpha_t=0.8706795070269866>2.6852317041811062 grade=below>close to goal
+BOOK batch76_rsplit60_short recent=0.357>0.822 full=0.457>0.853 cagr=0.0816>0.1526 max_dd=-0.3982>-0.2226 alpha_t=1.4191958394296869>2.6265552408590365 grade=below>close to goal
+BOOK batch81_formd_burn_repeat20_short recent=1.525>1.408 full=1.36>1.296 cagr=0.1062>0.0869 max_dd=-0.063>-0.0592 alpha_t=4.022113461411965>3.8744230731711284 grade=kept>kept
+BOOK batch81_formd_hungry20_short recent=1.67>1.511 full=1.496>1.421 cagr=0.1788>0.1438 max_dd=-0.1094>-0.0875 alpha_t=4.708045655624065>4.504908259639821 grade=passes>passes
+BOOK batch81_unreg_hungry20_short recent=1.321>1.247 full=1.259>1.209 cagr=0.2588>0.2305 max_dd=-0.3035>-0.2678 alpha_t=4.2841795769948>4.342059115370129 grade=passes>passes
+BOOK batch86_formd_hungry10_short recent=1.283>1.19 full=1.214>1.167 cagr=0.1039>0.0886 max_dd=-0.0645>-0.0521 alpha_t=3.8794374642198215>3.8460896497660375 grade=kept>kept
+BOOK batch86_formd_hungry40_short recent=1.425>1.407 full=1.298>1.333 cagr=0.2271>0.1943 max_dd=-0.2316>-0.1678 alpha_t=4.080694193826369>4.236694818105071 grade=passes>passes
+BOOK batch88_blend_v32 recent=1.918>1.664 full=1.936>1.752 cagr=0.2185>0.1813 max_dd=-0.141>-0.1386 alpha_t=5.454904595401155>4.929976143497352 grade=passes>passes
+BOOK batch88_blend_v32_x2 recent=1.807>1.547 full=1.811>1.618 cagr=0.4026>0.3195 max_dd=-0.2816>-0.2769 alpha_t=5.077241069570856>4.531685983380854 grade=passes>passes
+BOOK batch88_blend_v32_x3 recent=1.77>1.508 full=1.769>1.573 cagr=0.6013>0.4631 max_dd=-0.4037>-0.397 alpha_t=4.951353227627425>4.3989225966753525 grade=kept>kept
+BOOK batch88_blend_v32_x4 recent=1.751>1.488 full=1.748>1.551 cagr=0.8133>0.6106 max_dd=-0.5089>-0.5006 alpha_t=4.888409306655711>4.3325409033226014 grade=kept>kept
+BOOK batch88_blend_v88 recent=2.006>1.774 full=1.984>1.833 cagr=0.2238>0.1872 max_dd=-0.1345>-0.1243 alpha_t=5.642272118032159>5.21238881841389 grade=passes>passes
+BOOK batch88_blend_v88_x2 recent=1.191>0.9 full=1.128>0.909 cagr=0.2488>0.1767 max_dd=-0.2978>-0.2787 alpha_t=3.062589628059405>2.4474481754996487 grade=kept>close to goal
+BOOK batch88_formd20_short_x2 recent=1.402>1.17 full=1.255>1.109 cagr=0.3>0.2156 max_dd=-0.2583>-0.1993 alpha_t=3.4910302094974135>3.1440673795781766 grade=kept>kept
+BOOK batch88_formd20_short_x3 recent=1.365>1.127 full=1.209>1.056 cagr=0.4307>0.2978 max_dd=-0.3653>-0.2866 alpha_t=3.3695879123694192>3.0029392620225677 grade=kept>kept
+BOOK batch88_formd20_short_x4 recent=1.347>1.105 full=1.187>1.029 cagr=0.5618>0.3772 max_dd=-0.4583>-0.3684 alpha_t=3.3088667638054226>2.9323752032447623 grade=kept>kept
+BOOK batch88_formd_fastburn20_short_x2 recent=1.591>1.4 full=1.33>1.205 cagr=0.2434>0.1823 max_dd=-0.1302>-0.1106 alpha_t=4.117896632554131>3.7857948187191726 grade=passes>kept
+BOOK batch88_formd_fastburn20_short_x3 recent=1.537>1.335 full=1.267>1.129 cagr=0.3453>0.2495 max_dd=-0.1939>-0.1639 alpha_t=3.925396469969834>3.553737018984466 grade=kept>kept
+BOOK batch88_formd_fastburn20_short_x4 recent=1.51>1.303 full=1.235>1.091 cagr=0.4499>0.3171 max_dd=-0.2591>-0.2146 alpha_t=3.829146388677689>3.4377081191171084 grade=kept>kept
+BOOK batch88_formd_hungry20_short_x2 recent=1.55>1.372 full=1.353>1.255 cagr=0.3141>0.2397 max_dd=-0.213>-0.1694 alpha_t=4.273310967900436>3.998881752440101 grade=passes>passes
+BOOK batch88_formd_hungry20_short_x3 recent=1.51>1.325 full=1.306>1.199 cagr=0.4548>0.3366 max_dd=-0.3061>-0.2454 alpha_t=4.128399405325891>3.8302062500401965 grade=passes>kept
+BOOK batch88_formd_hungry20_short_x4 recent=1.49>1.302 full=1.282>1.171 cagr=0.5993>0.4338 max_dd=-0.3894>-0.3157 alpha_t=4.055943624038618>3.745868498840243 grade=kept>kept
+BOOK batch90_late_filer_burn20_short recent=0.839>0.418 full=0.729>0.433 cagr=0.0903>0.0506 max_dd=-0.1181>-0.1045 alpha_t=2.5048310581914577>1.620766784175907 grade=close to goal>below
+BOOK batch90_late_filer_hungry20_short recent=1.069>0.55 full=0.85>0.453 cagr=0.1242>0.0646 max_dd=-0.1302>-0.1171 alpha_t=2.9095809818611493>1.7362999750818122 grade=kept>below
+BOOK batch92_hungry_union20_short recent=1.792>1.374 full=1.541>1.258 cagr=0.2725>0.1815 max_dd=-0.1414>-0.1064 alpha_t=5.046647225248034>4.238491180091691 grade=passes>passes
+BOOK batch92_hungry_union20_short_x15 recent=1.792>1.374 full=1.541>1.258 cagr=0.4069>0.2607 max_dd=-0.2073>-0.1582 alpha_t=5.046647225248032>4.23849118009169 grade=passes>passes
+BOOK batch94_formd_fastburn20_short_x2 recent=1.752>1.595 full=1.521>1.433 cagr=0.2685>0.2061 max_dd=-0.1223>-0.1091 alpha_t=4.695397120307019>4.481968217923305 grade=passes>passes
+BOOK batch94_formd_fastburn20_short_x3 recent=1.752>1.595 full=1.521>1.433 cagr=0.4001>0.3005 max_dd=-0.1793>-0.1612 alpha_t=4.6953971203070175>4.481968217923305 grade=passes>passes
+BOOK batch96_formd_hungry20_short_x2 recent=1.67>1.511 full=1.496>1.421 cagr=0.3407>0.2647 max_dd=-0.2085>-0.1689 alpha_t=4.708045655624065>4.504908259639821 grade=passes>passes
+BOOK batch98_blend_v32 recent=1.918>1.664 full=1.936>1.752 cagr=0.2185>0.1813 max_dd=-0.141>-0.1386 alpha_t=5.454904595401155>4.929976143497352 grade=passes>passes
+BOOK batch98_blend_v88 recent=2.006>1.774 full=1.984>1.833 cagr=0.2238>0.1872 max_dd=-0.1345>-0.1243 alpha_t=5.642272118032159>5.21238881841389 grade=passes>passes
+BOOK batch98_blend_v98 recent=1.901>1.718 full=1.964>1.857 cagr=0.2362>0.208 max_dd=-0.1494>-0.1329 alpha_t=5.634793082266771>5.264691603161119 grade=passes>passes
+BOOK batch100_formd_fastburn20_short_x3_bfit recent=1.773>1.62 full=1.537>1.459 cagr=0.4068>0.3061 max_dd=-0.1829>-0.1612 alpha_t=4.592384947396712>4.397684152165997 grade=passes>passes
+BOOK batch100_hungry_union20_short_x15_bfit recent=1.89>1.468 full=1.625>1.343 cagr=0.4289>0.2766 max_dd=-0.2009>-0.1524 alpha_t=4.9486813484362075>4.127563716400303 grade=passes>passes
+BOOK batch102_formd_fastburn20_short_x3_dfit recent=1.825>1.76 full=1.574>1.558 cagr=0.4562>0.3539 max_dd=-0.1699>-0.1615 alpha_t=4.577869298584932>4.4879424552583025 grade=passes>passes
+BOOK batch102_formd_hungry20_short_x2_dfit recent=1.801>1.706 full=1.59>1.564 cagr=0.4123>0.3253 max_dd=-0.195>-0.1689 alpha_t=4.667340841851185>4.550119946334758 grade=passes>passes
+BOOK batch104_hungry_union20_short_x15_dfit recent=1.939>1.567 full=1.656>1.405 cagr=0.4552>0.3166 max_dd=-0.1983>-0.1562 alpha_t=4.99683778362469>4.139155412997604 grade=passes>passes
+BOOK batch104_hungry_union20_short_x2_dfit recent=1.938>1.569 full=1.656>1.407 cagr=0.62>0.4187 max_dd=-0.2586>-0.2038 alpha_t=4.998678348787631>4.1521485002199645 grade=passes>passes
+BOOK [hidden] recent=1.739>1.617 full=1.517>1.455 cagr=0.4026>0.3065 max_dd=-0.1721>-0.1611 alpha_t=4.654462058102578>4.471896923137577 grade=passes>passes
+BOOK batch106_formd_hungry20_short_x2_ddfit recent=1.734>1.588 full=1.55>1.484 cagr=0.359>0.2803 max_dd=-0.1989>-0.1664 alpha_t=4.7199387326376865>4.536004105903145 grade=passes>passes
+BOOK batch106_hungry_union20_short_x15_ddfit recent=1.889>1.473 full=1.626>1.344 cagr=0.4338>0.2809 max_dd=-0.193>-0.1508 alpha_t=5.079935734455743>4.268870643382152 grade=passes>passes
+BOOK batch108_formd_fastburn20_short_x3_efit recent=1.96>1.721 full=1.681>1.53 cagr=0.4784>0.3338 max_dd=-0.1554>-0.1612 alpha_t=4.612977218594423>4.412303946823457 grade=passes>passes
+BOOK batch108_formd_hungry20_short_x2_efit recent=1.932>1.711 full=1.699>1.576 cagr=0.4168>0.3079 max_dd=-0.1875>-0.166 alpha_t=4.735631610072963>4.515210489946493 grade=passes>passes
+BOOK batch110_hungry_union20_short_x15_efit recent=2.024>1.589 full=1.724>1.429 cagr=0.4664>0.3037 max_dd=-0.1779>-0.1536 alpha_t=5.167874506193098>4.31159105375021 grade=passes>passes
+BOOK batch110_hungry_union20_short_x2_efit recent=2.024>1.589 full=1.724>1.429 cagr=0.6377>0.4028 max_dd=-0.2313>-0.2006 alpha_t=5.1678745061930975>4.311591053750214 grade=passes>passes
+BOOK batch112_mix_v112a recent=2.004>1.657 full=1.692>1.438 cagr=0.7201>0.529 max_dd=-0.3176>-0.2936 alpha_t=5.097249428495652>4.4048910477129315 grade=passes>passes
+BOOK batch112_mix_v112b recent=2.128>1.798 full=1.789>1.548 cagr=0.8109>0.6097 max_dd=-0.3021>-0.2773 alpha_t=5.306314526424873>4.649277703786961 grade=passes>passes
+BOOK batch114_mix_v114a recent=2.16>1.757 full=1.83>1.556 cagr=0.5263>0.357 max_dd=-0.1891>-0.1584 alpha_t=5.382888880602625>4.594208869698073 grade=passes>passes
+BOOK batch114_mix_v114b recent=2.259>1.874 full=1.907>1.647 cagr=0.5671>0.3933 max_dd=-0.1888>-0.1589 alpha_t=5.502336585845884>4.753063096776446 grade=passes>passes
+BOOK batch116_hungry_union20_short_x15_pfit recent=1.972>1.533 full=1.746>1.459 cagr=0.4561>0.2946 max_dd=-0.1773>-0.1536 alpha_t=5.075743893535271>4.171952163811797 grade=passes>passes
+BOOK batch116_hungry_union20_short_x2_pfit recent=1.988>1.551 full=1.746>1.457 cagr=0.6262>0.3931 max_dd=-0.2287>-0.2006 alpha_t=5.1095344794599855>4.218930428936283 grade=passes>passes
+BOOK batch118_hungry_union20_short_x15_hfit recent=2.014>1.587 full=1.724>1.435 cagr=0.4647>0.3034 max_dd=-0.182>-0.1536 alpha_t=5.137097213275843>4.296653782233667 grade=passes>passes
+BOOK batch118_hungry_union20_short_x2_hfit recent=2.014>1.587 full=1.724>1.435 cagr=0.6351>0.4024 max_dd=-0.2365>-0.2006 alpha_t=5.13709721327584>4.296653782233667 grade=passes>passes
+BOOK batch120_mix_v120b recent=2.25>1.872 full=1.908>1.653 cagr=0.5653>0.3929 max_dd=-0.1888>-0.1589 alpha_t=5.476834394870897>4.741544796942953 grade=passes>passes
+BOOK batch122_formd_fastburn20_short_x3_hfit recent=1.946>1.728 full=1.677>1.54 cagr=0.4764>0.3354 max_dd=-0.1554>-0.1612 alpha_t=4.605641511806587>4.430006123424502 grade=passes>passes
+BOOK batch122_formd_hungry20_short_x2_hfit recent=1.921>1.712 full=1.695>1.58 cagr=0.4156>0.3083 max_dd=-0.1875>-0.166 alpha_t=4.725071054309831>4.513816575940597 grade=passes>passes
+BOOK [hidden] recent=2.1>1.65 full=1.793>1.489 cagr=0.4665>0.3032 max_dd=-0.182>-0.1546 alpha_t=5.439270071885465>4.533642654975987 grade=passes>passes
+BOOK [hidden] recent=2.1>1.65 full=1.793>1.489 cagr=0.6388>0.4028 max_dd=-0.2365>-0.2018 alpha_t=5.439270071885465>4.533642654975984 grade=passes>passes
+BOOK [hidden] recent=1.997>1.616 full=1.703>1.451 cagr=0.4584>0.3028 max_dd=-0.1911>-0.1562 alpha_t=5.068018661977879>4.362891554033915 grade=passes>passes
+BOOK batch128_namechg20_short recent=1.582>1.382 full=1.282>1.119 cagr=0.1456>0.127 max_dd=-0.1105>-0.1105 alpha_t=3.5283788693391616>3.0946574661312143 grade=kept>kept
+BOOK batch128_namechg_raise20_short recent=1.297>1.227 full=1.048>0.991 cagr=0.098>0.0924 max_dd=-0.0845>-0.0878 alpha_t=3.0548570875864574>2.8456799055951603 grade=kept>kept
+BOOK batch132_mix_v132a recent=2.306>1.865 full=1.949>1.638 cagr=0.6263>0.4239 max_dd=-0.2236>-0.19 alpha_t=5.834352235571926>4.867259784307924 grade=passes>passes
+BOOK batch132_mix_v132b recent=2.516>2.111 full=2.113>1.829 cagr=0.738>0.5217 max_dd=-0.2316>-0.2011 alpha_t=6.136533154262717>5.261854902328244 grade=passes>passes
+BOOK batch134_namechg_edgar20_short recent=1.468>1.308 full=1.246>1.073 cagr=0.1402>0.1218 max_dd=-0.1003>-0.1004 alpha_t=3.5882962207563605>3.0911115987307 grade=kept>kept
+BOOK batch136_formd20_short_smallaud recent=1.547>1.303 full=1.352>1.154 cagr=0.1356>0.1046 max_dd=-0.0884>-0.0706 alpha_t=4.243849787951784>3.632139493462726 grade=kept>kept
+BOOK batch136_hungry_union20_short_smallaud recent=1.842>1.334 full=1.514>1.126 cagr=0.1965>0.1207 max_dd=-0.0857>-0.0582 alpha_t=4.683800686221925>3.713956184067875 grade=passes>kept
+BOOK batch138_hungry_union20_short_audchg recent=1.406>0.954 full=1.144>0.778 cagr=0.0933>0.0617 max_dd=-0.0461>-0.0456 alpha_t=3.948934175846962>2.8281767260416473 grade=kept>close to goal
+BOOK [hidden] recent=2.001>1.462 full=1.638>1.225 cagr=0.4244>0.2359 max_dd=-0.1347>-0.1078 alpha_t=4.764573768823596>3.8030139372276492 grade=passes>kept
+BOOK [hidden] recent=2.001>1.462 full=1.638>1.225 cagr=0.6575>0.3454 max_dd=-0.1976>-0.1592 alpha_t=4.764573768823596>3.803013937227647 grade=passes>kept
+BOOK batch142_late_smallaud20_short recent=1.164>0.502 full=0.943>0.427 cagr=0.093>0.0473 max_dd=-0.0862>-0.052 alpha_t=3.024718098614083>1.7405014651961124 grade=kept>below
+BOOK batch142_unreg_smallaud20_short recent=1.599>1.736 full=1.421>1.485 cagr=0.3209>0.2901 max_dd=-0.2985>-0.1263 alpha_t=4.168778467580287>4.846849780239627 grade=passes>passes
+BOOK batch144_namechg_edgar_smallaud20_short recent=1.58>1.328 full=1.29>1.045 cagr=0.0959>0.0768 max_dd=-0.0334>-0.0447 alpha_t=3.408432998180305>2.7424311258892704 grade=kept>kept
+BOOK batch144_namechg_smallaud20_short recent=2.056>1.832 full=1.666>1.483 cagr=0.1162>0.1016 max_dd=-0.0565>-0.0552 alpha_t=4.124893007399317>3.6922527842827857 grade=kept>kept
+BOOK batch150_union_proxy20_short recent=1.434>0.791 full=1.189>0.78 cagr=0.1315>0.0666 max_dd=-0.0766>-0.0471 alpha_t=3.782962897480143>2.787209758817378 grade=kept>below
+BOOK batch150_union_rw20_short recent=1.009>0.816 full=0.733>0.593 cagr=0.058>0.0476 max_dd=-0.0501>-0.0364 alpha_t=2.4302961745047194>1.9610289111446093 grade=kept>close to goal
+BOOK batch152_rega20_short recent=0.823>0.635 full=0.67>0.517 cagr=0.0339>0.0319 max_dd=-0.0067>-0.0057 alpha_t=2.0623905858628375>1.6510102926086287 grade=close to goal>below
+BOOK batch154_mix_v154a recent=2.23>1.787 full=1.82>1.483 cagr=0.5219>0.3209 max_dd=-0.1392>-0.1131 alpha_t=5.166091725385669>4.440617862749808 grade=passes>passes
+BOOK batch154_mix_v154b recent=2.183>1.719 full=1.783>1.429 cagr=0.7704>0.4378 max_dd=-0.1846>-0.1581 alpha_t=5.075372540676623>4.295849196501893 grade=passes>passes
+BOOK batch156_mix_v156a recent=2.414>1.973 full=1.967>1.63 cagr=0.6048>0.3818 max_dd=-0.1612>-0.1356 alpha_t=5.624301111877189>4.87829219284089 grade=passes>passes
+BOOK batch156_mix_v156b recent=2.473>2.027 full=2.014>1.673 cagr=0.6472>0.4126 max_dd=-0.1721>-0.1491 alpha_t=5.759297587063365>4.975969233179007 grade=passes>passes
+BOOK batch158_mix_v158a recent=2.436>1.982 full=2.088>1.756 cagr=0.7584>0.5131 max_dd=-0.2008>-0.1654 alpha_t=6.233245719326482>5.463948317122103 grade=passes>passes
+BOOK batch158_mix_v158b recent=2.556>2.119 full=2.161>1.843 cagr=0.6838>0.4493 max_dd=-0.1632>-0.1427 alpha_t=6.281114545617832>5.60887932033796 grade=passes>passes
+BOOK batch184_blend_v184 recent=2.116>1.937 full=2.105>1.973 cagr=0.242>0.2138 max_dd=-0.1241>-0.1163 alpha_t=5.620787159670825>5.2856225690914025 grade=passes>passes
+BOOK batch184_blend_v29_ref recent=2.064>1.891 full=2.033>1.915 cagr=0.2219>0.1973 max_dd=-0.1213>-0.1168 alpha_t=5.380061203809408>5.030629758173379 grade=passes>passes
