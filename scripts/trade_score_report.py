@@ -100,7 +100,7 @@ def event_paths(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, spy: pd.Seri
         if sym not in C.columns:
             continue
         k = idx.searchsorted(d, side="right")
-        if k >= len(idx) - 1 or not C[sym].iat[k] >= f["min_price"] or not dv[sym].iat[k] >= f["min_dollar_volume"]:
+        if k >= len(idx) - 1 or not B22.filter_price(sym, idx[k], C[sym].iat[k]) >= f["min_price"] or not dv[sym].iat[k] >= f["min_dollar_volume"]:
             continue
         r = R[sym].to_numpy()[k + 1:k + 1 + hold]
         x = np.full(hold, np.nan)

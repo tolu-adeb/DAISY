@@ -144,7 +144,7 @@ def main(argv=None) -> None:
     f, en = SPEC["filters"], SPEC["engine"]
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
     cols = C.columns.append(pd.Index(["SPY"]))
-    elig = ((C >= f["min_price"]) & (dv >= f["min_dollar_volume"])).reindex(columns=cols).fillna(False)
+    elig = ((B22.quoted_frame(C) >= f["min_price"]) & (dv >= f["min_dollar_volume"])).reindex(columns=cols).fillna(False)
     R = pd.concat([C, E[["SPY"]]], axis=1).pct_change(fill_method=None)
     bps_col = pd.Series({c: (en["bps"]["etf"] if c == "SPY" else en["bps"]["stock"]) for c in cols})
     borrow_col = pd.Series({c: (0.0 if c == "SPY" else en["borrow_pa"]) for c in cols})

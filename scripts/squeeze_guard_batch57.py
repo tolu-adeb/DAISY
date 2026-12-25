@@ -170,7 +170,7 @@ def main(argv=None) -> None:
     bursts = bursts[bursts["date"] <= end]
     f, en, base = SPEC["filters"], SPEC["engine"], SPEC["base"]
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
-    elig_stock = (C >= f["min_price"]) & (dv >= f["min_dollar_volume"])
+    elig_stock = (B22.quoted_frame(C) >= f["min_price"]) & (dv >= f["min_dollar_volume"])
     cols = C.columns.append(pd.Index(["SPY"]))
     elig = elig_stock.reindex(columns=cols).fillna(False)
     R = pd.concat([C, E[["SPY"]]], axis=1).pct_change(fill_method=None)

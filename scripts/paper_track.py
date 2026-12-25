@@ -247,7 +247,7 @@ HOLDOUT_NOTE = "did not hold up on the holdout (Dec 4 2026): Sharpe -0.13 vs SPY
 RETRY_WAIT = [5, 15, 30, 60, 120]
 
 
-def fetch_pool(s, start: str, end: str) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+def fetch_pool(s, start: str, end: str, adjustment: str = "all") -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """Daily bars for all US common stocks (the wide pool's filter) from start to end (a finished session).
     Retries with backoff on 429 and 5xx; counts failed batches by HTTP status (never prints headers)."""
     import time
@@ -277,7 +277,7 @@ def fetch_pool(s, start: str, end: str) -> tuple[pd.DataFrame, pd.DataFrame, dic
             while True:
                 time.sleep(0.35)
                 p = {"symbols": ",".join(syms[i:i + 100]), "timeframe": "1Day", "start": start, "end": end_utc,
-                     "adjustment": "all", "feed": "sip", "limit": 10000, **({"page_token": token} if token else {})}
+                     "adjustment": adjustment, "feed": "sip", "limit": 10000, **({"page_token": token} if token else {})}
                 try:
                     r = cl.get("https://data.alpaca.markets/v2/stocks/bars", params=p, headers=ah)
                     code = r.status_code
@@ -370,6 +370,26 @@ def stock_bars(s, cache: Path, last_session: pd.Timestamp) -> tuple[pd.DataFrame
     C.to_pickle(cf)
     V.to_pickle(vf)
     return C, V, rep
+
+
+def raw_closes(s, cache: Path, last_session: pd.Timestamp) -> pd.DataFrame | None:
+    """The pool's closes as quoted each day (never restated for a later split), for the minimum-price filter; cached and
+    topped up like stock_bars. A failed top-up keeps the cache; no complete history yet gives None (the filter then reads
+    the stored prices, and the log says so)."""
+    f = cache / "stock_close_raw.pkl"
+    Q = pd.read_pickle(f) if f.exists() else None
+    start = SIZE_FROM if Q is None else (Q.index[-1] - pd.Timedelta(days=7)).date().isoformat()
+    try:
+        Qn, _, rep = fetch_pool(s, start, last_session.date().isoformat(), "raw")
+        failed = rep.get("failed_batches_by_http")
+    except Exception as e:                                   # noqa: BLE001  the cached prices still serve the filter
+        Qn, failed = pd.DataFrame(), f"{type(e).__name__}: {str(e)[:120]}"
+    if len(Qn) and not (Q is None and failed):               # a failed batch leaves gaps: the cached rows win there
+        Q = Qn if Q is None else Qn.combine_first(Q).sort_index()
+        Q.to_pickle(f)
+    print(json.dumps({"quoted_prices": "not in data: the price filter reads stored prices" if Q is None else
+                      {"names": int(Q.shape[1]), "last": str(Q.index[-1].date()), "failed_batches_by_http": failed}}), flush=True)
+    return Q
 
 
 def v6_books(bk: pd.DataFrame, etf: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, rf_daily: pd.Series,
@@ -661,7 +681,7 @@ def late_filer_targets(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, offse
             continue
         k = idx.searchsorted(d, side="right")
         kk = min(k, n - 1)
-        px, liq = C[sym].iloc[kk], dv[sym].iloc[kk]
+        px, liq = B22.filter_price(sym, idx[kk], C[sym].iloc[kk]), dv[sym].iloc[kk]
         if not (px >= f["min_price"]) or not (liq >= f["min_dollar_volume"]) or pd.isna(C[sym].iloc[-1]):
             continue
         s_i = n - 1 + offset                                  # index of the session the weight is held in
@@ -1137,6 +1157,8 @@ def main() -> None:
         try:
             last_done = px.index[-1]                       # px already ends at the last finished session (today's bar only after 16:20 ET)
             C, V, pool_rep = stock_bars(s, cache, last_done)
+            import sec_events_batch22 as B22
+            B22.QUOTED = raw_closes(s, cache, last_done)      # the $2 and $5 filters test the price quoted that day (his yes, Dec 25 2026)
             pool_C = C
             print(json.dumps({"pool": {k: (len(v) if k == "not_clean" else v) for k, v in pool_rep.items()}}), flush=True)
             keep_old, keep_new = {}, {}

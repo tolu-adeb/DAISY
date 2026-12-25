@@ -92,7 +92,7 @@ def cost_book(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, spy: pd.Series
         k = idx.searchsorted(d, side="right")
         if k >= n - 1:
             continue
-        if not (C[sym].iloc[k] >= f["min_price"]) or not (dv[sym].iloc[k] >= f["min_dollar_volume"]):
+        if not (B22.filter_price(sym, idx[k], C[sym].iloc[k]) >= f["min_price"]) or not (dv[sym].iloc[k] >= f["min_dollar_volume"]):
             continue
         pos.setdefault(sym, []).append([k + 1, min(n, k + 1 + b["hold"]), hs, br])
         used += 1

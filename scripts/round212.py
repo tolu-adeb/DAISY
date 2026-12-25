@@ -131,6 +131,7 @@ def load(s, data: Path) -> dict:
     """The pool, ETF prices, T-bill, SIC/CIK map, raw OHLC and the half-spread frame, all cut at the sample end."""
     from overlay_test import tbill
     end = pd.Timestamp(S26.SAMPLE_END)
+    print(json.dumps(B22.use_quoted(data)), flush=True)
     clean = data / "research" / S26.POOL
     C, V = pd.read_pickle(clean / "close.pkl"), pd.read_pickle(clean / "volume.pkl")
     C, V = C[C.index <= end], V[V.index <= end]

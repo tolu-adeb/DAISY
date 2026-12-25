@@ -76,7 +76,7 @@ def marker(C: pd.DataFrame, V: pd.DataFrame, spy: pd.Series, g: dict = GUARD) ->
     """Batch 57's ew63x marker, daily: equal-weight return of eligible pool names (price and median dollar volume,
     eligibility lagged one session) compounded over the window, minus SPY's; True where above the threshold."""
     dv = (C * V).rolling(g["dv_window"], min_periods=g["dv_window"]).median()
-    elig = (C >= g["min_price"]) & (dv >= g["min_dollar_volume"])
+    elig = (B22.quoted_frame(C) >= g["min_price"]) & (dv >= g["min_dollar_volume"])
     ew = C.pct_change(fill_method=None).where(elig.shift(1, fill_value=False)).mean(axis=1).fillna(0.0)
     cum = (1 + ew).rolling(g["window"]).apply(lambda a: a.prod(), raw=True) - 1
     if g["vs_spy"]:

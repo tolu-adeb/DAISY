@@ -86,7 +86,7 @@ def size_split(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame) -> tuple[pd.D
         k = idx.searchsorted(d, side="right")
         if k >= len(idx) - 1:
             continue
-        px, liq = C[sym].iloc[k], dv[sym].iloc[k]
+        px, liq = B22.filter_price(sym, idx[k], C[sym].iloc[k]), dv[sym].iloc[k]
         if not (px >= f["min_price"]) or not (liq >= f["min_dollar_volume"]):
             continue
         rows.append({"symbol": sym, "date": d, "form": form, "dv": float(liq)})

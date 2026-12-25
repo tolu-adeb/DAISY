@@ -87,7 +87,7 @@ def rank_dates(idx: pd.DatetimeIndex) -> dict[str, pd.DatetimeIndex]:
 def all_events(C: pd.DataFrame, V: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict]:
     f = B22.SPEC["filters"]
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
-    elig = (C >= f["min_price"]) & (dv >= f["min_dollar_volume"])
+    elig = (B22.quoted_frame(C) >= f["min_price"]) & (dv >= f["min_dollar_volume"])
     r21 = C / C.shift(SPEC["rank"]["lookback"]) - 1
     r252 = C / C.shift(SPEC["rank"]["recon_lookback"]) - 1
     d = rank_dates(C.index)

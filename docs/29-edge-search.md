@@ -9339,3 +9339,17 @@ and 5% borrow; real borrow fees come on top. Worst drops get smaller. Anything b
 versions, blends, mixes) inherits it, and other price-filtered stock books read the same restated prices: not measured.
 On paper, 3 held names crossed $2 when the history was reloaded on Dec 24, which is the likely cause of the 1.1-point jump.
 Grades stay as they are until Toluwani decides on the filter.
+
+### Rule change: the minimum-price filter reads the price quoted that day (Toluwani's yes, Dec 25 2026)
+
+His card, on the before-and-after above: "Yes, fix and regrade". From now on the $2 and $5 price filters test the raw close of
+the decision day, not the stored close that later reverse splits restate. `sec_events_batch22.use_quoted(data)` loads the raw
+store and `event_book`, `filter_price` and `quoted_frame` read it; `round212.load` (every new stock batch), the Lab's builder
+and the nightly paper run switch it on. A name with no raw bar that day keeps its stored price. Left as they are: who was let
+into the pool (`clean_pool.py`, "ever eligible" at $5), finished tests that nothing depends on, and batch 26's ranker.
+Paper keeps its own raw closes (research/paper/stock_close_raw.pkl); its past days can move once when that first loads.
+
+**Price filter regrade (report only, 0 trials).** scripts/price_filter_regrade.py, fingerprint `f1ef1bea7ec215fa`. Reruns the stock
+batches with their own scripts in a scratch folder, checks first that the old filter gives the stored series back, then scores
+old and new series by the same rules at today's trial count. Expectation, written first: most filing shorts lose 0.1 to 0.5 of
+Sharpe since 2020; mixes lose less; some "passes" become "kept" or "below". Old grades stay in place, the new ones beside them.

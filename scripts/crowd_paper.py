@@ -22,6 +22,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import finra_shvol_batch42 as B42  # noqa: E402
+import sec_events_batch22 as B22  # noqa: E402
 import squeeze_guard_batch57 as B57  # noqa: E402
 from etf_books_batch import period_end  # noqa: E402
 from supply_rank_batch54 import book_returns, event_counts  # noqa: E402
@@ -82,7 +83,7 @@ def book(C: pd.DataFrame, V: pd.DataFrame, spy: pd.Series, rf: pd.Series, supply
     bursts = bev["sv_spike"][["symbol", "date"]]
     sup = supply[["symbol", "date"]].assign(date=lambda d: pd.to_datetime(d["date"])).drop_duplicates(["symbol", "date"])
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
-    elig_stock = (C >= f["min_price"]) & (dv >= f["min_dollar_volume"])
+    elig_stock = (B22.quoted_frame(C) >= f["min_price"]) & (dv >= f["min_dollar_volume"])
     cols = C.columns.append(pd.Index(["SPY"]))
     elig = elig_stock.reindex(columns=cols).fillna(False)
     R = pd.concat([C, spy.rename("SPY")], axis=1).pct_change(fill_method=None)

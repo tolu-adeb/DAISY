@@ -97,7 +97,8 @@ def etf_rotation(p: dict, etf: pd.DataFrame, rf: pd.Series) -> pd.Series:
 
 def _liquid(C: pd.DataFrame, V: pd.DataFrame) -> pd.DataFrame:
     dv = (C * V).rolling(FILTERS["dv_window"], min_periods=FILTERS["dv_window"]).median()
-    return (C >= FILTERS["min_price"]) & (dv >= FILTERS["min_dollar_volume"])
+    import sec_events_batch22 as B22
+    return (B22.quoted_frame(C) >= FILTERS["min_price"]) & (dv >= FILTERS["min_dollar_volume"])
 
 
 def _stock_book(W: pd.DataFrame, C: pd.DataFrame, spy: pd.Series, rf: pd.Series, hedge: bool) -> pd.Series:
@@ -249,6 +250,8 @@ def main(argv=None) -> None:
         rf = tbill(data / "research" / "dtb3.csv").reindex(idx).ffill().fillna(0.0) / 252
         r = calendar(p, etf, rf) if kind == "calendar" else etf_rotation(p, etf, rf)
     else:
+        import sec_events_batch22 as B22
+        info["price_filter"] = B22.use_quoted(data)["price_filter"]
         clean = data / "research" / "wide_clean"
         C, V = pd.read_pickle(clean / "close.pkl"), pd.read_pickle(clean / "volume.pkl")
         C, V = C[C.index < cut], V[V.index < cut]
@@ -261,7 +264,8 @@ def main(argv=None) -> None:
         elif kind == "stock_reversal":
             r = stock_reversal(p, C, V, spy, rf)
         else:
-            r, info = event(p, data, C, V, spy, rf)
+            r, rep = event(p, data, C, V, spy, rf)
+            info.update(rep)
     prov = RG.provenance(Path(__file__), [x for x in inputs if x.exists()], base=data)
     rf_all = tbill(data / "research" / "dtb3.csv").reindex(r.index).ffill().fillna(0.0) / 252
     spy_ret = spy.reindex(r.index).pct_change(fill_method=None)

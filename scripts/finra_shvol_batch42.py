@@ -155,7 +155,7 @@ def all_events(S: pd.DataFrame, T: pd.DataFrame, C: pd.DataFrame, V: pd.DataFram
     f = B22.SPEC["filters"]
     w, b = g["window"], g["baseline"]
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
-    elig = (C >= f["min_price"]) & (dv >= f["min_dollar_volume"])
+    elig = (B22.quoted_frame(C) >= f["min_price"]) & (dv >= f["min_dollar_volume"])
     s5, t5 = S.rolling(w, min_periods=w).sum(), T.rolling(w, min_periods=w).sum()
     svr = (s5 / t5).where(t5 > 0)
     base = svr.shift(1).rolling(b, min_periods=g["baseline_min"]).median()

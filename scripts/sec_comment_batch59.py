@@ -229,7 +229,7 @@ def main(argv=None) -> None:
         thin[k] = int(info[k].get("events_used") or 0) < MIN_EVENTS
     f, en = SPEC["filters"], SPEC["engine"]
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
-    elig = (C >= f["min_price"]) & (dv >= f["min_dollar_volume"])
+    elig = (B22.quoted_frame(C) >= f["min_price"]) & (dv >= f["min_dollar_volume"])
     reb = period_end(idx, en["rebalance"])
     hedges = ["SPY"]
     cols = C.columns.append(pd.Index(hedges))

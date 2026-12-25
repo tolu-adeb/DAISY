@@ -219,7 +219,7 @@ def main(argv=None) -> None:
     spy_ret = spy.pct_change(fill_method=None)
     f, en, sg = SPEC["filters"], SPEC["engine"], SPEC["signals"]
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
-    elig = (C >= f["min_price"]) & (dv >= f["min_dollar_volume"])
+    elig = (B22.quoted_frame(C) >= f["min_price"]) & (dv >= f["min_dollar_volume"])
     reb = period_end(idx, en["rebalance"])
     R = C.pct_change(fill_method=None)
     sym_of = B39.pool_ciks(data)

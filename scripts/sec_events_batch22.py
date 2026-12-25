@@ -134,6 +134,32 @@ def events(data: Path, sic: dict) -> tuple[dict[str, pd.DataFrame], dict]:
     return out, rep
 
 
+# The minimum-price rule reads the price quoted that day (Toluwani's yes, Dec 25 2026; docs/29 "Price filter report").
+# The stored closes are restated for later reverse splits, so a $0.50 stock can read as $10 in the past. None = the old
+# filter on stored prices, kept only so an old result can be rebuilt as it was.
+QUOTED: pd.DataFrame | None = None
+
+
+def use_quoted(data: Path) -> dict:
+    """Load the back-test pool's raw daily closes (batch 212's Alpaca store) for the price filter. Raises when missing."""
+    global QUOTED
+    QUOTED = pd.read_pickle(data / "research" / "ohlc_pool" / "ohlc_raw.pkl")["close"]
+    return {"price_filter": "price quoted that day", "names": int(QUOTED.shape[1]), "last": str(QUOTED.index.max().date())}
+
+
+def filter_price(sym: str, day: pd.Timestamp, stored: float) -> float:
+    """The price the filter tests: the raw close of that day, or the stored one where no raw bar exists."""
+    if QUOTED is None or sym not in QUOTED.columns or day not in QUOTED.index:
+        return stored
+    q = QUOTED.at[day, sym]
+    return stored if pd.isna(q) else float(q)
+
+
+def quoted_frame(C: pd.DataFrame) -> pd.DataFrame:
+    """filter_price for a whole frame of closes."""
+    return C if QUOTED is None else QUOTED.reindex(index=C.index, columns=C.columns).astype(float).fillna(C)
+
+
 def event_book(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, spy: pd.Series, rf: pd.Series, b: dict, bps: dict,
                borrow_pa: float) -> tuple[pd.Series, dict]:
     """Daily net returns of one event book on C's calendar."""
@@ -153,7 +179,7 @@ def event_book(ev: pd.DataFrame, C: pd.DataFrame, V: pd.DataFrame, spy: pd.Serie
         k = idx.searchsorted(d, side="right")               # first session after the filing date: decide on its close
         if k >= n - 1:
             continue
-        px, liq = C[sym].iloc[k], dv[sym].iloc[k]
+        px, liq = filter_price(sym, idx[k], C[sym].iloc[k]), dv[sym].iloc[k]
         if not (px >= f["min_price"]) or not (liq >= f["min_dollar_volume"]):
             skipped += 1
             continue

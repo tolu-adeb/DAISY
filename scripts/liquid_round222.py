@@ -120,9 +120,9 @@ def month_ends(idx: pd.DatetimeIndex) -> pd.DatetimeIndex:
 def universe(C: pd.DataFrame, V: pd.DataFrame, dates, top: int | None = None) -> dict:
     """date -> the top (default top_dv) names by 20-session median dollar volume with close >= min_price."""
     dv = (C * V).rolling(ROUND["dv_window"], min_periods=ROUND["dv_window"]).median()
-    out = {}
+    Q, out = R.B22.quoted_frame(C), {}
     for d in dates:
-        v = dv.loc[d].where(C.loc[d] >= ROUND["min_price"]).dropna()
+        v = dv.loc[d].where(Q.loc[d] >= ROUND["min_price"]).dropna()
         out[d] = v.nlargest(top or ROUND["top_dv"]).index
     return out
 

@@ -2005,5 +2005,15 @@
    "run"
   ],
   "trials": 0
+ },
+ {
+  "name": "price_filter_regrade",
+  "script": "scripts/price_filter_regrade.py",
+  "fingerprint": "f1ef1bea7ec215fa",
+  "ledger_before": 640,
+  "steps": [
+   "run"
+  ],
+  "trials": 0
  }
 ]

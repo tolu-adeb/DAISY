@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from etf_books_batch import SECTORS, blend, drift_book, period_end, stats, yearly  # noqa: E402
 from statistics import NormalDist  # noqa: E402
+import sec_events_batch22 as B22  # noqa: E402
 
 DOC = ROOT / "docs" / "29-edge-search.md"
 SPEC = {
@@ -81,13 +82,14 @@ def month_maps(C: pd.DataFrame, V: pd.DataFrame, E: pd.DataFrame, spy: pd.Series
     rs = spy.pct_change(fill_method=None)
     dv = (C * V).rolling(sp["dv_window"], min_periods=sp["dv_window"] // 2).median()
     hist = C.notna().cumsum()
+    Q = B22.quoted_frame(C)
     out = {}
     win = sp["beta_window"]
     for i in np.flatnonzero(period_end(C.index, "month")):
         if i < win:
             continue
         d = C.index[i]
-        ok = (C.iloc[i] >= sp["min_price"]) & (hist.iloc[i] >= sp["min_history"]) & dv.iloc[i].notna()
+        ok = (Q.iloc[i] >= sp["min_price"]) & (hist.iloc[i] >= sp["min_history"]) & dv.iloc[i].notna()
         names = dv.iloc[i][ok].nlargest(sp["pool_n"]).index
         if len(names) < 100:
             continue

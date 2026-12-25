@@ -581,6 +581,7 @@ def backtest_stats(data_dir: Path, bid: str) -> tuple[float, float, float | None
     books = Path(data_dir) / "research" / "books"
     fs = sorted(books.glob(f"*_{bid}.csv")) + sorted(books.glob(f"{bid}.csv"))
     fs = [f for f in fs if not f.name.startswith("holdout_")] or fs
+    fs = sorted((books / "regraded").glob(f"*_{bid}.csv")) or fs      # the price-filter regrade (Dec 25 2026): paper runs this filter too
     try:
         return _bt_stats(str(fs[-1]), fs[-1].stat().st_mtime) if fs else None
     except OSError:
@@ -632,6 +633,7 @@ DATA_NOTES = (     # the Dec 23 2026 paper review, shown under the lessons; add 
     "Dec 23: the filing shorts' paper returns are too kind. They charge 0.10% a side and 5% a year to borrow. Real closing quotes and borrow fees since Dec 8 were higher on average for six of these books, enough to wipe out the average back-test trade. The typical stock is cheap to borrow; a minority is very expensive.",
     "Dec 24: the filing shorts' back-tests are overrated. Their $2 filter read prices restated for later reverse splits, so penny stocks slipped in. With the price quoted that day, Sharpe since 2020 falls from 1.79 to 1.37 (hungry), 1.84 to 1.33 (small auditors), 1.52 to 1.34 (Form D), 1.33 to 1.22 (unregistered sale), 1.07 to 0.74 (dilution) and 1.04 to 0.56 (late filer). Grades and paces shown here are still the old ones.",
     "Dec 24: all price history was reloaded after the split fix. Past days moved: the hungry and late-filer shorts gained about 1.1 points at 1x, the dilution short 2.4. The day-trade books do not score half days, so Dec 24 counts as flat.",
+    "Dec 25: the stock books now test the price quoted that day, so penny stocks no longer slip in. Past days can move once when the first run loads those prices. Regraded back-tests show beside the old ones in the Lab, and the pace shown here follows them once they are in.",
 )
 
 

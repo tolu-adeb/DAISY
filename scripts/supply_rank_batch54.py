@@ -208,7 +208,7 @@ def main(argv=None) -> None:
     events = events[(events["date"] <= end)].drop_duplicates(["symbol", "date"])
     f, en = SPEC["filters"], SPEC["engine"]
     dv = (C * V).rolling(f["dv_window"], min_periods=f["dv_window"]).median()
-    elig = (C >= f["min_price"]) & (dv >= f["min_dollar_volume"])
+    elig = (B22.quoted_frame(C) >= f["min_price"]) & (dv >= f["min_dollar_volume"])
     reb = period_end(idx, en["rebalance"])
     hedges = sorted(set(SECTOR_ETF.values()) | {"SPY"})
     hedge_col = {sym: SECTOR_ETF.get(sic_group((sic.get(sym) or {}).get("sic")) or "", "SPY") for sym in C.columns}

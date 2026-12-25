@@ -96,3 +96,44 @@ def test_picks_come_out_on_the_close_that_decides_them():
     mom = "resid_mom_monthly_x"
     _, _, dec_me = run(pd.Timestamp("2026-10-30"))
     assert dec_me["weights"][mom] == run(pd.Timestamp("2026-11-02"))[1][mom]["weights"]
+
+
+def test_the_price_filter_reads_the_price_quoted_that_day(monkeypatch):
+    """A $0.50 stock that later reverse-split reads as $10 in the stored closes: the back-test book, the paper picks and
+    the pool rule must all leave it out, and a name with no raw bar falls back to its stored price."""
+    import sec_events_batch22 as B22
+    import stock_ls_batch as S4
+    idx = pd.bdate_range("2026-01-05", periods=60)
+    C = pd.DataFrame({"OK": 10.0, "PENNY": 10.0, "NORAW": 10.0}, index=idx)
+    V, flat = pd.DataFrame(1e6, index=idx, columns=C.columns), pd.Series(0.0, index=idx)
+    ev = pd.DataFrame({"symbol": list(C.columns), "date": idx[50]})
+    rule = B22.SPEC["books"]["late_filer20_short"]
+    used = lambda: B22.event_book(ev, C, V, flat + 1, flat, rule, B22.SPEC["bps"], 0.05)[1]["events_used"]      # noqa: E731
+    assert used() == 3
+    monkeypatch.setattr(B22, "QUOTED", pd.DataFrame({"OK": 10.0, "PENNY": 0.5}, index=idx))
+    assert used() == 2
+    assert set(PT.late_filer_targets(ev, C, V, 1).index) == {"OK", "NORAW"}
+    assert (B22.quoted_frame(C) >= 2).iloc[-1].to_dict() == {"OK": True, "PENNY": False, "NORAW": True}
+    assert S4.B22 is B22
+
+
+def test_raw_closes_are_topped_up_and_survive_a_failed_fetch(tmp_path, monkeypatch):
+    idx = pd.bdate_range("2026-12-01", "2026-12-24")
+    full = pd.DataFrame({"AAA": np.arange(1.0, len(idx) + 1)}, index=idx)
+    asked = []
+
+    def pool(s, start, end, adjustment="all"):
+        asked.append((start, adjustment))
+        q = full[(full.index >= start) & (full.index <= end)]
+        return q, q, {}
+    monkeypatch.setattr(PT, "fetch_pool", pool)
+    PT.raw_closes(None, tmp_path, idx[-3])
+    q = PT.raw_closes(None, tmp_path, idx[-1])
+    pd.testing.assert_frame_equal(q, full, check_freq=False)
+    assert asked[0] == (PT.SIZE_FROM, "raw") and asked[1][0] > "2026-12-01"
+
+    def broken(*a, **k):
+        raise RuntimeError("alpaca assets HTTP 500")
+    monkeypatch.setattr(PT, "fetch_pool", broken)
+    assert len(PT.raw_closes(None, tmp_path, idx[-1])) == len(full)
+    assert PT.raw_closes(None, tmp_path / "none", idx[-1]) is None
