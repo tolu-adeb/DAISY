@@ -1,24 +1,17 @@
 {
- "checked": "2026-12-24T19:10:02-05:00",
+ "checked": "2026-12-24T19:15:11-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-24T19:10:03-05:00",
+  "at": "2026-12-24T19:14:02-05:00",
   "did": "nothing",
-  "why": "the queue is empty or finished",
-  "published": [
-   {
-    "batch": "price_filter_report",
-    "ledger": "no ledger row",
-    "results": "pushed"
-   }
-  ]
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-24T19:10:02-05:00",
-  "step": "synced",
-  "words": "Live updated to 60ad5c9 (Queue: price filter report runs with the run step only (selftest is not a runner step)); no restart needed; rollback tag pre-sync-2026-12-24-1910; GitHub main pushed.",
+  "at": "2026-12-24T19:15:11-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on 60ad5c9",
   "light": "success"
  },
  "ops_latest": [
