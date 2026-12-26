@@ -9537,3 +9537,8 @@ Taught us: stated context (New York morning, no release days) halves the trades 
 a walk-forward forecast on the inputs we hold subtracts -> lessons item 5 again. What the group says it watches and we
 cannot test is the order book and tape, dealer gamma, and semiconductors minute by minute; a next step needs one of
 those data sources, not another filter on prices.
+
+Correction (Dec 26 2026, same hour): the two notes above say semiconductors minute by minute cannot be tested. That
+was too strong: the 1-minute stock archive (abg.minute, 2000 to Mar 2026) may hold NVDA and the semiconductor ETFs for
+regular hours, so "semis confirm the NQ trade" is untested, not untestable. Order book and dealer gamma remain without
+history here.

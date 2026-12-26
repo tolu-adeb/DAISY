@@ -2190,7 +2190,7 @@
     "The forecast's picks looked better in training and worse the year after: its inputs do not say which break will run.",
     "The failed break and its context version are on forward paper from Dec 28 2026 for information only; neither is a candidate."
    ],
-   "lesson": "The parts of the method a rule can copy (levels, fades, timing, stated context, a forecast on price inputs) do not survive costs. Whatever the group's record shows, it is not in these rules; testing more needs order-book, options-positioning or semiconductor data.",
+   "lesson": "The parts of the method a rule can copy (levels, fades, timing, stated context, a forecast on price inputs) do not survive costs. Whatever the group's record shows, it is not in these rules; what is left to test is what they say they watch: semiconductor stocks (untested; the 1-minute stock archive may hold them), the order book and options positioning (no history here).",
    "worked": false,
    "summary": [
     "None of the five rules built from the signal group's method makes real money after costs on NQ.",
