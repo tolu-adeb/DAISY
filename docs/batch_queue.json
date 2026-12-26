@@ -2049,5 +2049,17 @@
   ],
   "asset": "futures",
   "trials": 2
+ },
+ {
+  "name": "batch254",
+  "script": "scripts/fut_trap_semis_batch254.py",
+  "fingerprint": "22bb4c2583ac5d8f",
+  "ledger_before": 645,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures",
+  "trials": 1
  }
 ]

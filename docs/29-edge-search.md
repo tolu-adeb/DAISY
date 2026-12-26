@@ -9542,3 +9542,40 @@ Correction (Dec 26 2026, same hour): the two notes above say semiconductors minu
 was too strong: the 1-minute stock archive (abg.minute, 2000 to Mar 2026) may hold NVDA and the semiconductor ETFs for
 regular hours, so "semis confirm the NQ trade" is untested, not untestable. Order book and dealer gamma remain without
 history here.
+
+## Batch 254: the failed-breakout rule when semiconductor stocks agree (registered Dec 26 2026, 11:05 AM ET)
+
+Why: Toluwani, Dec 26: keep pushing the signal-group method with context, and (10:56 AM ET) the goal is to be as
+profitable as the group. The benchmark for that goal is what a follower of their calls kept in a replay on real
+prices: about +9 NQ points a call after costs, profit factor about 1.8, about 700 calls in four months. Every result
+from here is read against it. Pass rules are unchanged.
+
+What: one counted trial, HINDSIGHT (built on batch 250's fut_trap_reversal after batches 250 and 252 were read).
+`scripts/fut_trap_semis_batch254.py`, NQ 1-minute bars with NVDA, AMD and AVGO 1-minute regular-hours bars from the
+stock archive, scored 2020-03-02 to 2026-03-31, 2x, 1 point a side, stress 2x/3x.
+
+- `fut_trap_semis`: batch 250's failed-breakout signal, unchanged, 09:35 to 11:30 ET, taken only when at least two of
+  the three stocks closed their last finished minute on the trade's side of their own VWAP since 09:30. Same stop
+  (never moved), three entries a session, out 15:59.
+- Free reports: the mirror (taken only when the chips disagree), the ungated rule on the same sessions and window, a
+  random-entry control (200 runs).
+
+Why these three stocks and this state: the group's notes call the chips the driver of NQ and read them against VWAP.
+The three were fixed before any run as the largest chip names in the Nasdaq 100 for the whole window that the archive
+should hold; the semiconductor ETFs were left out because their presence in the archive is unverified. No other
+ticker set, threshold or lag was tried. The script was dry-run on synthetic bars only.
+
+Readings, written first:
+- "Chips confirm" is real if agree beats disagree by 2 points a trade before costs AND the book beats the ungated
+  rule's Sharpe after costs by 0.3 AND is positive at 2x cost. Anything less: the confirmation adds nothing we can
+  measure on 1-minute bars.
+- Paper as a candidate only at Sharpe 0.8, positive at 2x cost, beats 95% of random. If "real" above but short of
+  that, it joins the two watch books on paper, labelled below the bar (his Dec 26 direction).
+- Against the benchmark: the book would need about +9 points a trade after costs and profit factor 1.8 per trade.
+  Expectation: well short. The ungated rule makes about +4 before costs; a filter that doubles that would still be
+  under the mark. Honest expectation is that agree and disagree differ by less than 2 points.
+- If it fails: three context routes (stated context, forecast, chips) are then spent on this rule. What is left is
+  either different data (order book, dealer gamma) or following the calls themselves on forward paper, which is
+  already running in the calls thread.
+
+Batch 254 fingerprint: `22bb4c2583ac5d8f`
