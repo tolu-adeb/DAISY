@@ -1,0 +1,46 @@
+{
+ "batch": "batch252",
+ "graded": "2026-12-26T10:55:03-05:00",
+ "rows": [
+  {
+   "id": "batch252:results/fut_trap_context",
+   "name": "fut trap context",
+   "test": "fut_trap_context",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.353,
+   "cagr": 0.0838,
+   "spy_cagr": 0.1265,
+   "max_dd": -0.2653,
+   "pf_monthly": 1.262,
+   "pf_goal_met": false,
+   "evidence_t": 0.89,
+   "bar": 3.95,
+   "dsr": 0.2183706390126685,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.35 is under the keeping floor of 1.0."
+  },
+  {
+   "id": "batch252:results/fut_trap_forecast",
+   "name": "fut trap forecast",
+   "test": "fut_trap_forecast",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": -0.387,
+   "cagr": -0.07,
+   "spy_cagr": 0.1265,
+   "max_dd": -0.5706,
+   "pf_monthly": 0.844,
+   "pf_goal_met": false,
+   "evidence_t": -0.81,
+   "bar": 3.95,
+   "dsr": 0.007970675772721642,
+   "hindsight": false,
+   "why": "Its Sharpe of -0.39 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch252: 2 results; fut trap context failed (0.35), fut trap forecast failed (-0.39)"
+}
