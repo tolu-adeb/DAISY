@@ -2025,5 +2025,17 @@
    "run"
   ],
   "trials": 0
+ },
+ {
+  "name": "batch250",
+  "script": "scripts/fut_calls_batch250.py",
+  "fingerprint": "a3946d18913b2ce5",
+  "ledger_before": 640,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures",
+  "trials": 3
  }
 ]

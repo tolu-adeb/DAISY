@@ -9397,3 +9397,45 @@ lose as much (0.35 to 0.45) because they hold the sized hungry books.
 its variants up to 2.78. The old filter had been letting in sub-$2 names, whose squeezes did the damage (reading, not checked).
 Hindsight: the family failed its exam on Dec 6, and these names may be dear to borrow (not measured). It is a lead to check at real
 borrow fees, not a pass, and nothing goes to paper from it.
+
+## Batch 250: three NQ rules written from a signal group's stated method (registered Dec 26 2026, 10:35 AM ET)
+
+Toluwani's ask (Dec 26): find a concrete strategy from a futures signal group's calls, or make one that copies its
+method. The calls, the group's site and the private study stay in project files; nothing of theirs is in this repo.
+Three counted trials (ledger 640 to 643), script scripts/fut_calls_batch250.py, NQ 1-minute bars 2020-01-02 to
+2026-03-31, asset futures. The calls themselves run Sep to Dec 2026, so the test window is one their record never
+touched.
+
+What was learned before writing the rules (report only, on the group's own 238 NQ entries Sep 1 to Oct 23 2026):
+- Their entries held with a fixed stop to the end of the session made +7 to +12 points a call before costs (20 to 50
+  point stop) against about -2 for random entries on the same session and side (z 2.2 to 3.3). All of it came from the
+  five largest calls: without them the average is negative.
+- Moving the stop to breakeven (their stated habit, and batch 46's rule) took the average to about zero. That is the
+  one part batches 46 and 49 did not test: a fixed stop and a runner held to the close.
+- A plain model of where they enter (after a fall of the last 15 minutes, below VWAP for a long) finds their minutes
+  better than chance (out-of-fold AUC 0.56 to 0.82) but its own trades lost in that window.
+
+The rules (shared: signals 02:00 to 11:30 ET at a minute's close, in at the next open, one position at a time, up to
+three entries a session, fixed stop never moved, out at the 15:59 close; 2x notional; 1 point a side):
+- fut_level_stab: fade the first touches of a prior-session high or low (18:00-02:00 range, 18:00-09:30 range, prior
+  09:30-16:00 range); stop 0.10%.
+- fut_trap_reversal: price went 0.03%+ beyond such a level in the last 15 minutes and closes back inside; trade back
+  into the range; stop one tick beyond the 15-minute extreme.
+- fut_calls_model: enter where a logistic score fitted to the timing of 131 of their entries says they would; stop
+  0.10%. Coefficients fixed in SPEC before the run; fitted to where they enter, not to profit.
+Free report: a random-entry control for each book (200 runs).
+
+Seen before registration, outside the test window: each rule was run once on the 39 sessions Sep 1 to Oct 23 2026
+(level +3.4 points a trade before costs on 95 trades, trap -2.4 on 85, model -21 on 43, in its own fit window; about
+87 to 95% of trades stopped). No parameter was changed after those runs. Nothing from 2020 to Mar 2026 was looked at.
+
+Written first, how it will be read:
+- Expectation: all three below. Up to three entries a day is 500 to 700 trades a year, so 2 points of cost a trade is
+  1,000+ points a year, the same weight that sank batch 46. A book needs well over 2 points a trade before costs.
+- Worth a follow-up only if a book has Sharpe 0.8 or more since 2020, is still positive at 2x cost, and beats 95% of
+  its random-entry runs. Anything less is closed.
+- If all three are below, rules written from this group's method are closed for good (batches 46, 49 and this one),
+  and what remains is the calls themselves, which the replay thread is scoring as a follower would trade them.
+- Family: a variant of the closed fade line (46, 49), so nothing here auto-papers; a kept book goes to Toluwani.
+
+Batch 250 fingerprint: `a3946d18913b2ce5`
