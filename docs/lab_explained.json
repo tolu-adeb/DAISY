@@ -2147,6 +2147,48 @@
     "Take away: promising but chosen from 754 cells on this same data. It is on nightly paper from Dec 14 2026 and only that record can confirm it."
    ],
    "variants": {}
+  },
+  {
+   "key": "futures_signal_group_method",
+   "title": "Futures: three rules written from a signal group's stated method (level fade, failed break, entry-timing model)",
+   "matches": [
+    "fut_level_stab",
+    "fut_trap_reversal",
+    "fut_calls_model",
+    "batch250"
+   ],
+   "by": "signal-group method thread",
+   "updated": "2026-12-26",
+   "asset": "futures",
+   "untested": false,
+   "hold_style": {
+    "fut_level_stab": "intraday",
+    "fut_trap_reversal": "intraday",
+    "fut_calls_model": "intraday"
+   },
+   "what": "Three NQ rules that copy how a futures signal group says it trades: fade prior-session highs and lows with a tight stop, re-enter if stopped, and let the winner run to the close.",
+   "why": "Toluwani asked on Dec 26 2026 for a concrete strategy from the group's calls, or one that copies its method. Two earlier tests of its entries (batches 46 and 49) used early exits and failed; this one tests a fixed stop and a runner.",
+   "rules": [
+    "Shared: signals from 02:00 to 11:30 ET at a minute's close, in at the next minute's open, one position at a time, up to three entries a session, stop never moved, out at the 15:59 close. 2x notional.",
+    "Level fade: a minute trades to within 0.02% of a prior-session high (short) or low (long) and closes inside it. Stop 0.10%.",
+    "Failed break: price went 0.03% or more beyond such a level in the last 15 minutes and closes back inside. Trade back into the range; stop one tick beyond the 15-minute extreme.",
+    "Timing model: a score fitted to where the group entered on 131 calls (Sep 1 to Oct 23 2026), not to profit. Stop 0.10%.",
+    "Cost 2 NQ points a round trip, tested at 2x and 3x. March 2020 to March 2026, years the group's record does not cover."
+   ],
+   "result": "Batch 250 (ledger 643): level fade -0.66, failed break 0.17 (0.69 before costs), timing model -0.12; NQ buy and hold 0.70. All below the keeping floor.",
+   "watch": [
+    "Each rule was run once on 39 sessions of Sep to Oct 2026 before registration; no setting was changed afterwards.",
+    "The failed break beat 98.5% of random-entry runs but is negative at 2x cost.",
+    "About nine trades in ten stop out; the few that run carry the whole result."
+   ],
+   "lesson": "The parts of the method a rule can copy (levels, fades, timing) do not survive costs at about 600 trades a year. Whatever the group's record shows, it is not in these rules.",
+   "worked": false,
+   "summary": [
+    "None of the three rules built from the signal group's method makes money after costs on NQ from 2020 to March 2026.",
+    "Only the failed-breakout reversal has an edge before costs (+3.6 points a trade), and two points of cost take almost all of it.",
+    "Rules copied from this group are now closed after three rounds of tests."
+   ],
+   "variants": {}
   }
  ]
 }

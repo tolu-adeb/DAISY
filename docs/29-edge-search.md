@@ -9439,3 +9439,30 @@ Written first, how it will be read:
 - Family: a variant of the closed fade line (46, 49), so nothing here auto-papers; a kept book goes to Toluwani.
 
 Batch 250 fingerprint: `a3946d18913b2ce5`
+
+### Batch 250 result (runner, Dec 26 2026 10:36 AM ET; ledger 643, row by the runner; bar 3.951)
+
+| book | trades (a year) | Sharpe 2020-on (before costs) | %/yr at 2x (SPY 15.5%) | PF monthly (SPY 1.95) | worst drop | win rate | pts/trade net (gross) | alpha t | 2x cost | beats random | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_level_stab | 4,025 (645) | -0.66 (0.14) | -12.8% | 0.70 | -72% | 9.0% | -1.03 (+0.97) | -1.35 | -1.45 | 37.5% | below |
+| fut_trap_reversal | 3,520 (564) | 0.17 (0.69) | 3.7% | 1.23 | -47% | 14.0% | +1.57 (+3.57) | 0.40 | -0.34 | 98.5% | below |
+| fut_calls_model | 1,515 (243) | -0.12 (0.35) | 0.3% | 1.07 | -33% | 9.6% | -0.81 (+1.19) | -0.33 | -0.59 | 0% | below |
+
+NQ buy and hold on the same days: Sharpe 0.70, 18.8% a year, worst drop -35%.
+
+- All three are below, as the registration expected, and none meets the follow-up line (0.8, positive at 2x cost,
+  beats 95% of random). By the reading written first, rules written from this group's method are closed (46, 49, 250).
+- The failed-breakout reversal is the only one whose entries carry information: +3.6 points a trade before costs,
+  beats 98.5% of random-entry runs, 0.69 Sharpe before costs. Two points of cost on 564 trades a year leave 0.17, and
+  it is negative at 2x cost. Its years are uneven (2020 -26%, 2023 -19%, 2025 +57%).
+- Fading the touch of a prior-session level has nothing in it (+1 point before costs, worse than random entries).
+- The model of where the group enters finds the timing but not the profit: +1.2 points before costs and worse than
+  every random-entry run. Random entries on the sessions it picks had a median net Sharpe of +0.89, which says those
+  sessions trended and a fade was the wrong side (a reading from the control, not checked further).
+- 86 to 91% of trades stop out; the result is carried by the 9 to 14% that run, the same shape as the group's record.
+- Average monthly return: none of the books reaches a positive 1% a month; both return goals are missed.
+
+Taught us: the mechanical parts of the method (levels, fades, timing) hold little or nothing after costs on six years;
+only the failed break has an edge before costs, and it is too thin for three entries a day -> no more rules from this
+group's method. If the failed break is ever revisited it must be as one entry a day at a measured cost, as a new
+hindsight trial with his yes.
