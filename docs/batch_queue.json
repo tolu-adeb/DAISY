@@ -2037,5 +2037,17 @@
   ],
   "asset": "futures",
   "trials": 3
+ },
+ {
+  "name": "batch252",
+  "script": "scripts/fut_trap_ctx_batch252.py",
+  "fingerprint": "b21933cabc217cb8",
+  "ledger_before": 643,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures",
+  "trials": 2
  }
 ]

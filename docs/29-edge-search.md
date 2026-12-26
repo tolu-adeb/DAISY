@@ -9466,3 +9466,36 @@ Taught us: the mechanical parts of the method (levels, fades, timing) hold littl
 only the failed break has an edge before costs, and it is too thin for three entries a day -> no more rules from this
 group's method. If the failed break is ever revisited it must be as one entry a day at a measured cost, as a new
 hindsight trial with his yes.
+
+## Batch 252: the failed-breakout rule with market context and a walk-forward forecast (registered Dec 26 2026, 10:55 AM ET)
+
+Toluwani's ask after batch 250 (Dec 26): the method works for the group, so the rules are missing something; add
+forecasting and context. Two counted trials (ledger 643 to 645), script scripts/fut_trap_ctx_batch252.py, both
+HINDSIGHT: they are built on fut_trap_reversal after its result was seen, so neither can auto-paper.
+
+Checked first on the group's own record (701 NQ calls, posted results, report only): the context visible in the calls
+does not separate winners. Calls where another caller agreed within 30 minutes averaged +14.8 points against +19.9
+without; high-impact release days +18.9 against +17.8; re-entries after a loss +11.0 against +19.5. So there is no
+ready-made context rule to lift from their record; what follows uses the context they state, and a forecast.
+
+- fut_trap_context: batch 250's failed-breakout signal unchanged, only 09:30 to 11:30 ET (the window the group's own
+  notes call its best) and never on a high-impact release day.
+- fut_trap_forecast: the same signal 02:00 to 11:30, taken only when a walk-forward forecast puts the setup in its
+  best third. The forecast is a ridge regression of the trade's result after costs on what was known at the signal
+  minute (batch 250's nine price features, New York session, prior VIX close, release day, side against the
+  50-session trend, stop distance), refitted each January on all earlier ungated trades. No trade is scored by a
+  model that saw its own year. 2020 is training only, so both books are scored from 2021-01-04.
+Free reports: random-entry control per book, batch 250's ungated rule over the same days, each refit's coefficients.
+
+Written first, how it will be read:
+- Base rate: on this desk every filter stacked on a working rule has made it worse (lessons item 5: batches 85, 87,
+  95, 101), and the one learned model on price features found nothing (batch 80). Expectation: both below; the
+  forecast most likely lands between -0.3 and 0.5.
+- The reference is the ungated rule on the same 2021-on days (free report). A book counts as an improvement only if
+  it beats that reference by 0.3 Sharpe or more AND is positive at 2x cost.
+- Worth paper (his call, hindsight) only at Sharpe 0.8 or more, positive at 2x cost, beating 95% of random entries.
+- If both are below, the answer to "are we building the wrong rules" is that the group's result is not reachable
+  from 1-minute prices, levels, timing, the news calendar and VIX. What is left untested is what they say they watch
+  and we have no history for: the order book and tape, dealer gamma, and semiconductor stocks minute by minute.
+
+Batch 252 fingerprint: `b21933cabc217cb8`
