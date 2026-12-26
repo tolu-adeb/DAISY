@@ -2160,7 +2160,9 @@
     "fut_trap_forecast",
     "batch252",
     "fut_trap_semis",
-    "batch254"
+    "batch254",
+    "fut_trap_chips_size",
+    "batch256"
    ],
    "by": "signal-group method thread",
    "updated": "2026-12-26",
@@ -2172,7 +2174,8 @@
     "fut_calls_model": "intraday",
     "fut_trap_context": "intraday",
     "fut_trap_forecast": "intraday",
-    "fut_trap_semis": "intraday"
+    "fut_trap_semis": "intraday",
+    "fut_trap_chips_size": "intraday"
    },
    "what": "Three NQ rules that copy how a futures signal group says it trades: fade prior-session highs and lows with a tight stop, re-enter if stopped, and let the winner run to the close.",
    "why": "Toluwani asked on Dec 26 2026 for a concrete strategy from the group's calls, or one that copies its method. Two earlier tests of its entries (batches 46 and 49) used early exits and failed; this one tests a fixed stop and a runner.",
@@ -2184,9 +2187,10 @@
     "Cost 2 NQ points a round trip, tested at 2x and 3x. March 2020 to March 2026, years the group's record does not cover.",
     "Batch 252 (hindsight): the failed break only from 09:30 to 11:30 ET and never on a big-release day.",
     "Batch 252 (hindsight): the failed break taken only when a forecast, refitted each January on earlier years' trades, ranks the setup in its best third.",
-    "Batch 254 (hindsight): the failed break from 09:35 to 11:30 ET taken only when at least two of NVDA, AMD and AVGO are on the trade's side of their own session VWAP a minute earlier."
+    "Batch 254 (hindsight): the failed break from 09:35 to 11:30 ET taken only when at least two of NVDA, AMD and AVGO are on the trade's side of their own session VWAP a minute earlier.",
+    "Batch 256 (hindsight): every failed break from 09:35 to 11:30 ET is taken, at 3x when the chip stocks agree and 1x otherwise."
    ],
-   "result": "Batch 250 (ledger 643): level fade -0.66, failed break 0.17 (0.69 before costs), timing model -0.12; NQ buy and hold 0.70. All below the keeping floor. Batch 252 (ledger 645, scored from 2021): with context 0.35, with the forecast -0.39; the plain rule over the same days 0.38. Batch 254 (ledger 646): with semiconductor stocks agreeing 0.28 (+5.1 points a trade after costs, PF 1.09 per trade); the same rule ungated 0.42; when the chips disagree -0.08. Benchmark for the goal set Dec 26 2026 (what a follower of the group's calls kept): about +9 points a call after costs, PF about 1.8.",
+   "result": "Batch 250 (ledger 643): level fade -0.66, failed break 0.17 (0.69 before costs), timing model -0.12; NQ buy and hold 0.70. All below the keeping floor. Batch 252 (ledger 645, scored from 2021): with context 0.35, with the forecast -0.39; the plain rule over the same days 0.38. Batch 254 (ledger 646): with semiconductor stocks agreeing 0.28 (+5.1 points a trade after costs, PF 1.09 per trade); the same rule ungated 0.42; when the chips disagree -0.08. Benchmark for the goal set Dec 26 2026 (what a follower of the group's calls kept): about +9 points a call after costs, PF about 1.8. Batch 256 (ledger 647): sized by the chip reading 0.47 (+4.4 size-weighted points a trade after costs, PF 1.11, worst drop -28%); below, and the rule is closed to further variants.",
    "watch": [
     "Each rule was run once on 39 sessions of Sep to Oct 2026 before registration; no setting was changed afterwards.",
     "The failed break beat 98.5% of random-entry runs but is negative at 2x cost.",

@@ -9630,3 +9630,23 @@ Readings, written first:
   and this rule gets no further variants: four hindsight tries on one signal is the limit before it is fitting.
 
 Batch 256 fingerprint: `51f95c921bcc9b23`
+
+### Batch 256 result (runner, Dec 26 2026 11:05 AM ET; ledger 647, row by the runner)
+
+| Book | Sharpe after costs (before) | Return a year | Trades a year | Points a trade net (size-weighted) | PF per trade / monthly | Worst drop | 2x / 3x cost | Beats random |
+|---|---|---|---|---|---|---|---|---|
+| fut_trap_chips_size | 0.47 (0.74) | 11.8% | 291 | +2.4 (+4.4) | 1.11 / 1.58 | -28% | 0.21 / -0.06 | 98.5% |
+| reference: flat 2x, same trades | 0.42 (0.76) | | 285 | +2.5 | | | | |
+
+Tier below (NQ hold 0.67, 15.5% a year). Years: 2020 -21%, 2021 +18%, 2022 +43%, 2023 +7%, 2024 +3%, 2025 +49%,
+2026 Q1 -10%. 29% of trades ran at the 3x size, so the mean size was 1.59x, not the 2x intended.
+
+Reading, as written first: 0.47 is under the 0.72 line, so sizing by the chip reading is NOT an improvement over the
+flat rule (+0.05). It is the best version of this rule so far and the only one clearly positive at 2x cost, and it
+beats 98.5% of random entries, but it is half the keeping floor. Against the benchmark (+9 points a call after costs,
+PF 1.8): +4.4 size-weighted points, PF 1.11. As written, this rule gets no further variants.
+
+Taught us: on the failed break, the chip reading shifts points per trade (agree +7, disagree +0.65) without making the
+book steadier, as a gate or as a size. The return still comes from a few long runners in trend years (2022, 2025).
+Rules from prices plus stated context top out near 0.4 to 0.5 here; the remaining gap to the group's follower result
+is in which breaks they choose to take, and the place to measure that is the forward paper of their calls.
