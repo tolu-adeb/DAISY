@@ -7,5 +7,12 @@
  "ledger_rows": [
   "batch254,scripts/fut_trap_semis_batch254.py,22bb4c2583ac5d8f,1,646,server,fd693a166b5332af,b4df01c64418f2a0820aaecb3b6c77cb95245ccce824861be33a2c47724cc905,2026-12-26T15:58:52Z,docs/29 batch 254: failed-breakout rule taken only when semiconductor stocks agree (hindsight on batches 250/252; asset futures)"
  ],
- "ended": "2026-12-26T10:58:53-05:00"
+ "ended": "2026-12-26T10:58:53-05:00",
+ "published": {
+  "batch": "batch254",
+  "ledger": "pushed",
+  "results": "pushed",
+  "at": "2026-12-26T16:00:07+00:00",
+  "graded": null
+ }
 }
