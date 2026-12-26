@@ -9579,3 +9579,31 @@ Readings, written first:
   already running in the calls thread.
 
 Batch 254 fingerprint: `22bb4c2583ac5d8f`
+
+### Batch 254 result (runner, Dec 26 2026 10:59 AM ET; ledger 646, row by the runner; bar 3.952)
+
+| Book | Sharpe after costs (before) | Trades | Points a trade, gross / net | Win rate | PF per trade | Worst drop | 2x cost | Beats random |
+|---|---|---|---|---|---|---|---|---|
+| fut_trap_semis (chips agree) | 0.28 (0.49) | 789, 127 a year | +7.11 / +5.11 | 30.3% | 1.09 | -33% | 0.08 | 90.5% |
+| report: chips disagree | -0.08 (0.28) | 1,487 | +0.65 / -1.35 | 20.0% | | | | |
+| report: ungated, same window and sessions | 0.42 (0.76) | 1,771 | +4.46 / +2.46 | 24.1% | | | | |
+
+Tier below; return 6.4% a year at 2x against NQ hold's Sharpe 0.67; monthly PF 1.44; DSR 0.16. Years: 2020 -22%,
+2021 -2%, 2022 +23%, 2023 +6%, 2024 +4%, 2025 +42%, 2026 Q1 -1%. Sessions with all three stocks: 1,565 of 1,616.
+
+Reading, as written first:
+- The split is real per trade: when the chips agree the failed break makes +7.1 points before costs, when they
+  disagree +0.65, a gap of 6.5 against the 2 written. Win rate 30% against 20%.
+- The book is not better than the ungated rule: 0.28 against 0.42 after costs (the written line was +0.3 above it),
+  because it takes under half the trades and its good trades are few and large (top ten trades are 2.2 times the net).
+  It is just positive at 2x cost (0.08). So by the written reading the confirmation is NOT an improvement and the book
+  does not go on paper as a candidate.
+- Against the benchmark (a follower of the group's calls: about +9 points a call after costs, PF about 1.8): +5.1
+  points a trade after costs and PF 1.09. The points are the closest any rule from this method has come; the profit
+  factor is nowhere near, because 65% of trades are stopped and the result rests on a few runners.
+- Not put on paper: the nightly tracker has no stock minute bars for the gate, so it would need a new data pull;
+  that is a build step for his yes, not something to add quietly.
+
+Taught us: the group's "chips first" reading carries real per-trade information on a rule built from prices alone
+(first input in three rounds to do so), but as an on/off gate it removes too many trades to raise the Sharpe. The next
+use is as a side or size input rather than a gate, and that is a new trial.
