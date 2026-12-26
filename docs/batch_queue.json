@@ -2061,5 +2061,17 @@
   ],
   "asset": "futures",
   "trials": 1
+ },
+ {
+  "name": "batch256",
+  "script": "scripts/fut_trap_chips_batch256.py",
+  "fingerprint": "51f95c921bcc9b23",
+  "ledger_before": 646,
+  "steps": [
+   "fetch",
+   "run"
+  ],
+  "asset": "futures",
+  "trials": 1
  }
 ]

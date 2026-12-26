@@ -9607,3 +9607,26 @@ Reading, as written first:
 Taught us: the group's "chips first" reading carries real per-trade information on a rule built from prices alone
 (first input in three rounds to do so), but as an on/off gate it removes too many trades to raise the Sharpe. The next
 use is as a side or size input rather than a gate, and that is a new trial.
+
+## Batch 256: the failed-breakout rule sized by semiconductor agreement (registered Dec 26 2026, 11:20 AM ET)
+
+Why: batch 254 found the chip reading is worth about 6 points a trade before costs on the failed break, but switching
+trades off with it removed too many. Told Toluwani the next test is the reading as a size input. Goal benchmark as in
+batch 254: about +9 points a call after costs, PF about 1.8.
+
+What: one counted trial, HINDSIGHT (built on batch 254's result). `scripts/fut_trap_chips_batch256.py`.
+- `fut_trap_chips_size`: every failed-break trade from 09:35 to 11:30 ET is taken, as in batch 254's ungated report.
+  Size 3x when at least two of NVDA, AMD and AVGO are on the trade's side of their VWAP at the signal (batch 254's
+  reading, unchanged), 1x otherwise. 3 and 1 were chosen to average about 2x, the size of every other book in this
+  family; no other pair was tried. Scored 2020-03-02 to 2026-03-31, 1 point a side, stress 2x/3x.
+- Free reports: batch 254's three flat-size lines again, the size-weighted points a trade, random-entry control.
+
+Readings, written first:
+- Improvement if Sharpe after costs is 0.72 or more (0.3 above the flat rule's 0.42) AND positive at 2x cost.
+- Paper as a candidate only at 0.8, positive at 2x cost, beats 95% of random; an improvement short of that would
+  join the watch books if the tracker can get stock minute bars (his yes needed for that pull).
+- Expectation: between 0.42 and 0.6. Sizing moves weight toward the better half but the better half is also the
+  lumpier one (batch 254: 0.28 on its own). If it lands under 0.72 the chip reading stays a finding, not a book,
+  and this rule gets no further variants: four hindsight tries on one signal is the limit before it is fitting.
+
+Batch 256 fingerprint: `51f95c921bcc9b23`
