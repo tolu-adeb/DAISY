@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "51f95c921bcc9b23",
+ "started": "2026-12-26T11:04:02-05:00",
+ "ledger_before": 646,
+ "commit": "b52047d",
+ "ledger_rows": [
+  "batch256,scripts/fut_trap_chips_batch256.py,51f95c921bcc9b23,1,647,server,d56a7d71387e6fd5,24cbce27e8090aed4542c1312341ee69ed7d95dd281f809a21c60cf94894a9ff,2026-12-26T16:05:05Z,docs/29 batch 256: failed-breakout rule sized 3x/1x by semiconductor agreement (hindsight on batches 250/252/254; asset futures)"
+ ],
+ "ended": "2026-12-26T11:05:05-05:00"
+}
