@@ -9499,3 +9499,16 @@ Written first, how it will be read:
   and we have no history for: the order book and tape, dealer gamma, and semiconductor stocks minute by minute.
 
 Batch 252 fingerprint: `b21933cabc217cb8`
+
+## Watch book on paper: cyc_def_spy (Dec 26 2026; no trial, no rule change)
+
+Toluwani's standing direction (Dec 26, 10:51 AM ET): keep pushing for something that works, move to paper what works or
+shows promising evidence, and also keep honestly labelled "watch" books that may hold something, so forward tests gather
+information. Applied to the Dec 24 rounds (batches 212-246, 30 books): one book qualifies as a watch book, by this reading
+written here: positive Sharpe at real costs, worst drop inside -35%, monthly PF above 1.5, and a rule cheap enough to
+trade. Only cyc_def_spy (batch 238: 0.52 since 2020 vs SPY 0.63, 8.4% a year, drop -18.8%, PF 1.83; attribution +6.3% a
+year, t 1.5) meets it. It is BELOW the goal and not a pass; the paper tracker labels it "watch (below the goal; not a
+pass): paper only". Rule frozen as registered (scripts/liquid_round222.cyc_def_weight, 5 bps a side). Its paper record
+counts from Dec 1 like the other books; the days before Dec 26 were computed after the fact, and the label says so.
+Not added: resid_mom_long (0.15, drop -44%), liq_formd20_short (0.11 on 191 events; the easy-to-borrow paper copies of
+the filing shorts already watch that question), everything else negative.

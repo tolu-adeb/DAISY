@@ -23,7 +23,7 @@ from . import paper_live as PL
 
 ALPACA_BOOKS = ("tlt_month_end", "rebal_flow_ls", "blend_flow_long")    # scripts/paper_alpaca.py mirrors these three only
 PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebalancing flow", "blend_flow_long": "Flow mix (SPY + the two above)",
-         "bond_me_ief_lqd": "Bond month end (IEF, LQD)", "late_filer20_short": "Late filer short", "unreg_sale20_short": "Share-sale short",
+         "bond_me_ief_lqd": "Bond month end (IEF, LQD)", "cyc_def_spy": "Sector-led SPY timing (watch, below the goal)", "late_filer20_short": "Late filer short", "unreg_sale20_short": "Share-sale short",
          "dilution20_short": "Dilution short", "blend_v23": "Blend v23", "blend_v24": "Blend v24", "blend_v25a": "Blend v25a",
          "formd20_short": "Form D short", "blend_v32": "Blend v32", "formd_burn20_short": "Form D short, cash burners (variant, exam passed)", "formd_fastburn20_short": "Form D short, fast cash burners (variant, exam passed)",
          "hungry_union20_short_x15_hfit": "Union short 1.5x, all-history hedge (exam passed)",
@@ -541,7 +541,7 @@ def page(data_dir: Path, bid: str) -> dict | None:
                        if k in rec} if isinstance(rec, dict) else {}}
 
 
-CASH_BOOKS = ("fast_sleeve_r05", "tlt_month_end", "rebal_flow_ls", "bond_me_ief_lqd", "noise_lev_long", "noise_lev_both_short3x", "noise_lev_both_short3x_x2", "noise_lev_both_short3x_x3", "noise_day4_both", "noise_day4_both_x2", "noise_day4_both_x3", "tb_ict", "tb_validated", "tb_runaway")
+CASH_BOOKS = ("fast_sleeve_r05", "tlt_month_end", "rebal_flow_ls", "bond_me_ief_lqd", "cyc_def_spy", "noise_lev_long", "noise_lev_both_short3x", "noise_lev_both_short3x_x2", "noise_lev_both_short3x_x3", "noise_day4_both", "noise_day4_both_x2", "noise_day4_both_x3", "tb_ict", "tb_validated", "tb_runaway")
 JUDGE_SESSIONS = 63          # about three months: below it the section says plainly that it is too early to judge
 
 

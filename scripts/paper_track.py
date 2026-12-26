@@ -61,6 +61,7 @@ BACKTEST_10Y = {"tlt_month_end": 0.64, "rebal_flow_ls": 0.69, "blend_flow_long":
                 "resid_rev_weekly_x": 0.45, "resid_mom_monthly_x": 0.47, "blend_v6": 1.29,
                 # batch 21 (clean pool, 2018-03 to 2025-06); kept by Toluwani Dec 4 2026 11:20 AM ET as a watch book
                 "bond_me_ief_lqd": 0.83,                                   # batch 5, Alpaca bars (0.78 on Yahoo)
+                "cyc_def_spy": 0.52,                                       # batch 238, 2020-on at 5 bps a side (SPY 0.63): a watch book
                 "late_filer20_short": 0.70,                                # batch 22, 2016-07 to 2025-06 (2020-on 0.99)
                 "blend_v23": 1.39,                                         # batch 23, 2017-01 to 2025-06 (2020-on 1.40)
                 "unreg_sale20_short": 1.10, "dilution20_short": 0.56, "blend_v24": 1.44,   # batch 24 (2020-on 1.10 / 0.74 / 1.49)
@@ -175,6 +176,7 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "tlt_month_end": {"tier": "part of a kept mix", "words": "Holds long-term Treasuries for the last five trading days of each month, when bond funds rebalance."},
     "rebal_flow_ls": {"tier": "part of a kept mix", "words": "Bets on pension funds rebalancing between stocks and bonds in the last days of each month."},
     "blend_flow_long": {"tier": "kept", "words": "SPY plus the two month-end bond-flow trades, sized by recent risk; Sharpe 1.02 since 2003."},
+    "cyc_def_spy": {"tier": "watch (below the goal; not a pass): paper only", "words": "Holds SPY while cyclical sectors (XLY, XLK, XLI) have beaten defensive ones (XLU, XLP) over 20 days, else cash. Batch 238: back-test Sharpe 0.52 since 2020 against SPY's 0.63, 8.4% a year, worst drop -18.8%. Below the goal. Tracked on Toluwani's Dec 26 2026 direction to keep watch books for forward evidence. Added Dec 26: the Dec 1-24 days of its record were computed after the fact from the frozen rule, not watched live."},
     "bond_me_ief_lqd": {"tier": "close to goal", "words": "Holds medium-term Treasury and corporate bond funds for the last five trading days of each month."},
     "resid_rev_weekly_x": {"tier": "failed its exam", "words": "Buys last week's sector laggards and shorts the leaders; old pool."},
     "resid_mom_monthly_x": {"tier": "failed its exam", "words": "Buys stocks beating their sector over the past year and shorts the laggards; old pool."},
@@ -229,6 +231,15 @@ WORDS = {   # tier and one plain sentence per tracked book (Toluwani Dec 4 11:23
     "formd_hungry20_short": {"tier": "passes back-test (variant, exam passed)", "words": "The Form D short kept for hungry issuers: cash burners or companies raising for the second time within a year; a pre-registered variant, passed every bar after 428 trials and every exam step (Dec 7 2026). The widest of the Form D cuts (about 12% gross); the parents stay the tracked books."},
     "formd20_short": {"tier": "passes back-test (unverified)", "words": "Bets against companies for 20 days after they file a Form D, the SEC notice of a private share sale, hedged with SPY; passed every bar set before it ran, after 245 trials. Paper trading is its exam."},
 }
+
+
+def cyc_def_watch(px: pd.DataFrame, rf_daily: pd.Series) -> pd.Series:
+    """Batch 238's cyc_def_spy, rules frozen: weight set on close t, traded on close t+1, earning from t+2, 5 bps a side."""
+    import liquid_round222 as L222
+    last = px.dropna(how="all").index[-1]
+    E = px.loc[:last]
+    rf = rf_daily.reindex(E.index).fillna(0.0)
+    return L222.timing(L222.cyc_def_weight(E), E["SPY"].pct_change(fill_method=None) - rf, rf, L222.ROUND["etf_cost_side"]["real"]["SPY"])
 
 
 def bond_me(px: pd.DataFrame, rf_daily: pd.Series) -> pd.Series:
@@ -1144,6 +1155,13 @@ def main() -> None:
     if {"IEF", "LQD"} <= set(close.columns) and close[["IEF", "LQD"]].notna().any().all():
         bk = bk.join(bond_me(close[["IEF", "LQD"]], rf).rename("bond_me_ief_lqd"))
         names.append("bond_me_ief_lqd")
+    cyc = ["SPY", "XLY", "XLK", "XLI", "XLU", "XLP"]
+    if set(cyc) <= set(close.columns) and close[cyc].notna().any().all():      # watch book (his Dec 26 2026 direction); never blocks the run
+        try:
+            bk = bk.join(cyc_def_watch(close[cyc], rf).rename("cyc_def_spy"))
+            names.append("cyc_def_spy")
+        except Exception as e:
+            print(json.dumps({"cyc_def_spy": "skipped", "error": f"{type(e).__name__}: {str(e)[:200]}"}), flush=True)
     bl6, bl6c, bl23, bl24, bl25, bl32, legs24, stock_error, pool_rep = None, None, None, None, None, None, None, None, {}
     mood_now = pool_C = None
     fd_ev = fb_ev = ub_ev = ur_ev = ff_ev = hg_ev = hu_ev = sa_ev = hu15_w = hu15d_w = None

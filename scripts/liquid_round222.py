@@ -246,6 +246,13 @@ def timing(w: pd.Series, excess: pd.Series, rf: pd.Series, cost_turn: float) -> 
     return rf + held * excess.fillna(0.0) - turn * cost_turn
 
 
+def cyc_def_weight(E: pd.DataFrame) -> pd.Series:
+    """Batch 238's rule: 1 when XLY, XLK, XLI (mean 20-session return) beat XLU, XLP, else 0. Also used by the paper tracker."""
+    m = lambda cols: (E[cols] / E[cols].shift(20) - 1).mean(axis=1)
+    x = m(["XLY", "XLK", "XLI"]) - m(["XLU", "XLP"])
+    return (x > 0).astype(float).where(x.notna(), 0.0)
+
+
 def etf_book(book: str, E: pd.DataFrame, rf: pd.Series) -> tuple[pd.Series, pd.Series, list] | None:
     """(weight, excess return while on, cost keys of the legs traded); None when an ETF of the rule is not in data."""
     need = {"us_lead_countries": ["SPY"] + COUNTRIES, "cyc_def_spy": ["SPY", "XLY", "XLK", "XLI", "XLU", "XLP"]}[book]
@@ -256,9 +263,7 @@ def etf_book(book: str, E: pd.DataFrame, rf: pd.Series) -> tuple[pd.Series, pd.S
         rb = E[COUNTRIES].pct_change(fill_method=None).mean(axis=1)
         x = (E["SPY"] / E["SPY"].shift(21) - 1) - (E[COUNTRIES] / E[COUNTRIES].shift(21) - 1).mean(axis=1)
         return (x > 0).astype(float).where(x.notna(), 0.0), rb - rs, ["country", "SPY"]
-    m = lambda cols: (E[cols] / E[cols].shift(20) - 1).mean(axis=1)
-    x = m(["XLY", "XLK", "XLI"]) - m(["XLU", "XLP"])
-    return (x > 0).astype(float).where(x.notna(), 0.0), rs - rf, ["SPY"]
+    return cyc_def_weight(E), rs - rf, ["SPY"]
 
 
 # ---------- build per batch ----------
