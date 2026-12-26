@@ -1,17 +1,23 @@
 {
- "checked": "2026-12-26T02:40:02-05:00",
- "summary": "runner nothing: the queue is empty or finished",
+ "checked": "2026-12-26T10:35:01-05:00",
+ "summary": "running batch250 (None)",
  "runner_last_tick": {
-  "at": "2026-12-26T02:40:00-05:00",
+  "at": "2026-12-26T10:32:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [],
+ "running": [
+  {
+   "name": "batch250",
+   "step": null,
+   "started": "2026-12-26T10:34:02-05:00"
+  }
+ ],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-26T02:40:02-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 49b3b01",
+  "at": "2026-12-26T10:35:01-05:00",
+  "step": "synced",
+  "words": "Live updated to cf3a443 (Register batch 250: three NQ rules from a signal group's stated method (fixed stop, runner); no restart needed; rollback tag pre-sync-2026-12-26-1035; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
