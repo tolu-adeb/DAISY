@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "b21933cabc217cb8",
+ "started": "2026-12-26T10:50:02-05:00",
+ "ledger_before": 643,
+ "commit": "c12a8a8",
+ "ledger_rows": [
+  "batch252,scripts/fut_trap_ctx_batch252.py,b21933cabc217cb8,2,645,server,685de9210204c499,076f240a52956fc7341f68497018b69332f3b8607eec1961767672fd489cc57a,2026-12-26T15:51:18Z,docs/29 batch 252: failed-breakout rule with context and a walk-forward forecast (hindsight on batch 250; asset futures)"
+ ],
+ "ended": "2026-12-26T10:51:18-05:00"
+}
