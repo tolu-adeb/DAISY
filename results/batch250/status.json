@@ -1,0 +1,11 @@
+{
+ "status": "done",
+ "fingerprint": "a3946d18913b2ce5",
+ "started": "2026-12-26T10:34:02-05:00",
+ "ledger_before": 640,
+ "commit": "cf3a443",
+ "ledger_rows": [
+  "batch250,scripts/fut_calls_batch250.py,a3946d18913b2ce5,3,643,server,8ece772efe5b734f,eb0f29507ada6b6cba74cfb75fab2a2324f3b3fc2cea294c14907c8b1e289a46,2026-12-26T15:35:52Z,\"docs/29 batch 250: three NQ rules written from a signal group's stated method, tight stop and a runner to the close (asset futures)\""
+ ],
+ "ended": "2026-12-26T10:35:52-05:00"
+}
