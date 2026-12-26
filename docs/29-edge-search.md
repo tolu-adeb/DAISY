@@ -9512,3 +9512,28 @@ pass): paper only". Rule frozen as registered (scripts/liquid_round222.cyc_def_w
 counts from Dec 1 like the other books; the days before Dec 26 were computed after the fact, and the label says so.
 Not added: resid_mom_long (0.15, drop -44%), liq_formd20_short (0.11 on 191 events; the easy-to-borrow paper copies of
 the filing shorts already watch that question), everything else negative.
+
+### Batch 252 result (runner, Dec 26 2026 10:52 AM ET; ledger 645, row by the runner; bar 3.952; scored from 2021-01-04)
+
+| book | trades (a year) | Sharpe 2021-on (before costs) | %/yr at 2x (SPY 12.7%) | PF monthly (SPY 1.82) | worst drop | win rate | pts/trade net (gross) | alpha t | 2x cost | beats random | tier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| fut_trap_context | 1,404 (225) | 0.35 (0.66) | 8.4% | 1.54 | -27% | 24.5% | +1.51 (+3.51) | 0.89 | 0.05 | 94% | below |
+| fut_trap_forecast | 2,207 (422) | -0.39 (0.10) | -7.0% | 0.84 | -57% | 16.5% | -0.86 (+1.14) | -0.81 | -0.86 | 57% | below |
+| reference: batch 250's rule, same days (free report) | 2,976 | 0.38 (0.88) | | | | | (+4.22) | | | | |
+
+- Neither is an improvement by the reading written first (0.3 above the reference and positive at 2x cost). The
+  context version is level with the ungated rule (0.35 against 0.38) on half the trades and a smaller drop (-27%
+  against -47% for batch 250 from 2020); it is just positive at 2x cost (0.05) and beats 94% of random entries, one
+  point short of the 95% line. Years: 2021 +28%, 2022 +1%, 2023 -4%, 2024 +5%, 2025 +32%, 2026 Q1 -11%.
+- The forecast made the rule worse. Its picks looked better inside each training set (top third +0.2 to +7.4 bps a
+  trade against about 0 overall) and did not hold the year after: the coefficients change sign from refit to refit.
+  With the price, VIX, release-day and trend inputs we have, which failed break will run cannot be forecast.
+- The ungated rule read from 2021 is 0.38 after costs and 0.88 before; 2020 was its bad year (-26%).
+- Paper (Toluwani's direction, Dec 26: keep on paper what shows promise or is worth watching for information): the
+  failed-breakout rule and its context version go on nightly forward paper from the Dec 28 session, labelled "below
+  the bar; tracked for information only". Neither is a candidate and nothing here changes a pass rule.
+
+Taught us: stated context (New York morning, no release days) halves the trades and the drop without adding edge, and
+a walk-forward forecast on the inputs we hold subtracts -> lessons item 5 again. What the group says it watches and we
+cannot test is the order book and tape, dealer gamma, and semiconductors minute by minute; a next step needs one of
+those data sources, not another filter on prices.

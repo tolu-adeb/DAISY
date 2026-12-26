@@ -2155,7 +2155,10 @@
     "fut_level_stab",
     "fut_trap_reversal",
     "fut_calls_model",
-    "batch250"
+    "batch250",
+    "fut_trap_context",
+    "fut_trap_forecast",
+    "batch252"
    ],
    "by": "signal-group method thread",
    "updated": "2026-12-26",
@@ -2164,7 +2167,9 @@
    "hold_style": {
     "fut_level_stab": "intraday",
     "fut_trap_reversal": "intraday",
-    "fut_calls_model": "intraday"
+    "fut_calls_model": "intraday",
+    "fut_trap_context": "intraday",
+    "fut_trap_forecast": "intraday"
    },
    "what": "Three NQ rules that copy how a futures signal group says it trades: fade prior-session highs and lows with a tight stop, re-enter if stopped, and let the winner run to the close.",
    "why": "Toluwani asked on Dec 26 2026 for a concrete strategy from the group's calls, or one that copies its method. Two earlier tests of its entries (batches 46 and 49) used early exits and failed; this one tests a fixed stop and a runner.",
@@ -2173,20 +2178,24 @@
     "Level fade: a minute trades to within 0.02% of a prior-session high (short) or low (long) and closes inside it. Stop 0.10%.",
     "Failed break: price went 0.03% or more beyond such a level in the last 15 minutes and closes back inside. Trade back into the range; stop one tick beyond the 15-minute extreme.",
     "Timing model: a score fitted to where the group entered on 131 calls (Sep 1 to Oct 23 2026), not to profit. Stop 0.10%.",
-    "Cost 2 NQ points a round trip, tested at 2x and 3x. March 2020 to March 2026, years the group's record does not cover."
+    "Cost 2 NQ points a round trip, tested at 2x and 3x. March 2020 to March 2026, years the group's record does not cover.",
+    "Batch 252 (hindsight): the failed break only from 09:30 to 11:30 ET and never on a big-release day.",
+    "Batch 252 (hindsight): the failed break taken only when a forecast, refitted each January on earlier years' trades, ranks the setup in its best third."
    ],
-   "result": "Batch 250 (ledger 643): level fade -0.66, failed break 0.17 (0.69 before costs), timing model -0.12; NQ buy and hold 0.70. All below the keeping floor.",
+   "result": "Batch 250 (ledger 643): level fade -0.66, failed break 0.17 (0.69 before costs), timing model -0.12; NQ buy and hold 0.70. All below the keeping floor. Batch 252 (ledger 645, scored from 2021): with context 0.35, with the forecast -0.39; the plain rule over the same days 0.38.",
    "watch": [
     "Each rule was run once on 39 sessions of Sep to Oct 2026 before registration; no setting was changed afterwards.",
     "The failed break beat 98.5% of random-entry runs but is negative at 2x cost.",
-    "About nine trades in ten stop out; the few that run carry the whole result."
+    "About nine trades in ten stop out; the few that run carry the whole result.",
+    "The forecast's picks looked better in training and worse the year after: its inputs do not say which break will run.",
+    "The failed break and its context version are on forward paper from Dec 28 2026 for information only; neither is a candidate."
    ],
-   "lesson": "The parts of the method a rule can copy (levels, fades, timing) do not survive costs at about 600 trades a year. Whatever the group's record shows, it is not in these rules.",
+   "lesson": "The parts of the method a rule can copy (levels, fades, timing, stated context, a forecast on price inputs) do not survive costs. Whatever the group's record shows, it is not in these rules; testing more needs order-book, options-positioning or semiconductor data.",
    "worked": false,
    "summary": [
-    "None of the three rules built from the signal group's method makes money after costs on NQ from 2020 to March 2026.",
-    "Only the failed-breakout reversal has an edge before costs (+3.6 points a trade), and two points of cost take almost all of it.",
-    "Rules copied from this group are now closed after three rounds of tests."
+    "None of the five rules built from the signal group's method makes real money after costs on NQ.",
+    "The failed-breakout reversal has an edge before costs (+3.5 to +4 points a trade); adding their stated context kept it level and a forecast made it worse.",
+    "Two versions are on paper to watch going forward, labelled below the bar."
    ],
    "variants": {}
   }
