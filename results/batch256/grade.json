@@ -1,0 +1,27 @@
+{
+ "batch": "batch256",
+ "graded": "2026-12-26T11:10:03-05:00",
+ "rows": [
+  {
+   "id": "batch256:results/fut_trap_chips_size",
+   "name": "fut trap chips size",
+   "test": "fut_trap_chips_size",
+   "verdict": "fails",
+   "group": "failed",
+   "words": "failed its own bars or the keeping floor",
+   "sharpe": 0.47,
+   "cagr": 0.1184,
+   "spy_cagr": 0.1549,
+   "max_dd": -0.2851,
+   "pf_monthly": 1.587,
+   "pf_goal_met": false,
+   "evidence_t": 1.2,
+   "bar": 3.95,
+   "dsr": 0.2904087108484639,
+   "hindsight": false,
+   "why": "Its Sharpe of 0.47 is under the keeping floor of 1.0."
+  }
+ ],
+ "exam": null,
+ "line": "batch256: 1 results; fut trap chips size failed (0.47)"
+}
