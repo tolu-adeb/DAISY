@@ -1,24 +1,18 @@
 {
- "checked": "2026-12-26T10:50:03-05:00",
- "summary": "running batch252 (None)",
+ "checked": "2026-12-26T10:55:11-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-26T10:48:02-05:00",
+  "at": "2026-12-26T10:54:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
- "running": [
-  {
-   "name": "batch252",
-   "step": null,
-   "started": "2026-12-26T10:50:02-05:00"
-  }
- ],
+ "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-26T10:50:03-05:00",
-  "step": "synced",
-  "words": "Live updated to c12a8a8 (Register batch 252: failed-breakout rule with context and a walk-forward forecast (hindsig); no restart needed; rollback tag pre-sync-2026-12-26-1050; GitHub main pushed.",
-  "light": "success"
+  "at": "2026-12-26T10:55:11-05:00",
+  "step": "waiting",
+  "words": "test site has served 8ffa067 for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
