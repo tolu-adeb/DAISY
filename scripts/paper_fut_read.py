@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = {"report": "paper_fut_read", "books_glob": "fut_*.json", "backtest_from": "2020-01-02",
+SPEC = {"report": "paper_fut_read", "books_glob": "fut_*.json", "outlier_pts": 300, "backtest_from": "2020-01-02",
         "backtest_file": "newest research/books/batch<N>_<book>.csv", "z": "(paper mean - back-test mean) / (back-test sd / sqrt(paper sessions))"}
 
 
@@ -55,7 +55,9 @@ def read_book(paper: Path, books: Path, j: Path, today: str) -> dict:
     pts = [float(m.group(1)) for r in rows if (m := re.match(r"([+-][\d.]+) \w+ pts", str(r.get("status", ""))))]
     out.update({"trades_closed": len(pts), "trades_open": sum(str(r.get("status", "")).startswith("open") for r in rows),
                 "avg_net_pts": round(float(np.mean(pts)), 2) if pts else None,
-                "win_rate": round(float(np.mean([p > 0 for p in pts])), 2) if pts else None})
+                "win_rate": round(float(np.mean([p > 0 for p in pts])), 2) if pts else None,
+                "outliers": [{k: r.get(k) for k in ("day", "side", "price", "reason", "status")} for r in rows
+                             if (m := re.match(r"([+-][\d.]+) \w+ pts", str(r.get("status", "")))) and abs(float(m.group(1))) > SPEC["outlier_pts"]]})
     bt = backtest(books, book)
     if bt is None or not len(ret):
         out["backtest"] = "not in data"
@@ -79,7 +81,8 @@ def selftest() -> None:
         (p / "fut_x.json").write_text(json.dumps({"book": "fut_x", "track_from": "2026-12-07", "as_of": "2026-12-10"}))
         (p / "fut_x.csv").write_text("day,ret,nq_ret\n2026-12-07,0.01,0.02\n2026-12-08,0,\n2026-12-10,-0.005,0.01\n")
         (p / "orders_fut_x.json").write_text(json.dumps({"orders": [{"status": "+12.50 NQ pts, +0.50% after costs"},
-                                                                    {"status": "-4.00 NQ pts, -0.20% after costs"}, {"status": "open (paper)"}]}))
+                                                                    {"status": "-4.00 NQ pts, -0.20% after costs"}, {"status": "open (paper)"},
+                                                                    {"day": "2026-12-09", "status": "-400.00 NQ pts, -1.60% after costs"}]}))
         idx = pd.bdate_range("2020-01-02", periods=500)
         pd.Series(np.r_[np.full(250, 0.002), np.full(250, -0.002)], index=idx, name="ret").to_csv(b / "batch84_fut_x.csv")
         pd.Series(np.full(500, 9.0), index=idx, name="ret").to_csv(b / "batch5_fut_x.csv")   # older batch: must be ignored
@@ -88,7 +91,8 @@ def selftest() -> None:
         r = r[0]
         assert r["sessions"] == 3 and r["days_with_position"] == 2 and r["missing_weekdays"] == ["2026-12-09"], r
         assert abs(r["paper_total"] - (1.01 * 0.995 - 1)) < 1e-4 and r["nq_ret_missing"] == 1, r
-        assert r["trades_closed"] == 2 and r["trades_open"] == 1 and r["avg_net_pts"] == 4.25 and r["win_rate"] == 0.5, r
+        assert [x["day"] for x in r["outliers"]] == ["2026-12-09"], r
+        assert r["trades_closed"] == 3 and r["trades_open"] == 1 and r["avg_net_pts"] == -130.5 and r["win_rate"] == 0.33, r
         assert abs(r["backtest"]["mean_daily"]) < 1e-9 and r["backtest"]["z"] > 0, r    # newest batch (84) read, not batch 5
     print("selftest ok")
 
