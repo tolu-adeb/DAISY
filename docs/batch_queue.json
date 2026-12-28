@@ -2082,6 +2082,7 @@
   "steps": [
    "run"
   ],
-  "asset": "futures"
+  "asset": "futures",
+  "trials": 0
  }
 ]
