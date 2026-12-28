@@ -2073,5 +2073,15 @@
   ],
   "asset": "futures",
   "trials": 1
+ },
+ {
+  "name": "paper_fut_read_1228",
+  "script": "scripts/paper_fut_read.py",
+  "fingerprint": "3cb727d073148bd4",
+  "ledger_before": 647,
+  "steps": [
+   "run"
+  ],
+  "asset": "futures"
  }
 ]
