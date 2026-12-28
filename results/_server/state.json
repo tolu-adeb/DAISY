@@ -1,19 +1,17 @@
 {
- "checked": "2026-12-28T10:05:12-05:00",
- "summary": "runner ran: paper_fut_read_1228",
+ "checked": "2026-12-28T10:10:03-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-28T10:04:02-05:00",
-  "did": "ran",
-  "batch": "paper_fut_read_1228",
-  "status": "done",
-  "why": null
+  "at": "2026-12-28T10:10:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-28T10:05:12-05:00",
-  "step": "synced",
-  "words": "Live updated to 74c684c (Queue entry: trials 0 for the futures paper read); no restart needed; rollback tag pre-sync-2026-12-28-1005; GitHub main pushed.",
+  "at": "2026-12-28T10:10:03-05:00",
+  "step": "level",
+  "words": "live, test and GitHub main are on 74c684c",
   "light": "success"
  },
  "ops_latest": [
