@@ -1,15 +1,15 @@
 {
- "checked": "2026-12-28T16:20:03-05:00",
+ "checked": "2026-12-28T16:25:03-05:00",
  "summary": "runner nothing: quiet hours: the live site's daily pass (16:20 to 17:05 New York time)",
  "runner_last_tick": {
-  "at": "2026-12-28T16:20:02-05:00",
+  "at": "2026-12-28T16:24:02-05:00",
   "did": "nothing",
   "why": "quiet hours: the live site's daily pass (16:20 to 17:05 New York time)"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-28T16:20:03-05:00",
+  "at": "2026-12-28T16:25:03-05:00",
   "step": "waiting",
   "words": "live update to 0adb07e waits: quiet hours: the live site's daily pass (16:20 to 17:05 New York time)",
   "light": "pending"
@@ -35,15 +35,7 @@
   }
  ],
  "maint": {
-  "issues": [
-   {
-    "id": "26e0058180",
-    "kind": "freshness",
-    "key": "[hidden]",
-    "words": "paper accounts last updated 2026-12-24; the nightly run should cover 2026-12-25",
-    "first_seen": "2026-12-26T16:40:03-05:00"
-   }
-  ],
+  "issues": [],
   "decisions": {
    "3": {
     "decision": "approve",
