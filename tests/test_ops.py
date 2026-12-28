@@ -74,3 +74,11 @@ def test_grade_and_digest_read_the_lab_and_light_up(tmp_path):
     assert d["lights"]["batches"]["light"] == "failed" and d["lights"]["data"]["light"] == "failed" and "batches" in d["headline"]
     assert OPS.latest_digest(tmp_path)["day"] == "2026-12-07" and "DAISY daily digest" in OPS.digest_text(d)
     assert OPS._last_session(dt.datetime(2026, 12, 7, 8, 0, tzinfo=OPS.NY)) == "2026-12-04"       # Monday morning: Friday
+
+
+def test_data_light_is_green_after_a_market_holiday(tmp_path, monkeypatch):
+    monkeypatch.setattr(OPS, "_last_bar", lambda data: "2026-12-24")
+    data_light = lambda *a: OPS.digest(tmp_path, dt.datetime(*a, tzinfo=OPS.NY))["lights"]["data"]["light"]  # noqa: E731
+    assert data_light(2026, 12, 25, 16, 40) == "success"      # Christmas, a Friday: no bar is due
+    assert data_light(2026, 12, 28, 8, 0) == "success"        # Monday morning, still Thursday's bar
+    assert data_light(2026, 12, 28, 17, 0) == "error"         # Monday after the close: a really missing bar still shows

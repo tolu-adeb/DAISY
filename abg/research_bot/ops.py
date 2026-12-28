@@ -439,9 +439,10 @@ def _last_bar(data: Path) -> str | None:
 
 
 def _last_session(now: dt.datetime) -> str:
-    """The latest weekday whose close has passed (holidays are not known here, so a holiday reads one day stale)."""
+    """The latest NYSE session whose close has passed (weekends and exchange holidays skipped)."""
+    from abg.live.market_hours import is_trading_day
     d = now.date() if now.time() >= dt.time(16, 30) else now.date() - dt.timedelta(days=1)
-    while d.weekday() >= 5:
+    while not is_trading_day(d):
         d -= dt.timedelta(days=1)
     return d.isoformat()
 
