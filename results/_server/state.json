@@ -1,19 +1,17 @@
 {
- "checked": "2026-12-28T10:15:12-05:00",
- "summary": "runner ran: paper_fut_read_1228b",
+ "checked": "2026-12-28T10:20:03-05:00",
+ "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-28T10:14:02-05:00",
-  "did": "ran",
-  "batch": "paper_fut_read_1228b",
-  "status": "done",
-  "why": null
+  "at": "2026-12-28T10:20:02-05:00",
+  "did": "nothing",
+  "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-28T10:15:12-05:00",
+  "at": "2026-12-28T10:20:03-05:00",
   "step": "synced",
-  "words": "Live updated to 77b29f0 (Futures paper read: list trades over 300 pts (log check); queue rerun); no restart needed; rollback tag pre-sync-2026-12-28-1015; GitHub main pushed.",
+  "words": "Live updated to b90d129 (Futures lessons: first weekly paper read (Dec 28)); no restart needed; rollback tag pre-sync-2026-12-28-1020; GitHub main pushed.",
   "light": "success"
  },
  "ops_latest": [
