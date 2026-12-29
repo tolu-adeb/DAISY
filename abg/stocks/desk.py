@@ -25,13 +25,14 @@ import json
 import logging
 import time
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from abg.utils import jsonable
 
 from . import board as B
+from . import news as N
 from . import pitch_plan as P
 from . import pitchbook as PB
 from . import thesis as T
@@ -438,6 +439,14 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                        "earnings": earnings.get(c.symbol), "fund_provider": provider}
                 if c.book != "dual_momentum":
                     ctx.update(self.research_context(c.symbol, fund, peers, state.date, mood))
+                tags = None
+                if c.is_entry and c.book != "dual_momentum":      # zero-weight context tags (docs/22.14); never fatal
+                    try:
+                        since = (date.fromisoformat(state.date) - timedelta(days=61)).isoformat()
+                        tags = {**N.context_tags(N.recent(self.db, c.symbol, since=since, limit=300), state.date, self.cfg),
+                                "looked_up": c.symbol in enrich_set}
+                    except Exception as e:
+                        log.info("stocks: context tags for %s failed (%s)", c.symbol, type(e).__name__)
                 try:
                     packs.append(T.build_pack(c, state, self.cfg, fund=fund, peers=peers or [],
                                               news=news or [], provider=provider, ctx=ctx))
@@ -447,6 +456,9 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                     log.warning("stocks: plan for %s failed its checks (%s); pitching without it", c.symbol, e)
                     packs.append(T.build_pack(c, state, self.cfg, fund=None, peers=[], news=news or [],
                                               provider=provider, ctx={**ctx, "earnings": None}))
+                if tags is not None:
+                    tags["earnings_in_hold"] = bool((packs[-1].get("plan") or {}).get("earnings_in_hold"))
+                    packs[-1]["context_tags"] = tags
 
             if getattr(self.s, "pitch_ai_memo", False) and getattr(self.s, "anthropic_api_key", None):
                 await self._writeups(packs)
@@ -496,7 +508,7 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                                       "candidates": [_public(p) for p in packs]})
             self._broadcast("stocks_daily", self.last_daily)
         try:                                       # the signals log (added): never fatal to the pass
-            sg = await self.check_signals(post=None if post else False)
+            sg = await self.check_signals(post=None if post else False, hold=not post)
             self.last_daily["signals"] = {"new": len(sg["new"]), "posted": sg["posted"]}
         except Exception as e:
             log.info("stocks: signals check failed (%s)", type(e).__name__)
@@ -523,6 +535,7 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                            "sent_bucket": _sent_bucket(p.get("sentiment"), self.cfg),
                            "fair_value": (p.get("valuation") or {}).get("fair_value"),
                            "upside": (p.get("valuation") or {}).get("upside"),
+                           "tags": p.get("context_tags"),      # recorded, no weight: to split the record by later
                            "plan": P.plan_record(p, pc), "plan_mark": None, "track": None,
                            "marked": None, "last": None, "ret": None, "spy_ret": None, "excess": None})
 
@@ -644,6 +657,10 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                 # added Dec 29 2026 (his card): the carried-over exit calls judged the only way they can be, by what
                 # the name did after the call, one call per name. They stay out of the buy record above.
                 "exits_carried": PB.exit_record(PB.first_per_name(old_exits)),
+                # added Dec 30 2026 (his card): the same buys with a gap through the stop booked at that day's open and
+                # an assumed cost taken off, and the record split by the zero-weight context tags. Shown beside the
+                # record above; nothing stored changes.
+                "honest": PB.honest(buys, self.store.frame), "by_tag": PB.by_tag(buys),
                 "notes": {"all": "every row, SELL/TRIM included, from the signal's close to the latest close",
                           "track": "every row, SELL/TRIM included, from the tested entry (the next open)",
                           "buys": "BUY and ADD pitches only, from the tested entry: the record to quote",
@@ -736,9 +753,13 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
 
     async def _post_to(self, url: str | None, embeds: list[dict], content: str | None = None,
                        username: str = "Stock Desk", files: list[Path] | None = None, kind: str | None = None,
-                       title: str | None = None) -> str:
+                       title: str | None = None, edit: str | None = None, silent: bool = False) -> str:
         """Post embeds (and optional PNGs, referenced from an embed as ``attachment://<name>``). With ``kind`` (picks,
-        signals, paper, ops) the post opens with the shared header line and its embeds take the kind's colour and footer."""
+        signals, paper, ops) the post opens with the shared header line and its embeds take the kind's colour and footer.
+        ``edit`` is the id of an earlier message from the same webhook: that message is rewritten in place and no new
+        one is sent. ``silent`` sends a new message without a notification. The message's id is left in
+        ``self.last_post_id`` (None when Discord did not give one)."""
+        self.last_post_id = None
         if not url:
             return "dashboard"
         if kind:
@@ -750,7 +771,14 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                 "embeds": embeds[:MAX_EMBEDS_PER_POST]}
         if content:
             body["content"] = content[:1900]
-        target = url + ("&" if "?" in url else "?") + "wait=true"
+        base, _, query = url.partition("?")
+        if edit:                                     # a webhook may rewrite only its own messages
+            target, files = f"{base}/messages/{edit}" + (f"?{query}" if query else ""), None
+            body.pop("username", None)
+        else:
+            target = url + ("&" if query else "?") + "wait=true"
+            if silent:
+                body["flags"] = 4096                 # SUPPRESS_NOTIFICATIONS: can only be set when a message is made
         files = [f for f in (files or []) if f and Path(f).is_file()][:10]
         try:
             if files:
@@ -762,7 +790,11 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                 if resp.status_code >= 400:          # status only: the URL carries the webhook token
                     raise RuntimeError(f"HTTP {resp.status_code}")
             else:
-                await self.engine.http.request("POST", target, provider="discord", json=body)
+                resp = await self.engine.http.request("PATCH" if edit else "POST", target, provider="discord", json=body)
+            try:
+                self.last_post_id = str(resp.json()["id"])
+            except Exception:                        # a post without an id is still a post; it just cannot be edited later
+                self.last_post_id = None
             return "posted"
         except Exception as e:
             self.errors.append({"ts": time.time(), "where": "discord", "error": type(e).__name__})

@@ -310,7 +310,7 @@ export async function scorecard() {
   const stat = (k, v, sub) => `<div class="stat"><span class="caps muted">${k}</span><span class="v num">${v}</span><span class="muted small">${sub}</span></div>`;
   const hit = (x) => (x == null ? "—" : pct(x, 0));
   const sp = d.spread || {}, sgn = (x) => (x > 0 ? "+" : "") + pct(x);
-  const spreadLine = sp.available ? `The middle pitch is ${sp.median_ret >= 0 ? "up" : "down"} ${pct(Math.abs(sp.median_ret))}. The best ${sp.top.length} (${sp.top.map((x) => `${esc(x.symbol)} ${sgn(x.ret)}`).join(", ")}) carry ${sp.top_share_of_avg == null ? "most" : pct(sp.top_share_of_avg, 0)} of the average; without them it is ${sgn(sp.avg_ret_without_top)}.${sp.days ? ` The ${sp.n} scored pitches came from ${plural(sp.days, "day")}${sp.top_day && sp.top_day.n > 1 ? `, ${sp.top_day.n} of them from ${esc(sp.top_day.day)} alone` : ""}; one day's pitches move together.` : ""}` : "";
+  const spreadLine = sp.available ? `The middle pitch is ${sp.median_ret >= 0 ? "up" : "down"} ${pct(Math.abs(sp.median_ret))}. The best ${sp.top.length} (${sp.top.map((x) => `${esc(x.symbol)} ${sgn(x.ret)}`).join(", ")}) carry ${sp.top_share_of_avg == null ? "most" : pct(sp.top_share_of_avg, 0)} of the average; without them it is ${sgn(sp.avg_ret_without_top)}.${sp.days ? ` The ${sp.n} scored pitches came from ${plural(sp.days, "day")}${sp.top_day && sp.top_day.n > 1 ? `, ${sp.top_day.n} of them from ${esc(sp.top_day.day)} alone` : ""}; a day's pitches move together.` : ""}` : "";
   const ps = (o) => [o.n, o.resolved, hit(o.t1_rate), hit(o.t2_rate), hit(o.stop_first_rate), hit(o.time_rate), o.avg_r_now == null ? "—" : num(o.avg_r_now, 2)];
   const f = d.forming || {}, xc = d.exits_carried || {};
   const exitStats = (x) => `<div class="stats">${stat("SELL and TRIM calls", x.n, `${(x.by_rating || {}).SELL ?? 0} sell · ${(x.by_rating || {}).TRIM ?? 0} trim`)}
@@ -325,7 +325,7 @@ export async function scorecard() {
         ${stat("Reached T1", hit(pa.t1_rate), `of ${pa.resolved ?? 0} resolved plans`)}
         ${stat("Stopped out first", hit(pa.stop_first_rate), "before any target")}</div>
         <p class="muted small" style="margin-top:18px">There is no portfolio behind these numbers: each pitch is one idea, measured on its own from the open after its signal.
-        ${ex.n ? "SELL and TRIM pitches are left out here and scored as exits below." : "SELL and TRIM pitches are left out here."} ${spreadLine}${gap.avg_r ? ` ${term("R")}: ${esc(gap.avg_r)}.` : ""}</p>`, { alt: true })
+        ${ex.n ? "SELL and TRIM pitches are left out here and scored as exits below." : "SELL and TRIM pitches are left out here."} ${spreadLine} ${esc(d.honest?.words||"")} ${esc(d.by_tag?.words||"")}${gap.avg_r ? ` ${term("R")}: ${esc(gap.avg_r)}.` : ""}</p>`, { alt: true })
     + (ex.n ? section("Exit calls", `<p class="small">${term("Exit call", "Exit call")}s are judged by what the name did next.</p>${exitStats(ex)}
         <p class="muted small" style="margin-top:18px">An exit is judged by what the name did after we said to get out, not by a return we never held.</p>`) : "")
     + (xc.n ? section("Exit calls carried over", `<p class="small">SELL and TRIM calls from before the pitch book, one per name. They stay out of the buy record.</p>${exitStats(xc)}`) : "")
@@ -388,7 +388,7 @@ export async function explore() {
       empty("No upcoming IPOs or new listings on file. The calendar is read during the 8:30 ET scan and needs a Finnhub key."), { alt: true });
 }
 
-// ====================================================================== Settings (read-only for viewers)
+// ============ Settings (read-only for viewers)
 export async function settings() {
   const [s, h] = await Promise.all([api("/api/stocks/settings"), api("/api/stocks/holdings")]);
   const yes = (b) => (b ? '<span class="up">✓ on</span>' : '<span class="muted">off</span>'), has = (b) => (b ? '<span class="up">✓ present</span>' : '<span class="muted">not set</span>');

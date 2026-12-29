@@ -780,6 +780,11 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
         # rank first; at the same rank a tested rule pitch comes before an analyst's idea and a near-trigger name
         "sort": (rec.get("daisy_rank") or 3, SOURCE_ORDER[source], -(conv.get("score") or 0)),
     })
+    tags = (row or {}).get("tags") or pack.get("context_tags")
+    if tags:                              # the zero-weight context block (docs/22.14), shown where the company facts are
+        from .news import tag_lines
+        b["fundamental"]["lines"] = b["fundamental"]["lines"] + [_pt(x) for x in tag_lines(tags)]
+        b["fundamental"]["available"] = True
     return b
 
 

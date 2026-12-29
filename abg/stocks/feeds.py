@@ -158,13 +158,16 @@ class NewsFeeds:
         rec = ((j or {}).get("filings") or {}).get("recent") or {}
         since = (datetime.now(NY).date() - timedelta(days=days)).isoformat()
         out = []
-        for form, day, acc, doc in zip(rec.get("form") or [], rec.get("filingDate") or [],
-                                       rec.get("accessionNumber") or [], rec.get("primaryDocument") or []):
+        forms = rec.get("form") or []
+        for form, day, acc, doc, items in zip(forms, rec.get("filingDate") or [], rec.get("accessionNumber") or [],
+                                              rec.get("primaryDocument") or [], rec.get("items") or [""] * len(forms)):
             if day < since or form not in N.FILING_FORMS:
                 continue
             url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}/{doc}" if acc and doc else None
-            a = N.article(symbol, f"{symbol} filed: {N.FILING_FORMS[form]}", "", url, f"{day}T00:00:00-05:00",
-                          "SEC EDGAR", kind="filing", name=name, extra={"form": form})
+            its = [x.strip() for x in str(items or "").split(",") if x.strip()]     # an 8-K's item numbers say what happened
+            what = "; ".join(N.ITEM_WORDS[i] for i in its if i in N.ITEM_WORDS)
+            a = N.article(symbol, f"{symbol} filed: {N.FILING_FORMS[form]}" + (f": {what}" if what else ""), "", url,
+                          f"{day}T00:00:00-05:00", "SEC EDGAR", kind="filing", name=name, extra={"form": form, "items": its})
             a["sent"], a["rel"] = 0.0, 1.0
             out.append(a)
         return out[:10]

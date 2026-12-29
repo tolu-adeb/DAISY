@@ -233,6 +233,113 @@ def spread(rows: list[dict], top: int = 3) -> dict:
             "days": len(days), "top_day": {"day": big[0], "n": big[1]}}
 
 
+COST_SIDE = 0.0005               # assumed: 5 hundredths of a percent each way, the same as the pitch watch books
+MIN_SPLIT = 100                  # scored pitches a side before a split by a context tag is worth reading
+
+
+def honest(rows: list[dict], frame) -> dict:
+    """The buy record with two things the plain record leaves out: a stop that was gapped through is booked at that
+    day's open (the plain record books it at the stop level, which no order could have got), and an assumed cost
+    each way. Computed beside the record; no stored pitch changes. ``frame`` gives a symbol's daily bars."""
+    n = gapped = 0
+    plain = gap = ex = 0.0
+    n_ex = 0
+    for r in rows:
+        t = r.get("track") or {}
+        if t.get("ret") is None:
+            continue
+        ret = t["ret"]
+        entry, stop = _f(r.get("entry_open")), _f((r.get("plan") or {}).get("stop"))
+        if r.get("status") == "closed" and r.get("close_reason") == "stop" and entry and stop:
+            try:
+                px = frame(r["symbol"])
+                o = _f(px.loc[pd.Timestamp(r["closed_at"]), "open"])
+            except Exception:
+                o = None
+            if o and o < stop:
+                ret, gapped = o / entry - 1, gapped + 1
+        n, plain, gap = n + 1, plain + t["ret"], gap + ret
+        if t.get("spy") is not None:
+            n_ex, ex = n_ex + 1, ex + ret - 2 * COST_SIDE - t["spy"]
+    if not n:
+        return {"n": 0, "available": False}
+    out = {"n": n, "available": True, "gapped": gapped, "cost_side": COST_SIDE, "avg_ret": _r(plain / n),
+           "avg_ret_gap": _r(gap / n), "avg_ret_net": _r(gap / n - 2 * COST_SIDE),
+           "avg_excess_net": _r(ex / n_ex) if n_ex else None}
+    out["words"] = (f"Stricter count of the same {n} buys: {gapped} opened below the stop and "
+                    f"{'is' if gapped == 1 else 'are'} booked at that open, and {COST_SIDE:.2%} a side is taken off as an "
+                    f"assumed cost. That gives {out['avg_ret_net']:+.1%} on average"
+                    + (f", {out['avg_excess_net']:+.1%} against SPY" if out["avg_excess_net"] is not None else "")
+                    + f" (plain record {out['avg_ret']:+.1%}). Against SPY here always means from the entry's open to the "
+                      "exit or latest close, SPY over the same days.")
+    return out
+
+
+LUCK_MIN = 10                    # scored pitches on each side before a split enters the luck check
+LUCK_SHUFFLES = 1000
+
+
+def _t(x, m):
+    a, b = x[m], x[~m]
+    v = a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b)
+    return float((a.mean() - b.mean()) / v ** 0.5) if v > 0 else 0.0
+
+
+def tag_luck(splits: dict, x, shuffles: int = LUCK_SHUFFLES, seed: int = 20261230) -> dict | None:
+    """One luck check for ALL the splits at once. With many tags, one will look good by chance: so the largest gap
+    among them is compared with the largest gap in the same pitches with their results shuffled. ``p_family`` is how
+    often shuffled results beat it; small (under 0.05) means the best split is unlikely to be luck alone."""
+    import numpy as np
+    if not splits:
+        return None
+    rng = np.random.default_rng(seed)
+    obs = {k: _t(x, m) for k, m in splits.items()}
+    top = max(obs, key=lambda k: abs(obs[k]))
+    beat = sum(max(abs(_t(xs, m)) for m in splits.values()) >= abs(obs[top]) for xs in (rng.permutation(x) for _ in range(shuffles)))
+    return {"splits": len(splits), "largest": top, "t": round(obs[top], 2), "p_family": round((beat + 1) / (shuffles + 1), 4),
+            "shuffles": shuffles}
+
+
+def by_tag(rows: list[dict], expect: dict | None = None) -> dict:
+    """The buy record split by each zero-weight context tag stored with the pitch, with what each tag was expected to
+    do (written down before any result) and one luck check across all the splits. A reading, not a test: no split
+    means anything until both sides have about ``MIN_SPLIT`` scored pitches."""
+    import numpy as np
+    if expect is None:
+        from .news import TAG_EXPECT as expect
+    tagged = [r for r in rows if r.get("tags")]
+    scored = [r for r in tagged if (r.get("track") or {}).get("excess_spy") is not None]
+    x = np.array([r["track"]["excess_spy"] for r in scored], dtype=float)
+    out, splits = {}, {}
+    for key in expect:
+        g: dict = {}
+        for r in tagged:
+            v = r["tags"].get(key)
+            if v is None:
+                continue
+            a = g.setdefault(str(v), {"n": 0, "marked": 0, "sum": 0.0})
+            a["n"] += 1
+            e = (r.get("track") or {}).get("excess_spy")
+            if e is not None:
+                a["marked"], a["sum"] = a["marked"] + 1, a["sum"] + e
+        if not g:
+            continue
+        out[key] = {"expected": expect[key][0], "basis": expect[key][1],
+                    "groups": {k: {"n": a["n"], "marked": a["marked"],
+                                   "avg_excess_spy": _r(a["sum"] / a["marked"]) if a["marked"] else None} for k, a in sorted(g.items())}}
+        for val in g:
+            m = np.array([str(r["tags"].get(key)) == val for r in scored], dtype=bool)
+            if LUCK_MIN <= m.sum() <= len(m) - LUCK_MIN and f"{key}={val}" not in splits and not (len(g) == 2 and any(k.startswith(key + "=") for k in splits)):
+                splits[f"{key}={val}"] = m
+    luck = tag_luck(splits, x)
+    words = (f"{len(tagged)} buy pitches carry context tags so far. A split is not worth reading until each side has "
+             f"about {MIN_SPLIT} scored pitches; the tags carry no weight in any call.")
+    if luck:
+        words += (f" Luck check across all {luck['splits']} splits: the largest gap ({luck['largest']}) would be matched by "
+                  f"shuffled results {luck['p_family']:.0%} of the time.")
+    return {"tags": out, "tagged": len(tagged), "min_split": MIN_SPLIT, "luck": luck, "words": words}
+
+
 def first_per_name(rows: list[dict]) -> list[dict]:
     """The earliest row per symbol: a rule that says SELL on three days running made one call, not three."""
     out: dict = {}

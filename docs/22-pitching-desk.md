@@ -389,3 +389,64 @@ Display and alert changes only; no rule, gate or size changed.
 
 Not done, not in data: the last earnings result and peer comparison on a thesis; a fresh profile for every
 near-trigger name (the free sources' rate limits).
+
+## 22.14 Signals edited in place, context tags, the stricter record (Dec 30 2026)
+
+His card on Dec 29 2026: "Build display items, register tests". No rule, gate, size or rank changed.
+
+- **One open-pitches message, edited in place.** After each posting run the desk writes every open buy pitch into one
+  Discord message in the signals channel (`signals.open_board`, `SignalsMixin.post_open_board`). The first time it is
+  sent without a notification and its id is kept (`BOARD_KEY` in the desk database). After that the same message is
+  rewritten. A new one is sent only if the edit fails. A pitch that is still open is therefore never sent again. New
+  buys, sells and results stay their own messages. `_post_to` now keeps the id Discord returns (`last_post_id`) and can
+  edit (`edit=`) or send silently (`silent=`). A webhook cannot pin a message: pin it once by hand.
+  Untested on the real channel: whether an edit ever notifies, and how a trade copier treats an edit.
+- **A rule buy does not repeat while its pitch is open** (the rating is HOLD), so no "repeat buy" filter was added. A
+  second buy on a name is a new pitch: the first one closed, or another rule fired.
+- **Signals found by a run that does not post** (the 06:30 catch-up) were logged and never sent. They are now marked
+  `held` in `signal_log.posted` and go out with the next posting run, saying they were logged earlier and that the
+  tested entry may have passed. A posted line keeps its message id in the same column.
+- **Context tags, no weight** (`news.context_tags`, stored on the pitch row as `tags` and on the pack as
+  `context_tags`): `news_day` (bad news / news / no news on the signal day, from stored articles clearly about the
+  company), `offering_30d` (424B5, 424B4, S-1, F-1, D), `shelf_30d` (S-3 alone), `late_filing_60d` (NT 10-K, NT 10-Q),
+  `earnings_in_hold`, `looked_up` (was this one of the few candidates that got company numbers). `None` means not in
+  data. The thesis shows them as sentences with the no-weight label. Limits: the filing archive for the share-sale and
+  late-report forms starts Dec 29 2026 and each refresh looks back 5 days, so "none seen" is weak until the archive
+  is a month old; a 424B5 can also be a debt sale (the security type is not parsed).
+- **Filing tags** (his words Dec 29, "add the filings tags"): `unregistered_sale_30d` (8-K item 3.02),
+  `auditor_change_60d` (4.01), `non_reliance_60d` (4.02), `officer_change_30d` (5.02, which also covers routine
+  appointments), `activist_13d_30d`. `feeds.filings` now keeps each 8-K's item numbers; an 8-K stored before that has
+  none, so its item tags read not in data. Not in data at all: convertible sales as their own tag (a private one shows
+  up under item 3.02), insider buying by several executives (Form 4 buys and sells are not told apart), an earnings date
+  pushed later (the calendar is not saved day by day yet).
+- **Expected direction, written down first** (`news.TAG_EXPECT`): each tag has what it is expected to do to a buy and
+  where that comes from (a study read on Dec 29, our own Lab test, or an unverified lead). The scorecard shows it beside
+  each split. A split that comes out the other way is a surprise, not something to trade.
+- **One luck check for all the splits** (`pitchbook.tag_luck`): the largest gap among the splits is compared with the
+  largest gap in the same pitches with their results shuffled 1,000 times. With many tags one will look good by
+  chance; this asks how often. It enters only splits with 10 or more scored pitches a side.
+- **Luck simulation** (Dec 30 2026, from the desk's 41 scored buys, 4,000 runs each, 30% of pitches tagged, outside the
+  repo): with no tag working, at least one of 10 tags passes a plain two-sided check 41% to 49% of the time and one of 15
+  tags 52% to 63%; one tag alone 5% to 6%. With the family check the false rate was 5% to 7%. A tag whose pitches really do
+  4 points worse is seen 37% of the time at 100 pitches and 80% at 400; 2 points worse, 19% and 34%.
+- **The stricter record** (`pitchbook.honest`, scorecard key `honest`): the same buys with a stop that was gapped
+  through booked at that day's open, and an assumed 0.05% a side taken off. Shown beside the plain record. Scorecard key
+  `by_tag` splits the buys by each tag and says a split is not worth reading under about 100 scored pitches a side.
+- Not done: company numbers for every pitch. Looking more names up removes the "no fundamentals" term from their
+  conviction, which changes size and the top-five post, so it is in 22.15 as a change that needs a test.
+
+## 22.15 Tests drafted for his yes (NOT registered, nothing run, 0 trials)
+
+Each needs its own registration in docs/29 (rule, window, pass mark, fingerprint) before any number is looked at.
+
+| # | Test | What is compared | Pass mark to fix at registration | Data | Open question |
+|---|---|---|---|---|---|
+| 1 | Mean reversion decided at 3:45 PM, bought at that day's close | Four fills on the same signals: same close (upper bound, not tradable), 3:45 signal with closing-auction fill, next open (today), next close. Per-stock spread costs. Plus how often the 3:45 signal agrees with the 4:00 one | 3:45 arm beats next open after costs in both halves of the history and in a held-out last period | 1-minute archive with auction prints; coverage of the pitch universe not checked | Alpaca refuses closing orders after 3:50 PM ET; the free feed is one exchange only |
+| 2 | Veto a buy after a late-report notice or a share sale | The four rules replayed with and without each veto; vetoed names kept as shadow pitches | Vetoed pitches do worse than kept ones in both halves; report how many pitches the veto removes | SEC filing index back through the replay window, as filed (point in time) | Sale type must be parsed: debt sales and bare shelves are noise |
+| 3 | No-news dip rule | Mean-reversion entries split by `news_day` | Forward only (the tag cannot be rebuilt for the past without hindsight); read at 100 scored pitches a side | The tags stored from Dec 30 2026 | At about 10 pitches a week this takes many months |
+| 4 | Lab books shown as pitches | Display only if each carries its Lab test status; no trial | None (display) | Lab book signals already on the Signals tab | Which books: passes only, or watch books too |
+| 5 | Retire or shrink trend pullback | The desk with and without the book | The desk is no worse without it in both halves | Existing replay | Its own audit shows no edge (docs/25) |
+| 6 | Conviction: drop the valuation, target and generic sentiment points; look every pitch up | One frozen alternative score against today's, on past and forward pitches | Top five by the new score do no worse than top five by the old | The candidate ledger | Changes size and which pitches are posted |
+
+Expectation written before any run: the desk's own audit (docs/25) shows no current edge in the swing rules, so a
+better fill or a veto can at best reduce a loss. None of these is expected to make a rule profitable by itself.

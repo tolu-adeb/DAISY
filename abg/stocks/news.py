@@ -413,6 +413,93 @@ def risk_flags(symbol: str, arts: list[dict], sent: dict | None, cfg: dict | Non
     return uniq[:6]
 
 
+OFFERING_FORMS = ("424B5", "424B4", "S-1", "F-1", "D")      # shares actually sold or registered for a first sale
+LATE_FORMS = ("NT 10-K", "NT 10-Q")
+ACTIVIST_FORMS = ("SC 13D", "SC 13D/A")
+ITEM_WORDS = {"3.02": "unregistered share sale (item 3.02)", "4.01": "auditor change (item 4.01)",
+              "4.02": "past statements not to be relied on (item 4.02)", "5.02": "officer or director change (item 5.02)"}
+TAG_WORDS = "Recorded with the pitch and given no weight: nothing here changed the call, its size or its rank."
+# Written down BEFORE any result is read (Dec 30 2026): what each tag is expected to do to a buy pitch against SPY,
+# and where the expectation comes from. A split that comes out the other way is a surprise, not a finding to trade.
+# "checked" = a study was read in the Dec 29 research; "lead" = a known idea not verified by us; "lab" = our own test.
+TAG_EXPECT = {
+    "news_day": ("worse on 'bad news' than on 'no news'", "checked: moves on news continue, moves without news reverse"),
+    "offering_30d": ("worse", "checked: share sales are followed by weak returns (all company sizes)"),
+    "late_filing_60d": ("worse", "checked: late-report notices are followed by weak returns (older sample)"),
+    "earnings_in_hold": ("no expectation", "the hold crosses a report; direction unknown"),
+    "unregistered_sale_30d": ("worse", "lab: the Lab's unregistered-sale short book"),
+    "auditor_change_60d": ("worse", "lead"),
+    "non_reliance_60d": ("worse", "lead"),
+    "officer_change_30d": ("no expectation", "lead: item 5.02 mixes exits with routine appointments"),
+    "activist_13d_30d": ("better", "checked: the effect is mostly in small companies, weak in large ones"),
+}
+
+
+def context_tags(arts: list[dict], as_of: str, cfg: dict | None = None) -> dict:
+    """What was known about the company on the signal day, from the desk's own article and filing archive, as plain
+    tags stored on the pitch (docs/22.14). No weight: a tag gates nothing and sizes nothing; it is there so the
+    record can later be split by it. ``None`` means not in data, never "no"."""
+    from abg.swing.wide import RED_FLAG_WORDS
+    nc = news_cfg(cfg)
+    day = date.fromisoformat(str(as_of)[:10])
+    news = [a for a in arts if a.get("kind") != "filing"]
+    fil = [(str((a.get("data") or {}).get("form") or ""), str(a.get("at") or "")[:10], (a.get("data") or {}).get("items"))
+           for a in arts if a.get("kind") == "filing"]
+
+    def within(d, days):
+        return (day - timedelta(days=days)).isoformat() <= d <= str(as_of)[:10]
+
+    def filed(which, days):
+        return any(f in which and within(d, days) for f, d, _ in fil)
+
+    def item(code, days):
+        """An 8-K with this item. None when no 8-K in the window carries its items (rows stored before Dec 30 2026)."""
+        ks = [its for f, d, its in fil if f == "8-K" and within(d, days)]
+        if any(its is None for its in ks):
+            return True if any(code in (its or []) for its in ks) else None
+        return any(code in its for its in ks)
+    on_day = [a for a in news if str(a.get("at") or "")[:10] == str(as_of)[:10] and (a.get("rel") or 0) >= 0.6]
+    bad = [a for a in on_day if (a.get("sent") or 0) <= -nc["material"]
+           or any(re.search(pat, (a.get("title") or "").lower()) for pat in RED_FLAG_WORDS.values())]
+    return {"news_day": None if not news else "bad news" if bad else "news" if on_day else "no news",
+            "offering_30d": filed(OFFERING_FORMS, 30), "shelf_30d": filed(("S-3",), 30), "late_filing_60d": filed(LATE_FORMS, 60),
+            "unregistered_sale_30d": item("3.02", 30), "auditor_change_60d": item("4.01", 60),
+            "non_reliance_60d": item("4.02", 60), "officer_change_30d": item("5.02", 30),
+            "activist_13d_30d": filed(ACTIVIST_FORMS, 30)}
+
+
+def tag_lines(tags: dict | None) -> list[str]:
+    """The tags as sentences for a thesis. Each says what it is, and that it carries no weight."""
+    t = tags or {}
+    if not t:
+        return []
+    nd = t.get("news_day")
+    out = [{"bad news": "The signal came on a day with bad company news: published studies find such dips keep falling more often than no-news dips.",
+            "news": "The signal came on a day with company news.",
+            "no news": "No company news on the signal day: the move was not about a headline we stored."}.get(
+               nd, f"Company news on the signal day: {NA_WORDS}.")]
+    out.append("A share sale was filed in the last 30 days." if t.get("offering_30d") else
+               "A shelf registration (S-3) was filed in the last 30 days; no share sale seen." if t.get("shelf_30d") else
+               "No share sale filing seen in the last 30 days (our filing archive for these forms starts Dec 29 2026).")
+    if t.get("late_filing_60d"):
+        out.append("A late-report notice (NT 10-K or NT 10-Q) was filed in the last 60 days.")
+    for key, words in (("unregistered_sale_30d", "An unregistered share sale was reported in the last 30 days (8-K item 3.02)."),
+                       ("auditor_change_60d", "The company changed its auditor in the last 60 days (8-K item 4.01)."),
+                       ("non_reliance_60d", "The company said past statements should not be relied on, in the last 60 days (8-K item 4.02)."),
+                       ("officer_change_30d", "An officer or director change was reported in the last 30 days (8-K item 5.02; this includes routine appointments)."),
+                       ("activist_13d_30d", "An activist stake (13D) was filed in the last 30 days.")):
+        if t.get(key):
+            out.append(words)
+    if t.get("earnings_in_hold") is not None:
+        out.append("Earnings fall inside the hold." if t["earnings_in_hold"] else "No earnings date inside the hold.")
+    if t.get("looked_up") is False:
+        out.append(f"Company numbers: {NA_WORDS}. Only the top few candidates of a run are looked up, and this was not one.")
+    return out + [TAG_WORDS]
+
+
+NA_WORDS = "not in data"
+
+
 def material(a: dict, cfg: dict | None = None) -> bool:
     """A headline worth an alert on a watched name: clearly about it and clearly good or bad, or a filing."""
     nc = news_cfg(cfg)

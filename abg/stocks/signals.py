@@ -437,6 +437,41 @@ def fold_cuts(rows: list[dict]) -> list[dict]:
     return out
 
 
+BOARD_KEY = "signals_board_msg"          # the open-pitches board's Discord message id, so it is edited and not re-sent
+BOARD_MAX = 25
+BOARD_WORDS = ("One message, rewritten after each close. A pitch listed here is still open under its plan: nothing new "
+               "to do. New buys, sells and results are posted as their own messages. Research, not advice.")
+LATE_WORDS = "Logged by an earlier run that did not post"
+
+
+def open_board(rows: list[dict], day: str) -> dict:
+    """Every open buy pitch as one embed: what it is, where it entered, its levels and how it stands against SPY.
+    This is the "still a buy" message: it is edited in place, so a pitch that stays open is never sent again."""
+    live = [r for r in rows or [] if r.get("status") in ("new", "active") and str(r.get("rating") or "").upper() not in ("SELL", "TRIM")]
+    live.sort(key=lambda r: (str(r.get("as_of")), str(r.get("symbol"))), reverse=True)
+    lines = []
+    for r in live[:BOARD_MAX]:
+        pl, t = r.get("plan") or {}, r.get("track") or {}
+        bits = [f"**{r['symbol']}** {str(r.get('book') or '').replace('_', ' ')}, pitched {r.get('as_of')}"]
+        if r.get("entry_open"):
+            bits.append(f"in at ${r['entry_open']:,.2f}")
+        else:
+            bits.append("enters at the next open")
+        if pl.get("stop"):
+            bits.append(f"stop ${float(pl['stop']):,.2f}")
+        if pl.get("t1"):
+            bits.append(f"target ${float(pl['t1']):,.2f}")
+        if pl.get("max_hold") and r.get("days_open") is not None:
+            bits.append(f"day {r['days_open']} of {pl['max_hold']}")
+        if t.get("ret") is not None:
+            bits.append(f"{t['ret']:+.1%}" + (f" (SPY {t['spy']:+.1%})" if t.get("spy") is not None else ""))
+        lines.append(", ".join(bits))
+    if len(live) > BOARD_MAX:
+        lines.append(f"and {len(live) - BOARD_MAX} more on the Pitches tab")
+    body = "\n".join(lines) if lines else "No open buy pitches."
+    return {"title": f"Open pitches after the {day} close ({len(live)})", "description": (body + "\n\n" + BOARD_WORDS)[:4000]}
+
+
 WATCH_WHY = {"dropped": "nothing happened before its leave date", "exited": "its pitch closed"}
 
 
@@ -526,6 +561,22 @@ class SignalStore:
                                                                  json.dumps(s.get("data") or {}, default=str)))
             self.db.commit()
             return cur.lastrowid if cur.rowcount else None
+
+    def mark(self, ids: list, value: str) -> None:
+        """Note on each line what became of its Discord post: a message id, "posted", or "held" (logged by a run that
+        does not post, so the next posting run sends it, marked late)."""
+        for i in ids:
+            if i:
+                self.x("UPDATE signal_log SET posted=? WHERE id=?", (value, int(i)))
+
+    def held(self, since: str) -> list[dict]:
+        rows = self.q("SELECT * FROM signal_log WHERE posted='held' AND day>=? ORDER BY day, id", (since,))
+        for r in rows:
+            try:
+                r["data"] = json.loads(r.get("data") or "{}")
+            except ValueError:
+                r["data"] = {}
+        return rows
 
     def recent(self, limit: int = 300) -> list[dict]:
         rows = self.q("SELECT * FROM signal_log ORDER BY day DESC, id DESC LIMIT ?", (int(limit),))
@@ -794,22 +845,62 @@ class SignalsMixin:
         finally:
             tr.close()
 
-    async def check_signals(self, post: bool | None = None) -> dict:
-        """Run every signal rule on the last close, log what is new, feed the paper tracker, and post if switched on."""
+    async def check_signals(self, post: bool | None = None, hold: bool = False) -> dict:
+        """Run every signal rule on the last close, log what is new, feed the paper tracker, and post if switched on.
+        ``hold`` is for a pass that must not post (the morning catch-up): its new lines are kept back and go out with
+        the next posting run, marked late, so a signal found there is no longer logged and never sent."""
         import asyncio
         out = await asyncio.to_thread(self._check_signals_sync)
-        want = getattr(self.s, "stocks_post_signals", False) if post is None else post
+        st = self.signal_store()
+        on = bool(getattr(self.s, "stocks_post_signals", False))
+        want = on if post is None else post
         out["posted"] = "dashboard"
-        if want and out["new"] and self._signals_webhook():
+        ids = [s.get("log_id") for s in out["new"]]
+        if hold and on:
+            st.mark(ids, "held")
+        late = []
+        if want and self._signals_webhook():
+            from datetime import timedelta
+            late = [r for r in st.held((date.fromisoformat(out["day"]) - timedelta(days=5)).isoformat()) if r["id"] not in ids]
+        out["late"] = len(late)
+        if want and (out["new"] or late) and self._signals_webhook():
             lines = [f"**{ACTIONS.get(s['action'], s['action'])}** {s['text']}" + (f"\n  Or: {s['options']}" if s.get("options") else "")
-                     for s in fold_cuts(out["new"])][:15]
+                     for s in fold_cuts(out["new"])]
+            lines += [f"**{ACTIONS.get(r['action'], r['action'])}** ({LATE_WORDS}, for the {r['day']} close"
+                      + ("; the tested entry at the next open may have passed" if r["action"] in ("buy", "sell") else "")
+                      + f") {r['text']}" for r in fold_cuts(late)]
             tag = (getattr(self.s, "stocks_tag", "") or "").strip()
             e = {"title": ((f"[{tag}] " if tag else "") + f"Signals log, {out['day']}")[:256],
-                 "description": ("\n".join(lines) + f"\n\n{LABEL}")[:4000]}
-            out["posted"] = await self._post_to(self._signals_webhook(), [e], kind="signals", title=f"Signals log · {len(out['new'])} new")
+                 "description": ("\n".join(lines[:15]) + f"\n\n{LABEL}")[:4000]}
+            n = len(out["new"]) + len(late)
+            out["posted"] = await self._post_to(self._signals_webhook(), [e], kind="signals", title=f"Signals log · {n} new")
+            if out["posted"] == "posted":
+                st.mark(ids + [r["id"] for r in late], getattr(self, "last_post_id", None) or "posted")
+        if want and self._signals_webhook():
+            try:
+                out["board"] = await self.post_open_board(out["day"])
+            except Exception as e:
+                log.info("stocks: open-pitches board not updated (%s)", type(e).__name__)
         if post is None or post:
             out["bots"] = await self.post_bot_signals()
         return out
+
+    async def post_open_board(self, day: str) -> str:
+        """The open-pitches board: one Discord message, rewritten in place. A new one is sent (without a notification)
+        only the first time, or when the old one can no longer be edited (deleted, or the channel changed)."""
+        import asyncio
+        rows = await asyncio.to_thread(self.mark_pitches)
+        e = open_board(rows, day)
+        tag = (getattr(self.s, "stocks_tag", "") or "").strip()
+        if tag:
+            e["title"] = f"[{tag}] {e['title']}"[:256]
+        mid = self.db.kv_get(BOARD_KEY)
+        if mid and await self._post_to(self._signals_webhook(), [e], kind="signals", title="Open pitches", edit=str(mid)) == "posted":
+            return "edited"
+        res = await self._post_to(self._signals_webhook(), [e], kind="signals", title="Open pitches", silent=True)
+        if res == "posted" and getattr(self, "last_post_id", None):
+            self.db.kv_set(BOARD_KEY, self.last_post_id)
+        return res
 
     def _check_signals_sync(self) -> dict:
         from . import watchlist as WL
