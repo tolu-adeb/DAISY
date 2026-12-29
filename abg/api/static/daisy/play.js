@@ -97,11 +97,11 @@ export async function testpitch([sym]) {
 }
 
 // ------------------------------------------------------------------ the signals log
-const ACT_CLASS = { buy: "up", sell: "down", review: "warn", live_stop: "warn", live_target: "warn", live_trigger: "warn" };
+const ACT_CLASS = { buy: "up", sell: "down", review: "warn", result: "warn", live_stop: "warn", live_target: "warn", live_trigger: "warn" };
 export async function signals() {
   const d = await api("/api/stocks/signals");
   const act = (r) => `<span class="${ACT_CLASS[r.action] || "muted"}"><b>${esc(r.action_words)}</b></span>`;
-  const log = (d.log || []).map((r) => [esc(r.day), `<a href="#/explore/${enc(r.symbol)}">${esc(r.symbol)}</a>`, act(r), esc(r.source),
+  const log = (d.log || []).map((r) => [esc(r.day), (r.symbols || []).length > 1 ? esc(r.symbol) : `<a href="#/explore/${enc(r.symbol)}">${esc(r.symbol)}</a>`, act(r), esc(r.source),
     `${esc(r.text)}${r.data && r.data.options ? `<br><span class="small">Or, as an option: ${esc(r.data.options)} ${pill("untested")}</span>` : ""}${r.data && r.data.ml_pct != null ? `<br><span class="muted small">ML shadow: ${pct(r.data.ml_pct, 0)} mark${r.data.ml_out_of_sample ? ", scored live and out of sample" : ""} (research, not a signal)</span>` : ""}`,
     r.paper_id ? `<a href="${esc(d.paper_link)}">#${r.paper_id}</a>` : "—"]);
   const books = (d.book_signals || []).map((r) => [esc(String(r.ts).slice(0, 16).replace("T", " ")), `<a href="#/explore/${enc(r.symbol)}">${esc(r.symbol)}</a>`,

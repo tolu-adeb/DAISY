@@ -48,6 +48,8 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
          "resid_mom_monthly_x_clean": "Monthly momentum, real companies",
          "tb_ict": "TB-ICT (on paper by Toluwani's choice; not tested)",
          "tb_validated": "TB-ICT validated signals (forward paper exam)",
+         **{f"pitch_{k}": f"Pitch watch book: every {v} buy pitch, 10% each (untested forward paper, not a pass)"
+            for k, v in (("trend_pullback", "trend pullback"), ("mean_reversion", "mean reversion"), ("xs_momentum", "12-1 momentum"), ("dual_momentum", "dual momentum"))},
          "fast_sleeve_r05": "Fast sleeve test: NQ 10:30 follow, the day rule and the bot's validated signals, each trade risking 0.5% of the account (untested forward paper, not a pass)",
          "tb_runaway": "The bot's runaway trade ideas (price already past its entry), entered at market when posted, posted stop, all out at Target 1. Untested.",
          "formd_fastburn20_short_x3": "Form D short, fast cash burners, 3x size", "formd_fastburn20_short_x3_bfit": "Form D short, fast burners 3x + rolling-beta hedge",
@@ -72,7 +74,8 @@ PLAIN = {"tlt_month_end": "Bonds at month end", "rebal_flow_ls": "Pension rebala
 # books put on paper outside scripts/paper_track.py (an owner's choice; their own tracker writes the files)
 EXTRA_BOOKS = ("mix_v112a", "mix_v112b", "mix_v114a", "mix_v114b", "mix_v120b", "mix_v132a", "mix_v132b", "mix_v154a", "mix_v154b", "mix_v156a", "mix_v156b", "mix_v158b", "tb_ict", "tb_validated", "tb_runaway", "fut_first60_follow", "fut_first30_mix", "fut_rates_calm_long", "fut_trend_50d", "fut_trend_50d_es",
                "fut_first30_breakeven", "fut_trend_100d", "fut_first15_follow", "fut_morning_scale_in", "fut_morning_scale_both", "fut_first60_trend_mix",
-               "fut_bandbreak_cpr", "fut_bandbreak", "fut_band_first60_trend_mix", "fut_yday_band_0700", "fut_trap_reversal", "fut_trap_context", "fast_sleeve_r05")          # tb_ict: owner veto Dec 7 2026; fut_*: his yes Dec 7 2026, futures rules that beat NQ buy and hold (scripts/paper_fut_first60.py); fut_morning_*: his card Dec 8 2026; fut_first60_trend_mix: his Lab approve Dec 8 2026
+               "fut_bandbreak_cpr", "fut_bandbreak", "fut_band_first60_trend_mix", "fut_yday_band_0700", "fut_trap_reversal", "fut_trap_context", "fast_sleeve_r05",
+               "pitch_trend_pullback", "pitch_mean_reversion", "pitch_xs_momentum", "pitch_dual_momentum")          # tb_ict: owner veto Dec 7 2026; fut_*: his yes Dec 7 2026, futures rules that beat NQ buy and hold (scripts/paper_fut_first60.py); fut_morning_*: his card Dec 8 2026; fut_first60_trend_mix: his Lab approve Dec 8 2026
 NOTE = ("Every account starts at $100,000 of paper money. Internal accounts fill at the close inside DAISY. The three Alpaca books also "
         "go to Alpaca's paper account (paper money, never real) once sending is switched on; until then Alpaca shows a dry-run plan. "
         "SPY is the same days held from the same start.")
@@ -552,6 +555,8 @@ def family(bid: str) -> str:
         return "Futures"
     if bid.startswith("mix_"):
         return "Cross-desk mixes"
+    if bid.startswith("pitch_"):
+        return "Pitch watch books"
     if bid.startswith(("resid_", "blend_v6")):
         return "Old residual books (failed holdout)"
     if bid in CASH_BOOKS:

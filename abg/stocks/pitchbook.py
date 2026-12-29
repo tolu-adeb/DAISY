@@ -214,6 +214,11 @@ def spread(rows: list[dict], top: int = 3) -> dict:
                  if (r.get("track") or {}).get("ret") is not None), key=lambda x: -x[1])
     if len(rs) <= top:
         return {"n": len(rs), "available": False}
+    days: dict = {}                      # pitches made on one day share that day's market: closer to one bet than many
+    for r in rows:
+        if (r.get("track") or {}).get("ret") is not None:
+            days[r.get("as_of")] = days.get(r.get("as_of"), 0) + 1
+    big = max(days.items(), key=lambda kv: (kv[1], str(kv[0])))
     rets = sorted(x[1] for x in rs)
     exs = sorted(x[2] for x in rs if x[2] is not None)
 
@@ -224,7 +229,16 @@ def spread(rows: list[dict], top: int = 3) -> dict:
     return {"n": len(rs), "available": True, "avg_ret": round(total / len(rs), 5), "median_ret": med(rets), "median_excess_spy": med(exs),
             "top": [{"symbol": x[0], "ret": round(x[1], 5)} for x in best],
             "avg_ret_without_top": round(sum(rest) / len(rest), 5),
-            "top_share_of_avg": round(sum(x[1] for x in best) / total, 4) if total > 0 else None}
+            "top_share_of_avg": round(sum(x[1] for x in best) / total, 4) if total > 0 else None,
+            "days": len(days), "top_day": {"day": big[0], "n": big[1]}}
+
+
+def first_per_name(rows: list[dict]) -> list[dict]:
+    """The earliest row per symbol: a rule that says SELL on three days running made one call, not three."""
+    out: dict = {}
+    for r in sorted(rows, key=lambda r: str(r.get("as_of"))):
+        out.setdefault(r.get("symbol"), r)
+    return list(out.values())
 
 
 # --------------------------------------------------------------------------- storage

@@ -9650,3 +9650,25 @@ Taught us: on the failed break, the chip reading shifts points per trade (agree 
 book steadier, as a gate or as a size. The return still comes from a few long runners in trend years (2022, 2025).
 Rules from prices plus stated context top out near 0.4 to 0.5 here; the remaining gap to the group's follower result
 is in which breaks they choose to take, and the place to measure that is the forward paper of their calls.
+
+## Pitch watch books: the stock desk's own pitches followed forward (registered before any result, 0 trials, untested)
+Toluwani's card, Dec 29 2026 ("Build all of it"), after a read of the pitch record: 41 scored buy pitches, +3.7% against
+SPY on average but 0.0% for the middle pitch, +0.6% without the best three (FTNT, PANW, CRWD), and 23 of the 41 from one
+day (Nov 6). That is not evidence for or against the rules, so the pitches go on paper as watch books under his Dec 26
+standing rule (keep things that might hold something, labelled honestly).
+
+Books `pitch_trend_pullback`, `pitch_mean_reversion`, `pitch_xs_momentum`, `pitch_dual_momentum`
+(scripts/paper_pitch_books.py, run by the nightly paper run). Rule, fixed here before any day was scored:
+- Every BUY or ADD the rule pitches at a close on or after Dec 29 2026. Analyst pitches and exit calls are left out.
+- In at the open after the signal, out at the price and day the pitch book closes it (target, stop, time, rule exit).
+- 10% of the account per open pitch, at most 10 at once, earliest first, the rest in cash at 0%.
+- 5 bp of the position going in and coming out (assumed, not measured).
+- Read from the live site's pitch book and bars, read-only.
+
+Why it is not a back-test: nothing is replayed, there is no trial and no ledger row. No pass mark is set because no
+claim is being tested yet; the books exist so a forward record is there to read. Expectation, written first: close to
+flat against SPY (the Dec 2026 alpha study, docs/26, found no rule beating SPY after costs), with mean reversion the
+most likely to show anything and the momentum books nearly empty until their next monthly rebalance. A first reading
+at 100 closed pitches per book or Mar 31 2027, whichever is first; until then the Paper tab's "too early" label applies.
+The pitch book already stores each pitch's context (news sentiment bucket, earnings inside the hold, filing flags):
+any split by context that looks interesting at that reading becomes a registered back-test, not a rule.

@@ -234,4 +234,4 @@ alerts:
   max_per_hour: 20
   quiet: true                 # nothing is posted outside 9:30-16:00 ET
   kinds: {zone_enter: true, zone_leave: true, near_stop: true, stop: true, t1: true, t2: true, gap: true,
-          rel_volume: true, forming: true, news: true, sentiment: true, theme: true, earnings: true}
+          rel_volume: true, forming: false, news: true, sentiment: true, theme: true, earnings: true}

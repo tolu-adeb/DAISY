@@ -641,6 +641,9 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                 # an empty column is empty. "headline" names the record the page leads with.
                 "buys": PB.track_record(buys), "exits": PB.exit_record(exits), "gaps": PB.gaps(buys),
                 "headline": "buys", "dropped": dropped, "spread": PB.spread(buys),
+                # added Dec 29 2026 (his card): the carried-over exit calls judged the only way they can be, by what
+                # the name did after the call, one call per name. They stay out of the buy record above.
+                "exits_carried": PB.exit_record(PB.first_per_name(old_exits)),
                 "notes": {"all": "every row, SELL/TRIM included, from the signal's close to the latest close",
                           "track": "every row, SELL/TRIM included, from the tested entry (the next open)",
                           "buys": "BUY and ADD pitches only, from the tested entry: the record to quote",

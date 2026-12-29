@@ -66,6 +66,26 @@ def _pt(text: str, num=None, unit: str | None = None) -> dict:
     return {"text": text, "num": num, "unit": unit}
 
 
+def best_headline(news: list | None) -> str | None:
+    """The stored headline most worth quoting: one that names the company (relevance 0.6 or more), the strongest
+    tone first. A list article that merely tags the ticker is not a reason for the trade, so it is left out."""
+    arts = [a for a in news or [] if a.get("title") and a.get("kind") != "filing" and (_f(a.get("rel")) or 0) >= 0.6]
+    if not arts:
+        return None
+    return max(arts, key=lambda a: (abs(_f(a.get("sent")) or 0), _f(a.get("rel")) or 0, str(a.get("at") or "")))["title"]
+
+
+def profile_age(prof_day, as_of) -> int | None:
+    """Calendar days between a cached profile and the brief's date, or None when either date is missing."""
+    try:
+        return (date.fromisoformat(str(as_of)[:10]) - date.fromisoformat(str(prof_day)[:10])).days
+    except (TypeError, ValueError):
+        return None
+
+
+STALE_PROFILE_DAYS = 14
+
+
 def _sessions_until(a: str | None, b: str | None) -> int | None:
     """Weekdays from ``a`` to ``b`` (a trading-day estimate; exchange holidays not removed)."""
     try:
@@ -575,7 +595,8 @@ def rationale(source: str, book: str | None, base: dict | None, story: dict | No
                     f"amount risked to the stop")
             rec += (f", so it made {b['expectancy_R']:+.2f}R per trade on average. " if b.get("expectancy_R") is not None else ". ")
         if b.get("median_hold_days") is not None:
-            rec += f"The median trade lasted {b['median_hold_days']:g} days. "
+            rec += ("The median trade lasted under a day. " if b["median_hold_days"] < 1 else
+                    f"The median trade lasted {b['median_hold_days']:g} days. ")
         rec += ("Small sample. " if b.get("small_sample") else "") + "In-sample: these years were not held out."
     elif book in ("xs_momentum", "dual_momentum", "crisis_alpha"):
         rec = ("This book rebalances on a schedule without per-trade stops, so it has no per-trade record. Its whole-book "
@@ -685,8 +706,7 @@ def from_pack(pack: dict, row: dict | None = None, scr: dict | None = None, toda
     why_now = [x for x in (pack.get("what_happened"),
                            (f"Earnings are due {earn}, {e_days} trading days away, inside the hold." if e_days is not None
                             and hold and e_days <= int(hold) else None),
-                           (f"In the news: {(pack.get('news') or [{}])[0].get('title')}." if (pack.get("news") or [{}])[0].get("title")
-                            else None)) if x][:3]
+                           (f"In the news: {best_headline(pack.get('news'))}." if best_headline(pack.get("news")) else None)) if x][:3]
     if call == "Sell" and source == "rule" and "exit" not in str(pack.get("what_happened") or "").lower():
         # a rebalance sale's stored write-up can still describe why the name was bought; say what the rule did instead
         why_now = [f"The {book_lab.lower()} rule called for a sale at the {pack.get('as_of')} close "
@@ -878,8 +898,18 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None, ctx: 
             if (tech.get("moves") or {}).get("21d") is not None else []
         bear = [_pt(f"The rules cannot pitch it: {(scr or {}).get('why_not') or 'outside the rule universe'}.")]
         src_line = f"Source: the whole-market scan on the {(scr or {}).get('day') or w.get('updated')} close. Never back-tested."
+    as_of = (scr or {}).get("day") or c.get("price_day") or w.get("updated")
+    fund = fundamental(None, (ctx or {}).get("profile_full"))
+    age = profile_age(((ctx or {}).get("profile_full") or {}).get("day"), as_of)
+    if age is not None and age > STALE_PROFILE_DAYS and fund.get("available"):
+        fund["missing"] = list(fund.get("missing") or []) + [f"a fresh company profile (these numbers are {age} days old)"]
+    hard = ((ctx or {}).get("story") or {}).get("struggles")
+    risks = ([f"This rule struggles in {hard}."] if source == "near_trigger" and hard else []) \
+        + ([f"Earnings are due {tl['earnings']}: a report inside the hold can swamp the setup."] if tl.get("earnings") else [])
+    wrong_if = ([f"It has not triggered by {tl['leaves']}: it leaves the list and the idea is dropped."]
+                if source == "near_trigger" and tl.get("leaves") else [])
     b.update({
-        "as_of": (scr or {}).get("day") or c.get("price_day") or w.get("updated"), "book": book,
+        "as_of": as_of, "book": book,
         "book_label": st.get("label"), "status": w.get("status"), "headline": headline, "call": call, "play": play,
         "horizon": {"hold_days": None, "median_hold_days": hold, "review_date": tl.get("review"),
                     "bucket": _horizon_bucket(hold) if hold else ("months" if book == "xs_momentum" else "unknown"),
@@ -898,7 +928,7 @@ def from_watch(w: dict, scr: dict | None = None, base: dict | None = None, ctx: 
                                fit=stock_fit(sym, book, "Buy", tech, (ctx or {}).get("profile"),
                                              ((ctx or {}).get("profile_full") or {}).get("peers"), None, source)),
         "why_now": why_now, "case": {"bull": bull[:3], "bear": bear[:3]}, "technical": tech,
-        "fundamental": fundamental(None, (ctx or {}).get("profile_full")), "risks": [], "wrong_if": [], "questions": [],
+        "fundamental": fund, "risks": risks, "wrong_if": wrong_if, "questions": [],
         "grades": c.get("grades"), "source_line": src_line + " Research, not advice.",
         "links": {"pitch": None, "deck": None, "memo": None, "explore": f"#/explore/{sym}"},
         "standing_down": bool(down),

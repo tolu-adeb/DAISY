@@ -43,7 +43,7 @@ NA = "not in data"
 LABEL = "Signals from rules we wrote, untested as a strategy. Research, not advice."
 LISTS = ("watchlist", "plan", "portfolio")
 ACTIONS = {"buy": "Buy", "sell": "Sell", "cut_watchlist": "Cut from watchlist", "cut_plan": "Cut from plan",
-           "cut_portfolio": "Cut from portfolio", "review": "Review"}
+           "cut_portfolio": "Cut from portfolio", "review": "Review", "result": "Pitch result"}
 LIVE_ACTIONS = {"live_stop": "Live: at the stop", "live_target": "Live: at the target",
                 "live_trigger": "Live: through the trigger"}
 ACTIONS.update(LIVE_ACTIONS)              # added keys: the live look (below). The close rules above are unchanged
@@ -379,6 +379,61 @@ def rule_signals(cands: list[dict], watch_syms: set, day: str) -> list[dict]:
             out.append(_sig(day, sym, "sell", "rule", c.get("id"), price,
                             f"{'Sell' if rating == 'SELL' else 'Trim'} {sym} at the next open: the {book} rule's exit "
                             f"({str(c.get('reason') or 'rule exit').replace('_', ' ')}). Cut it from the plan.", book=c.get("book")))
+    return out
+
+
+def repeat_sell(s: dict, last_action: str | None) -> bool:
+    """A rule sell on a name whose newest buy-or-sell line is already a sell: the same call again, not a new one."""
+    return s.get("action") == "sell" and s.get("source") == "rule" and last_action == "sell"
+
+
+CLOSE_WORDS = {"target": "it reached its target", "stop": "it touched its stop", "time": "its time limit ran out",
+               "rule exit": "the rule's exit fired"}
+
+
+def pitch_results(rows: list[dict], since: str) -> list[dict]:
+    """Buy pitches that closed on or after ``since``, as log lines: how the call ended and what it made against SPY
+    over the same days. Logged on the day the pitch closed."""
+    out = []
+    for r in rows or []:
+        t, day = r.get("track") or {}, str(r.get("closed_at") or "")
+        if r.get("status") != "closed" or day < since or str(r.get("rating") or "").upper() in ("SELL", "TRIM") or t.get("ret") is None:
+            continue
+        vs = f" against SPY {t['spy']:+.1%} over the same days" if t.get("spy") is not None else ""
+        out.append(_sig(day, r["symbol"], "result", "pitch", r["id"], r.get("close_price"),
+                        f"Pitch closed: {r['symbol']} ({str(r.get('book') or '').replace('_', ' ')}), "
+                        f"{CLOSE_WORDS.get(r.get('close_reason'), str(r.get('close_reason') or 'closed'))}. "
+                        f"{t['ret']:+.1%} from the entry{vs}.", why=r.get("close_reason"), ret=t["ret"], spy=t.get("spy")))
+    return out
+
+
+def record_words(by_book: dict, book: str | None) -> str | None:
+    """One sentence on how a rule's own pitches have done so far, for its next buy line."""
+    a = (by_book or {}).get(book or "") or {}
+    if not a.get("marked") or a.get("avg_excess_spy") is None:
+        return None
+    return (f"This rule's pitches so far: {a['marked']} scored, {a['avg_excess_spy']:+.1%} against SPY on average "
+            "(a small sample, not a test).")
+
+
+def fold_cuts(rows: list[dict]) -> list[dict]:
+    """A day's "cut from watchlist" lines as one line: names that left the list with nothing happening are not
+    signals, and one a row buried the buys and sells. Other lines pass through in order."""
+    out, at = [], {}
+    for r in rows:
+        if r.get("action") != "cut_watchlist":
+            out.append(r)
+            continue
+        g = at.get(r.get("day"))
+        if g is None:
+            g = at[r["day"]] = {**r, "symbols": [], "card": None, "paper_id": None, "price": None}
+            out.append(g)
+        g["symbols"].append(r["symbol"])
+    for g in at.values():
+        n = len(g["symbols"])
+        if n > 1:
+            g["symbol"] = f"{n} names"
+            g["text"] = f"Cut from watchlist: {', '.join(sorted(g['symbols']))} left the list. No trade."
     return out
 
 
@@ -747,7 +802,7 @@ class SignalsMixin:
         out["posted"] = "dashboard"
         if want and out["new"] and self._signals_webhook():
             lines = [f"**{ACTIONS.get(s['action'], s['action'])}** {s['text']}" + (f"\n  Or: {s['options']}" if s.get("options") else "")
-                     for s in out["new"]][:15]
+                     for s in fold_cuts(out["new"])][:15]
             tag = (getattr(self.s, "stocks_tag", "") or "").strip()
             e = {"title": ((f"[{tag}] " if tag else "") + f"Signals log, {out['day']}")[:256],
                  "description": ("\n".join(lines) + f"\n\n{LABEL}")[:4000]}
@@ -788,11 +843,29 @@ class SignalsMixin:
         if cday:
             sigs += rule_signals(cands, live_syms, cday)
         from datetime import timedelta
-        sigs += watch_cuts(watch, WL.LIVE, (date.fromisoformat(day) - timedelta(days=5)).isoformat())
+        since = (date.fromisoformat(day) - timedelta(days=5)).isoformat()
+        sigs += watch_cuts(watch, WL.LIVE, since)
+        try:                                               # how each call ended, and each rule's record so far (added Dec 29 2026)
+            from . import pitchbook as PB
+            pitched = self.mark_pitches()
+            sigs += pitch_results(pitched, since)
+            by_book = PB.track_record([r for r in pitched if not PB.is_exit(r)])["by_book"]
+        except Exception as e:
+            log.info("stocks: pitch results not added (%s)", type(e).__name__)
+            by_book = {}
         from . import ml_shadow as MS
         lat = MS.latest(self.dir)
         new = []
         for s in sigs:
+            if s["action"] == "sell" and s["source"] == "rule":
+                last = st.q("SELECT action FROM signal_log WHERE symbol=? AND action IN ('buy','sell') AND day<? "
+                            "ORDER BY day DESC, id DESC LIMIT 1", (s["symbol"], s["day"]))
+                if repeat_sell(s, last[0]["action"] if last else None):
+                    continue
+            if s["action"] == "buy" and s["source"] in ("rule", "watchlist"):
+                words = record_words(by_book, s["data"].get("book"))
+                if words:
+                    s["text"] += " " + words
             if s["action"] in ("buy", "sell"):
                 d = s["data"]
                 op = self._options_for(s["symbol"], "Buy" if s["action"] == "buy" else "Sell", d.get("horizon"),
@@ -853,7 +926,7 @@ class SignalsMixin:
                 r["card"] = pitch_card(r, tag, (screen.get(r["symbol"]) or {}).get("atr14"), rr_min)
         except Exception as e:
             log.info("stocks: signal cards failed (%s)", type(e).__name__)
-        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": log_rows, "book_signals": books, "paper_plan": plan, "card_label": CARD_LABEL,
+        return {"label": LABEL, "actions": ACTIONS, "lists": LISTS, "tags": st.tags(), "log": fold_cuts(log_rows), "book_signals": books, "paper_plan": plan, "card_label": CARD_LABEL,
                 "book_words": "Paper signals from the bots' books in the last 7 days. A book marked untested has not passed its tests.",
                 "live_check": live_on, "live_state": live_state, "live_minutes": every, "live_label": LIVE_LABEL,
                 "live_record": record, "live_source": LIVE_SOURCE,

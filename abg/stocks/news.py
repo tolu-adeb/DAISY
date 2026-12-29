@@ -39,7 +39,12 @@ NEGATORS = {"not", "no", "never", "without", "fails", "failed"}
 FILING_FORMS = {"8-K": "material event (8-K)", "S-1": "IPO registration (S-1)", "F-1": "IPO registration (F-1)",
                 "S-1/A": "IPO registration, amended (S-1/A)", "F-1/A": "IPO registration, amended (F-1/A)",
                 "424B4": "IPO priced (424B4)", "SC 13D": "activist stake (13D)", "SC 13D/A": "activist stake, amended (13D/A)",
-                "SC 13G": "large passive stake (13G)", "4": "insider trade (Form 4)"}
+                "SC 13G": "large passive stake (13G)", "4": "insider trade (Form 4)",
+                # added Dec 29 2026: the share-supply and late-report forms the Lab's filing books are built on, so a pitch
+                # on a name that just filed one says so. A flag in the write-up only: it gates and sizes nothing.
+                "424B5": "share sale priced (424B5)", "S-3": "shelf registration for share sales (S-3)",
+                "D": "private share sale (Form D)", "NT 10-K": "late annual report (NT 10-K)",
+                "NT 10-Q": "late quarterly report (NT 10-Q)"}
 DEFAULTS = {
     "min_articles": 3,            # fewer articles than this = no sentiment grade and no conviction term
     "positive": 0.25, "negative": -0.25,     # name sentiment at/over these counts for conviction

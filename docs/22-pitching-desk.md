@@ -368,3 +368,24 @@ source for "fund fit" on a pitch. Chapter 23.4 covers performance, the breakdown
 
 The Explore page draws a daily candle chart from `/api/stocks/bars/{symbol}` with TradingView
 Lightweight Charts (served from `/static/vendor`, no CDN). Chapter 23.2 covers the rest of the page.
+
+## 22.13 After the Dec 29 2026 pitch review
+
+Display and alert changes only; no rule, gate or size changed.
+
+- **Scorecard.** The record's note now says how many days the scored pitches came from and how many came from the
+  busiest day (`spread.days`, `spread.top_day`): pitches made on one day rise and fall together. The SELL and TRIM
+  rows carried over from pitches.json are scored as exit calls, one per name, in their own section
+  (`exits_carried`); they still stay out of the buy record.
+- **Signals log.** A day's "cut from watchlist" lines show and post as one line (`signals.fold_cuts`; the stored rows
+  are unchanged). A rule sell is logged once: a second sell on a name whose last buy-or-sell line is a sell is skipped.
+  A buy pitch that closes gets a "Pitch result" line with its return against SPY. A rule's buy line ends with that
+  rule's own record so far.
+- **Live alerts.** "Setup forming" is switched off in `alerts.kinds` (0 of 147 were confirmed at the close).
+- **Theses.** "In the news" quotes the stored headline that names the company with the strongest tone, or nothing.
+  Near-trigger theses carry a risk line, a "wrong if" line and a note when the cached company profile is over 14 days
+  old. Filing flags now include share-sale and late-report forms (424B5, S-3, Form D, NT 10-K, NT 10-Q).
+- **Paper.** Four pitch watch books follow each rule's pitches forward (docs/29, scripts/paper_pitch_books.py).
+
+Not done, not in data: the last earnings result and peer comparison on a thesis; a fresh profile for every
+near-trigger name (the free sources' rate limits).
