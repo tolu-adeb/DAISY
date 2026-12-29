@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-29T18:10:04-05:00",
+ "checked": "2026-12-29T18:25:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-29T18:10:02-05:00",
+  "at": "2026-12-29T18:24:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-29T18:10:04-05:00",
-  "step": "waiting",
-  "words": "test site has served 729fde6 for 0 of 10 minutes",
-  "light": "running"
+  "at": "2026-12-29T18:25:03-05:00",
+  "step": "synced",
+  "words": "Live updated to 729fde6 (Pitch review: honest scorecard, quieter signals log, thesis context fixes, pitch watch boo); restarted, health 200; rollback tag pre-sync-2026-12-29-1825; GitHub main pushed.",
+  "light": "success"
  },
  "ops_latest": [
   {
