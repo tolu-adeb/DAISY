@@ -514,7 +514,8 @@ def event_tags(raw: dict | None, mergers: list | None, symbol: str, as_of: str) 
     if mergers is not None:
         recent = [r for r in mergers if isinstance(r, dict) and since(60) <= str(r.get("transactionDate") or "") <= as_of]
         out["takeover_60d"] = ("target" if any(str(r.get("targetedSymbol") or "").upper() == symbol for r in recent) else
-                               "buyer" if any(str(r.get("symbol") or "").upper() == symbol for r in recent) else "none")
+                               "buyer" if any(str(r.get("symbol") or "").upper() == symbol for r in recent) else None)
+        # not found = not in data: the feed is only the newest few filings, never the whole 60 days
     short = sorted((r for r in raw.get("short") or [] if isinstance(r, dict) and _fnum(r.get("daysToCoverQuantity")) is not None
                     and since(45) <= str(r.get("settlementDate") or "") <= as_of), key=lambda r: str(r["settlementDate"]))
     if short:                        # FINRA publishes about 7 business days after the settlement date; the newest row

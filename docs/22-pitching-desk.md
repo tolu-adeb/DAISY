@@ -507,3 +507,12 @@ The draft he approved is the Claude Doc "AI shadow vote test (draft)". This sect
 - **Untested.** The real API call (model access, the structured reply, token counts) has only been run against a
   stand-in. Votes are saved on the site that asks; part B joins them to the live site's pitch ids, which are the
   same `day-rule-symbol` on both sites only if both sites pitch the same names.
+
+### 22.16a What the server showed (Dec 30 2026)
+
+His paste: FINRA short interest works and the field names are right. Our FMP plan refuses a `limit` over 5 and refuses
+many symbols outright (GILD among them, HTTP 402). So: earnings and mergers now ask for 5 rows; earnings falls back to
+Finnhub for names FMP refuses (dated by quarter end, so that tag goes stale about a month sooner); `takeover_60d` is
+only ever "target", "buyer" or not in data, because five rows cannot show that a name is NOT in a deal; rating changes
+and dividend cuts stay not in data for names FMP refuses. AI dry run: `ABG_AI_VOTE=dry` set on the test site by a
+systemd drop-in (`abg-next.service.d/ai-vote.conf`); a practice ask answered on claude-opus-5-6 (591 tokens in, 96 out).

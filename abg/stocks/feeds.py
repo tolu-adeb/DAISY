@@ -131,9 +131,17 @@ class NewsFeeds:
     async def events(self, symbol: str) -> dict:
         """The raw rows the event tags are read from, for one name: last earnings results, analyst rating changes,
         dividends (FMP) and short interest (FINRA, free). Each piece is None when its feed did not answer."""
-        out = {"earnings": await self._fmp("/earnings", symbol=symbol, limit=6),
-               "grades": await self._fmp("/grades", symbol=symbol, limit=40),
+        # Our FMP plan (seen on the server, Dec 30 2026) refuses a limit over 5 and many symbols outright (HTTP 402).
+        out = {"earnings": await self._fmp("/earnings", symbol=symbol, limit=5),
+               "grades": await self._fmp("/grades", symbol=symbol),
                "dividends": await self._fmp("/dividends", symbol=symbol, limit=4), "short": None}
+        if out["earnings"] is None and self.enabled:        # Finnhub covers the names FMP's plan leaves out. It dates a
+            try:                                            # result by its quarter end, so the tag goes stale a month sooner.
+                rows = await self._fh("/stock/earnings", {"symbol": symbol})
+                out["earnings"] = [{"date": r.get("period"), "epsActual": r.get("actual"), "epsEstimated": r.get("estimate")}
+                                   for r in rows if isinstance(r, dict)] if isinstance(rows, list) else None
+            except Exception as e:
+                log.info("Finnhub earnings for %s unavailable (%s)", symbol, type(e).__name__)
         try:
             r = await self.http.request("POST", FINRA_SHORT, provider="finra", timeout=30, headers={"Accept": "application/json"},
                                         json={"limit": 1000, "compareFilters": [{"compareType": "EQUAL", "fieldName": "symbolCode",
@@ -145,8 +153,9 @@ class NewsFeeds:
         return out
 
     async def mergers(self) -> list | None:
-        """The latest merger filings, one call for the whole pass."""
-        return await self._fmp("/mergers-acquisitions-latest", page=0, limit=200)
+        """The newest merger filings, one call for the whole pass. Our plan serves five rows, so this can show that
+        a name IS in a deal; it can never show that it is not."""
+        return await self._fmp("/mergers-acquisitions-latest", page=0, limit=5)
 
     # ------------------------------------------------------------------ SEC EDGAR
     def _ua(self) -> dict:

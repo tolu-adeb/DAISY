@@ -198,6 +198,7 @@ def test_event_tags_read_the_feeds_as_known_on_the_day():
     assert t == {"earnings_last": "beat", "rating_change_30d": "downgrade", "dividend_cut": True, "takeover_60d": "target",
                  "days_to_cover": 6.25, "dtc_high": True}                   # the Dec 31 short row is after the signal: ignored
     assert N.event_tags(raw, mergers, "BUYR", "2026-12-29")["takeover_60d"] == "buyer"
+    assert N.event_tags(raw, mergers, "ZZZ", "2026-12-29")["takeover_60d"] is None      # absent from a 5-row feed proves nothing
     none = N.event_tags({}, None, "AAA", "2026-12-29")
     assert set(none.values()) == {None}                                     # a feed that did not answer is not in data
     assert N.event_tags({"grades": []}, [], "AAA", "2026-12-29")["rating_change_30d"] == "none"
