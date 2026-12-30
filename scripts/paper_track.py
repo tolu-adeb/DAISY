@@ -1118,6 +1118,11 @@ def futures_pass(data: Path, today: pd.Timestamp) -> None:
         paper_pitch_books.main()
     except Exception as e:                 # noqa: BLE001
         print(json.dumps({"pitch_books": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
+    try:                                   # AI forward test, part B (his card, Dec 29 2026): empty until votes are registered; never blocks the run
+        import paper_ai_book
+        paper_ai_book.main()
+    except Exception as e:                 # noqa: BLE001
+        print(json.dumps({"ai_books": f"not updated ({type(e).__name__}: {str(e)[:160]})"}))
     try:                                   # batch 112's stock + futures mixes, after both sides wrote their files; never blocks the run
         print(json.dumps({"cross_mixes": cross_mixes(data)}))
     except Exception as e:                 # noqa: BLE001

@@ -71,6 +71,11 @@ CREATE TABLE IF NOT EXISTS flow (             -- money put into or taken out of 
   id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, amount REAL NOT NULL, note TEXT
 );
 
+CREATE TABLE IF NOT EXISTS ai_vote (          -- the AI forward test: one answer per pitch, never changed (docs/22.17)
+  pitch TEXT PRIMARY KEY, as_of TEXT NOT NULL, asked_at TEXT NOT NULL, mode TEXT NOT NULL,   -- dry | on
+  model TEXT, fingerprint TEXT, vote TEXT, prob REAL, size REAL, reason TEXT,
+  tokens_in INTEGER, tokens_out INTEGER, cost REAL, late INTEGER, error TEXT
+);
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
 """
 

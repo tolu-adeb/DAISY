@@ -32,6 +32,7 @@ from zoneinfo import ZoneInfo
 from abg.utils import jsonable
 
 from . import board as B
+from . import ai_vote as AV
 from . import news as N
 from . import pitch_plan as P
 from . import pitchbook as PB
@@ -486,6 +487,12 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
 
             self._append_ledger([_ledger_row(p, state) for p in packs])
             self._record_pitches(packs, state)
+            try:                                    # the AI forward test (docs/22.17): saved, read by no rule; never blocks the run
+                buys = [p for p in packs if _rating(p) in ("BUY", "ADD") and p.get("price") is not None]
+                self.last_ai_vote = await AV.vote_on(self.s, self.engine.http, self.db, buys, state,
+                                                     lambda sym, since: N.recent(self.db, sym, since=since, limit=300))
+            except Exception as e:
+                log.info("stocks: ai vote failed (%s)", type(e).__name__)
             board = B.pick_board(packs, size=max(1, int(getattr(self.s, "stocks_board_size", 5) or 5)),
                                  chase_atr=float(P.pitch_cfg(self.cfg)["chase_atr"]))
             self._save("board.json", board)
@@ -668,6 +675,7 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                 # an assumed cost taken off, and the record split by the zero-weight context tags. Shown beside the
                 # record above; nothing stored changes.
                 "honest": PB.honest(buys, self.store.frame), "by_tag": PB.by_tag(buys),
+                "ai_vote": AV.score(self.db, rows),        # the AI forward test: counts only until its one reading
                 "notes": {"all": "every row, SELL/TRIM included, from the signal's close to the latest close",
                           "track": "every row, SELL/TRIM included, from the tested entry (the next open)",
                           "buys": "BUY and ADD pitches only, from the tested entry: the record to quote",

@@ -59,7 +59,7 @@ def pitches(src: Path) -> list[dict]:
 
 def book_returns(ps: list[dict], days: list[str], close: dict) -> tuple[dict, list[dict]]:
     """Daily returns of one book (``days`` = the market's sessions, ``close[symbol][day]``), and each pitch's own result.
-    A pitch over the MAX_OPEN limit on its entry day is skipped for good; a day with no bar for a held name counts 0."""
+    A pitch may carry its own ``size`` (the AI book). A pitch over the MAX_OPEN limit on its entry day is skipped for good; a day with no bar for a held name counts 0."""
     ret, held, trades = {d: 0.0 for d in days}, [], []
     for d in days:
         held = [p for p in held if not (p["out"] and p["out"] < d)]
@@ -72,8 +72,8 @@ def book_returns(ps: list[dict], days: list[str], close: dict) -> tuple[dict, li
             if px and base:
                 r = px / base - 1
                 p["last"], p["got"] = px, p["got"] * (1 + r)
-                ret[d] += SIZE * r
-            ret[d] -= SIZE * COST * ((p["in"] == d) + (p["out"] == d))
+                ret[d] += p.get("size", SIZE) * r
+            ret[d] -= p.get("size", SIZE) * COST * ((p["in"] == d) + (p["out"] == d))
             if p["out"] == d:
                 trades.append({"pitch": p["id"], "symbol": p["symbol"], "in": p["in"], "out": d, "ret": round(p["got"] - 1 - 2 * COST, 6)})
     trades += [{"pitch": p["id"], "symbol": p["symbol"], "in": p["in"], "out": "", "ret": round(p["got"] - 1 - COST, 6)} for p in held if not p["out"] or p["out"] > days[-1]]

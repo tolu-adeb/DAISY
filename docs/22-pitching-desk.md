@@ -472,3 +472,38 @@ Finnhub upgrade, price-target and estimate feeds are refused on our plan and are
 - Untested on the server: the FINRA field names (`settlementDate`, `daysToCoverQuantity`) and the FMP `limit`
   parameter were not seen in a live answer from the server. A wrong name leaves the tag not in data; it cannot produce
   a wrong value. Check block: /mnt/project-files/blocks/event-tags-check.sh (outside the repo).
+
+## 22.17 AI forward test: built, switched off, NOT registered (Dec 30 2026)
+
+His cards (Dec 29): "Draft the AI vote test first", then "Both parts, dry run first", with a $50 monthly cap.
+The draft he approved is the Claude Doc "AI shadow vote test (draft)". This section is what the code does.
+
+- **What it is.** For every buy the rules pitch, one question to one fixed model (`ai_vote.MODEL`), asked once at the
+  close run: take or skip, the chance the pitch beats SPY over its hold, and a paper size (0, 5 or 10%). The answer
+  is saved in the desk table `ai_vote` with its time, the model, a fingerprint of what was shown and the tokens and
+  cost, and is never changed. **No rule, size, rank, conviction score or Discord post reads it.**
+- **What the model is shown.** The pitch as the rules made it, the zero-weight context tags, the stored headlines
+  and filings of the 60 days up to the signal day (later ones are dropped in `ai_vote.payload`), the market
+  reading, and the names the AI book holds. No web, no price after the signal, not its own results.
+- **Switch.** `ABG_AI_VOTE` = `off` (default) | `dry` | `on`. `dry` rows are for measuring cost and plumbing and
+  are never scored. `on` is only for after registration and his final yes. It needs `ABG_ANTHROPIC_API_KEY`.
+- **Spend.** `ABG_AI_VOTE_MONTHLY_USD` (default 50). Before each ask the month's recorded cost plus the most one
+  ask can cost must fit under the cap; otherwise the pitch is saved as "no answer" at no cost.
+- **No answer.** A failed call, a refusal, a cut-off or malformed reply, or a size that does not match the vote is
+  saved as "no answer" and is not asked again. There is no fallback to another model: another model is another test.
+- **Late.** A row saved at or after 09:30 New York on the next weekday is marked late and left out of both parts.
+- **Part A, the vote** (`ai_vote.score`, scorecard key `ai_vote`): counts only until 800 scored votes with at
+  least 200 takes and 200 skips. Then one reading: takes minus skips against SPY with results shuffled within each
+  signal day (p under 0.05), AND the model's probability beats always saying the base rate by more than two
+  standard errors, with days as the unit. 800 comes from the Dec 30 simulation: at 300 votes a model adding 1.4
+  points a pitch passes 45% of the time, at 800 it passes 78%. A fail reads "not shown", not "does not work".
+- **Part B, the paper book** (`scripts/paper_ai_book.py`, books `ai_pitch_book` and `ai_pitch_twin`): the AI's
+  sizes against a twin holding every one of the same pitches at 5%. First reading at 100 closed twin trades or six
+  months: beat the twin and SPY with a worst drop no deeper than the twin's. Paper only, nothing to a broker.
+- **Not built.** Votes on the Lab's five paper books (the five are not named yet; his yes needed). No page shows
+  single votes, so nobody trades on them before the reading.
+- **Order from here.** One unscored week on `dry` to get real costs, then the registration in docs/29 for his
+  final yes, then `on`. Only votes made after registration count.
+- **Untested.** The real API call (model access, the structured reply, token counts) has only been run against a
+  stand-in. Votes are saved on the site that asks; part B joins them to the live site's pitch ids, which are the
+  same `day-rule-symbol` on both sites only if both sites pitch the same names.

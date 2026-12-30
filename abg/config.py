@@ -335,6 +335,8 @@ class Settings(BaseSettings):
     pitch_equity_premium: float = 0.05
     pitch_terminal_growth: float = 0.025
     pitch_ai_memo: bool = False                    # Claude write-up from the data pack only (API key; tokens)
+    ai_vote: str = "off"                           # AI forward test (docs/22.17): off | dry (saved, never scored) | on (registered)
+    ai_vote_monthly_usd: float = 50.0              # hard stop for the AI forward test, from recorded tokens
     pitch_challenge: bool = False                  # AI devil's advocate after each memo (pilot, untested; API key)
     pitch_challenge_monthly_usd: float = 5.0       # spend cap for challenges (from recorded tokens): Haiku from 80%, paused at 100%
 
