@@ -432,7 +432,16 @@ TAG_EXPECT = {
     "non_reliance_60d": ("worse", "lead"),
     "officer_change_30d": ("no expectation", "lead: item 5.02 mixes exits with routine appointments"),
     "activist_13d_30d": ("better", "checked: the effect is mostly in small companies, weak in large ones"),
+    # added later on Dec 30 2026, also before any result: the tags read from the earnings, rating, dividend, merger and
+    # short-interest feeds (event_tags)
+    "earnings_last": ("better after a beat than after a miss", "checked: the drift is small in large companies since 2006"),
+    "rating_change_30d": ("worse after a downgrade than after an upgrade", "lead"),
+    "dividend_cut": ("worse", "lead"),
+    "takeover_60d": ("no expectation", "lead: a target stops moving with the market, so a dip rule can misfire on it"),
+    "dtc_high": ("worse", "checked: high days-to-cover names lagged by 0.67% a month in one study"),
 }
+DTC_HIGH = 5.0                   # days to cover at or over this is "high"; fixed before any result
+EARNINGS_FRESH = 95              # a result older than this many days is last quarter's news: not tagged
 
 
 def context_tags(arts: list[dict], as_of: str, cfg: dict | None = None) -> dict:
@@ -468,6 +477,52 @@ def context_tags(arts: list[dict], as_of: str, cfg: dict | None = None) -> dict:
             "activist_13d_30d": filed(ACTIVIST_FORMS, 30)}
 
 
+def _fnum(x):
+    try:
+        v = float(x)
+        return v if v == v else None
+    except (TypeError, ValueError):
+        return None
+
+
+def event_tags(raw: dict | None, mergers: list | None, symbol: str, as_of: str) -> dict:
+    """Tags from the event feeds (feeds.events, feeds.mergers), as known on the signal day. Rows dated after
+    ``as_of`` are ignored. ``None`` = not in data. No weight, like every other tag."""
+    raw, day = raw or {}, date.fromisoformat(str(as_of)[:10])
+    as_of = day.isoformat()
+
+    def since(days):
+        return (day - timedelta(days=days)).isoformat()
+    out = {"earnings_last": None, "rating_change_30d": None, "dividend_cut": None, "takeover_60d": None,
+           "days_to_cover": None, "dtc_high": None}
+    done = sorted((r for r in raw.get("earnings") or [] if isinstance(r, dict) and _fnum(r.get("epsActual")) is not None
+                   and _fnum(r.get("epsEstimated")) is not None and since(EARNINGS_FRESH) <= str(r.get("date") or "") <= as_of),
+                  key=lambda r: str(r["date"]))
+    if done:
+        a, e = _fnum(done[-1]["epsActual"]), _fnum(done[-1]["epsEstimated"])
+        out["earnings_last"] = "beat" if a > e else "miss" if a < e else "in line"
+    if raw.get("grades") is not None:
+        acts = {str(r.get("action") or "").lower() for r in raw["grades"]
+                if isinstance(r, dict) and since(30) <= str(r.get("date") or "") <= as_of}
+        up, down = "upgrade" in acts, "downgrade" in acts
+        out["rating_change_30d"] = "both" if up and down else "upgrade" if up else "downgrade" if down else "none"
+    divs = sorted((r for r in raw.get("dividends") or [] if isinstance(r, dict) and _fnum(r.get("adjDividend")) is not None
+                   and str(r.get("declarationDate") or r.get("date") or "") <= as_of),
+                  key=lambda r: str(r.get("declarationDate") or r.get("date")))
+    if len(divs) >= 2 and str(divs[-1].get("declarationDate") or divs[-1].get("date")) >= since(120):
+        out["dividend_cut"] = _fnum(divs[-1]["adjDividend"]) < _fnum(divs[-2]["adjDividend"])
+    if mergers is not None:
+        recent = [r for r in mergers if isinstance(r, dict) and since(60) <= str(r.get("transactionDate") or "") <= as_of]
+        out["takeover_60d"] = ("target" if any(str(r.get("targetedSymbol") or "").upper() == symbol for r in recent) else
+                               "buyer" if any(str(r.get("symbol") or "").upper() == symbol for r in recent) else "none")
+    short = sorted((r for r in raw.get("short") or [] if isinstance(r, dict) and _fnum(r.get("daysToCoverQuantity")) is not None
+                    and since(45) <= str(r.get("settlementDate") or "") <= as_of), key=lambda r: str(r["settlementDate"]))
+    if short:                        # FINRA publishes about 7 business days after the settlement date; the newest row
+        out["days_to_cover"] = round(_fnum(short[-1]["daysToCoverQuantity"]), 2)    # we could see on the day is used
+        out["dtc_high"] = out["days_to_cover"] >= DTC_HIGH
+    return out
+
+
 def tag_lines(tags: dict | None) -> list[str]:
     """The tags as sentences for a thesis. Each says what it is, and that it carries no weight."""
     t = tags or {}
@@ -490,6 +545,20 @@ def tag_lines(tags: dict | None) -> list[str]:
                        ("activist_13d_30d", "An activist stake (13D) was filed in the last 30 days.")):
         if t.get(key):
             out.append(words)
+    if t.get("earnings_last"):
+        out.append({"beat": "Its last earnings report beat the estimate.", "miss": "Its last earnings report missed the estimate.",
+                    "in line": "Its last earnings report matched the estimate."}[t["earnings_last"]])
+    if t.get("rating_change_30d") in ("upgrade", "downgrade", "both"):
+        out.append({"upgrade": "An analyst upgraded it in the last 30 days.", "downgrade": "An analyst downgraded it in the last 30 days.",
+                    "both": "Analysts both upgraded and downgraded it in the last 30 days."}[t["rating_change_30d"]])
+    if t.get("dividend_cut"):
+        out.append("Its latest dividend is lower than the one before.")
+    if t.get("takeover_60d") in ("target", "buyer"):
+        out.append("It is the target of a merger filing from the last 60 days: its price may no longer move with the market."
+                   if t["takeover_60d"] == "target" else "It filed to buy another company in the last 60 days.")
+    if t.get("days_to_cover") is not None:
+        out.append(f"Short sellers would need {t['days_to_cover']:g} days of normal volume to cover"
+                   + (f", which is high ({DTC_HIGH:g} or more)." if t.get("dtc_high") else "."))
     if t.get("earnings_in_hold") is not None:
         out.append("Earnings fall inside the hold." if t["earnings_in_hold"] else "No earnings date inside the hold.")
     if t.get("looked_up") is False:

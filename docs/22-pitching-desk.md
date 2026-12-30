@@ -450,3 +450,25 @@ Each needs its own registration in docs/29 (rule, window, pass mark, fingerprint
 
 Expectation written before any run: the desk's own audit (docs/25) shows no current edge in the swing rules, so a
 better fill or a veto can at best reduce a loss. None of these is expected to make a rule profitable by itself.
+
+## 22.16 Event tags, the within-day luck check, tags that arrive together (Dec 30 2026)
+
+His words Dec 29 ("I also like the events that would need a data source") and his server paste showing which feeds
+our keys return: FMP earnings, rating changes, dividends and latest mergers, and FINRA short interest all answer; the
+Finnhub upgrade, price-target and estimate feeds are refused on our plan and are not used. No rule changed.
+
+- `feeds.events(symbol)` and `feeds.mergers()` fetch the raw rows; `news.event_tags` turns them into tags as known
+  on the signal day (rows dated after it are ignored): `earnings_last` (beat / miss / in line, results up to 95 days
+  old), `rating_change_30d` (upgrade / downgrade / both / none), `dividend_cut`, `takeover_60d` (target / buyer /
+  none), `days_to_cover` and `dtc_high` (5 or more; the threshold was fixed before any result). A feed that does not
+  answer leaves its tag not in data. Up to 25 names a pass are looked up (`EVENT_MAX`): three FMP calls each, and the
+  free plan allows 250 a day.
+- Each new tag has its expected direction in `news.TAG_EXPECT`, written before any result.
+- The luck check now shuffles results only among pitches of the same signal day (`tag_luck(..., days)`). Pitches made
+  on one day move together, and a tag that is common on one good day must not get that day's credit. A test plants
+  exactly that case: the plain check is fooled, the within-day one is not.
+- `pitchbook.together` (scorecard `by_tag.together`) lists the tags that fire on the same pitches. Two tags that
+  mostly arrive together are one situation, not two findings.
+- Untested on the server: the FINRA field names (`settlementDate`, `daysToCoverQuantity`) and the FMP `limit`
+  parameter were not seen in a live answer from the server. A wrong name leaves the tag not in data; it cannot produce
+  a wrong value. Check block: /mnt/project-files/blocks/event-tags-check.sh (outside the repo).

@@ -155,10 +155,55 @@ def test_the_luck_check_passes_a_planted_effect_and_not_noise():
     import numpy as np
     rng = np.random.default_rng(3)
     mk = lambda eff: [{"tags": {"offering_30d": bool(i % 3 == 0), "late_filing_60d": bool(rng.random() < 0.4), "news_day": "no news"},  # noqa: E731
+                       "as_of": f"2026-12-{1 + i % 20:02d}",
                        "track": {"excess_spy": float(rng.normal(0, 0.05) - (eff if i % 3 == 0 else 0))}} for i in range(240)]
     real, noise = PB.by_tag(mk(0.06))["luck"], PB.by_tag(mk(0.0))["luck"]
     assert real["splits"] == 2 and real["largest"].startswith("offering_30d") and real["p_family"] < 0.01 and real["t"] < 0
-    assert noise["p_family"] > 0.05 and "Luck check across all 2 splits" in PB.by_tag(mk(0.0))["words"]
+    assert real["within_day"] and noise["p_family"] > 0.05 and "Luck check across all 2 splits" in PB.by_tag(mk(0.0))["words"]
+
+
+def test_a_tag_that_only_rides_one_good_day_does_not_pass_the_within_day_check():
+    import numpy as np
+    rng = np.random.default_rng(5)
+    rows = []
+    for i in range(200):                                   # one big up day; the tag is common on it and does nothing itself
+        good = i < 60
+        rows.append({"as_of": "2026-12-01" if good else f"2026-12-{2 + i % 15:02d}",
+                     "tags": {"offering_30d": bool(rng.random() < (0.8 if good else 0.1))},
+                     "track": {"excess_spy": float(rng.normal(0.08 if good else 0.0, 0.03))}})
+    x = np.array([r["track"]["excess_spy"] for r in rows])
+    m = {"offering_30d=True": np.array([r["tags"]["offering_30d"] for r in rows])}
+    plain = PB.tag_luck(m, x)["p_family"]
+    by_day = PB.by_tag(rows)["luck"]["p_family"]
+    assert plain < 0.01 and by_day > 0.05                  # fooled without the day; not fooled with it
+
+
+def test_tags_that_arrive_together_are_listed():
+    rows = [{"tags": {"offering_30d": True, "news_day": "bad news", "late_filing_60d": False}} for _ in range(4)]
+    rows += [{"tags": {"offering_30d": False, "news_day": "bad news", "earnings_last": "miss"}} for _ in range(2)]
+    t = PB.together(rows)
+    assert t[0] == {"a": "news_day", "b": "offering_30d", "both": 4, "a_n": 6, "b_n": 4, "share": 1.0} and len(t) == 1
+    assert "news_day with offering_30d (4 pitches)" in PB.by_tag(rows)["words"]
+
+
+def test_event_tags_read_the_feeds_as_known_on_the_day():
+    raw = {"earnings": [{"date": "2027-02-04", "epsActual": None, "epsEstimated": 2.9}, {"date": "2026-11-02", "epsActual": 2.05, "epsEstimated": 1.99},
+                        {"date": "2026-07-30", "epsActual": 1.0, "epsEstimated": 2.0}],
+           "grades": [{"date": "2026-12-14", "action": "maintain"}, {"date": "2026-12-20", "action": "downgrade"}, {"date": "2026-10-01", "action": "upgrade"}],
+           "dividends": [{"declarationDate": "2026-11-02", "adjDividend": 0.20}, {"declarationDate": "2026-07-30", "adjDividend": 0.27}],
+           "short": [{"settlementDate": "2026-12-15", "daysToCoverQuantity": 6.25}, {"settlementDate": "2026-11-28", "daysToCoverQuantity": 1.0},
+                     {"settlementDate": "2026-12-31", "daysToCoverQuantity": 9.0}]}
+    mergers = [{"symbol": "BUYR", "targetedSymbol": "AAA", "transactionDate": "2026-12-22"}]
+    t = N.event_tags(raw, mergers, "AAA", "2026-12-29")
+    assert t == {"earnings_last": "beat", "rating_change_30d": "downgrade", "dividend_cut": True, "takeover_60d": "target",
+                 "days_to_cover": 6.25, "dtc_high": True}                   # the Dec 31 short row is after the signal: ignored
+    assert N.event_tags(raw, mergers, "BUYR", "2026-12-29")["takeover_60d"] == "buyer"
+    none = N.event_tags({}, None, "AAA", "2026-12-29")
+    assert set(none.values()) == {None}                                     # a feed that did not answer is not in data
+    assert N.event_tags({"grades": []}, [], "AAA", "2026-12-29")["rating_change_30d"] == "none"
+    lines = N.tag_lines(t)
+    assert any("beat the estimate" in x for x in lines) and any("6.25 days" in x and "high" in x for x in lines)
+    assert any("target of a merger" in x for x in lines) and set(t) - {"days_to_cover"} <= set(N.TAG_EXPECT)
 
 
 def test_8k_items_become_tags_and_old_rows_without_items_read_not_in_data():

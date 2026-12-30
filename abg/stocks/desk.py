@@ -53,6 +53,7 @@ NY = ZoneInfo("America/New_York")
 
 MAX_EMBEDS_PER_POST = 10          # Discord's own cap
 DEFAULT_DAILY_TIME = "16:20"
+EVENT_MAX = 25                    # names per pass that get the event feeds (3 FMP calls each; the free plan is 250 a day)
 ENRICH_DEFAULT = 6                # how many top candidates get fundamentals + news
 
 
@@ -431,6 +432,7 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
             entry_syms = sorted({c.symbol for c in cands if c.is_entry})
             earnings = await self._earnings(entry_syms)
             packs: list[dict] = []
+            n_events, mergers = 0, False           # False = not fetched yet this pass; None = the feed did not answer
             for c in cands:
                 fund = peers = news = provider = None
                 if c.symbol in enrich_set:
@@ -445,6 +447,11 @@ class StockDesk(DayMixin, InsightMixin, SandboxMixin, SignalsMixin):
                         since = (date.fromisoformat(state.date) - timedelta(days=61)).isoformat()
                         tags = {**N.context_tags(N.recent(self.db, c.symbol, since=since, limit=300), state.date, self.cfg),
                                 "looked_up": c.symbol in enrich_set}
+                        if n_events < EVENT_MAX and getattr(self.s, "fmp_api_key", None):        # the event feeds (docs/22.16)
+                            n_events += 1
+                            if mergers is False:
+                                mergers = await self._feeds().mergers()
+                            tags.update(N.event_tags(await self._feeds().events(c.symbol), mergers, c.symbol, state.date))
                     except Exception as e:
                         log.info("stocks: context tags for %s failed (%s)", c.symbol, type(e).__name__)
                 try:

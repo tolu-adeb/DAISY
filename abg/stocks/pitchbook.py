@@ -285,19 +285,52 @@ def _t(x, m):
     return float((a.mean() - b.mean()) / v ** 0.5) if v > 0 else 0.0
 
 
-def tag_luck(splits: dict, x, shuffles: int = LUCK_SHUFFLES, seed: int = 20261230) -> dict | None:
+def tag_luck(splits: dict, x, days=None, shuffles: int = LUCK_SHUFFLES, seed: int = 20261230) -> dict | None:
     """One luck check for ALL the splits at once. With many tags, one will look good by chance: so the largest gap
     among them is compared with the largest gap in the same pitches with their results shuffled. ``p_family`` is how
-    often shuffled results beat it; small (under 0.05) means the best split is unlikely to be luck alone."""
+    often shuffled results beat it; small (under 0.05) means the best split is unlikely to be luck alone.
+    With ``days`` (each pitch's signal day) results are shuffled only among pitches of the same day: pitches made on
+    one day rise and fall together, and a tag that is common on one good day must not get the credit for that day."""
     import numpy as np
     if not splits:
         return None
     rng = np.random.default_rng(seed)
+    groups = [np.flatnonzero(np.asarray(days) == d) for d in sorted(set(days))] if days is not None else None
+
+    def shuffled():
+        if groups is None:
+            return rng.permutation(x)
+        xs = x.copy()
+        for g in groups:
+            xs[g] = x[rng.permutation(g)]
+        return xs
     obs = {k: _t(x, m) for k, m in splits.items()}
     top = max(obs, key=lambda k: abs(obs[k]))
-    beat = sum(max(abs(_t(xs, m)) for m in splits.values()) >= abs(obs[top]) for xs in (rng.permutation(x) for _ in range(shuffles)))
+    beat = sum(max(abs(_t(xs, m)) for m in splits.values()) >= abs(obs[top]) for xs in (shuffled() for _ in range(shuffles)))
     return {"splits": len(splits), "largest": top, "t": round(obs[top], 2), "p_family": round((beat + 1) / (shuffles + 1), 4),
-            "shuffles": shuffles}
+            "shuffles": shuffles, "within_day": groups is not None}
+
+
+TAG_ON = (True, "bad news", "miss", "downgrade", "both", "target")     # the values that mean "this happened"
+
+
+def together(rows: list[dict], top: int = 10, min_both: int = 3) -> list[dict]:
+    """Which tags fire on the same pitches. Two tags that mostly arrive together are one situation, not two findings,
+    and the first to appear is an early sign of the other. ``share`` = pitches with both over pitches with the rarer."""
+    on: dict = {}
+    for i, r in enumerate(rows):
+        for k, v in (r.get("tags") or {}).items():
+            if any(v is o or (isinstance(o, str) and v == o) for o in TAG_ON):
+                on.setdefault(k, set()).add(i)
+    out = []
+    keys = sorted(on)
+    for i, a in enumerate(keys):
+        for b in keys[i + 1:]:
+            both = len(on[a] & on[b])
+            if both >= min_both:
+                out.append({"a": a, "b": b, "both": both, "a_n": len(on[a]), "b_n": len(on[b]),
+                            "share": round(both / min(len(on[a]), len(on[b])), 3)})
+    return sorted(out, key=lambda o: (-o["share"], -o["both"]))[:top]
 
 
 def by_tag(rows: list[dict], expect: dict | None = None) -> dict:
@@ -331,13 +364,16 @@ def by_tag(rows: list[dict], expect: dict | None = None) -> dict:
             m = np.array([str(r["tags"].get(key)) == val for r in scored], dtype=bool)
             if LUCK_MIN <= m.sum() <= len(m) - LUCK_MIN and f"{key}={val}" not in splits and not (len(g) == 2 and any(k.startswith(key + "=") for k in splits)):
                 splits[f"{key}={val}"] = m
-    luck = tag_luck(splits, x)
+    luck = tag_luck(splits, x, [r.get("as_of") for r in scored])
     words = (f"{len(tagged)} buy pitches carry context tags so far. A split is not worth reading until each side has "
              f"about {MIN_SPLIT} scored pitches; the tags carry no weight in any call.")
     if luck:
         words += (f" Luck check across all {luck['splits']} splits: the largest gap ({luck['largest']}) would be matched by "
-                  f"shuffled results {luck['p_family']:.0%} of the time.")
-    return {"tags": out, "tagged": len(tagged), "min_split": MIN_SPLIT, "luck": luck, "words": words}
+                  f"results shuffled within each day {luck['p_family']:.0%} of the time.")
+    pairs = together(tagged)
+    if pairs:
+        words += " Tags that arrive together: " + "; ".join(f"{o['a']} with {o['b']} ({o['both']} pitches)" for o in pairs[:3]) + "."
+    return {"tags": out, "tagged": len(tagged), "min_split": MIN_SPLIT, "luck": luck, "together": pairs, "words": words}
 
 
 def first_per_name(rows: list[dict]) -> list[dict]:

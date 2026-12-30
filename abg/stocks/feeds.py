@@ -22,6 +22,8 @@ log = logging.getLogger(__name__)
 NY = ZoneInfo("America/New_York")
 EDGAR_UA = "AIBG-DAISY research terminal (github.com/tolu-adeb/DAISY)"
 FINNHUB = "https://finnhub.io/api/v1"
+FMP = "https://financialmodelingprep.com/stable"
+FINRA_SHORT = "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest"
 
 
 class NewsFeeds:
@@ -111,6 +113,40 @@ class NewsFeeds:
                         "exchange": r.get("exchange"), "price": r.get("price"), "shares": r.get("numberOfShares"),
                         "value": r.get("totalSharesValue"), "status": r.get("status")})
         return sorted(out, key=lambda x: x["date"])
+
+    # ------------------------------------------------------------------ company events for the context tags (docs/22.16)
+    async def _fmp(self, path: str, **params):
+        """One FMP /stable call. None without a key or on any failure: a missing feed is "not in data", never a guess."""
+        key = getattr(self.s, "fmp_api_key", None)
+        if not key:
+            return None
+        try:
+            await self.src._pace("fmp", 120)
+            d = await self.http.get_json(f"{FMP}{path}", provider="fmp", params={**params, "apikey": key}, timeout=30)
+        except Exception as e:                           # the type only: a message could carry the URL and its key
+            log.info("FMP %s unavailable (%s)", path, type(e).__name__)
+            return None
+        return d if isinstance(d, list) else None
+
+    async def events(self, symbol: str) -> dict:
+        """The raw rows the event tags are read from, for one name: last earnings results, analyst rating changes,
+        dividends (FMP) and short interest (FINRA, free). Each piece is None when its feed did not answer."""
+        out = {"earnings": await self._fmp("/earnings", symbol=symbol, limit=6),
+               "grades": await self._fmp("/grades", symbol=symbol, limit=40),
+               "dividends": await self._fmp("/dividends", symbol=symbol, limit=4), "short": None}
+        try:
+            r = await self.http.request("POST", FINRA_SHORT, provider="finra", timeout=30, headers={"Accept": "application/json"},
+                                        json={"limit": 1000, "compareFilters": [{"compareType": "EQUAL", "fieldName": "symbolCode",
+                                                                                 "fieldValue": symbol.replace("-", ".")}]})
+            rows = r.json()
+            out["short"] = rows if isinstance(rows, list) else None
+        except Exception as e:
+            log.info("FINRA short interest for %s unavailable (%s)", symbol, type(e).__name__)
+        return out
+
+    async def mergers(self) -> list | None:
+        """The latest merger filings, one call for the whole pass."""
+        return await self._fmp("/mergers-acquisitions-latest", page=0, limit=200)
 
     # ------------------------------------------------------------------ SEC EDGAR
     def _ua(self) -> dict:
