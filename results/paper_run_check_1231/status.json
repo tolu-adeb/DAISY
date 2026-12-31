@@ -5,5 +5,12 @@
  "ledger_before": 647,
  "commit": "99a45e9",
  "ledger_rows": [],
- "ended": "2026-12-31T18:32:05-05:00"
+ "ended": "2026-12-31T18:32:05-05:00",
+ "published": {
+  "batch": "paper_run_check_1231",
+  "ledger": "no ledger row",
+  "results": "pushed",
+  "at": "2026-12-31T23:34:05+00:00",
+  "graded": null
+ }
 }
