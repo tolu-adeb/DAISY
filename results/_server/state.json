@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-31T18:40:03-05:00",
+ "checked": "2026-12-31T18:55:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-31T18:40:02-05:00",
+  "at": "2026-12-31T18:54:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-31T18:40:03-05:00",
-  "step": "level",
-  "words": "live, test and GitHub main are on 99a45e9",
-  "light": "success"
+  "at": "2026-12-31T18:55:03-05:00",
+  "step": "waiting",
+  "words": "test site has served 7d4f6f2 for 0 of 10 minutes",
+  "light": "running"
  },
  "ops_latest": [
   {
@@ -47,7 +47,7 @@
     "id": "46d6842559",
     "kind": "server_error",
     "key": "[hidden]",
-    "words": "abg-next: 1 tracebacks and 0 server errors in its last 100 log lines. Last: Dec 31 17:03:35 vps-29a39fe0 abg[1982708]:                              TypeError: unsupported format string passed to",
+    "words": "abg-next: 1 tracebacks and 0 server errors in its last 100 log lines. Last: Dec 31 18:55:06 vps-29a39fe0 abg[2001018]:                              the sp500 list (AuthError); your plan may not",
     "first_seen": "2026-12-31T17:10:03-05:00"
    }
   ],
