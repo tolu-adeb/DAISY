@@ -219,6 +219,12 @@ def void(path: Path, decided_on_close: str, reason: str, now: dt.datetime, commi
     return n
 
 
+def horizon(cal: pd.DatetimeIndex, today: pd.Timestamp) -> pd.DatetimeIndex:
+    """The sessions to plan over: whole months (month positions need them), always past the session after next. Ending at
+    this month's end left the evening before its last session without a plan (found Dec 31 2026)."""
+    return cal[cal.to_period("M") <= (today + pd.Timedelta(days=7)).to_period("M")]
+
+
 def decide(close: pd.DataFrame, rf: pd.Series, ctx: dict) -> dict | None:
     """What each book will hold in the session after next, fixed by data up to the last finished close ``d``: the trade
     for it happens at the next close. None when the calendar does not reach that far."""
@@ -446,8 +452,7 @@ def main() -> None:
         px = bars(cl, ah, ["SPY", "TLT"], SIZE_FROM)
     if now.time() < dt.time(16, 20):                       # before the close today's bar is unfinished: leave it out
         px = px[px.index < today]
-    month_end = cal[cal.to_period("M") <= (today + pd.offsets.MonthEnd(1)).to_period("M")]
-    close = px.reindex(month_end)
+    close = px.reindex(horizon(cal, today))
     rf = (tbill(data / "research" / "dtb3.csv").reindex(close.index).ffill().fillna(0.0) / 252)
     ctx = context(close, rf)
     res = build(close, rf, ctx)

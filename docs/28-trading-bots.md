@@ -327,7 +327,8 @@ filled, with `tracking_gap` (the slice against the internal shares, as a share o
 `paper_orders.py` makes the dry plan every night (unless `ABG_PAPER_SEND=yes`), and each plan first compares the slices with
 the internal books at the close just traded (`match`, one line per close in `alpaca_match.jsonl`; a share plus 3% of the slice
 is allowed). When the net position must cross from long to short, only the close to flat goes that day and the rest a day
-later, so that night reads as a mismatch. The limits are settings, untested as rules. Test site only; the live site and the fund's real holdings are not involved. Research, not advice.
+later, so that night reads as a mismatch. Send after 7:00 PM ET: Alpaca rejects
+close orders submitted between 3:50 and 7:00 PM ET, so the 5:15 PM run cannot be the sender. The limits are settings, untested as rules. Test site only; the live site and the fund's real holdings are not involved. Research, not advice.
 
 ### Voiding a decision line (Dec 4)
 

@@ -320,7 +320,7 @@ def main(argv=None) -> None:
         px = PO.bars(cl, ah, list(SYMS), PO.SIZE_FROM)
         if now.time() < dt.time(16, 20):
             px = px[px.index < today]
-        close = px.reindex(cal[cal.to_period("M") <= (today + pd.offsets.MonthEnd(1)).to_period("M")])
+        close = px.reindex(PO.horizon(cal, today))
         rf = (tbill(data / "research" / "dtb3.csv").reindex(close.index).ffill().fillna(0.0) / 252)
         ahead = ahead_weights(close, rf, PO.context(close, rf))
         if ahead is None:

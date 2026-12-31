@@ -1157,8 +1157,8 @@ def main() -> None:
     today = pd.Timestamp(now_ny.date())
     if now_ny.time() < dt.time(16, 20):                    # before the close today's bar is unfinished: leave it out
         px = px[px.index < today]
-    month_end = cal[cal.to_period("M") <= (today + pd.offsets.MonthEnd(1)).to_period("M")]
-    close = px.reindex(month_end)                          # future sessions NaN, so month positions are right
+    import paper_orders as PO
+    close = px.reindex(PO.horizon(cal, today))             # future sessions NaN, so month positions are right
     rf = (tbill(data / "research" / "dtb3.csv").reindex(close.index).ffill().fillna(0.0) / 252)
     bk, bl, W = books(close[["SPY", "TLT"]], rf)
     names = ["tlt_month_end", "rebal_flow_ls", "blend_flow_long"]

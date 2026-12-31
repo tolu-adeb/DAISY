@@ -641,6 +641,7 @@ DATA_NOTES = (     # the Dec 23 2026 paper review, shown under the lessons; add 
     "Dec 24: the filing shorts' back-tests are overrated. Their $2 filter read prices restated for later reverse splits, so penny stocks slipped in. With the price quoted that day, Sharpe since 2020 falls from 1.79 to 1.37 (hungry), 1.84 to 1.33 (small auditors), 1.52 to 1.34 (Form D), 1.33 to 1.22 (unregistered sale), 1.07 to 0.74 (dilution) and 1.04 to 0.56 (late filer).",
     "Dec 24: all price history was reloaded after the split fix. Past days moved: the hungry and late-filer shorts gained about 1.1 points at 1x, the dilution short 2.4. The day-trade books do not score half days, so Dec 24 counts as flat.",
     "Dec 25: the stock books now test the price quoted that day, so penny stocks no longer slip in. Past days can move once when the first run loads those prices. Every stock book was regraded the same day: half lose 0.19 of Sharpe or more, and the small-auditor and unregistered-sale shorts drop from passes to kept. The Lab shows old and new side by side, and the pace shown here uses the new ones.",
+    "Dec 31: on the evening before a month's last session (Dec 30 this time) no next-close decision was logged and no Alpaca dry plan was made, because the calendar stopped at the month's end. Fixed from the Jan 4 run. Scores do not change.",
 )
 
 

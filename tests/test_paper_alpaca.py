@@ -164,3 +164,27 @@ def test_the_sec_daily_list_parses_like_the_quarter_index():
              "10-K        ON TIME CO                   7654321     20261223    edgar/data/7654321/0007654321-26-000002.txt\n")
     df = B22.parse_index(daily, {"NT 10-K"})
     assert df.to_dict("records") == [{"form": "NT 10-K", "company": "LATE CO INC", "cik": 1234567, "date": "2026-12-23"}]
+
+
+def test_every_evening_has_a_plan_and_the_slices_follow_the_books_over_a_month_end():
+    """Replays the nightly dry run: each evening's plan fills at the next close and must match the books there, except when
+    a net position crossed zero (closed to flat first, the known one-close delay)."""
+    full = _world("2027-01-29")[0]
+    cal, days = full.index, full.index[(full.index >= "2026-10-26") & (full.index <= "2026-11-05")]
+    assert all((PO.horizon(cal, d) > d).sum() >= 2 for d in full.index[full.index < "2026-12-31"])
+    slices, last, crossed, seen = {}, {}, set(), 0
+    for d in days:
+        close = full.reindex(PO.horizon(cal, d)).copy()
+        close.loc[close.index > d] = np.nan
+        rf = pd.Series(0.04 / 252, index=close.index)
+        ctx = PO.context(close, rf)
+        res, ahead = PO.build(close, rf, ctx), PA.ahead_weights(close, rf, ctx)
+        assert ahead is not None and PO.decide(close, rf, ctx) is not None, f"no plan on {d.date()}"
+        if last:
+            m = PA.match(slices, res, 0.25, last)
+            assert m["ok"] is not None and all(r["ok"] or r["symbol"] in crossed for r in m["rows"]), (d, m)
+            seen += m["ok"]
+        last = PA.plan(ahead, res, slices, 0.25)
+        crossed = {f.split(":")[0] for f in last["flags"] if "crosses zero" in f}
+        slices = PA.dry_fill(slices, last)
+    assert seen >= 6
