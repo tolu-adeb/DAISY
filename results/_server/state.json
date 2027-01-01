@@ -1,18 +1,18 @@
 {
- "checked": "2026-12-31T18:55:03-05:00",
+ "checked": "2026-12-31T19:05:03-05:00",
  "summary": "runner nothing: the queue is empty or finished",
  "runner_last_tick": {
-  "at": "2026-12-31T18:54:02-05:00",
+  "at": "2026-12-31T19:04:02-05:00",
   "did": "nothing",
   "why": "the queue is empty or finished"
  },
  "running": [],
  "paused": null,
  "live_sync": {
-  "at": "2026-12-31T18:55:03-05:00",
-  "step": "waiting",
-  "words": "test site has served 7d4f6f2 for 0 of 10 minutes",
-  "light": "running"
+  "at": "2026-12-31T19:05:03-05:00",
+  "step": "synced",
+  "words": "Live updated to 7d4f6f2 (Plan the evening before a month's last session: the paper calendar now always passes the s); restarted, health 200; rollback tag pre-sync-2026-12-31-1905; GitHub main pushed.",
+  "light": "success"
  },
  "ops_latest": [
   {
