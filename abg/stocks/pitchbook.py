@@ -86,8 +86,8 @@ def resolve(row: dict, px: pd.DataFrame, mark: dict | None = None) -> dict:
         if len(nxt):
             ends.append((str(nxt.index[0].date()), 3, "rule exit", _f(nxt["open"].iloc[0]) or _f(nxt["close"].iloc[0]),
                          "the open after the rule's exit"))
-        else:
-            ends.append((ex["as_of"], 3, "rule exit", _f(ex.get("price")),
+        elif _f(ex.get("price")):          # no price (the name had no bar that day): stay open until its next bar
+            ends.append((ex["as_of"], 3, "rule exit", _f(ex["price"]),
                          "the close on the exit signal; the tested exit is the next open"))
     if ends:
         day, _, reason, price, basis = min(ends, key=lambda e: (e[0], e[1]))
