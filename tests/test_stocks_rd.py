@@ -277,6 +277,19 @@ def test_parse_history_membership_renames_and_reentries():
     assert all(any(b is None for _, b in h.stints[t]) for t in h.current)
 
 
+def test_renames_before_2019_fold_into_todays_ticker():
+    """Since Dec 2026 the dataset files pre-2019 years under the ticker of the day, in a renamed file."""
+    from abg.stocks.index_sources import SP500_HISTORY_URL, parse_history
+    assert SP500_HISTORY_URL.endswith("/S%26P%20500%20Historical%20Components.csv")       # the old name is a 404
+    pairs = {"NU": "ES", "ZMH": "ZBH", "MHFI": "SPGI", "COH": "TPR", "DLPH": "APTV", "HCN": "WELL", "CBG": "CBRE"}
+    base = [f"T{i:03d}" for i in range(463)]
+    rows = [(f"2015-{m:02d}-02", base + list(pairs)) for m in range(1, 7)]
+    rows += [(f"2018-{m:02d}-02", base + list(pairs.values())) for m in range(4, 10)]
+    h = parse_history("date,tickers\n" + "".join(f'{d},"{",".join(t)}"\n' for d, t in rows))
+    for old, new in pairs.items():
+        assert h.stints[new] == [("2015-01-02", None)] and old not in h.stints
+
+
 def test_parse_history_rejects_what_is_not_the_dataset():
     from abg.stocks.index_sources import parse_history
     with pytest.raises(ValueError, match="header"):
