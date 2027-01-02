@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 log = logging.getLogger(__name__)
 
 SP500_HISTORY_URL = ("https://raw.githubusercontent.com/fja05680/sp500/master/"
-                     "S%26P%20500%20Historical%20Components%20%26%20Changes%20(Updated).csv")
+                     "S%26P%20500%20Historical%20Components.csv")       # the dataset renamed it in Dec 2026
 SOURCE_NAME = "github:fja05680/sp500"
 
 # (old ticker, the ticker it became), applied in order so chains work (SYMC -> NLOK -> GEN).
@@ -37,6 +37,8 @@ RENAMES: list[tuple[str, str]] = [
     ("PKI", "RVTY"), ("RE", "EG"), ("FLT", "CPAY"), ("TMK", "GL"), ("COG", "CTRA"),
     ("SYMC", "NLOK"), ("NLOK", "GEN"), ("DISCA", "WBD"), ("MMC", "MRSH"), ("PEAK", "DOC"),
     ("HFC", "DINO"), ("FBHS", "FBIN"), ("PCLN", "BKNG"), ("ADS", "BFH"),
+    # since Dec 2026 the dataset files pre-2019 years under the ticker of the day too (2015 on: the desk's ten years)
+    ("NU", "ES"), ("ZMH", "ZBH"), ("MHFI", "SPGI"), ("COH", "TPR"), ("DLPH", "APTV"), ("HCN", "WELL"), ("CBG", "CBRE"),
 ]
 
 
